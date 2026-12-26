@@ -2,58 +2,204 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#123f3b">
 <title>教材笔记在线阅读器｜AAA 自学讲义</title>
 <style>
 :root {
-  --paper: #fbf8f0; --ink: #243330; --muted: #66736e;
-  --teal: #155b55; --teal-deep: #103e3b; --teal-soft: #e8f1ed;
-  --line: #ddd5c5; --card: #fffdf8;
-  --sans: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
-  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+  --paper: #fbf8f0;
+  --paper-deep: #f2ece0;
+  --ink: #243330;
+  --muted: #606e69;
+  --teal: #155b55;
+  --teal-deep: #103e3b;
+  --teal-soft: #e8f1ed;
+  --line: #ddd5c5;
+  --card: #fffdf8;
+  --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
 }
 html.dark {
-  --paper: #181f1d; --ink: #dce4e1; --muted: #98aba5;
-  --teal: #58b4a4; --teal-deep: #9ad2c7; --teal-soft: #213734;
-  --line: #31413d; --card: #212b29;
+  --paper: #161c1b;
+  --paper-deep: #1e2725;
+  --ink: #dce4e1;
+  --muted: #98aba5;
+  --teal: #58b4a4;
+  --teal-deep: #9ad2c7;
+  --teal-soft: #203633;
+  --line: #31413d;
+  --card: #1f2927;
 }
 * { box-sizing: border-box; }
-body { margin: 0; font-family: var(--sans); background: var(--paper); color: var(--ink); line-height: 1.85; }
-.layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); max-width: 1380px; margin: 0 auto; min-height: 100vh; }
+html { overflow-x: clip; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; font-family: var(--sans);
+  background: var(--paper); color: var(--ink);
+  line-height: 1.85;
+  transition: background .2s ease, color .2s ease;
+}
+body.drawer-open { overflow: hidden; }
+
+/* Mobile sticky header */
+.mobile-bar {
+  display: none;
+  position: sticky; top: 0; z-index: 40;
+  height: 52px; padding: 0 12px;
+  background: rgba(15, 61, 58, .95);
+  color: #eef5f2;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255, 255, 255, .12);
+  align-items: center; justify-content: space-between; gap: 8px;
+}
+.mobile-bar-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+.mobile-title {
+  font-size: .9rem; font-weight: 600; color: #f0d4a0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.m-btn {
+  flex-shrink: 0; min-height: 34px; padding: 4px 10px;
+  border-radius: 8px; border: 1px solid rgba(255, 255, 255, .24);
+  background: rgba(255, 255, 255, .06); color: #eef5f2;
+  font-size: .82rem; font-family: inherit; cursor: pointer; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+}
+.m-btn:active { background: rgba(255, 255, 255, .18); }
+
+.drawer-mask {
+  display: none; position: fixed; inset: 0; z-index: 45;
+  background: rgba(8, 20, 18, .52);
+  backdrop-filter: blur(2px);
+}
+.drawer-mask.open { display: block; }
+
+.layout {
+  display: grid; grid-template-columns: 286px minmax(0, 1fr);
+  max-width: 1380px; margin: 0 auto; min-height: 100vh;
+}
 .sidebar {
   position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   background: linear-gradient(180deg, #123f3b 0%, #0d302e 100%);
-  color: #e6f0eb; padding: 24px 18px;
+  color: #e6f0eb; padding: 22px 16px 32px;
 }
-.side-nav-top { display: flex; gap: 8px; margin-bottom: 16px; }
+.side-nav-top { display: flex; gap: 6px; margin-bottom: 10px; }
+.side-font-row { display: flex; gap: 6px; margin-bottom: 16px; }
 .side-btn {
-  flex: 1; text-align: center; padding: 6px 10px; border-radius: 6px;
-  border: 1px solid rgba(255,255,255,.25); color: #eef5f2; background: transparent;
+  flex: 1; text-align: center; min-height: 34px; padding: 5px 8px; border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, .24); color: #eef5f2; background: transparent;
   text-decoration: none; font-size: .82rem; cursor: pointer; font-family: inherit;
+  display: inline-flex; align-items: center; justify-content: center;
 }
-.side-btn:hover { background: rgba(255,255,255,.12); }
+.side-btn:hover { background: rgba(255, 255, 255, .12); }
+.side-close { display: none; }
+.doc-label {
+  font-weight: 700; margin-bottom: 10px; color: #f0d4a0;
+  font-size: .9rem; line-height: 1.45;
+  padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, .14);
+}
 #toc-list { list-style: none; margin: 0; padding: 0; font-size: .84rem; }
-#toc-list li { margin: 3px 0; }
+#toc-list li { margin: 2px 0; }
 #toc-list li.h3 { padding-left: 14px; opacity: .88; font-size: .8rem; }
-#toc-list a { color: #d5e6e0; text-decoration: none; display: block; padding: 3px 6px; border-radius: 4px; }
-#toc-list a:hover { background: rgba(255,255,255,.1); }
-.main { padding: 40px clamp(20px, 4.5vw, 64px) 84px; min-width: 0; }
-.status-box { padding: 24px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
-article h1 { font: 700 2rem/1.3 var(--serif); color: var(--teal-deep); border-bottom: 2px solid var(--teal); padding-bottom: 10px; }
-article h2 { font: 700 1.42rem/1.35 var(--serif); color: var(--teal-deep); margin-top: 2.1em; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
-article h3 { font: 700 1.14rem/1.4 var(--serif); color: var(--teal); margin-top: 1.6em; }
+#toc-list a {
+  color: #d5e6e0; text-decoration: none; display: block;
+  padding: 5px 8px; border-radius: 6px; line-height: 1.45;
+  transition: background .15s, color .15s;
+}
+#toc-list a:hover { background: rgba(255, 255, 255, .1); }
+#toc-list a.active { background: rgba(240, 212, 160, .18); color: #f6e0b5; font-weight: 600; }
+
+.main {
+  padding: 36px clamp(20px, 4.5vw, 64px) calc(64px + env(safe-area-inset-bottom));
+  min-width: 0;
+}
+.status-box {
+  padding: 22px; border-radius: 10px;
+  background: var(--card); border: 1px solid var(--line);
+  font-size: .95rem;
+}
+article { max-width: 860px; margin: 0 auto; word-wrap: break-word; overflow-wrap: break-word; }
+article h1 {
+  font: 700 clamp(1.5rem, 3vw, 2rem)/1.32 var(--serif);
+  color: var(--teal-deep); border-bottom: 2px solid var(--teal);
+  padding-bottom: 10px; margin-top: 0;
+}
+article h2 {
+  font: 700 clamp(1.22rem, 2.2vw, 1.44rem)/1.35 var(--serif);
+  color: var(--teal-deep); margin-top: 2em;
+  border-bottom: 1px solid var(--line); padding-bottom: 6px;
+  scroll-margin-top: 68px;
+}
+article h3 {
+  font: 700 1.1rem/1.4 var(--serif);
+  color: var(--teal); margin-top: 1.55em;
+  scroll-margin-top: 68px;
+}
 article blockquote {
-  margin: 16px 0; padding: 12px 18px; border-left: 4px solid var(--teal);
+  margin: 16px 0; padding: 12px 16px; border-left: 4px solid var(--teal);
   background: var(--teal-soft); border-radius: 0 8px 8px 0;
 }
-article table { width: 100%; border-collapse: collapse; margin: 18px 0; background: var(--card); font-size: .92rem; display: block; overflow-x: auto; }
-article th, article td { padding: 9px 12px; border: 1px solid var(--line); text-align: left; }
-article th { background: var(--teal-soft); color: var(--teal-deep); }
-article code { background: var(--teal-soft); padding: 1px 5px; border-radius: 4px; font-size: .9em; }
-article pre { background: #1e2826; color: #e8f1ed; padding: 14px 16px; border-radius: 8px; overflow-x: auto; }
+article blockquote > :first-child { margin-top: 0; }
+article blockquote > :last-child { margin-bottom: 0; }
+article table {
+  width: 100%; border-collapse: collapse; margin: 18px 0;
+  background: var(--card); font-size: .9rem;
+  display: block; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  border-radius: 8px;
+}
+article th, article td { padding: 8px 11px; border: 1px solid var(--line); text-align: left; }
+article th { background: var(--teal-soft); color: var(--teal-deep); white-space: nowrap; }
+article code { background: var(--teal-soft); padding: 1px 5px; border-radius: 4px; font-size: .88em; }
+article pre {
+  background: #1b2422; color: #e8f1ed; padding: 14px 16px;
+  border-radius: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  font-size: .88rem; line-height: 1.6;
+}
 article pre code { background: transparent; padding: 0; color: inherit; }
-@media (max-width: 960px) { .layout { grid-template-columns: 1fr; } .sidebar { position: relative; height: auto; max-height: 45vh; } }
-@media print { .sidebar { display: none; } .layout { display: block; } }
+article img { max-width: 100%; height: auto; border-radius: 8px; }
+mjx-container[display="true"] {
+  overflow-x: auto; overflow-y: hidden; max-width: 100%;
+  padding: 6px 2px; -webkit-overflow-scrolling: touch;
+}
+
+/* Chapter navigation */
+.chapter-nav {
+  max-width: 860px; margin: 42px auto 0; padding-top: 20px;
+  border-top: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+}
+.nav-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 40px; padding: 8px 15px; border-radius: 8px;
+  background: var(--teal-soft); color: var(--teal-deep);
+  font-size: .88rem; font-weight: 600; text-decoration: none;
+  border: 1px solid var(--line);
+}
+.nav-btn:hover { background: var(--teal); color: #fffdf8; border-color: var(--teal); }
+.nav-btn.disabled { opacity: .45; pointer-events: none; }
+
+@media (max-width: 960px) {
+  .mobile-bar { display: flex; }
+  .layout { display: block; }
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0;
+    width: 300px; max-width: 84vw; height: 100vh;
+    z-index: 50;
+    transform: translateX(-105%);
+    transition: transform .24s ease;
+    box-shadow: 8px 0 32px rgba(0, 0, 0, .35);
+  }
+  .sidebar.open { transform: translateX(0); }
+  .side-close { display: inline-flex; flex: 0 0 auto; width: 34px; }
+  .main { padding: 20px 16px calc(52px + env(safe-area-inset-bottom)); }
+  article { font-size: .96rem; line-height: 1.82; }
+  .chapter-nav { flex-direction: column; align-items: stretch; }
+}
+@media print {
+  .mobile-bar, .sidebar, .drawer-mask, .chapter-nav { display: none !important; }
+  .layout { display: block; }
+  .main { padding: 0; }
+}
 </style>
 <script>
 window.MathJax = {
@@ -69,28 +215,114 @@ window.MathJax = {
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 </head>
 <body>
+<header class="mobile-bar">
+  <div class="mobile-bar-left">
+    <button type="button" class="m-btn" id="m-toc-btn" aria-label="展开目录">☰ 目录</button>
+    <span class="mobile-title" id="m-doc-title">教材笔记</span>
+  </div>
+  <a class="m-btn" href="index.html">首页</a>
+  <button type="button" class="m-btn" id="m-theme-btn" aria-label="切换深色模式">🌙</button>
+</header>
+<div class="drawer-mask" id="drawer-mask"></div>
+
 <div class="layout">
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar" aria-label="章节目录">
     <div class="side-nav-top">
-      <a class="side-btn" href="index.html">← 返回首页</a>
+      <a class="side-btn" href="index.html">← 首页</a>
       <button type="button" class="side-btn" id="theme-btn">🌙 夜间</button>
+      <button type="button" class="side-btn side-close" id="side-close" aria-label="关闭目录">×</button>
     </div>
-    <div id="doc-label" style="font-weight:700;margin-bottom:10px;color:#f0d4a0;font-size:.92rem;">目录加载中…</div>
+    <div class="side-font-row">
+      <button type="button" class="side-btn" id="font-dec" aria-label="减小字号">A-</button>
+      <button type="button" class="side-btn" id="font-inc" aria-label="增大字号">A+</button>
+    </div>
+    <div class="doc-label" id="doc-label">目录加载中…</div>
     <ul id="toc-list"></ul>
   </aside>
   <main class="main">
     <article id="content"><div class="status-box">正在加载讲义并渲染数学公式，请稍候…</div></article>
+    <nav class="chapter-nav" id="chapter-nav" aria-label="章节切换"></nav>
   </main>
 </div>
+
 <script>
+const SERIES = [
+  [
+    '高等数学/教材笔记/第01章-函数.md',
+    '高等数学/教材笔记/第02章-极限与连续.md',
+    '高等数学/教材笔记/第03章-一元函数微分学.md',
+    '高等数学/教材笔记/第04章-一元函数微分学的应用.md',
+    '高等数学/教材笔记/第05章-一元函数积分学.md',
+    '高等数学/教材笔记/第06章-一元函数积分学的应用.md',
+    '高等数学/教材笔记/第07章-常微分方程.md'
+  ],
+  [
+    '线性代数/第01章-行列式.md',
+    '线性代数/第02章-矩阵及其运算.md',
+    '线性代数/第03章-向量组.md',
+    '线性代数/第04章-线性方程组.md',
+    '线性代数/第05章-相似矩阵与二次型.md'
+  ]
+];
+
 const themeBtn = document.getElementById('theme-btn');
+const mThemeBtn = document.getElementById('m-theme-btn');
 function applyTheme(dark) {
   document.documentElement.classList.toggle('dark', dark);
   themeBtn.textContent = dark ? '☀️ 日间' : '🌙 夜间';
+  mThemeBtn.textContent = dark ? '☀️' : '🌙';
   try { localStorage.setItem('aaa_theme', dark ? 'dark' : 'light'); } catch (e) {}
 }
-try { if (localStorage.getItem('aaa_theme') === 'dark') applyTheme(true); } catch (e) {}
-themeBtn.addEventListener('click', () => applyTheme(!document.documentElement.classList.contains('dark')));
+try {
+  const saved = localStorage.getItem('aaa_theme');
+  if (saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    applyTheme(true);
+  }
+} catch (e) {}
+[themeBtn, mThemeBtn].forEach(b => b.addEventListener('click', () => applyTheme(!document.documentElement.classList.contains('dark'))));
+
+let fontSize = 16;
+try {
+  const s = parseInt(localStorage.getItem('aaa_font_size'), 10);
+  if (s >= 13 && s <= 22) { fontSize = s; document.documentElement.style.fontSize = fontSize + 'px'; }
+} catch (e) {}
+function setFontSize(next) {
+  fontSize = Math.max(13, Math.min(22, next));
+  document.documentElement.style.fontSize = fontSize + 'px';
+  try { localStorage.setItem('aaa_font_size', String(fontSize)); } catch (e) {}
+}
+document.getElementById('font-inc').addEventListener('click', () => setFontSize(fontSize + 1));
+document.getElementById('font-dec').addEventListener('click', () => setFontSize(fontSize - 1));
+
+const sidebar = document.getElementById('sidebar');
+const mask = document.getElementById('drawer-mask');
+function setDrawer(open) {
+  sidebar.classList.toggle('open', open);
+  mask.classList.toggle('open', open);
+  document.body.classList.toggle('drawer-open', open);
+}
+document.getElementById('m-toc-btn').addEventListener('click', () => setDrawer(!sidebar.classList.contains('open')));
+document.getElementById('side-close').addEventListener('click', () => setDrawer(false));
+mask.addEventListener('click', () => setDrawer(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setDrawer(false); });
+
+function renderChapterNav(file) {
+  const nav = document.getElementById('chapter-nav');
+  for (const list of SERIES) {
+    const i = list.indexOf(file);
+    if (i === -1) continue;
+    const shortName = p => p.split('/').pop().replace(/\.md$/i, '');
+    const prev = i > 0
+      ? `<a class="nav-btn" href="reader.html?file=${encodeURIComponent(list[i - 1])}">← 上一章：${shortName(list[i - 1])}</a>`
+      : `<span class="nav-btn disabled">已是第一章</span>`;
+    const next = i < list.length - 1
+      ? `<a class="nav-btn" href="reader.html?file=${encodeURIComponent(list[i + 1])}">下一章：${shortName(list[i + 1])} →</a>`
+      : `<span class="nav-btn disabled">本册已完结</span>`;
+    nav.innerHTML = `${prev}<a class="nav-btn" href="index.html">返回门户首页</a>${next}`;
+    return;
+  }
+  nav.innerHTML = `<a class="nav-btn" href="index.html">← 返回门户首页</a>`;
+}
 
 window.addEventListener('DOMContentLoaded', async () => {
   const params = new URLSearchParams(location.search);
@@ -98,18 +330,23 @@ window.addEventListener('DOMContentLoaded', async () => {
   const container = document.getElementById('content');
   const toc = document.getElementById('toc-list');
   const label = document.getElementById('doc-label');
+  const mTitle = document.getElementById('m-doc-title');
+
   if (!file || file.includes('..') || file.startsWith('http')) {
     container.innerHTML = '<div class="status-box">未指定有效的 Markdown 笔记路径，请从 <a href="index.html">门户首页</a> 选择章节。</div>';
     return;
   }
-  label.textContent = file.split('/').pop().replace(/\.md$/i, '');
-  document.title = label.textContent + '｜AAA 自学讲义';
+  const cleanTitle = file.split('/').pop().replace(/\.md$/i, '');
+  label.textContent = cleanTitle;
+  mTitle.textContent = cleanTitle;
+  document.title = cleanTitle + '｜AAA 自学讲义';
+  renderChapterNav(file);
+
   try {
     const res = await fetch(encodeURI(file));
     if (!res.ok) throw new Error('HTTP ' + res.status);
     let md = await res.text();
 
-    // Protect math blocks from marked parsing underscores/backslashes
     const mathStore = [];
     md = md.replace(/\$\$[\s\S]*?\$\$|\$[^$\n]+?\$/g, m => {
       const id = mathStore.push(m) - 1;
@@ -120,16 +357,32 @@ window.addEventListener('DOMContentLoaded', async () => {
     html = html.replace(/@@MATH_(\d+)@@/g, (_, i) => mathStore[Number(i)]);
     container.innerHTML = html;
 
-    // Build TOC
     let idx = 0;
+    const headings = [];
     container.querySelectorAll('h2, h3').forEach(h => {
       const id = 'h-' + (++idx);
       h.id = id;
       const li = document.createElement('li');
       li.className = h.tagName.toLowerCase();
-      li.innerHTML = `<a href="#${id}">${h.textContent}</a>`;
+      const a = document.createElement('a');
+      a.href = '#' + id;
+      a.textContent = h.textContent;
+      a.addEventListener('click', () => setDrawer(false));
+      li.appendChild(a);
       toc.appendChild(li);
+      headings.push({ el: h, link: a });
     });
+
+    if ('IntersectionObserver' in window && headings.length) {
+      const obs = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            headings.forEach(h => h.link.classList.toggle('active', h.el === entry.target));
+          }
+        });
+      }, { rootMargin: '-12% 0px -75% 0px' });
+      headings.forEach(h => obs.observe(h.el));
+    }
 
     if (window.MathJax && window.MathJax.typesetPromise) {
       await window.MathJax.typesetPromise([container]);
