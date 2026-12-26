@@ -16,35 +16,53 @@ COMMON_WIDGET_CSS = """
 <style id="aaa-canvas-lab-style">
 .aaa-lab-box {
   background: #fffdf8; border: 1px solid #ddd5c5; border-top: 3px solid #155b55;
-  border-radius: 14px; padding: 20px 22px; margin: 26px 0 32px;
+  border-radius: 14px; padding: 18px 20px; margin: 24px 0 30px;
   box-shadow: 0 8px 26px rgba(16,62,59,.06);
-  font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
 }
 .aaa-lab-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
-.aaa-lab-title { font-weight: 700; color: #103e3b; font-size: 1.02rem; }
+.aaa-lab-title { font-weight: 700; color: #103e3b; font-size: 1.02rem; line-height: 1.4; }
 .aaa-lab-note { margin: 0 0 12px; font-size: .88rem; color: #5c6b66; line-height: 1.7; }
 .aaa-lab-ctrl {
-  display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+  display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center;
   margin: 10px 0 14px; padding: 10px 14px; background: #f4efe3; border-radius: 10px; font-size: .88rem;
 }
-.aaa-lab-ctrl label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #243330; }
+.aaa-lab-ctrl label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: #243330; flex-wrap: wrap; }
 .aaa-lab-ctrl select, .aaa-lab-ctrl button {
-  padding: 5px 10px; border-radius: 6px; border: 1px solid #ddd5c5;
-  background: #fffdf8; color: #243330; font-family: inherit; cursor: pointer;
+  min-height: 34px; padding: 5px 10px; border-radius: 7px; border: 1px solid #d4cab6;
+  background: #fffdf8; color: #243330; font-family: inherit; font-size: .86rem; cursor: pointer;
+  max-width: 100%;
 }
+.aaa-lab-ctrl input[type="range"] { accent-color: #155b55; min-width: 120px; }
 .aaa-lab-canvas {
-  width: 100%; max-width: 720px; height: 320px; display: block; margin: 0 auto;
-  background: #fffefb; border: 1px solid #ddd5c5; border-radius: 10px; cursor: crosshair;
+  width: 100%; max-width: 720px; height: auto; aspect-ratio: 720 / 320;
+  display: block; margin: 0 auto;
+  background: #fffefb; border: 1px solid #ddd5c5; border-radius: 10px;
+  cursor: crosshair; touch-action: manipulation;
 }
 .aaa-lab-readout {
-  margin-top: 10px; font-size: .88rem; color: #556560;
-  display: flex; flex-wrap: wrap; gap: 16px; justify-content: center;
+  margin-top: 10px; font-size: .86rem; color: #556560;
+  display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: center;
+  text-align: center;
 }
-html.aaa-dark .aaa-lab-box { background: #222b29; border-color: #354440; }
+html.aaa-dark .aaa-lab-box { background: #202927; border-color: #354440; border-top-color: #58b4a4; }
 html.aaa-dark .aaa-lab-title { color: #9ad2c7; }
 html.aaa-dark .aaa-lab-note { color: #9fb2ac; }
-html.aaa-dark .aaa-lab-ctrl { background: #1a2321; }
+html.aaa-dark .aaa-lab-ctrl { background: #18211f; }
 html.aaa-dark .aaa-lab-ctrl label { color: #dce4e1; }
+html.aaa-dark .aaa-lab-ctrl select, html.aaa-dark .aaa-lab-ctrl button {
+  background: #232e2c; color: #dce4e1; border-color: #3b4f4a;
+}
+html.aaa-dark .aaa-lab-readout { color: #a7bab4; }
+@media (max-width: 640px) {
+  .aaa-lab-box { padding: 14px 12px; margin: 18px 0 24px; border-radius: 12px; }
+  .aaa-lab-title { font-size: .96rem; }
+  .aaa-lab-ctrl { flex-direction: column; align-items: stretch; padding: 10px 12px; gap: 10px; }
+  .aaa-lab-ctrl label { width: 100%; justify-content: space-between; }
+  .aaa-lab-ctrl select { width: 100%; }
+  .aaa-lab-ctrl input[type="range"] { flex: 1 1 120px; }
+  .aaa-lab-readout { font-size: .82rem; gap: 6px 12px; }
+}
 @media print { .aaa-lab-ctrl { display: none !important; } }
 </style>
 """
@@ -267,7 +285,7 @@ def inject_one(rel: str, widget_html: str) -> None:
     pos = m.end() if m else (re.search(r"<main[^>]*>", txt, flags=re.I).end())
     txt = txt[:pos] + block + txt[pos:]
     p.write_text(txt, encoding="utf-8")
-    print(f"[REWRITTEN CANVAS COPY] {rel}")
+    print(f"[UPGRADED CANVAS UI] {rel}")
 
 
 def main() -> None:
