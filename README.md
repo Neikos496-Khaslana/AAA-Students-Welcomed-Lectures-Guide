@@ -4,7 +4,7 @@
 
 > *A student-first, free open-source lecture guide project turning dense university textbooks into readable self-study notes.*
 
-## 编写指南\n\n想贡献新章节？请先读 **[编写指南_章节生产手册.md](编写指南_章节生产手册.md)** —— 完整的组件库/文案规范/QA 流程，AI 或人类作者读完即可开工。\n\n## 怎么读
+## 社区文档\n\n- [Git 与 GitHub 通识教程](社区文档/Git与GitHub通识教程.md)——从零开始学 Git 和 GitHub，含 PR 完整工作流\n- [GitHub 安全与隐私教程](社区文档/GitHub安全与隐私教程.md)——威胁模型、邮箱隐私、凭据保护、泄露应急\n\n## 编写指南\n\n想贡献新章节？请先读 **[编写指南_章节生产手册.md](编写指南_章节生产手册.md)** —— 完整的组件库/文案规范/QA 流程，AI 或人类作者读完即可开工。\n\n## 怎么读
 
 - **在线浏览（推荐）**：在仓库 `Settings → Pages` 中将 Source 设为 **GitHub Actions**，推送 `main` 后会自动发布 `index.html`。HTML 讲义可直接打开，Markdown 笔记会通过 `reader.html` 完整渲染 MathJax 公式（GitHub 网页端在单文件公式超过一千处时容易渲染超时）。
 - **本地离线**：`高等数学/直觉讲义/` 和 `高等数学/零基础慢讲/` 下的 HTML 全部内嵌了样式、脚本与 MathJax，下载后双击即可断网看；如果想在本地通过 `index.html` 浏览 Markdown 笔记，在仓库根目录起一个临时静态服务即可：
