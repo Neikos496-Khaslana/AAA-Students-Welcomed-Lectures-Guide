@@ -1,7 +1,59 @@
 # AAA-Students-Welcomed-Lectures-Guide
-面向全体学生的免费互动教程制作计划：把难啃的教材改写成零基础能懂、学有余力能拔高的自学讲义。先从《高等数学》开始，未来覆盖大多数教材。/A student-first, free interactive guide-make project: turning difficult textbooks into self-study lecture guides for every learner — from zero-base to advanced. Starting with Calculus; many more to come.
 
-## 目录
+> 面向全体学生的免费开源互动自学讲义计划：把难啃的大学教材改写成**零基础能懂、学有余力能拔高**的自学讲义。先从《高等数学》《线性代数》起步，持续扩展至更多学科。  
+> *A student-first, free interactive guide-making project: turning difficult textbooks into self-study lecture guides for every learner — from zero-base to advanced.*
 
-- [高等数学](高等数学/README.md)：直觉讲义（4 章）、零基础慢讲、教材笔记（7 章）
-- [线性代数](线性代数/README.md)：教材笔记（5 章）
+## 在线阅读与离线使用
+
+- **GitHub Pages 在线门户**：在仓库 `Settings → Pages` 中将 Source 设为 **GitHub Actions**，推送 `main` 后即可通过 `https://<你的用户名>.github.io/AAA-Students-Welcomed-Lectures-Guide/` 直接在线阅读所有互动 HTML 讲义与完整公式渲染的 Markdown 笔记（彻底避开 GitHub 网页端大文件 MathJax 超时截断问题）。
+- **本地离线阅读**：
+  - `直觉讲义` 与 `零基础慢讲` 为**单文件自包含 HTML**（内嵌样式、交互画布与 MathJax），下载后**双击即可断网阅读**；
+  - 若需本地通过 `index.html` / `reader.html` 浏览全部 Markdown 笔记，在仓库根目录运行 `python3 -m http.server 8000` 后访问 `http://localhost:8000`。
+
+## 三大系列定位
+
+| 系列 | 形态 | 参照教材 | 适合人群与使用场景 |
+|---|---|---|---|
+| **直觉讲义** | 单文件互动 HTML（宣纸配色、夜间模式、原生 Canvas、可打印） | 同济《高等数学》第八版·上册 | 零基础入门、想先看懂“为什么”再看公式的同学 |
+| **零基础慢讲** | 单文件 HTML（逐题拆解步骤） | 同济《高等数学》习题 | 做题卡壳、需要一步步带着推演的同学 |
+| **教材笔记** | Markdown（配套在线阅读器 `reader.html`） | 朱士信、唐烁《高等数学（第三版）上册》&《线性代数》 | 考前系统复习、查漏补缺、核对原书编号与题型归纳 |
+
+## 课程目录总览
+
+### 1. [高等数学](高等数学/README.md)
+
+- **直觉讲义**（已发布 **5 章**，见 [高等数学/直觉讲义/README.md](高等数学/直觉讲义/README.md)）：
+  - [第 01 章 函数与预备知识](高等数学/直觉讲义/第01章_函数与预备知识.html)（含 3 个原生 Canvas 互动实验）
+  - [第 02 章 极限与连续](高等数学/直觉讲义/第02章_极限与连续.html)（含 ε–δ 挑战赛等 3 个互动实验）
+  - [第 03 章 导数与微分](高等数学/直觉讲义/第03章_导数与微分.html)
+  - [第 04 章 微分中值定理与导数的应用](高等数学/直觉讲义/第04章_微分中值定理与导数的应用.html)
+  - [第 07 章 微分方程](高等数学/直觉讲义/第07章_微分方程.html)
+- **零基础慢讲**：
+  - [第 05 章 一元函数积分学（习题 5-1~5-7 逐题慢讲）](高等数学/零基础慢讲/第五章一元函数积分学_高数习题答案.html)
+- **分章教材笔记**（全 **7 章**，见 [高等数学/教材笔记/README.md](高等数学/教材笔记/README.md)）：
+  - [第 01 章 函数](高等数学/教材笔记/第01章-函数.md) ｜ [第 02 章 极限与连续](高等数学/教材笔记/第02章-极限与连续.md) ｜ [第 03 章 一元函数微分学](高等数学/教材笔记/第03章-一元函数微分学.md) ｜ [第 04 章 一元函数微分学的应用](高等数学/教材笔记/第04章-一元函数微分学的应用.md) ｜ [第 05 章 一元函数积分学](高等数学/教材笔记/第05章-一元函数积分学.md) ｜ [第 06 章 一元函数积分学的应用](高等数学/教材笔记/第06章-一元函数积分学的应用.md) ｜ [第 07 章 常微分方程](高等数学/教材笔记/第07章-常微分方程.md)
+
+### 2. [线性代数](线性代数/README.md)
+
+- **分章教材笔记**（全 **5 章**，含应用实例与 MATLAB 小节）：
+  - [第 01 章 行列式](线性代数/第01章-行列式.md) ｜ [第 02 章 矩阵及其运算](线性代数/第02章-矩阵及其运算.md) ｜ [第 03 章 向量组](线性代数/第03章-向量组.md) ｜ [第 04 章 线性方程组](线性代数/第04章-线性方程组.md) ｜ [第 05 章 相似矩阵与二次型](线性代数/第05章-相似矩阵与二次型.md)
+
+## 维护与质量校验脚本 (`tools/`)
+
+仓库内置三套自动化工具，方便后续增补章节与质量回归：
+
+```bash
+# 1. 清理并校验全部 Markdown 笔记（支持 --check 只读校验模式）
+python3 tools/clean_and_verify_md.py --check
+
+# 2. 重新生成第 01 章离线互动 HTML（复用本地 MathJax 离线包）
+python3 tools/build_ch01_html.py
+
+# 3. 为所有 HTML 讲义批量注入/更新夜间模式、字号调节、移动端目录抽屉与章间导航
+python3 tools/upgrade_html_lectures.py
+```
+
+## 开源协议与反馈
+
+- 本项目采用仓库根目录 [LICENSE](LICENSE) 所载开源协议。
+- 发现公式笔误、讲解卡壳或想共建新章节，欢迎直接提交 Issue 或 Pull Request。
