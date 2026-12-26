@@ -770,6 +770,131 @@ details.hint[open] > summary::before { content: "？"; }
     <button class="btn btn-ghost" type="button" data-toggle-solutions aria-pressed="false">展开全部解析</button>
   </div>
 </header>
+<!-- AAA-CANVAS-WIDGET-START -->
+
+<style id="aaa-canvas-lab-style">
+.aaa-lab-box {
+  background: #fffdf8; border: 1px solid #ddd5c5; border-top: 3px solid #155b55;
+  border-radius: 14px; padding: 20px 22px; margin: 26px 0 32px;
+  box-shadow: 0 8px 26px rgba(16,62,59,.07);
+  font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+.aaa-lab-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.aaa-lab-title { font-weight: 700; color: #103e3b; font-size: 1.04rem; }
+.aaa-lab-badge { font-size: .76rem; padding: 3px 10px; border-radius: 999px; background: #fbf1dd; color: #7e571c; font-weight: 600; }
+.aaa-lab-ctrl {
+  display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+  margin: 10px 0 14px; padding: 10px 14px; background: #f4efe3; border-radius: 10px; font-size: .88rem;
+}
+.aaa-lab-ctrl label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #243330; }
+.aaa-lab-ctrl select, .aaa-lab-ctrl button {
+  padding: 5px 10px; border-radius: 6px; border: 1px solid #ddd5c5;
+  background: #fffdf8; color: #243330; font-family: inherit; cursor: pointer;
+}
+.aaa-lab-canvas {
+  width: 100%; max-width: 720px; height: 320px; display: block; margin: 0 auto;
+  background: #fffefb; border: 1px solid #ddd5c5; border-radius: 10px; cursor: crosshair;
+}
+.aaa-lab-readout {
+  margin-top: 10px; font-size: .88rem; color: #556560;
+  display: flex; flex-wrap: wrap; gap: 16px; justify-content: center;
+}
+html.aaa-dark .aaa-lab-box { background: #222b29; border-color: #354440; }
+html.aaa-dark .aaa-lab-title { color: #9ad2c7; }
+html.aaa-dark .aaa-lab-ctrl { background: #1a2321; }
+html.aaa-dark .aaa-lab-ctrl label { color: #dce4e1; }
+@media print { .aaa-lab-ctrl { display: none !important; } }
+</style>
+
+<section class="aaa-lab-box" aria-label="互动实验室：泰勒多项式逐阶贴合">
+  <div class="aaa-lab-head">
+    <span class="aaa-lab-title">交互实验室：拖动泰勒展开阶数 N，看多项式如何贴合原曲线</span>
+    <span class="aaa-lab-badge">原生 Canvas · 泰勒逼近直觉</span>
+  </div>
+  <div class="aaa-lab-ctrl">
+    <label>目标函数：
+      <select id="ch04-fn">
+        <option value="sin">f(x) = sin x（在 x = 0 展开）</option>
+        <option value="cos">f(x) = cos x（在 x = 0 展开）</option>
+        <option value="exp">f(x) = eˣ（在 x = 0 展开）</option>
+      </select>
+    </label>
+    <label>多项式最高阶数 N：<input type="range" id="ch04-n" min="1" max="9" step="1" value="3"><span id="ch04-n-v">3</span></label>
+  </div>
+  <canvas class="aaa-lab-canvas" id="ch04-canvas" width="720" height="320"></canvas>
+  <div class="aaa-lab-readout" id="ch04-out"></div>
+</section>
+<script>
+(function () {
+  var cv = document.getElementById('ch04-canvas');
+  var sel = document.getElementById('ch04-fn');
+  var rng = document.getElementById('ch04-n');
+  var val = document.getElementById('ch04-n-v');
+  var out = document.getElementById('ch04-out');
+  if (!cv) return;
+
+  function fact(k) { var r = 1; for (var i = 2; i <= k; i++) r *= i; return r; }
+  function taylor(kind, x, N) {
+    var s = 0;
+    for (var k = 0; k <= N; k++) {
+      if (kind === 'exp') s += Math.pow(x, k) / fact(k);
+      else if (kind === 'sin' && k % 2 === 1) s += ((k % 4 === 1) ? 1 : -1) * Math.pow(x, k) / fact(k);
+      else if (kind === 'cos' && k % 2 === 0) s += ((k % 4 === 0) ? 1 : -1) * Math.pow(x, k) / fact(k);
+    }
+    return s;
+  }
+
+  function draw() {
+    var ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    var N = parseInt(rng.value, 10); val.textContent = N;
+    var kind = sel.value;
+    var exact = kind === 'sin' ? Math.sin : (kind === 'cos' ? Math.cos : Math.exp);
+
+    var ox = W / 2, oy = kind === 'exp' ? H * 0.72 : H / 2, sx = 56, sy = 56;
+    function toX(x) { return ox + x * sx; }
+    function toY(y) { return oy - y * sy; }
+
+    ctx.strokeStyle = '#9aa8a3'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(W, oy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox, 0); ctx.lineTo(ox, H); ctx.stroke();
+
+    // True curve
+    ctx.strokeStyle = '#155b55'; ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    for (var x = -6; x <= 6; x += 0.04) {
+      var py = toY(exact(x));
+      if (py < -80 || py > H + 80) continue;
+      if (x === -6) ctx.moveTo(toX(x), py); else ctx.lineTo(toX(x), py);
+    }
+    ctx.stroke();
+
+    // Taylor polynomial
+    ctx.strokeStyle = '#9a4e3c'; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    var started = false;
+    for (var x2 = -6; x2 <= 6; x2 += 0.04) {
+      var y2 = taylor(kind, x2, N);
+      var py2 = toY(y2);
+      if (py2 < -120 || py2 > H + 120) { started = false; continue; }
+      if (!started) { ctx.moveTo(toX(x2), py2); started = true; } else ctx.lineTo(toX(x2), py2);
+    }
+    ctx.stroke();
+
+    var errAt2 = Math.abs(exact(2) - taylor(kind, 2, N));
+    out.innerHTML =
+      '<span style="color:#155b55;font-weight:700;">绿线：真实函数 f(x)</span>' +
+      '<span style="color:#9a4e3c;font-weight:700;">红线：' + N + ' 阶麦克劳林多项式 P_' + N + '(x)</span>' +
+      '<span>在 x = 2 处的逼近误差：' + errAt2.toFixed(5) + '</span>';
+  }
+  sel.addEventListener('change', draw);
+  rng.addEventListener('input', draw);
+  draw();
+})();
+</script>
+
+<!-- AAA-CANVAS-WIDGET-END -->
+
 <details class="mobile-toc">
   <summary>本册目录与快捷入口</summary>
   <p class="mobile-hint">阅读提示：较长的行间公式、宽表与图可在框内左右滑动。</p>
@@ -2608,6 +2733,7 @@ window.MathJax = {
 })();
 
 </script>
+
 <!-- AAA-UX-ENHANCEMENT-START -->
 <style id="aaa-ux-style">
 .aaa-toolbar {
@@ -2641,58 +2767,33 @@ window.MathJax = {
 }
 .aaa-nav-btn:hover { background: #155b55; color: #fffdf8; }
 .aaa-nav-btn.disabled { opacity: .45; pointer-events: none; }
-.aaa-drawer-mask {
-  display: none; position: fixed; inset: 0; z-index: 95;
-  background: rgba(10, 22, 20, .48);
-}
+.aaa-drawer-mask { display: none; position: fixed; inset: 0; z-index: 95; background: rgba(10, 22, 20, .48); }
 .aaa-drawer-mask.open { display: block; }
 
-/* Dark mode */
-html.aaa-dark body {
-  background: #141918 !important; color: #dce4e1 !important;
-}
-html.aaa-dark .layout,
-html.aaa-dark .page,
-html.aaa-dark main,
-html.aaa-dark .main,
-html.aaa-dark .container {
+html.aaa-dark body { background: #141918 !important; color: #dce4e1 !important; }
+html.aaa-dark .layout, html.aaa-dark .page, html.aaa-dark main, html.aaa-dark .main, html.aaa-dark .container {
   background: #1b2220 !important; color: #dce4e1 !important;
 }
-html.aaa-dark .card,
-html.aaa-dark .example-box,
-html.aaa-dark .widget,
-html.aaa-dark table,
-html.aaa-dark details,
-html.aaa-dark blockquote {
-  background: #222b29 !important; color: #dce4e1 !important;
-  border-color: #354440 !important;
+html.aaa-dark .card, html.aaa-dark .example-box, html.aaa-dark .widget, html.aaa-dark table, html.aaa-dark details, html.aaa-dark blockquote {
+  background: #222b29 !important; color: #dce4e1 !important; border-color: #354440 !important;
 }
 html.aaa-dark th { background: #1c3935 !important; color: #e8f4f0 !important; }
 html.aaa-dark td { border-color: #354440 !important; }
-html.aaa-dark h1, html.aaa-dark h2, html.aaa-dark h3, html.aaa-dark h4 {
-  color: #9ad2c7 !important;
-}
+html.aaa-dark h1, html.aaa-dark h2, html.aaa-dark h3, html.aaa-dark h4 { color: #9ad2c7 !important; }
 html.aaa-dark a { color: #7cc9bb; }
 html.aaa-dark canvas { filter: invert(0.88) hue-rotate(180deg); }
-html.aaa-dark .aaa-tool-btn {
-  background: rgba(34,43,41,.94); color: #dce4e1; border-color: #3b4f4a;
-}
-html.aaa-dark .aaa-nav-btn {
-  background: #243936; color: #d6ebe6; border-color: #35544f;
-}
+html.aaa-dark .aaa-tool-btn { background: rgba(34,43,41,.94); color: #dce4e1; border-color: #3b4f4a; }
+html.aaa-dark .aaa-nav-btn { background: #243936; color: #d6ebe6; border-color: #35544f; }
 
 @media (max-width: 960px) {
   .aaa-toc-fab { display: inline-flex; }
   .sidebar {
     position: fixed !important; top: 0; left: 0; bottom: 0; width: 290px; max-width: 84vw;
-    height: 100vh !important; z-index: 100;
-    transform: translateX(-105%); transition: transform .24s ease;
+    height: 100vh !important; z-index: 100; transform: translateX(-105%); transition: transform .24s ease;
   }
   .sidebar.aaa-open { transform: translateX(0); }
 }
-@media print {
-  .aaa-toolbar, .aaa-chapter-nav, .aaa-drawer-mask { display: none !important; }
-}
+@media print { .aaa-toolbar, .aaa-chapter-nav, .aaa-drawer-mask { display: none !important; } }
 </style>
 <div class="aaa-drawer-mask" id="aaa-drawer-mask"></div>
 <div class="aaa-toolbar" aria-label="阅读辅助工具栏">
@@ -2705,7 +2806,7 @@ html.aaa-dark .aaa-nav-btn {
 <nav class="aaa-chapter-nav" aria-label="章节切换">
   <a class="aaa-nav-btn" href="第03章_导数与微分.html">← 上一章：第03章 导数与微分</a>
   <a class="aaa-nav-btn" href="../../index.html">返回门户首页</a>
-  <a class="aaa-nav-btn" href="../零基础慢讲/第五章一元函数积分学_高数习题答案.html">下一章：第五章 积分学习题慢讲 →</a>
+  <a class="aaa-nav-btn" href="第05章_一元函数积分学.html">下一章：第05章 一元函数积分学 →</a>
 </nav>
 <script id="aaa-ux-script">
 (function () {
@@ -2717,22 +2818,14 @@ html.aaa-dark .aaa-nav-btn {
   var mask = document.getElementById('aaa-drawer-mask');
   var sidebar = document.querySelector('.sidebar');
 
-  // Restore theme
   function applyTheme(dark) {
     root.classList.toggle('aaa-dark', dark);
     if (themeBtn) themeBtn.textContent = dark ? '☀️ 日间' : '🌙 夜间';
     try { localStorage.setItem('aaa_theme', dark ? 'dark' : 'light'); } catch (e) {}
   }
-  try {
-    if (localStorage.getItem('aaa_theme') === 'dark') applyTheme(true);
-  } catch (e) {}
-  if (themeBtn) {
-    themeBtn.addEventListener('click', function () {
-      applyTheme(!root.classList.contains('aaa-dark'));
-    });
-  }
+  try { if (localStorage.getItem('aaa_theme') === 'dark') applyTheme(true); } catch (e) {}
+  if (themeBtn) themeBtn.addEventListener('click', function () { applyTheme(!root.classList.contains('aaa-dark')); });
 
-  // Font size zoom
   var size = 16;
   try {
     var saved = parseInt(localStorage.getItem('aaa_font_size'), 10);
@@ -2746,7 +2839,6 @@ html.aaa-dark .aaa-nav-btn {
   if (incBtn) incBtn.addEventListener('click', function () { setSize(size + 1); });
   if (decBtn) decBtn.addEventListener('click', function () { setSize(size - 1); });
 
-  // Mobile sidebar drawer
   if (!sidebar && tocBtn) tocBtn.style.display = 'none';
   function toggleDrawer(open) {
     if (!sidebar) return;
@@ -2754,13 +2846,9 @@ html.aaa-dark .aaa-nav-btn {
     if (mask) mask.classList.toggle('open', open);
   }
   if (tocBtn && sidebar) {
-    tocBtn.addEventListener('click', function () {
-      toggleDrawer(!sidebar.classList.contains('aaa-open'));
-    });
+    tocBtn.addEventListener('click', function () { toggleDrawer(!sidebar.classList.contains('aaa-open')); });
     if (mask) mask.addEventListener('click', function () { toggleDrawer(false); });
-    sidebar.querySelectorAll('a').forEach(function (a) {
-      a.addEventListener('click', function () { toggleDrawer(false); });
-    });
+    sidebar.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function () { toggleDrawer(false); }); });
   }
 })();
 </script>
