@@ -1,0 +1,42 @@
+name: Quality Check
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Verify Markdown notes formatting and LaTeX
+        run: python3 tools/clean_and_verify_md.py --check
+      - name: Verify internal HTML & Markdown links
+        run: |
+          python3 - << 'EOF'
+          import re, sys
+          from pathlib import Path
+          from urllib.parse import unquote
+
+          root = Path(".")
+          errors = []
+          for md in list(root.rglob("README.md")):
+              text = md.read_text(encoding="utf-8")
+              for m in re.finditer(r"\]\(([^)#]+)\)", text):
+                  href = m.group(1).strip()
+                  if href.startswith(("http://", "https://", "mailto:")):
+                      continue
+                  target = (md.parent / unquote(href)).resolve()
+                  if not target.exists():
+                      errors.append(f"{md}: broken link -> {href}")
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+          print("All README relative links verified OK.")
+          EOF
