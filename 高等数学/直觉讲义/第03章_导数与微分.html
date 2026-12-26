@@ -765,12 +765,12 @@ details.hint[open] > summary::before { content: "？"; }
 .aaa-lab-box {
   background: #fffdf8; border: 1px solid #ddd5c5; border-top: 3px solid #155b55;
   border-radius: 14px; padding: 20px 22px; margin: 26px 0 32px;
-  box-shadow: 0 8px 26px rgba(16,62,59,.07);
+  box-shadow: 0 8px 26px rgba(16,62,59,.06);
   font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
 }
-.aaa-lab-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
-.aaa-lab-title { font-weight: 700; color: #103e3b; font-size: 1.04rem; }
-.aaa-lab-badge { font-size: .76rem; padding: 3px 10px; border-radius: 999px; background: #fbf1dd; color: #7e571c; font-weight: 600; }
+.aaa-lab-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.aaa-lab-title { font-weight: 700; color: #103e3b; font-size: 1.02rem; }
+.aaa-lab-note { margin: 0 0 12px; font-size: .88rem; color: #5c6b66; line-height: 1.7; }
 .aaa-lab-ctrl {
   display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
   margin: 10px 0 14px; padding: 10px 14px; background: #f4efe3; border-radius: 10px; font-size: .88rem;
@@ -790,22 +790,23 @@ details.hint[open] > summary::before { content: "？"; }
 }
 html.aaa-dark .aaa-lab-box { background: #222b29; border-color: #354440; }
 html.aaa-dark .aaa-lab-title { color: #9ad2c7; }
+html.aaa-dark .aaa-lab-note { color: #9fb2ac; }
 html.aaa-dark .aaa-lab-ctrl { background: #1a2321; }
 html.aaa-dark .aaa-lab-ctrl label { color: #dce4e1; }
 @media print { .aaa-lab-ctrl { display: none !important; } }
 </style>
 
-<section class="aaa-lab-box" aria-label="互动实验室：割线逼近切线">
+<section class="aaa-lab-box" aria-label="互动图解：割线逼近切线">
   <div class="aaa-lab-head">
-    <span class="aaa-lab-title">交互实验室：拖动 Δx → 0，亲眼看割线变成切线</span>
-    <span class="aaa-lab-badge">原生 Canvas · 导数几何直觉</span>
+    <span class="aaa-lab-title">章前互动图解：把 Δx 慢慢拉向 0，观察割线如何变成切线</span>
   </div>
+  <p class="aaa-lab-note">红线是过两点的割线，虚线是定点处的真实切线。拖动 Δx 滑块向左缩小时，留意下方“割线斜率 Δy/Δx”与“导数 f'(x₀)”的差值如何趋于 0。</p>
   <div class="aaa-lab-ctrl">
     <label>函数：
       <select id="ch03-fn">
-        <option value="x2">f(x) = 0.5x²（在 x₀ = 1 处切线斜率 = 1）</option>
-        <option value="sin">f(x) = sin x（在 x₀ = 0.5 处切线斜率 ≈ 0.878）</option>
-        <option value="exp">f(x) = e^(0.5x)（在 x₀ = 1 处切线斜率 ≈ 0.824）</option>
+        <option value="x2">f(x) = 0.5x²（x₀ = 1 处导数 = 1）</option>
+        <option value="sin">f(x) = sin x（x₀ = 0.5 处导数 ≈ 0.878）</option>
+        <option value="exp">f(x) = e^(0.5x)（x₀ = 1 处导数 ≈ 0.824）</option>
       </select>
     </label>
     <label>步长 Δx：<input type="range" id="ch03-dx" min="0.02" max="2.0" step="0.02" value="1.40"><span id="ch03-dx-v">1.40</span></label>
@@ -815,80 +816,44 @@ html.aaa-dark .aaa-lab-ctrl label { color: #dce4e1; }
 </section>
 <script>
 (function () {
-  var cv = document.getElementById('ch03-canvas');
-  var sel = document.getElementById('ch03-fn');
-  var rng = document.getElementById('ch03-dx');
-  var val = document.getElementById('ch03-dx-v');
-  var out = document.getElementById('ch03-out');
+  var cv = document.getElementById('ch03-canvas'), sel = document.getElementById('ch03-fn');
+  var rng = document.getElementById('ch03-dx'), val = document.getElementById('ch03-dx-v'), out = document.getElementById('ch03-out');
   if (!cv) return;
-
   function draw() {
     var ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
     ctx.clearRect(0, 0, W, H);
     var dx = parseFloat(rng.value); val.textContent = dx.toFixed(2);
     var k = sel.value;
-    var cfg = k === 'x2'
-      ? { x0: 1.0, f: function (x) { return 0.5 * x * x; }, df: function (x) { return x; } }
-      : k === 'sin'
-      ? { x0: 0.5, f: function (x) { return Math.sin(x); }, df: function (x) { return Math.cos(x); } }
+    var cfg = k === 'x2' ? { x0: 1.0, f: function (x) { return 0.5 * x * x; }, df: function (x) { return x; } }
+      : k === 'sin' ? { x0: 0.5, f: Math.sin, df: Math.cos }
       : { x0: 1.0, f: function (x) { return Math.exp(0.5 * x); }, df: function (x) { return 0.5 * Math.exp(0.5 * x); } };
-
     var ox = 150, oy = H - 56, sx = 120, sy = 76;
     function toX(x) { return ox + x * sx; }
     function toY(y) { return oy - y * sy; }
-
     ctx.strokeStyle = '#ebe5d8'; ctx.lineWidth = 1;
-    for (var g = -1; g <= 4; g++) {
-      ctx.beginPath(); ctx.moveTo(toX(g), 0); ctx.lineTo(toX(g), H); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, toY(g)); ctx.lineTo(W, toY(g)); ctx.stroke();
-    }
+    for (var g = -1; g <= 4; g++) { ctx.beginPath(); ctx.moveTo(toX(g), 0); ctx.lineTo(toX(g), H); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, toY(g)); ctx.lineTo(W, toY(g)); ctx.stroke(); }
     ctx.strokeStyle = '#9aa8a3'; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(W, oy); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(ox, 0); ctx.lineTo(ox, H); ctx.stroke();
-
-    // Curve
-    ctx.strokeStyle = '#155b55'; ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    for (var x = -1.2; x <= 4.2; x += 0.03) {
-      var px = toX(x), py = toY(cfg.f(x));
-      if (x === -1.2) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-    }
+    ctx.strokeStyle = '#155b55'; ctx.lineWidth = 2.6; ctx.beginPath();
+    for (var x = -1.2; x <= 4.2; x += 0.03) { if (x === -1.2) ctx.moveTo(toX(x), toY(cfg.f(x))); else ctx.lineTo(toX(x), toY(cfg.f(x))); }
     ctx.stroke();
-
-    var x0 = cfg.x0, y0 = cfg.f(x0);
-    var x1 = x0 + dx, y1 = cfg.f(x1);
-    var kSec = (y1 - y0) / dx, kTan = cfg.df(x0);
-
-    // Exact tangent (dashed gold)
+    var x0 = cfg.x0, y0 = cfg.f(x0), x1 = x0 + dx, y1 = cfg.f(x1), kSec = (y1 - y0) / dx, kTan = cfg.df(x0);
     ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = '#b7863e'; ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(toX(x0 - 1.4), toY(y0 - 1.4 * kTan));
-    ctx.lineTo(toX(x0 + 2.4), toY(y0 + 2.4 * kTan));
-    ctx.stroke(); ctx.restore();
-
-    // Secant (solid rose)
+    ctx.beginPath(); ctx.moveTo(toX(x0 - 1.4), toY(y0 - 1.4 * kTan)); ctx.lineTo(toX(x0 + 2.4), toY(y0 + 2.4 * kTan)); ctx.stroke(); ctx.restore();
     ctx.strokeStyle = '#9a4e3c'; ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(toX(x0 - 0.8), toY(y0 - 0.8 * kSec));
-    ctx.lineTo(toX(x1 + 0.8), toY(y1 + 0.8 * kSec));
-    ctx.stroke();
-
-    // Points P and Q
+    ctx.beginPath(); ctx.moveTo(toX(x0 - 0.8), toY(y0 - 0.8 * kSec)); ctx.lineTo(toX(x1 + 0.8), toY(y1 + 0.8 * kSec)); ctx.stroke();
     ctx.fillStyle = '#155b55'; ctx.beginPath(); ctx.arc(toX(x0), toY(y0), 5.5, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#9a4e3c'; ctx.beginPath(); ctx.arc(toX(x1), toY(y1), 5.5, 0, Math.PI * 2); ctx.fill();
-
-    out.innerHTML =
-      '<span style="color:#9a4e3c;font-weight:700;">割线斜率 Δy/Δx = ' + kSec.toFixed(4) + '</span>' +
-      '<span style="color:#b7863e;font-weight:700;">真实导数 f\'(x₀) = ' + kTan.toFixed(4) + '</span>' +
-      '<span>误差：' + Math.abs(kSec - kTan).toFixed(4) + '</span>';
+    out.innerHTML = '<span style="color:#9a4e3c;font-weight:700;">割线斜率 Δy/Δx = ' + kSec.toFixed(4) + '</span><span style="color:#b7863e;font-weight:700;">切线斜率 f\'(x₀) = ' + kTan.toFixed(4) + '</span><span>误差：' + Math.abs(kSec - kTan).toFixed(4) + '</span>';
   }
-  sel.addEventListener('change', draw);
-  rng.addEventListener('input', draw);
-  draw();
+  sel.addEventListener('change', draw); rng.addEventListener('input', draw); draw();
 })();
 </script>
 
 <!-- AAA-CANVAS-WIDGET-END -->
+
+
 
 <details class="mobile-toc">
   <summary>本册目录与快捷入口</summary>
@@ -2571,6 +2536,7 @@ window.MathJax = {
 })();
 
 </script>
+
 
 <!-- AAA-UX-ENHANCEMENT-START -->
 <style id="aaa-ux-style">

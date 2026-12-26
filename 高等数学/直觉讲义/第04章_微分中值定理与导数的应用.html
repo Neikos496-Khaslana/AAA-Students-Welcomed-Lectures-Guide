@@ -776,12 +776,12 @@ details.hint[open] > summary::before { content: "？"; }
 .aaa-lab-box {
   background: #fffdf8; border: 1px solid #ddd5c5; border-top: 3px solid #155b55;
   border-radius: 14px; padding: 20px 22px; margin: 26px 0 32px;
-  box-shadow: 0 8px 26px rgba(16,62,59,.07);
+  box-shadow: 0 8px 26px rgba(16,62,59,.06);
   font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
 }
-.aaa-lab-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
-.aaa-lab-title { font-weight: 700; color: #103e3b; font-size: 1.04rem; }
-.aaa-lab-badge { font-size: .76rem; padding: 3px 10px; border-radius: 999px; background: #fbf1dd; color: #7e571c; font-weight: 600; }
+.aaa-lab-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.aaa-lab-title { font-weight: 700; color: #103e3b; font-size: 1.02rem; }
+.aaa-lab-note { margin: 0 0 12px; font-size: .88rem; color: #5c6b66; line-height: 1.7; }
 .aaa-lab-ctrl {
   display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
   margin: 10px 0 14px; padding: 10px 14px; background: #f4efe3; border-radius: 10px; font-size: .88rem;
@@ -801,38 +801,35 @@ details.hint[open] > summary::before { content: "？"; }
 }
 html.aaa-dark .aaa-lab-box { background: #222b29; border-color: #354440; }
 html.aaa-dark .aaa-lab-title { color: #9ad2c7; }
+html.aaa-dark .aaa-lab-note { color: #9fb2ac; }
 html.aaa-dark .aaa-lab-ctrl { background: #1a2321; }
 html.aaa-dark .aaa-lab-ctrl label { color: #dce4e1; }
 @media print { .aaa-lab-ctrl { display: none !important; } }
 </style>
 
-<section class="aaa-lab-box" aria-label="互动实验室：泰勒多项式逐阶贴合">
+<section class="aaa-lab-box" aria-label="互动图解：泰勒多项式逼近">
   <div class="aaa-lab-head">
-    <span class="aaa-lab-title">交互实验室：拖动泰勒展开阶数 N，看多项式如何贴合原曲线</span>
-    <span class="aaa-lab-badge">原生 Canvas · 泰勒逼近直觉</span>
+    <span class="aaa-lab-title">章前互动图解：泰勒多项式怎样一阶阶贴近原函数</span>
   </div>
+  <p class="aaa-lab-note">把阶数 N 从 1 慢慢拉到 9：多项式总是在展开点 x = 0 附近先贴合，随着阶数提高，贴合范围再一点点向两侧铺开——这就是“局部逼近”的直观含义。</p>
   <div class="aaa-lab-ctrl">
     <label>目标函数：
       <select id="ch04-fn">
-        <option value="sin">f(x) = sin x（在 x = 0 展开）</option>
-        <option value="cos">f(x) = cos x（在 x = 0 展开）</option>
-        <option value="exp">f(x) = eˣ（在 x = 0 展开）</option>
+        <option value="sin">f(x) = sin x（x = 0 处展开）</option>
+        <option value="cos">f(x) = cos x（x = 0 处展开）</option>
+        <option value="exp">f(x) = eˣ（x = 0 处展开）</option>
       </select>
     </label>
-    <label>多项式最高阶数 N：<input type="range" id="ch04-n" min="1" max="9" step="1" value="3"><span id="ch04-n-v">3</span></label>
+    <label>最高阶数 N：<input type="range" id="ch04-n" min="1" max="9" step="1" value="3"><span id="ch04-n-v">3</span></label>
   </div>
   <canvas class="aaa-lab-canvas" id="ch04-canvas" width="720" height="320"></canvas>
   <div class="aaa-lab-readout" id="ch04-out"></div>
 </section>
 <script>
 (function () {
-  var cv = document.getElementById('ch04-canvas');
-  var sel = document.getElementById('ch04-fn');
-  var rng = document.getElementById('ch04-n');
-  var val = document.getElementById('ch04-n-v');
-  var out = document.getElementById('ch04-out');
+  var cv = document.getElementById('ch04-canvas'), sel = document.getElementById('ch04-fn');
+  var rng = document.getElementById('ch04-n'), val = document.getElementById('ch04-n-v'), out = document.getElementById('ch04-out');
   if (!cv) return;
-
   function fact(k) { var r = 1; for (var i = 2; i <= k; i++) r *= i; return r; }
   function taylor(kind, x, N) {
     var s = 0;
@@ -843,57 +840,36 @@ html.aaa-dark .aaa-lab-ctrl label { color: #dce4e1; }
     }
     return s;
   }
-
   function draw() {
     var ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
     ctx.clearRect(0, 0, W, H);
     var N = parseInt(rng.value, 10); val.textContent = N;
-    var kind = sel.value;
-    var exact = kind === 'sin' ? Math.sin : (kind === 'cos' ? Math.cos : Math.exp);
-
+    var kind = sel.value, exact = kind === 'sin' ? Math.sin : (kind === 'cos' ? Math.cos : Math.exp);
     var ox = W / 2, oy = kind === 'exp' ? H * 0.72 : H / 2, sx = 56, sy = 56;
     function toX(x) { return ox + x * sx; }
     function toY(y) { return oy - y * sy; }
-
     ctx.strokeStyle = '#9aa8a3'; ctx.lineWidth = 1.3;
     ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(W, oy); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(ox, 0); ctx.lineTo(ox, H); ctx.stroke();
-
-    // True curve
-    ctx.strokeStyle = '#155b55'; ctx.lineWidth = 2.8;
-    ctx.beginPath();
-    for (var x = -6; x <= 6; x += 0.04) {
-      var py = toY(exact(x));
-      if (py < -80 || py > H + 80) continue;
-      if (x === -6) ctx.moveTo(toX(x), py); else ctx.lineTo(toX(x), py);
-    }
+    ctx.strokeStyle = '#155b55'; ctx.lineWidth = 2.8; ctx.beginPath();
+    for (var x = -6; x <= 6; x += 0.04) { var py = toY(exact(x)); if (py < -80 || py > H + 80) continue; if (x === -6) ctx.moveTo(toX(x), py); else ctx.lineTo(toX(x), py); }
     ctx.stroke();
-
-    // Taylor polynomial
-    ctx.strokeStyle = '#9a4e3c'; ctx.lineWidth = 2.2;
-    ctx.beginPath();
+    ctx.strokeStyle = '#9a4e3c'; ctx.lineWidth = 2.2; ctx.beginPath();
     var started = false;
     for (var x2 = -6; x2 <= 6; x2 += 0.04) {
-      var y2 = taylor(kind, x2, N);
-      var py2 = toY(y2);
-      if (py2 < -120 || py2 > H + 120) { started = false; continue; }
+      var py2 = toY(taylor(kind, x2, N)); if (py2 < -120 || py2 > H + 120) { started = false; continue; }
       if (!started) { ctx.moveTo(toX(x2), py2); started = true; } else ctx.lineTo(toX(x2), py2);
     }
     ctx.stroke();
-
-    var errAt2 = Math.abs(exact(2) - taylor(kind, 2, N));
-    out.innerHTML =
-      '<span style="color:#155b55;font-weight:700;">绿线：真实函数 f(x)</span>' +
-      '<span style="color:#9a4e3c;font-weight:700;">红线：' + N + ' 阶麦克劳林多项式 P_' + N + '(x)</span>' +
-      '<span>在 x = 2 处的逼近误差：' + errAt2.toFixed(5) + '</span>';
+    out.innerHTML = '<span style="color:#155b55;font-weight:700;">绿线：f(x)</span><span style="color:#9a4e3c;font-weight:700;">红线：' + N + ' 阶泰勒多项式</span><span>x = 2 处误差：' + Math.abs(exact(2) - taylor(kind, 2, N)).toFixed(5) + '</span>';
   }
-  sel.addEventListener('change', draw);
-  rng.addEventListener('input', draw);
-  draw();
+  sel.addEventListener('change', draw); rng.addEventListener('input', draw); draw();
 })();
 </script>
 
 <!-- AAA-CANVAS-WIDGET-END -->
+
+
 
 <details class="mobile-toc">
   <summary>本册目录与快捷入口</summary>
@@ -2733,6 +2709,7 @@ window.MathJax = {
 })();
 
 </script>
+
 
 <!-- AAA-UX-ENHANCEMENT-START -->
 <style id="aaa-ux-style">
