@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>教材笔记在线阅读器｜AAA 自学讲义</title>
+<style>
+:root {
+  --paper: #fbf8f0; --ink: #243330; --muted: #66736e;
+  --teal: #155b55; --teal-deep: #103e3b; --teal-soft: #e8f1ed;
+  --line: #ddd5c5; --card: #fffdf8;
+  --sans: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+}
+html.dark {
+  --paper: #181f1d; --ink: #dce4e1; --muted: #98aba5;
+  --teal: #58b4a4; --teal-deep: #9ad2c7; --teal-soft: #213734;
+  --line: #31413d; --card: #212b29;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--sans); background: var(--paper); color: var(--ink); line-height: 1.85; }
+.layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); max-width: 1380px; margin: 0 auto; min-height: 100vh; }
+.sidebar {
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  background: linear-gradient(180deg, #123f3b 0%, #0d302e 100%);
+  color: #e6f0eb; padding: 24px 18px;
+}
+.side-nav-top { display: flex; gap: 8px; margin-bottom: 16px; }
+.side-btn {
+  flex: 1; text-align: center; padding: 6px 10px; border-radius: 6px;
+  border: 1px solid rgba(255,255,255,.25); color: #eef5f2; background: transparent;
+  text-decoration: none; font-size: .82rem; cursor: pointer; font-family: inherit;
+}
+.side-btn:hover { background: rgba(255,255,255,.12); }
+#toc-list { list-style: none; margin: 0; padding: 0; font-size: .84rem; }
+#toc-list li { margin: 3px 0; }
+#toc-list li.h3 { padding-left: 14px; opacity: .88; font-size: .8rem; }
+#toc-list a { color: #d5e6e0; text-decoration: none; display: block; padding: 3px 6px; border-radius: 4px; }
+#toc-list a:hover { background: rgba(255,255,255,.1); }
+.main { padding: 40px clamp(20px, 4.5vw, 64px) 84px; min-width: 0; }
+.status-box { padding: 24px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
+article h1 { font: 700 2rem/1.3 var(--serif); color: var(--teal-deep); border-bottom: 2px solid var(--teal); padding-bottom: 10px; }
+article h2 { font: 700 1.42rem/1.35 var(--serif); color: var(--teal-deep); margin-top: 2.1em; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+article h3 { font: 700 1.14rem/1.4 var(--serif); color: var(--teal); margin-top: 1.6em; }
+article blockquote {
+  margin: 16px 0; padding: 12px 18px; border-left: 4px solid var(--teal);
+  background: var(--teal-soft); border-radius: 0 8px 8px 0;
+}
+article table { width: 100%; border-collapse: collapse; margin: 18px 0; background: var(--card); font-size: .92rem; display: block; overflow-x: auto; }
+article th, article td { padding: 9px 12px; border: 1px solid var(--line); text-align: left; }
+article th { background: var(--teal-soft); color: var(--teal-deep); }
+article code { background: var(--teal-soft); padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+article pre { background: #1e2826; color: #e8f1ed; padding: 14px 16px; border-radius: 8px; overflow-x: auto; }
+article pre code { background: transparent; padding: 0; color: inherit; }
+@media (max-width: 960px) { .layout { grid-template-columns: 1fr; } .sidebar { position: relative; height: auto; max-height: 45vh; } }
+@media print { .sidebar { display: none; } .layout { display: block; } }
+</style>
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['$', '$'], ['\\(', '\\)']],
+    displayMath: [['$$', '$$'], ['\\[', '\\]']],
+    processEscapes: true
+  },
+  options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="side-nav-top">
+      <a class="side-btn" href="index.html">← 返回首页</a>
+      <button type="button" class="side-btn" id="theme-btn">🌙 夜间</button>
+    </div>
+    <div id="doc-label" style="font-weight:700;margin-bottom:10px;color:#f0d4a0;font-size:.92rem;">目录加载中…</div>
+    <ul id="toc-list"></ul>
+  </aside>
+  <main class="main">
+    <article id="content"><div class="status-box">正在加载讲义并渲染数学公式，请稍候…</div></article>
+  </main>
+</div>
+<script>
+const themeBtn = document.getElementById('theme-btn');
+function applyTheme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  themeBtn.textContent = dark ? '☀️ 日间' : '🌙 夜间';
+  try { localStorage.setItem('aaa_theme', dark ? 'dark' : 'light'); } catch (e) {}
+}
+try { if (localStorage.getItem('aaa_theme') === 'dark') applyTheme(true); } catch (e) {}
+themeBtn.addEventListener('click', () => applyTheme(!document.documentElement.classList.contains('dark')));
+
+window.addEventListener('DOMContentLoaded', async () => {
+  const params = new URLSearchParams(location.search);
+  const file = params.get('file');
+  const container = document.getElementById('content');
+  const toc = document.getElementById('toc-list');
+  const label = document.getElementById('doc-label');
+  if (!file || file.includes('..') || file.startsWith('http')) {
+    container.innerHTML = '<div class="status-box">未指定有效的 Markdown 笔记路径，请从 <a href="index.html">门户首页</a> 选择章节。</div>';
+    return;
+  }
+  label.textContent = file.split('/').pop().replace(/\.md$/i, '');
+  document.title = label.textContent + '｜AAA 自学讲义';
+  try {
+    const res = await fetch(encodeURI(file));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    let md = await res.text();
+
+    // Protect math blocks from marked parsing underscores/backslashes
+    const mathStore = [];
+    md = md.replace(/\$\$[\s\S]*?\$\$|\$[^$\n]+?\$/g, m => {
+      const id = mathStore.push(m) - 1;
+      return `@@MATH_${id}@@`;
+    });
+
+    let html = window.marked ? window.marked.parse(md) : '<pre>' + md + '</pre>';
+    html = html.replace(/@@MATH_(\d+)@@/g, (_, i) => mathStore[Number(i)]);
+    container.innerHTML = html;
+
+    // Build TOC
+    let idx = 0;
+    container.querySelectorAll('h2, h3').forEach(h => {
+      const id = 'h-' + (++idx);
+      h.id = id;
+      const li = document.createElement('li');
+      li.className = h.tagName.toLowerCase();
+      li.innerHTML = `<a href="#${id}">${h.textContent}</a>`;
+      toc.appendChild(li);
+    });
+
+    if (window.MathJax && window.MathJax.typesetPromise) {
+      await window.MathJax.typesetPromise([container]);
+    }
+  } catch (err) {
+    container.innerHTML = `<div class="status-box">无法加载 <code>${file}</code>（${err.message}）。提示：本地双击 <code>reader.html</code> 可能受浏览器 CORS 限制，请在 GitHub Pages 或本地执行 <code>python3 -m http.server</code> 后访问。</div>`;
+  }
+});
+</script>
+</body>
+</html>
