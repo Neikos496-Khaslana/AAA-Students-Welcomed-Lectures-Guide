@@ -49,4 +49,4 @@ python3 tools/upgrade_html_lectures.py         # 更新 HTML 的夜间模式、�
 
 ## 纠错与参与
 
-哪里有公式笔误、推导跳步或者看不懂的地方，直接提 Issue 或 PR 就行。协议见根目录 [LICENSE](LICENSE)。
+哪里有公式笔误、推导跳步或者看不懂的地方，直接提 Issue 或 PR 就行。协议见根目录 [LICENSE](LICENSE)，教材版权边界、免责声明与第三方致谢见 [DISCLAIMER.md](DISCLAIMER.md) 与 [NOTICE](NOTICE)。
