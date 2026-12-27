@@ -1,8 +1,4 @@
 # AAA-Students-Welcomed-Lectures-Guide
-<<<<<<< HEAD
-面向全体学生的免费互动教程制作计划：把难啃的教材改写成零基础能懂、学有余力能拔高的自学讲义。先从《高等数学》开始，未来覆盖大多数教材。/A student-first, free interactive guide-make project: turning difficult textbooks into self-study lecture guides for every learner — from zero-base to advanced. Starting with Calculus; many more to come.
-
-=======
 
 一套面向大学生的免费开源自学讲义，目标是把教材里写得过于压缩的定义、推导和题型拆开讲明白。目前包含《高等数学》上册和《线性代数》两门课。
 
@@ -27,7 +23,7 @@
 ### [高等数学](高等数学/README.md)
 
 - **直觉讲义（1–7 章）**：见 [高等数学/直觉讲义/README.md](高等数学/直觉讲义/README.md)
-  - [第 01 章 函数与预备知识](高等数学/直觉讲义/第01章_函数与预备知识.html)
+  - [第 01 章 函数与初等函数](高等数学/直觉讲义/第01章_函数与初等函数.html)
   - [第 02 章 极限与连续](高等数学/直觉讲义/第02章_极限与连续.html)
   - [第 03 章 导数与微分](高等数学/直觉讲义/第03章_导数与微分.html)
   - [第 04 章 微分中值定理与导数的应用](高等数学/直觉讲义/第04章_微分中值定理与导数的应用.html)
@@ -47,11 +43,11 @@
 
 ```bash
 python3 tools/clean_and_verify_md.py --check   # 检查 Markdown 公式与格式
+python3 tools/check_repo_hygiene.py            # 检查目录位置、门户与 README 链接及 HTML 结构
 python3 tools/inject_chapter_canvases.py       # 更新第 03/04/07 章的互动图解
 python3 tools/upgrade_html_lectures.py         # 更新 HTML 的夜间模式、字号与章间跳转栏
 ```
 
 ## 纠错与参与
 
-哪里有公式笔误、推导跳步或者看不懂的地方，直接提 Issue 或 PR 就行。协议见根目录 [LICENSE](LICENSE)，教材版权边界、免责声明与第三方致谢见 [DISCLAIMER.md](DISCLAIMER.md) 与 [NOTICE](NOTICE)。
->>>>>>> 519bea0794c5f1ca4856bb7ec418bf6627a1e623ef2946f85d27fe7d2a5f8b2f
+哪里有公式笔误、推导跳步或者看不懂的地方，欢迎提 Issue 或 PR；提交代码与讲义前请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)（含目录命名规范与本地质检命令）。协议见根目录 [LICENSE](LICENSE)，教材版权边界、免责声明与第三方致谢见 [DISCLAIMER.md](DISCLAIMER.md) 与 [NOTICE](NOTICE)。
