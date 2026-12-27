@@ -1,0 +1,3125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>向心 · 点与圆关系｜C++ 封装案例 2 互动课</title>
+<meta name="description" content="给 C++ 零基础初学者的点与圆关系互动课件：拖动点、圆心与半径实时看 d² 与 r² 的比较，另有生活类比、类设计图、完整代码、分文件编写与随堂测验。">
+<style>
+/* ============================================================
+   01 · 变量、重置与通用工具
+   ============================================================ */
+:root{
+  --paper:#f3eddd;
+  --paper-deep:#ebe2cd;
+  --cream:#fbf6e9;
+  --white:#fffdf7;
+  --ink:#152b24;
+  --ink-2:#2a4037;
+  --muted:#58695f;
+  --line:rgba(21,43,36,.15);
+  --line-strong:rgba(21,43,36,.31);
+  --pine:#0e3a32;
+  --pine-deep:#09251f;
+  --teal:#0d7b6d;
+  --teal-deep:#095046;
+  --mint:#d9ebe2;
+  --mint-soft:#eaf3ec;
+  --coral:#e45b3e;
+  --coral-deep:#a43c28;
+  --blush:#f7ddd3;
+  --yellow:#f2c64e;
+  --amber:#d4931c;
+  --amber-deep:#724a05;
+  --butter:#f7e7bd;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-display:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC","SimSun",serif;
+  --font-hand:"KaiTi","STKaiti","Kaiti SC","FangSong","STFangsong",serif;
+  --font-mono:"Cascadia Code","Cascadia Mono","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --font-math:"Cambria Math","STIX Two Math","Georgia","Times New Roman",serif;
+  --shadow-sm:4px 5px 0 var(--ink);
+  --shadow-md:7px 8px 0 var(--ink);
+  --header-h:68px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 20px);-webkit-text-size-adjust:100%;}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:16px;line-height:1.75;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:clip;
+}
+h1,h2,h3,h4,p,blockquote,figure,ol,ul,dl,dd{margin:0;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+a{color:inherit;}
+button,input,summary{font:inherit;color:inherit;}
+button{cursor:pointer;}
+svg{display:block;max-width:100%;}
+code,kbd,pre{font-family:var(--font-mono);}
+code{font-size:.9em;}
+[hidden]{display:none !important;}
+::selection{background:var(--coral);color:var(--white);}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:8px;}
+.sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.wrap{width:min(1180px,calc(100% - 48px));margin-inline:auto;}
+.mono{font-family:var(--font-mono);}
+.mv{font-family:var(--font-math);font-style:italic;font-weight:700;font-size:1.06em;}
+.nowrap{white-space:nowrap;}
+.skip-link{position:fixed;left:14px;top:-80px;z-index:1000;background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+p code,li code,.side p code,.analogy p code{background:rgba(13,123,109,.1);color:#08544b;padding:.08em .38em;border-radius:5px;white-space:nowrap;font-size:.88em;}
+
+/* ============================================================
+   02 · 顶部进度与导航
+   ============================================================ */
+.scroll-progress{position:fixed;inset:0 0 auto 0;height:3px;background:transparent;z-index:700;pointer-events:none;}
+#progressBar{display:block;width:0;height:100%;border-radius:0 4px 4px 0;background:linear-gradient(90deg,var(--coral),var(--yellow));transition:width .08s linear;}
+.site-header{position:sticky;top:0;z-index:600;background:rgba(243,237,221,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);}
+.nav-shell{width:min(1220px,calc(100% - 40px));min-height:var(--header-h);margin-inline:auto;display:flex;align-items:center;gap:20px;}
+.brand{display:inline-flex;align-items:center;gap:10px;flex-shrink:0;text-decoration:none;color:var(--ink);}
+.brand-mark{width:38px;height:38px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--ink);border-radius:12px;background:var(--pine-deep);color:var(--cream);box-shadow:2px 3px 0 var(--ink);transform:rotate(-4deg);}
+.brand-mark svg{width:31px;height:31px;overflow:visible;}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;}
+.brand-text strong{font-family:var(--font-serif);font-size:21px;font-weight:900;letter-spacing:.12em;white-space:nowrap;}
+.brand-text small{margin-top:3px;font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.11em;color:var(--muted);white-space:nowrap;}
+.chapter-nav{margin-left:auto;display:flex;align-items:center;gap:1px;}
+.nav-link{display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border-radius:999px;text-decoration:none;color:var(--ink-2);font-size:12.5px;font-weight:700;white-space:nowrap;transition:background .2s,color .2s;}
+.nav-link:hover{background:rgba(21,43,36,.07);}
+.nav-num{font-family:var(--font-mono);font-size:9.5px;font-weight:700;opacity:.54;}
+.nav-link.is-active{background:var(--ink);color:var(--cream);}
+.nav-link.is-active .nav-num{color:var(--yellow);opacity:1;}
+.header-cta{display:none;margin-left:auto;align-items:center;gap:7px;flex-shrink:0;padding:8px 14px;border:1.5px solid var(--ink);border-radius:999px;background:var(--ink);color:var(--cream);font-size:12.5px;font-weight:700;text-decoration:none;box-shadow:2px 3px 0 var(--coral);}
+.header-cta .arrow{color:var(--yellow);}
+
+/* ============================================================
+   03 · 首屏
+   ============================================================ */
+.hero{position:relative;padding:clamp(42px,5.8vw,80px) 0 clamp(66px,7vw,102px);overflow:clip;}
+.hero::before{content:"";position:absolute;width:720px;height:720px;right:-220px;top:-320px;border-radius:50%;background:radial-gradient(circle,rgba(242,198,78,.38),rgba(242,198,78,0) 64%);pointer-events:none;z-index:0;}
+.hero-orbit{position:absolute;width:840px;height:840px;right:-330px;top:-350px;border:1px dashed rgba(21,43,36,.13);border-radius:50%;pointer-events:none;z-index:0;}
+.hero-orbit::before{content:"";position:absolute;inset:118px;border:1px solid rgba(21,43,36,.07);border-radius:50%;}
+.hero-orbit::after{content:"";position:absolute;left:162px;bottom:74px;width:14px;height:14px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 7px rgba(228,91,62,.12);}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(380px,.96fr);align-items:center;gap:clamp(28px,5vw,70px);}
+.hero-copy{min-width:0;}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 14px 7px 11px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(251,246,233,.78);font-size:12.5px;font-weight:700;letter-spacing:.025em;color:var(--teal-deep);}
+.kicker-pip{display:block;width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(228,91,62,.14);}
+.kicker-slash{color:var(--line-strong);font-weight:400;}
+.kicker-lesson{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--muted);}
+.hero h1{margin-top:19px;font-family:var(--font-display);font-weight:900;font-size:clamp(54px,7.25vw,98px);line-height:1.08;letter-spacing:-.05em;}
+.hero-line{display:block;}
+.hero-line + .hero-line{margin-top:.035em;padding-left:clamp(0px,2.2vw,32px);}
+.hero-word{position:relative;display:inline-block;z-index:0;padding:0 .08em .01em .03em;color:var(--coral-deep);}
+.hero-word::before{content:"";position:absolute;z-index:-1;left:-.12em;right:-.14em;top:-.045em;bottom:-.055em;border:2.6px solid var(--coral);border-radius:50%;transform:rotate(-3.2deg);}
+.hero-lede{margin-top:25px;max-width:552px;font-size:clamp(16px,1.36vw,18.5px);font-weight:500;line-height:1.9;color:var(--ink-2);}
+.hero-lede strong{color:var(--ink);font-weight:800;}
+.hero-lede .mv{color:var(--coral-deep);}
+.hero-desc{margin-top:8px;max-width:528px;font-size:14px;line-height:1.85;color:var(--muted);}
+.hero-actions{margin-top:26px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 21px;border:1.5px solid var(--ink);border-radius:999px;font-size:14.5px;font-weight:700;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background .2s,color .2s;}
+.btn-primary{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--coral);}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral);}
+.btn-primary .arrow{display:inline-block;color:var(--yellow);transition:transform .2s;}
+.btn-primary:hover .arrow{transform:translateX(3px);}
+.btn-quiet{display:inline-flex;align-items:center;gap:7px;min-height:48px;padding:9px 5px;border-bottom:1.5px solid var(--ink);border-radius:0;text-decoration:none;font-size:14.5px;font-weight:700;color:var(--ink);transition:color .2s,border-color .2s;}
+.btn-quiet:hover{color:var(--coral-deep);border-color:var(--coral);}
+.hero-meta{margin-top:23px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font-size:12.5px;font-weight:600;letter-spacing:.015em;color:var(--muted);}
+.hero-meta span{display:inline-flex;align-items:center;}
+.hero-meta span + span::before{content:"✦";margin:0 10px;font-size:8px;color:var(--coral);}
+.hero-art{position:relative;min-width:0;width:100%;max-width:520px;justify-self:end;padding:2px 12px 56px 0;}
+.hero-board{position:relative;overflow:hidden;background:var(--pine-deep);color:var(--cream);border:1.5px solid var(--ink);border-radius:28px;padding:20px 22px 17px;box-shadow:10px 11px 0 var(--yellow),17px 19px 0 rgba(21,43,36,.11);transform:rotate(1.4deg);}
+.hero-board::before{content:"";position:absolute;width:300px;height:300px;right:-140px;top:-150px;border-radius:50%;background:radial-gradient(circle,rgba(242,198,78,.2),rgba(242,198,78,0) 68%);pointer-events:none;}
+.board-head{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.11em;color:rgba(251,246,233,.66);}
+.board-tag{padding:3px 7px;border:1px solid rgba(251,246,233,.24);border-radius:5px;color:var(--yellow);font-size:8.5px;letter-spacing:.08em;white-space:nowrap;}
+.hero-svg{position:relative;z-index:1;width:100%;height:auto;margin-top:1px;overflow:visible;}
+.board-foot{position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 15px;padding-top:13px;border-top:1px solid rgba(251,246,233,.15);font-size:12px;font-weight:600;color:rgba(251,246,233,.86);}
+.board-key{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.board-key .rel-symbol{font-family:var(--font-math);font-style:italic;font-weight:700;font-size:14px;color:var(--cream);}
+.board-key .bdot{display:inline-block;width:7px;height:7px;border-radius:50%;}
+.board-key--in .bdot{background:#9bdfd0;}
+.board-key--on .bdot{background:var(--yellow);}
+.board-key--out .bdot{background:#ff937c;}
+.hero-sticker{position:absolute;right:-2px;bottom:4px;z-index:2;display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 18px 9px;border:1.5px solid var(--ink);border-radius:8px 9px 12px 9px;background:var(--butter);box-shadow:3px 4px 0 var(--coral);font-family:var(--font-hand);font-size:22px;font-weight:700;line-height:1.12;color:var(--ink);transform:rotate(-4.5deg);}
+.hero-sticker span{letter-spacing:.06em;}
+.hero-sticker strong{color:var(--coral-deep);font-weight:900;letter-spacing:.04em;}
+.hero-sticker::before{content:"";position:absolute;left:50%;top:-8px;width:42px;height:13px;border:1px solid rgba(21,43,36,.1);background:rgba(251,246,233,.62);transform:translateX(-50%) rotate(2.5deg);}
+
+/* ============================================================
+   04 · 章节通用标题与版式
+   ============================================================ */
+.section{position:relative;padding:clamp(68px,8.2vw,114px) 0;}
+.section-head{max-width:770px;margin-bottom:clamp(28px,3.8vw,44px);}
+.section-head--split{max-width:none;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(290px,.78fr);align-items:end;gap:24px 58px;}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.11em;color:var(--teal);text-transform:uppercase;}
+.eyebrow-no{display:inline-flex;align-items:center;justify-content:center;min-width:29px;padding:3px 7px;border-radius:6px;background:var(--ink);color:var(--yellow);font-size:10.5px;letter-spacing:.04em;line-height:1.56;}
+.eyebrow-rule{display:block;width:24px;height:1.5px;border-radius:2px;background:currentColor;opacity:.5;}
+.section-title{margin-top:15px;font-family:var(--font-display);font-size:clamp(34px,4.35vw,58px);font-weight:900;line-height:1.19;letter-spacing:-.035em;color:var(--ink);}
+.title-accent{color:var(--coral-deep);}
+.title-mark{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.title-mark::after{content:"";position:absolute;z-index:-1;left:-.04em;right:-.05em;bottom:.08em;height:.3em;border-radius:3px;background:var(--yellow);transform:rotate(-1.1deg);}
+.title-underline{position:relative;display:inline-block;white-space:nowrap;}
+.title-underline::after{content:"";position:absolute;left:0;right:0;bottom:-.04em;height:.11em;border-radius:999px;background:var(--coral);transform:rotate(-.8deg);}
+.section-side{padding-bottom:5px;min-width:0;}
+.section-side > p{font-size:16px;line-height:1.88;color:var(--muted);}
+.section-side > p + p{margin-top:12px;}
+.section-side strong{color:var(--ink);font-weight:700;}
+.side-notes{margin-top:16px;padding:12px 15px;border-left:3px solid var(--coral);border-radius:0 12px 12px 0;background:rgba(251,246,233,.68);font-size:13px;line-height:1.8;color:var(--ink-2);}
+.side-notes b{color:var(--coral-deep);}
+.serif-em{font-family:var(--font-serif);font-weight:900;letter-spacing:-.015em;}
+
+/* ============================================================
+   05 · 直觉：三个生活类比
+   ============================================================ */
+.intuition{position:relative;}
+.intuition::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--line-strong) 16%,var(--line-strong) 84%,transparent);}
+.analogy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:stretch;}
+.analogy{position:relative;display:flex;flex-direction:column;min-width:0;overflow:hidden;padding:22px 25px 21px;border:1.5px solid var(--ink);border-radius:24px;box-shadow:5px 6px 0 var(--ink);transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s;}
+.analogy:hover{transform:translate(-3px,-3px);box-shadow:8px 9px 0 var(--ink);}
+.analogy--compass{background:var(--mint);}
+.analogy--delivery{background:var(--butter);}
+.analogy--square{background:var(--white);}
+.analogy-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.analogy-no{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:26px;padding:2px 7px;border-radius:8px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.04em;}
+.analogy-tag{padding:4px 9px;border:1px solid rgba(21,43,36,.23);border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--ink-2);background:rgba(255,253,247,.35);white-space:nowrap;}
+.analogy-art{height:126px;margin:12px 0 4px;display:flex;align-items:center;justify-content:center;}
+.analogy-art svg{width:100%;height:100%;}
+.analogy h3{font-size:clamp(22px,2vw,27px);font-weight:900;line-height:1.35;letter-spacing:-.02em;color:var(--ink);}
+.analogy p{margin-top:7px;font-size:14.3px;line-height:1.88;color:var(--ink-2);}
+.analogy p strong{color:var(--ink);font-weight:800;}
+.analogy-foot{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:auto;padding-top:16px;}
+.analogy-foot span{display:inline-flex;align-items:center;padding:4px 9px;border:1px solid rgba(21,43,36,.17);border-radius:999px;background:rgba(255,253,247,.5);font-size:11.3px;font-weight:700;color:var(--ink-2);line-height:1.55;white-space:nowrap;}
+.relation-strip{position:relative;display:grid;grid-template-columns:1.12fr repeat(3,minmax(0,1fr));margin-top:26px;overflow:hidden;border:1.5px solid var(--ink);border-radius:24px;background:var(--ink);color:var(--cream);box-shadow:6px 7px 0 var(--coral);}
+.strip-lead{padding:25px 28px;min-width:0;}
+.strip-lead small{display:block;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.13em;color:var(--yellow);}
+.strip-lead h3{margin-top:7px;font-size:clamp(23px,2.2vw,30px);font-weight:900;line-height:1.38;color:#fff9ec;}
+.strip-lead p{margin-top:7px;font-size:12.5px;line-height:1.75;color:rgba(251,246,233,.65);}
+.relation-rule{position:relative;display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;padding:23px 22px;border-left:1px solid rgba(251,246,233,.15);background:rgba(251,246,233,.025);}
+.relation-rule::before{content:"";position:absolute;left:22px;right:22px;top:0;height:4px;border-radius:0 0 4px 4px;background:var(--rc);opacity:.95;}
+.relation-rule--in{--rc:#8edbcc;}
+.relation-rule--on{--rc:var(--yellow);}
+.relation-rule--out{--rc:#ff927a;}
+.relation-rule .relation-math{font-family:var(--font-math);font-style:italic;font-size:clamp(24px,2.35vw,31px);font-weight:700;line-height:1.35;color:var(--rc);white-space:nowrap;}
+.relation-rule strong{font-size:15.5px;font-weight:800;color:#fff9ec;letter-spacing:.02em;}
+.relation-rule span{font-size:11.8px;line-height:1.65;color:rgba(251,246,233,.64);}
+
+/* ============================================================
+   06 · 实验台
+   ============================================================ */
+.lab-section{
+  position:relative;overflow:clip;color:var(--cream);
+  background:
+    radial-gradient(circle at 86% 7%,rgba(242,198,78,.16),transparent 27%),
+    radial-gradient(circle at 6% 94%,rgba(228,91,62,.14),transparent 27%),
+    linear-gradient(156deg,#092620 0%,#113c33 55%,#0b2d26 100%);
+}
+.lab-section::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,246,233,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,246,233,.045) 1px,transparent 1px);background-size:46px 46px;-webkit-mask-image:radial-gradient(ellipse at 62% 30%,#000 5%,transparent 74%);mask-image:radial-gradient(ellipse at 62% 30%,#000 5%,transparent 74%);}
+.lab-section .wrap{position:relative;z-index:1;}
+.lab-section .eyebrow{color:var(--yellow);}
+.lab-section .eyebrow-no{background:var(--yellow);color:var(--ink);}
+.lab-section .section-title{color:#fff9ec;}
+.lab-section .section-title .title-accent{color:#ffac96;}
+.lab-section .section-title .title-mark{color:#fff9ec;}
+.lab-section .section-title .title-mark::after{background:var(--coral);opacity:.92;}
+.lab-section .section-side > p{color:rgba(251,246,233,.71);}
+.lab-section .section-side strong{color:var(--yellow);}
+.lab-section .side-notes{background:rgba(251,246,233,.07);color:rgba(251,246,233,.8);border-left-color:var(--yellow);}
+.lab-section .side-notes b{color:var(--yellow);}
+.lab-shell{position:relative;border:2px solid #041512;border-radius:28px;background:var(--cream);color:var(--ink);box-shadow:10px 12px 0 var(--yellow),0 30px 70px rgba(0,0,0,.3);overflow:hidden;}
+.lab-shell[data-state="inside"]{--rel:#0d8375;--rel-soft:#deefe8;--rel-deep:#07584f;--rel-line:rgba(13,131,117,.5);--rel-seal-ink:#fffdf7;}
+.lab-shell[data-state="on"]{--rel:#dfa01d;--rel-soft:#f9e8b8;--rel-deep:#6e4703;--rel-line:rgba(173,124,22,.58);--rel-seal-ink:#1a2d25;}
+.lab-shell[data-state="outside"]{--rel:#df5a3d;--rel-soft:#f9dfd6;--rel-deep:#90341f;--rel-line:rgba(223,90,61,.55);--rel-seal-ink:#fffdf7;}
+.lab-chrome{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-height:48px;padding:8px 18px;background:var(--ink);color:var(--cream);border-bottom:2px solid #041512;}
+.window-dots{display:flex;gap:6px;flex:0 0 auto;}
+.window-dots i{display:block;width:9px;height:9px;border-radius:50%;background:var(--coral);}
+.window-dots i:nth-child(2){background:var(--yellow);}
+.window-dots i:nth-child(3){background:#7fbfa7;}
+.chrome-file{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:10.5px;font-weight:600;letter-spacing:.03em;color:rgba(251,246,233,.82);white-space:nowrap;}
+.chrome-file::before{content:"C++";font-size:8px;letter-spacing:.04em;color:var(--yellow);padding:1px 4px;border:1px solid rgba(242,198,78,.32);border-radius:4px;background:rgba(242,198,78,.12);}
+.lab-live{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:9.5px;font-weight:600;letter-spacing:.07em;color:rgba(251,246,233,.66);white-space:nowrap;}
+.lab-live i{display:block;width:6px;height:6px;border-radius:50%;background:#86d2ad;box-shadow:0 0 0 4px rgba(134,210,173,.13);}
+.lab-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(360px,.92fr);align-items:stretch;}
+.stage-pane{display:flex;flex-direction:column;min-width:0;padding:18px 18px 16px;background:#f8f2e4;border-right:1.5px solid var(--ink);}
+.lab-canvas{position:relative;overflow:hidden;border:1.5px solid var(--ink);border-radius:20px;background:#fbf7ec;box-shadow:3px 4px 0 rgba(21,43,36,.14);}
+.lab-svg{display:block;width:100%;height:auto;aspect-ratio:1/1;touch-action:pan-y;-webkit-user-select:none;user-select:none;}
+.lab-svg text{font-family:var(--font-body);}
+.lab-svg .grid-minor{stroke:rgba(21,43,36,.065);stroke-width:1;}
+.lab-svg .grid-major{stroke:rgba(21,43,36,.12);stroke-width:1.15;}
+.lab-svg .axis-line{stroke:rgba(21,43,36,.54);stroke-width:1.5;}
+.lab-svg .tick-label{font-family:var(--font-mono);font-size:12.5px;font-weight:600;fill:#68786d;}
+.lab-svg .axis-name{font-family:var(--font-math);font-style:italic;font-size:17px;font-weight:700;fill:#43584c;}
+.lab-svg .lab-circle{transition:fill .2s ease,stroke .2s ease;}
+.lab-radius-line{stroke:rgba(21,43,36,.65);stroke-width:2;stroke-dasharray:2 7;stroke-linecap:round;pointer-events:none;}
+.lab-handle{cursor:grab;outline:none;-webkit-tap-highlight-color:transparent;touch-action:none;}
+.lab-svg.is-dragging,.lab-svg.is-dragging .lab-handle.is-dragging{cursor:grabbing;}
+.lab-handle--radius{cursor:ew-resize;}
+.lab-handle .handle-hit{fill:#fffdf7;fill-opacity:0;pointer-events:all;}
+.lab-handle .focus-ring{fill:none;stroke:var(--coral);stroke-width:2.5;stroke-dasharray:5 4;opacity:0;pointer-events:none;transition:opacity .15s;}
+.lab-handle:focus-visible .focus-ring{opacity:1;}
+.lab-handle .handle-label{pointer-events:none;}
+.lab-handle .handle-label rect{fill:var(--ink);stroke:var(--cream);stroke-width:1.3;}
+.lab-handle .handle-label text{fill:var(--cream);font-family:var(--font-mono);font-size:12px;font-weight:800;letter-spacing:.01em;}
+.lab-handle--center .handle-visual{pointer-events:none;}
+.lab-handle--radius .knob-halo{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-dasharray:3 4;opacity:0;pointer-events:none;transition:opacity .18s;}
+.lab-handle--radius:hover .knob-halo,.lab-handle--radius:focus-visible .knob-halo{opacity:.32;}
+.lab-handle--radius .knob-body{fill:var(--yellow);stroke:var(--ink);stroke-width:2.1;transition:fill .18s;}
+.lab-handle--radius:hover .knob-body{fill:#ffd768;}
+.lab-handle--radius .knob-text{fill:var(--ink);font-family:var(--font-mono);font-size:15px;font-weight:800;pointer-events:none;}
+.lab-handle--point .point-halo{fill:var(--rel);opacity:.17;pointer-events:none;transition:opacity .18s,fill .2s;}
+.lab-handle--point:hover .point-halo{opacity:.27;}
+.lab-handle--point .point-body{fill:var(--rel);stroke:#0e241d;stroke-width:2.5;transition:fill .2s;}
+.lab-handle--point .point-glint{fill:#fffdf7;opacity:.52;pointer-events:none;}
+.lab-handle--point{transition:none;}
+.stage-hint{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px 16px;margin:11px 2px 11px;font-size:11.8px;line-height:1.65;color:var(--muted);}
+.stage-hint b{display:inline-flex;align-items:center;margin-right:5px;padding:1px 6px;border:1px solid var(--line-strong);border-radius:5px;background:rgba(255,253,247,.65);font-size:10.5px;font-weight:700;color:var(--ink-2);letter-spacing:.03em;}
+.stage-controls{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:auto;}
+.preset-btn,.tour-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:6px 11px;border:1.5px solid var(--ink);border-radius:999px;background:var(--white);font-size:12px;font-weight:700;line-height:1.3;white-space:nowrap;transition:transform .18s,box-shadow .18s,background .18s,color .18s;}
+.preset-btn:hover,.tour-btn:hover{transform:translateY(-2px);box-shadow:2px 3px 0 var(--ink);}
+.preset-btn .pdot{display:inline-block;width:7px;height:7px;border-radius:50%;flex:0 0 auto;}
+.preset-btn--in .pdot{background:#0d8375;}
+.preset-btn--on .pdot{background:#dfa01d;}
+.preset-btn--out .pdot{background:#df5a3d;}
+.tour-btn{margin-left:auto;background:var(--ink);color:var(--cream);box-shadow:2px 3px 0 var(--yellow);}
+.tour-btn:hover{box-shadow:2px 4px 0 var(--yellow);}
+.tour-btn::before{content:"";display:block;width:0;height:0;border-left:7px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent;}
+.tour-btn.is-active{background:var(--coral-deep);}
+.tour-btn.is-active::before{width:8px;height:8px;border:0;border-radius:2px;background:currentColor;}
+.verdict-pane{display:flex;flex-direction:column;gap:11px;min-width:0;padding:22px 24px 20px;background:var(--white);}
+.verdict{position:relative;overflow:hidden;padding:17px 19px 16px;border:1.5px solid var(--rel-line);border-radius:20px;background:var(--rel-soft);transition:background .25s,border-color .25s;}
+.verdict > *{position:relative;z-index:1;}
+.verdict::after{content:"";position:absolute;right:-38px;top:-53px;width:148px;height:148px;border:1px solid var(--rel-line);border-radius:50%;opacity:.65;pointer-events:none;z-index:0;}
+.verdict::before{content:"";position:absolute;right:22px;top:21px;width:10px;height:10px;border-radius:50%;background:var(--rel);opacity:.68;pointer-events:none;z-index:0;}
+.verdict-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.verdict-kicker{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.12em;color:var(--rel-deep);opacity:.82;}
+.verdict-title{margin-top:3px;font-size:clamp(30px,3vw,38px);font-weight:900;line-height:1.25;letter-spacing:-.025em;color:var(--rel-deep);transition:color .25s;}
+.verdict-seal{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;margin-right:4px;border:1.5px solid var(--ink);border-radius:14px;background:var(--rel);color:var(--rel-seal-ink);font-family:var(--font-serif);font-size:28px;font-weight:900;line-height:1;box-shadow:3px 3px 0 var(--ink);transform:rotate(4deg);transition:background .25s,color .25s;}
+.verdict-desc{margin-top:7px;font-size:13.5px;font-weight:600;line-height:1.72;color:var(--rel-deep);}
+.calc-card{min-width:0;padding:11px 14px 12px;border:1px solid var(--line);border-radius:16px;background:var(--cream);}
+.calc-head{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;}
+.calc-label{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:11.5px;font-weight:700;letter-spacing:.02em;color:var(--muted);line-height:1.5;}
+.var-chip{display:inline-flex;padding:1px 6px;border:1px solid var(--line);border-radius:6px;background:var(--mint-soft);color:var(--teal-deep);font-family:var(--font-mono);font-size:9.5px;font-weight:600;letter-spacing:0;white-space:nowrap;}
+.symbolic{font-family:var(--font-math);font-size:12.8px;font-weight:600;color:var(--ink-2);white-space:nowrap;}
+.calc-lines{margin-top:8px;font-family:var(--font-mono);font-size:clamp(12.8px,1.18vw,15.6px);line-height:1.86;font-variant-numeric:tabular-nums;color:var(--ink);}
+.calc-row{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;}
+.calc-row--sub{padding-left:26px;}
+.calc-name{flex:0 0 auto;font-family:var(--font-math);font-size:1.16em;font-weight:800;font-style:italic;color:var(--ink);}
+.calc-math{min-width:0;overflow-wrap:anywhere;}
+.calc-math b{font-weight:800;color:var(--rel-deep);}
+.radius-card{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;padding:10px 14px;}
+.radius-expansion{font-family:var(--font-mono);font-size:clamp(13px,1.3vw,16.5px);font-weight:600;line-height:1.76;color:var(--ink);font-variant-numeric:tabular-nums;}
+.radius-expansion b{font-weight:800;color:var(--rel-deep);}
+.compare-card{min-width:0;padding:11px 14px 12px;border:1px solid var(--line);border-radius:16px;background:var(--cream);}
+.meter-row{display:flex;align-items:center;gap:9px;}
+.meter-row + .meter-row{margin-top:7px;}
+.meter-name{flex:0 0 27px;font-family:var(--font-math);font-size:16px;font-weight:800;font-style:italic;line-height:1.5;color:var(--ink);}
+.meter-track{flex:1;height:10px;overflow:hidden;border-radius:999px;background:rgba(21,43,36,.085);}
+.meter-fill{display:block;width:100%;height:100%;border-radius:999px;transition:width .18s ease,background .25s ease;}
+.meter-fill--d{background:var(--rel);}
+.meter-fill--r{background:var(--ink);}
+.meter-value{flex:0 0 42px;text-align:right;font-family:var(--font-mono);font-size:14.5px;font-weight:800;line-height:1.5;color:var(--ink);font-variant-numeric:tabular-nums;}
+.decision{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line-strong);font-size:13.2px;font-weight:600;line-height:1.72;color:var(--ink-2);}
+.decision b{font-family:var(--font-mono);font-size:.95em;color:var(--ink);}
+.decision strong{font-weight:800;color:var(--rel-deep);}
+.tuner{padding-top:10px;border-top:1px solid var(--line);}
+.tuner summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;cursor:pointer;font-size:12px;font-weight:700;letter-spacing:.015em;color:var(--ink-2);line-height:1.6;}
+.tuner summary::-webkit-details-marker{display:none;}
+.tuner summary::after{content:"＋";display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;flex:0 0 auto;border:1px solid var(--line-strong);border-radius:6px;color:var(--ink);font-family:var(--font-mono);font-size:13px;font-weight:600;line-height:1;}
+.tuner[open] summary::after{content:"－";background:var(--ink);color:var(--cream);}
+.tuner summary:hover{color:var(--teal-deep);}
+.tuner-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 18px;margin-top:10px;}
+.tune-row{display:grid;grid-template-columns:minmax(56px,auto) minmax(50px,1fr) 27px;align-items:center;gap:8px;font-size:11.2px;line-height:1.5;color:var(--muted);}
+.tune-row--wide{grid-column:1/-1;}
+.tune-row label{white-space:nowrap;font-weight:600;}
+.tune-row input[type="range"]{width:100%;height:22px;margin:0;accent-color:var(--teal);cursor:pointer;}
+.tune-row output{font-family:var(--font-mono);font-size:11.5px;font-weight:700;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums;}
+
+/* ============================================================
+   07 · 公式推理
+   ============================================================ */
+.formula-section{background:linear-gradient(180deg,#fbf6e9 0%,#f6efdf 100%);border-bottom:1px solid var(--line);}
+.formula-grid{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);align-items:stretch;gap:24px;}
+.derive-card{position:relative;min-width:0;padding:clamp(23px,3vw,33px);border:1.5px solid var(--ink);border-radius:24px;background:var(--white);box-shadow:6px 7px 0 var(--teal);}
+.branch-card{display:flex;flex-direction:column;min-width:0;padding:clamp(23px,3vw,33px);border:1.5px solid var(--ink);border-radius:24px;background:var(--pine-deep);color:var(--cream);box-shadow:6px 7px 0 var(--yellow);}
+.doc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;}
+.doc-tag{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.11em;color:var(--teal);}
+.branch-card .doc-tag{color:var(--yellow);}
+.doc-no{padding:3px 8px;border:1px solid var(--line);border-radius:999px;font-family:var(--font-mono);font-size:9.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);white-space:nowrap;}
+.branch-card .doc-no{border-color:rgba(251,246,233,.2);color:rgba(251,246,233,.66);}
+.coord-legend{display:flex;flex-wrap:wrap;gap:7px 20px;margin-top:16px;font-size:13px;line-height:1.7;color:var(--muted);}
+.coord-legend span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;}
+.coord-badge{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:50%;font-family:var(--font-mono);font-size:10px;font-weight:700;font-style:normal;line-height:1;}
+.coord-badge--one{background:var(--butter);color:var(--amber-deep);border:1px solid rgba(180,130,24,.45);}
+.coord-badge--two{background:var(--blush);color:var(--coral-deep);border:1px solid rgba(228,91,62,.4);}
+.step{margin-top:17px;}
+.step-label{display:block;margin-bottom:5px;font-family:var(--font-mono);font-size:10.2px;font-weight:700;letter-spacing:.06em;color:var(--muted);}
+.math-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 8px;font-family:var(--font-math);font-size:clamp(21px,2.16vw,30px);font-style:italic;font-weight:500;line-height:1.55;color:var(--ink);overflow-wrap:anywhere;}
+.math-line--big{font-size:clamp(22px,2.32vw,32px);font-weight:700;line-height:1.48;}
+.sqrt{display:inline-flex;align-items:flex-start;font-style:normal;white-space:nowrap;max-width:100%;}
+.sqrt::before{content:"√";flex:0 0 auto;margin-right:1px;font-family:var(--font-body);font-size:1.52em;font-weight:600;line-height:1;transform:translateY(.06em);}
+.radicand{min-width:0;margin-top:.1em;padding:.1em .25em 0 .16em;border-top:1.7px solid currentColor;line-height:1.45;}
+.step-arrow{display:flex;align-items:center;gap:11px;margin:14px 0 0 2px;font-family:var(--font-hand);font-size:19px;font-weight:700;line-height:1.5;color:var(--coral-deep);}
+.step-arrow::before{content:"↓";font-family:var(--font-body);font-size:16px;line-height:1;}
+.step-arrow::after{content:"";flex:1;height:1px;background:repeating-linear-gradient(90deg,var(--line-strong) 0 5px,transparent 5px 10px);}
+.rule-note{display:flex;align-items:flex-start;gap:11px;margin-top:21px;padding:13px 14px;border:1px dashed var(--line-strong);border-radius:14px;background:var(--mint-soft);font-size:12.8px;line-height:1.84;color:var(--ink-2);}
+.rule-note-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:23px;height:23px;margin-top:1px;border-radius:50%;background:var(--teal);color:var(--white);font-family:var(--font-mono);font-size:13px;font-weight:800;line-height:1;}
+.rule-note strong{color:var(--ink);}
+.rule-note code{padding:.05em .3em;border:1px solid var(--line);border-radius:4px;background:rgba(251,246,233,.8);font-size:.92em;white-space:nowrap;}
+.branch-card h3{margin-top:2px;font-size:clamp(21px,1.95vw,26px);font-weight:800;line-height:1.45;letter-spacing:-.015em;color:#fff9ec;}
+.branch-list{display:flex;flex-direction:column;gap:9px;margin-top:17px;}
+.branch{position:relative;display:flex;align-items:center;gap:13px;min-width:0;padding:11px 13px;border-radius:16px;color:var(--ink);}
+.branch--inside{--bc:#0b7467;background:#dcefe7;}
+.branch--on{--bc:#94640c;background:#f7e7b9;}
+.branch--outside{--bc:#ae3b24;background:#f8ddd3;}
+.branch-sketch{flex:0 0 53px;width:53px;}
+.branch-sketch svg{width:100%;height:auto;display:block;overflow:visible;}
+.branch-copy{flex:1;min-width:0;}
+.branch-kicker{display:block;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.09em;line-height:1.6;color:var(--bc);}
+.branch-formula{display:block;font-family:var(--font-math);font-size:clamp(24px,2.2vw,29px);font-weight:700;font-style:italic;line-height:1.35;color:var(--ink);}
+.branch-copy p{font-size:12.3px;line-height:1.65;color:#405248;}
+.branch--on .branch-copy p{color:#58430e;}
+.branch-no{flex:0 0 auto;align-self:flex-start;padding-top:2px;font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1.5;color:var(--bc);opacity:.62;}
+.branch-foot{margin-top:auto;padding-top:15px;border-top:1px solid rgba(251,246,233,.16);font-size:12px;line-height:1.85;color:rgba(251,246,233,.68);}
+.branch-foot code{padding:.06em .3em;border-radius:4px;background:rgba(251,246,233,.1);color:var(--yellow);font-size:.94em;white-space:nowrap;}
+
+/* ============================================================
+   08 · 类的蓝图
+   ============================================================ */
+.blueprint-section{position:relative;overflow:clip;background:linear-gradient(180deg,var(--paper) 0%,#eee5d1 100%);}
+.blueprint-section::before{content:"";position:absolute;right:-230px;top:90px;width:560px;height:560px;border:1px dashed rgba(21,43,36,.15);border-radius:50%;pointer-events:none;}
+.blueprint-section::after{content:"";position:absolute;right:54px;top:144px;width:16px;height:16px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 8px rgba(228,91,62,.11);pointer-events:none;}
+.blueprint-section .wrap{position:relative;z-index:1;}
+.blueprint-grid{display:grid;grid-template-columns:minmax(0,1fr) 154px minmax(0,1fr);align-items:stretch;gap:16px;position:relative;}
+.class-card{position:relative;z-index:1;display:flex;flex-direction:column;min-width:0;padding:25px 25px 21px;border:1.5px solid var(--ink);border-radius:24px;background:var(--card);color:var(--card-ink);transition:transform .25s,box-shadow .25s;}
+.class-card--point{--card:var(--white);--card-ink:var(--ink);--card-muted:var(--muted);--card-line:var(--line);--card-soft:rgba(21,43,36,.047);--card-code:#16382f;box-shadow:6px 7px 0 var(--teal);}
+.class-card--circle{--card:#0d2f28;--card-ink:#fbf6e9;--card-muted:#adc0b6;--card-line:rgba(251,246,233,.16);--card-soft:rgba(251,246,233,.055);--card-code:#f4d67b;box-shadow:6px 7px 0 var(--yellow);}
+.class-card:hover{transform:translateY(-3px);}
+.class-card--point:hover{box-shadow:8px 10px 0 var(--teal);}
+.class-card--circle:hover{box-shadow:8px 10px 0 var(--yellow);}
+.class-top{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;}
+.class-title-wrap{display:flex;align-items:center;gap:9px;min-width:0;}
+.class-kind{display:inline-flex;padding:3px 7px;border:1px solid var(--card-line);border-radius:6px;font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.02em;line-height:1.5;color:var(--card-muted);}
+.class-name{font-family:var(--font-mono);font-size:clamp(29px,3vw,38px);font-weight:800;line-height:1.12;letter-spacing:-.04em;color:var(--card-ink);}
+.class-role{flex:0 0 auto;margin-top:3px;padding:4px 9px;border:1px solid var(--card-line);border-radius:999px;font-size:11px;font-weight:600;line-height:1.55;color:var(--card-muted);white-space:nowrap;}
+.class-desc{margin-top:11px;font-size:13.5px;line-height:1.8;color:var(--card-muted);}
+.class-desc strong{color:var(--card-ink);font-weight:700;}
+.spec{margin-top:16px;overflow:hidden;border:1px solid var(--card-line);border-radius:15px;background:var(--card-soft);}
+.spec-head{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:9px 12px 8px;border-bottom:1px solid var(--card-line);font-size:11.2px;line-height:1.6;color:var(--card-muted);}
+.access{display:inline-flex;align-items:center;padding:2px 7px;border-radius:6px;font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1.6;letter-spacing:.01em;}
+.access--private{background:var(--ink);color:var(--cream);}
+.access--public{background:var(--teal);color:var(--white);}
+.class-card--circle .access--private{background:rgba(251,246,233,.12);color:var(--card-ink);border:1px solid rgba(251,246,233,.16);}
+.class-card--circle .access--public{background:var(--yellow);color:var(--ink);}
+.spec-list{list-style:none;margin:0;padding:3px 12px 4px;display:flex;flex-direction:column;}
+.spec-list li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0;padding:7px 0;border-bottom:1px dashed var(--card-line);}
+.spec-list li:last-child{border-bottom:0;}
+.spec-list code{flex:0 1 auto;min-width:0;background:transparent;color:var(--card-code);font-size:13.3px;font-weight:600;line-height:1.65;white-space:nowrap;overflow-wrap:normal;}
+.spec-hint{flex:0 1 auto;font-size:11.3px;line-height:1.55;text-align:right;color:var(--card-muted);}
+.spec-list li.is-key{margin:2px -6px;padding:8px 6px;border-bottom-color:transparent;border-radius:9px;background:rgba(242,198,78,.14);}
+.spec-list li.is-key .spec-hint{color:var(--card-ink);font-weight:600;}
+.key-star{display:inline-block;margin-right:4px;padding:1px 5px;border-radius:4px;background:var(--yellow);color:var(--ink);font-family:var(--font-mono);font-size:9px;font-weight:700;line-height:1.6;white-space:nowrap;vertical-align:1px;}
+.has-a{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;align-self:stretch;gap:10px;min-width:0;padding:8px 0;text-align:center;}
+.has-a::before{content:"";position:absolute;z-index:-1;left:-22px;right:-22px;top:50%;border-top:1.6px dashed var(--line-strong);opacity:.62;pointer-events:none;}
+.core-flag{display:inline-flex;align-items:center;justify-content:center;padding:4px 10px;border:1.5px solid var(--ink);border-radius:999px;background:var(--coral);color:var(--white);box-shadow:2px 2px 0 var(--ink);font-size:11px;font-weight:800;line-height:1.5;letter-spacing:.03em;white-space:nowrap;}
+.has-a-stamp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:146px;height:146px;border:1.5px solid var(--ink);border-radius:50%;background:var(--yellow);box-shadow:4px 5px 0 var(--ink);color:var(--ink);line-height:1.22;transform:rotate(-4deg);}
+.stamp-top,.stamp-bottom{font-family:var(--font-mono);font-size:12.5px;font-weight:700;letter-spacing:.01em;}
+.stamp-mid{font-family:var(--font-serif);font-size:25px;font-weight:900;line-height:1.35;letter-spacing:.01em;color:var(--coral-deep);}
+.has-a-text{font-family:var(--font-hand);font-size:17px;font-weight:700;line-height:1.55;color:var(--ink-2);}
+.blueprint-notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;margin-top:26px;}
+.bp-note{min-width:0;padding:18px 20px 18px 22px;border:1px solid var(--line-strong);border-left:3px solid var(--teal);border-radius:0 17px 17px 0;background:rgba(251,246,233,.62);}
+.bp-note:nth-child(2){border-left-color:var(--coral);}
+.bp-note:nth-child(3){border-left-color:var(--amber);}
+.bp-note h4{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:800;line-height:1.55;color:var(--ink);letter-spacing:.01em;}
+.bp-note h4 .note-spark{color:var(--coral);font-size:12px;line-height:1;}
+.bp-note p{margin-top:6px;font-size:12.8px;line-height:1.86;color:var(--muted);}
+.bp-note p strong{color:var(--ink);font-weight:700;}
+.bp-note code{padding:.06em .32em;border:1px solid var(--line);border-radius:5px;background:rgba(255,253,247,.72);color:var(--teal-deep);font-size:.92em;white-space:normal;overflow-wrap:anywhere;}
+
+/* ============================================================
+   09 · 完整代码工坊
+   ============================================================ */
+.code-section{
+  position:relative;overflow:clip;
+  background-color:#ede5d2;
+  background-image:linear-gradient(rgba(21,43,36,.052) 1px,transparent 1px),linear-gradient(90deg,rgba(21,43,36,.052) 1px,transparent 1px);
+  background-size:34px 34px;
+  border-bottom:1px solid var(--line);
+}
+.code-section .wrap{position:relative;z-index:1;}
+.code-layout{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(280px,.68fr);gap:23px;align-items:start;}
+.code-shell{min-width:0;overflow:hidden;border:2px solid #041512;border-radius:24px;background:#0b1e19;box-shadow:8px 9px 0 var(--coral);}
+.code-chrome{display:flex;align-items:center;flex-wrap:wrap;gap:7px 10px;min-height:44px;padding:8px 13px;background:#102922;color:var(--cream);border-bottom:1.5px solid #041512;}
+.code-chrome .chrome-file{font-size:10.5px;}
+.chrome-right{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-left:auto;}
+.chrome-meta{font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.02em;line-height:1.6;color:rgba(251,246,233,.5);white-space:nowrap;}
+.copy-btn{display:inline-flex;align-items:center;gap:5px;min-height:27px;padding:3px 9px;border:1px solid rgba(251,246,233,.25);border-radius:7px;background:transparent;color:rgba(251,246,233,.8);font-size:10.5px;font-weight:600;line-height:1.5;white-space:nowrap;transition:background .18s,border-color .18s,color .18s;}
+.copy-btn svg{width:12px;height:12px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+.copy-btn:hover{background:rgba(251,246,233,.09);border-color:rgba(251,246,233,.42);color:#fff9ec;}
+.copy-btn.is-copied{border-color:rgba(242,198,78,.5);color:var(--yellow);}
+.code-scroll{max-height:696px;overflow:auto;outline:none;background:#0b1e19;scrollbar-width:thin;scrollbar-color:rgba(242,198,78,.4) transparent;}
+.code-scroll:focus-visible{outline:2px solid var(--yellow);outline-offset:-3px;}
+.code-block{--code-lh:24.4px;margin:0;padding:13px 0 16px;background:transparent;color:#ece6d5;font-family:var(--font-mono);font-size:13px;line-height:var(--code-lh);font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;tab-size:4;white-space:normal;overflow:visible;}
+.code-block code{display:block;min-width:max-content;font-family:inherit;font-size:inherit;line-height:inherit;}
+.code-line{display:flex;align-items:stretch;min-height:var(--code-lh);padding:0 18px 0 0;border-left:3px solid transparent;}
+.code-line:hover{background:rgba(251,246,233,.04);}
+.line-no{flex:0 0 46px;width:46px;padding-right:14px;text-align:right;font-family:var(--font-mono);font-size:10.5px;line-height:var(--code-lh);color:rgba(236,230,213,.29);-webkit-user-select:none;user-select:none;}
+.line-src{flex:1;min-width:0;font-family:inherit;white-space:pre;}
+.code-line.is-core-line{background:rgba(242,198,78,.09);border-left-color:var(--yellow);}
+.code-line.is-core-line .line-no{color:var(--yellow);}
+.tok-kw{color:#ff967e;}
+.tok-type{color:#f5ce70;}
+.tok-fn{color:#8edcc5;}
+.tok-str{color:#f7d692;}
+.tok-num{color:#f5b889;}
+.tok-pre{color:#c7b1ee;}
+.tok-com{color:#7f9b8d;font-style:italic;}
+.tok-builtin{color:#f0bb64;}
+.tok-member{color:#dfcf9f;}
+.tok-op{color:#a8c3b6;}
+.tok-punc{color:#8ea599;}
+.tok-id{color:#ece6d5;}
+.code-guide{position:sticky;top:calc(var(--header-h) + 17px);display:flex;flex-direction:column;gap:11px;min-width:0;}
+.guide-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px;}
+.guide-head .eyebrow{font-size:9.8px;color:var(--teal);}
+.guide-count{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);white-space:nowrap;}
+.guide-list{overflow:hidden;border:1.5px solid var(--ink);border-radius:19px;background:var(--white);box-shadow:4px 5px 0 var(--ink);}
+.guide-item{display:grid;grid-template-columns:32px minmax(0,1fr);gap:9px;padding:11px 13px;border-bottom:1px solid var(--line);}
+.guide-item:last-child{border-bottom:0;}
+.guide-item.is-featured{background:rgba(242,198,78,.16);}
+.guide-no{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-top:1px;border:1.5px solid var(--ink);border-radius:8px;background:var(--cream);font-family:var(--font-mono);font-size:10px;font-weight:800;line-height:1;color:var(--ink);}
+.guide-item h4{font-size:13.5px;font-weight:800;line-height:1.6;color:var(--ink);letter-spacing:.005em;}
+.guide-item p{margin-top:2px;font-size:11.8px;line-height:1.78;color:var(--muted);}
+.guide-item p strong{color:var(--ink);font-weight:700;}
+.guide-item code{padding:.05em .3em;border:1px solid var(--line);border-radius:4px;background:var(--cream);color:var(--teal-deep);font-size:.92em;white-space:normal;overflow-wrap:anywhere;}
+.test-card{padding:14px 15px 13px;border:1.5px solid var(--ink);border-radius:19px;background:var(--butter);box-shadow:4px 5px 0 var(--ink);}
+.test-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;}
+.test-head .doc-tag{color:var(--coral-deep);}
+.test-fixed{font-family:var(--font-mono);font-size:9px;font-weight:600;line-height:1.6;color:#665123;white-space:nowrap;}
+.test-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px dashed rgba(21,43,36,.25);font-size:11.8px;}
+.test-row:last-child{border-bottom:0;padding-bottom:2px;}
+.test-code{min-width:0;font-family:var(--font-mono);font-size:11.4px;font-weight:600;color:var(--ink);white-space:nowrap;}
+.test-eq{margin-left:7px;font-family:var(--font-mono);font-size:10.6px;font-weight:500;color:#665123;}
+.test-result{flex:0 0 auto;display:inline-flex;align-items:center;padding:2px 8px;border:1px solid transparent;border-radius:999px;font-size:10.8px;font-weight:800;line-height:1.65;white-space:nowrap;}
+.test-result--in{background:#d7ede4;color:var(--teal-deep);border-color:rgba(13,123,109,.27);}
+.test-result--on{background:#fff5d8;color:var(--amber-deep);border-color:rgba(150,104,18,.3);}
+.test-result--out{background:#fde3da;color:var(--coral-deep);border-color:rgba(164,60,40,.25);}
+.run-note{padding:2px 3px 0;font-size:11.5px;line-height:1.78;color:var(--muted);}
+.run-note code{background:rgba(251,246,233,.62);border:1px solid var(--line);padding:.05em .3em;border-radius:4px;white-space:normal;font-size:.92em;}
+
+/* ============================================================
+   10 · 分文件编写
+   ============================================================ */
+.split-section{
+  position:relative;overflow:clip;color:var(--cream);
+  background:
+    radial-gradient(circle at 90% 8%,rgba(242,198,78,.14),transparent 25%),
+    radial-gradient(circle at 4% 88%,rgba(228,91,62,.12),transparent 26%),
+    linear-gradient(152deg,#092620 0%,#113b32 56%,#0a2c25 100%);
+}
+.split-section::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,246,233,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(251,246,233,.04) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 68% 32%,#000 8%,transparent 76%);mask-image:radial-gradient(ellipse at 68% 32%,#000 8%,transparent 76%);}
+.split-section .wrap{position:relative;z-index:1;}
+.split-section .eyebrow{color:var(--yellow);}
+.split-section .eyebrow-no{background:var(--yellow);color:var(--ink);}
+.split-section .section-title{color:#fff9ec;}
+.split-section .section-title .title-mark::after{background:var(--coral);opacity:.94;}
+.split-section .section-side > p{color:rgba(251,246,233,.72);}
+.split-section .section-side strong{color:var(--yellow);}
+.split-layout{display:grid;grid-template-columns:292px minmax(0,1fr);gap:24px;align-items:start;}
+.split-aside{display:flex;flex-direction:column;gap:14px;min-width:0;}
+.split-intro .core-flag{background:var(--yellow);color:var(--ink);box-shadow:2px 2px 0 var(--coral);}
+.split-intro h3{margin-top:11px;font-size:clamp(28px,2.7vw,36px);font-weight:900;line-height:1.33;letter-spacing:-.02em;color:#fff9ec;}
+.split-intro p{margin-top:8px;font-size:13.2px;line-height:1.88;color:rgba(251,246,233,.71);}
+.split-intro p strong{color:var(--yellow);font-weight:700;}
+.split-rules{display:flex;flex-direction:column;border-top:1px solid rgba(251,246,233,.15);}
+.split-rule{display:flex;align-items:flex-start;gap:10px;padding:11px 0;border-bottom:1px solid rgba(251,246,233,.13);}
+.rule-tag{flex:0 0 39px;display:inline-flex;align-items:center;justify-content:center;height:26px;margin-top:1px;border:1px solid rgba(251,246,233,.26);border-radius:7px;background:rgba(251,246,233,.07);font-family:var(--font-mono);font-size:10.5px;font-weight:700;line-height:1;color:var(--yellow);}
+.split-rule strong{display:block;font-size:13px;font-weight:700;line-height:1.55;color:#fff9ec;}
+.split-rule p{margin-top:1px;font-size:11.8px;line-height:1.76;color:rgba(251,246,233,.63);}
+.split-rule code{color:var(--yellow);font-size:.92em;white-space:normal;overflow-wrap:anywhere;}
+.dep-card{padding:12px 14px 11px;border:1px solid rgba(251,246,233,.19);border-radius:16px;background:rgba(251,246,233,.065);}
+.dep-title{display:block;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.09em;line-height:1.6;color:var(--yellow);}
+.dep-list{list-style:none;margin:7px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;}
+.dep-list li{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-family:var(--font-mono);font-size:10.8px;line-height:1.7;color:rgba(251,246,233,.6);}
+.dep-list code{padding:1px 5px;border:1px solid rgba(251,246,233,.16);border-radius:4px;background:rgba(251,246,233,.055);font-size:10.5px;font-weight:600;color:#f8f1e3;white-space:nowrap;}
+.dep-list .dep-arrow{color:var(--yellow);font-size:12px;line-height:1;}
+.dep-list em{flex-basis:100%;padding-left:2px;font-family:var(--font-body);font-size:11px;font-style:normal;line-height:1.65;color:rgba(251,246,233,.55);}
+.dep-card p{margin-top:8px;font-size:11.3px;line-height:1.75;color:rgba(251,246,233,.61);}
+.compile-card{padding:12px 14px 11px;border:1px dashed rgba(251,246,233,.28);border-radius:15px;background:rgba(251,246,233,.04);}
+.compile-card span{display:block;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.07em;line-height:1.6;color:rgba(251,246,233,.56);}
+.compile-card code{display:block;margin-top:4px;font-family:var(--font-mono);font-size:11px;font-weight:600;line-height:1.8;color:var(--yellow);overflow-wrap:anywhere;}
+.compile-card p{margin-top:5px;font-size:11.2px;line-height:1.7;color:rgba(251,246,233,.57);}
+.split-editor{min-width:0;overflow:hidden;border:2px solid #041512;border-radius:24px;background:#0b1e19;box-shadow:8px 9px 0 var(--yellow);}
+.split-editor .code-chrome{min-height:46px;}
+.file-tabs{display:flex;align-items:stretch;gap:1px;padding:0 10px;overflow-x:auto;background:#0a1b16;border-bottom:1px solid rgba(251,246,233,.11);scrollbar-width:thin;scrollbar-color:rgba(242,198,78,.35) transparent;}
+.file-tab{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;padding:10px 11px 9px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:rgba(251,246,233,.58);font-family:var(--font-mono);font-size:11.2px;font-weight:600;line-height:1.6;white-space:nowrap;transition:color .18s,background .18s,border-color .18s;}
+.file-tab:hover{color:#fff9ec;background:rgba(251,246,233,.05);}
+.file-tab.is-active{color:var(--yellow);border-bottom-color:var(--yellow);background:rgba(251,246,233,.04);}
+.file-tab:focus-visible{outline:2px solid var(--yellow);outline-offset:-3px;border-radius:0;}
+.file-role{padding:1px 5px;border:1px solid rgba(251,246,233,.19);border-radius:4px;font-family:var(--font-body);font-size:9px;font-weight:600;line-height:1.55;color:rgba(251,246,233,.52);white-space:nowrap;}
+.file-tab.is-active .file-role{border-color:rgba(242,198,78,.35);color:rgba(242,198,78,.92);}
+.split-editor .code-scroll{max-height:606px;}
+.split-editor .code-block{padding-top:14px;}
+.file-note{display:flex;align-items:flex-start;gap:10px;padding:12px 15px 13px;border-top:1px solid rgba(251,246,233,.13);background:#102922;font-size:12.2px;line-height:1.8;color:rgba(251,246,233,.76);}
+.file-note::before{content:"注";flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;margin-top:2px;border:1px solid rgba(242,198,78,.38);border-radius:6px;font-family:var(--font-serif);font-size:11.5px;font-weight:900;line-height:1;color:var(--yellow);}
+.file-note strong{color:var(--yellow);font-weight:700;}
+.file-note code{padding:.04em .3em;border-radius:4px;background:rgba(251,246,233,.085);color:#f7e4ab;font-size:.92em;white-space:normal;overflow-wrap:anywhere;}
+
+/* ============================================================
+   11 · 随堂小测
+   ============================================================ */
+.quiz-section{position:relative;overflow:clip;border-top:1px solid var(--line);background:linear-gradient(180deg,#f8f1de 0%,#f1e5c5 100%);}
+.quiz-section::before{content:"";position:absolute;right:-210px;top:30px;width:530px;height:530px;border:1px dashed rgba(21,43,36,.14);border-radius:50%;pointer-events:none;}
+.quiz-section::after{content:"";position:absolute;right:58px;top:86px;width:18px;height:18px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 8px rgba(242,198,78,.18);pointer-events:none;}
+.quiz-section .wrap{position:relative;z-index:1;}
+.quiz-wrap{max-width:980px;margin-inline:auto;}
+.quiz-wrap .section-head{max-width:none;}
+.takeaway-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-bottom:23px;}
+.takeaway{display:flex;align-items:flex-start;gap:10px;min-width:0;padding:12px 14px;border:1px solid var(--line-strong);border-radius:15px;background:rgba(251,246,233,.6);}
+.takeaway b{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:23px;margin-top:1px;border-radius:7px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:9.5px;font-weight:700;line-height:1;}
+.takeaway p{font-size:12.2px;line-height:1.75;color:var(--ink-2);}
+.takeaway strong{display:block;font-size:13px;font-weight:800;color:var(--ink);}
+.quiz-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;margin-bottom:13px;}
+.quiz-progress{display:flex;align-items:center;flex-wrap:wrap;gap:9px 12px;}
+.quiz-score{font-size:21px;font-weight:900;line-height:1.3;letter-spacing:-.025em;color:var(--ink);white-space:nowrap;}
+.score-dots{display:flex;gap:5px;}
+.score-dot{display:block;width:10px;height:10px;border:1.5px solid var(--ink);border-radius:50%;background:transparent;transition:background .2s,border-color .2s,transform .2s;}
+.score-dot.is-correct{background:var(--teal);border-color:var(--teal);transform:scale(1.08);}
+.score-dot.is-wrong{background:var(--coral);border-color:var(--coral);}
+.quiz-caption{font-size:12px;line-height:1.65;color:var(--muted);}
+.quiz-reset{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:5px 12px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(251,246,233,.7);font-size:12px;font-weight:700;line-height:1.5;color:var(--ink-2);transition:background .18s,border-color .18s,color .18s,transform .18s;}
+.quiz-reset:hover{background:var(--white);border-color:var(--ink);color:var(--ink);transform:translateY(-1px);}
+.quiz-reset svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.quiz-list{display:flex;flex-direction:column;gap:17px;}
+.quiz-card{position:relative;min-width:0;padding:21px 24px 21px;border:1.5px solid var(--ink);border-radius:22px;background:var(--white);box-shadow:5px 6px 0 var(--ink);transition:box-shadow .25s,transform .25s;}
+.quiz-card.has-answer{box-shadow:5px 6px 0 var(--teal);}
+.quiz-card:has(.feedback--wrong){box-shadow:5px 6px 0 var(--coral);}
+.quiz-head{display:flex;align-items:center;flex-wrap:wrap;gap:7px 9px;margin-bottom:9px;}
+.quiz-no{display:inline-flex;align-items:center;justify-content:center;min-width:31px;height:25px;padding:2px 7px;border-radius:8px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:800;line-height:1;letter-spacing:.03em;}
+.quiz-tag{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;background:var(--mint);font-size:10.8px;font-weight:700;line-height:1.65;letter-spacing:.02em;color:var(--teal-deep);}
+.quiz-points{margin-left:auto;font-family:var(--font-mono);font-size:9.5px;font-weight:600;letter-spacing:.05em;line-height:1.6;color:var(--muted);white-space:nowrap;}
+.quiz-question{font-size:clamp(16.3px,1.65vw,19px);font-weight:800;line-height:1.7;letter-spacing:-.005em;color:var(--ink);}
+.quiz-question code{padding:.07em .35em;border:1px solid var(--line);border-radius:5px;background:var(--mint-soft);color:var(--teal-deep);font-size:.88em;white-space:nowrap;}
+.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:13px;}
+.quiz-card[data-layout="long"] .options{grid-template-columns:1fr;}
+.option{position:relative;display:flex;align-items:flex-start;gap:10px;width:100%;min-width:0;min-height:45px;padding:9px 31px 9px 10px;border:1.5px solid var(--line-strong);border-radius:13px;background:var(--cream);text-align:left;font-size:13.8px;font-weight:600;line-height:1.66;color:var(--ink);transition:border-color .18s,background .18s,transform .18s,box-shadow .18s,opacity .18s;}
+.option:hover{border-color:var(--ink);background:var(--white);transform:translateY(-1px);box-shadow:2px 3px 0 rgba(21,43,36,.15);}
+.opt-letter{flex:0 0 25px;display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;margin-top:1px;border:1.5px solid var(--ink);border-radius:8px;background:var(--white);font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1;color:var(--ink);transition:background .18s,color .18s,border-color .18s;}
+.opt-text{flex:1;min-width:0;overflow-wrap:anywhere;}
+.opt-text code{padding:.05em .3em;border:1px solid var(--line);border-radius:4px;background:rgba(21,43,36,.045);font-family:var(--font-mono);font-size:.88em;white-space:normal;overflow-wrap:anywhere;}
+.option.is-correct{border-color:var(--teal);background:#e2f0e8;box-shadow:2px 3px 0 rgba(13,123,109,.28);}
+.option.is-correct .opt-letter{border-color:var(--teal);background:var(--teal);color:var(--white);}
+.option.is-wrong{border-color:var(--coral);background:#fae3da;box-shadow:2px 3px 0 rgba(228,91,62,.24);}
+.option.is-wrong .opt-letter{border-color:var(--coral);background:var(--coral);color:var(--white);}
+.option.is-correct::after,.option.is-wrong::after{position:absolute;right:10px;top:50%;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-family:var(--font-body);font-size:12px;font-weight:900;line-height:1;transform:translateY(-50%);}
+.option.is-correct::after{content:"✓";background:var(--teal);color:var(--white);}
+.option.is-wrong::after{content:"×";background:var(--coral);color:var(--white);}
+.quiz-card.has-answer .option:not(.is-correct):not(.is-wrong){opacity:.62;}
+.quiz-card.has-answer .option:not(.is-correct):not(.is-wrong):hover{opacity:1;}
+.feedback{display:flex;align-items:flex-start;gap:10px;margin-top:12px;padding:11px 13px;border:1px solid transparent;border-radius:14px;animation:feedbackIn .24s ease both;}
+.feedback--correct{border-color:rgba(13,123,109,.32);background:#e5f2eb;}
+.feedback--wrong{border-color:rgba(228,91,62,.35);background:#fae4dc;}
+.feedback-icon{flex:0 0 24px;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-top:1px;border-radius:50%;font-family:var(--font-mono);font-size:13px;font-weight:800;line-height:1;color:#fff;}
+.feedback--correct .feedback-icon{background:var(--teal);}
+.feedback--wrong .feedback-icon{background:var(--coral);}
+.feedback-copy{flex:1;min-width:0;}
+.feedback-title{font-size:13.8px;font-weight:800;line-height:1.6;color:var(--ink);}
+.feedback-body{margin-top:3px;font-size:12.9px;line-height:1.86;color:var(--ink-2);}
+.feedback-body strong{color:var(--ink);font-weight:800;}
+.feedback-body code{padding:.05em .32em;border:1px solid rgba(21,43,36,.12);border-radius:4px;background:rgba(255,253,247,.68);color:var(--teal-deep);font-family:var(--font-mono);font-size:.9em;white-space:normal;overflow-wrap:anywhere;}
+.reasons[hidden]{display:none;}
+.quiz-complete{display:flex;align-items:center;gap:15px;margin-top:19px;padding:16px 19px;border:1.5px solid var(--ink);border-radius:20px;background:var(--yellow);box-shadow:5px 6px 0 var(--ink);animation:feedbackIn .32s ease both;}
+.complete-seal{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:58px;height:58px;border:1.5px solid var(--ink);border-radius:50%;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:15px;font-weight:800;line-height:1;transform:rotate(-5deg);}
+.complete-copy strong{display:block;font-size:17px;font-weight:900;line-height:1.45;color:var(--ink);}
+.complete-copy p{margin-top:2px;font-size:12.5px;line-height:1.7;color:#4d401c;}
+
+/* 交互状态补充：实验台着色、预设选中、测验解析与按钮禁用态 */
+[hidden]{display:none !important;}
+.lab-svg .lab-circle{fill:var(--rel);fill-opacity:.12;stroke:var(--rel);stroke-width:3;}
+.preset-btn.is-active{background:var(--yellow);box-shadow:2px 3px 0 var(--ink);transform:translateY(-1px);}
+.preset-btn:focus-visible,.tour-btn:focus-visible,.option:focus-visible,.quiz-reset:focus-visible{outline:2.5px solid var(--teal);outline-offset:2px;}
+.option:disabled{cursor:default;}
+.option:disabled:hover:not(.is-correct):not(.is-wrong){border-color:var(--line-strong);background:var(--cream);transform:none;box-shadow:none;}
+.option.is-correct:hover{border-color:var(--teal);background:#e2f0e8;transform:none;box-shadow:2px 3px 0 rgba(13,123,109,.28);}
+.option.is-wrong:hover{border-color:var(--coral);background:#fae3da;transform:none;box-shadow:2px 3px 0 rgba(228,91,62,.24);}
+.quiz-card.has-answer.is-wrong-answer{box-shadow:5px 6px 0 var(--coral);}
+.quiz-card.has-answer .option:disabled:hover:not(.is-correct):not(.is-wrong){opacity:.62;}
+.reasons{display:grid;gap:7px;margin-top:11px;padding-top:11px;border-top:1px dashed var(--line-strong);animation:feedbackIn .3s .04s ease both;}
+.reasons[hidden]{display:none !important;}
+.reasons-head{display:flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;line-height:1.6;color:var(--muted);}
+.reasons-head::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 1px var(--ink);}
+.reason{display:grid;grid-template-columns:24px minmax(0,1fr);gap:9px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:rgba(255,253,247,.58);}
+.reason-letter{display:inline-flex;align-items:center;justify-content:center;width:23px;height:23px;margin-top:1px;border:1px solid var(--line-strong);border-radius:7px;background:var(--white);font-family:var(--font-mono);font-size:10px;font-weight:800;line-height:1;color:var(--ink);}
+.reason-copy{min-width:0;}
+.reason-copy strong{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:12.3px;font-weight:800;line-height:1.55;color:var(--ink);}
+.reason-copy p{margin-top:1px;font-size:12.1px;line-height:1.84;overflow-wrap:anywhere;color:var(--ink-2);}
+.reason-copy code{padding:.04em .3em;border:1px solid rgba(21,43,36,.12);border-radius:4px;background:rgba(255,253,247,.7);font-family:var(--font-mono);font-size:.88em;white-space:normal;overflow-wrap:anywhere;color:var(--teal-deep);}
+.reason-tag{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:9.2px;font-weight:800;line-height:1.75;letter-spacing:.02em;white-space:nowrap;}
+.reason--correct{border-color:rgba(13,123,109,.36);background:#e8f3ec;}
+.reason--correct .reason-letter{border-color:var(--teal);background:var(--teal);color:#fff;}
+.reason--correct .reason-tag{background:var(--teal);color:#fff;}
+.reason--wrong{border-color:rgba(228,91,62,.4);background:#fbe7e0;}
+.reason--wrong .reason-letter{border-color:var(--coral);background:var(--coral);color:#fff;}
+.reason--wrong .reason-tag{background:var(--coral);color:#fff;}
+
+/* ============================================================
+   12 · 页脚、动效与响应式
+   ============================================================ */
+.site-footer{position:relative;overflow:hidden;padding:46px 0 24px;background:var(--ink);color:var(--cream);}
+.site-footer::before{content:"";position:absolute;right:-130px;bottom:-210px;width:460px;height:460px;border:1px solid rgba(251,246,233,.11);border-radius:50%;pointer-events:none;}
+.site-footer::after{content:"";position:absolute;right:100px;bottom:42px;width:12px;height:12px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 7px rgba(228,91,62,.14);pointer-events:none;}
+.footer-top{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:22px 32px;padding-bottom:26px;border-bottom:1px solid rgba(251,246,233,.15);}
+.footer-brand{display:flex;align-items:center;gap:13px;min-width:0;}
+.footer-mark{display:inline-flex;align-items:center;justify-content:center;width:49px;height:49px;flex:0 0 auto;border:1.5px solid var(--cream);border-radius:15px;color:var(--cream);transform:rotate(-4deg);}
+.footer-mark svg{width:38px;height:38px;overflow:visible;}
+.footer-brand strong{display:block;font-family:var(--font-serif);font-size:27px;font-weight:900;line-height:1.3;letter-spacing:.1em;color:#fff9ec;}
+.footer-brand small{display:block;margin-top:3px;font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.11em;color:rgba(251,246,233,.5);}
+.footer-slogan{font-family:var(--font-hand);font-size:clamp(24px,3vw,36px);font-weight:700;line-height:1.3;color:var(--yellow);transform:rotate(-1.5deg);white-space:nowrap;}
+.footer-bottom{position:relative;z-index:1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 24px;padding-top:16px;font-size:11.3px;line-height:1.75;color:rgba(251,246,233,.53);}
+.footer-bottom p{max-width:640px;}
+.footer-bottom .footer-meta{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.05em;white-space:nowrap;}
+@keyframes riseIn{from{opacity:0;transform:translateY(17px);}to{opacity:1;transform:none;}}
+@keyframes boardIn{from{opacity:0;transform:translateY(22px) rotate(-1.5deg);}to{opacity:1;transform:none;}}
+@keyframes floatSticker{0%,100%{transform:rotate(-4.5deg) translateY(0);}50%{transform:rotate(-2.8deg) translateY(-4px);}}
+@keyframes livePulse{0%,100%{box-shadow:0 0 0 4px rgba(134,210,173,.13);}50%{box-shadow:0 0 0 6px rgba(134,210,173,.04);}}
+@keyframes feedbackIn{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:none;}}
+@media (prefers-reduced-motion: no-preference){
+  .hero-kicker,.hero h1,.hero-lede,.hero-desc,.hero-actions,.hero-meta{animation:riseIn .72s cubic-bezier(.2,.7,.2,1) both;}
+  .hero-kicker{animation-delay:.02s;}
+  .hero h1{animation-delay:.07s;}
+  .hero-lede{animation-delay:.14s;}
+  .hero-desc{animation-delay:.19s;}
+  .hero-actions{animation-delay:.24s;}
+  .hero-meta{animation-delay:.29s;}
+  .hero-art{animation:boardIn .9s cubic-bezier(.2,.7,.2,1) .1s both;}
+  .hero-sticker{animation:floatSticker 5.8s ease-in-out 1.3s infinite;}
+  .lab-live i{animation:livePulse 2.4s ease-in-out infinite;}
+}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important;}
+}
+@media (max-width: 1100px){
+  .nav-link{padding:7px 7px;font-size:12px;gap:5px;}
+  .hero-grid{gap:36px;}
+  .hero h1{font-size:clamp(52px,7vw,84px);}
+  .blueprint-grid{grid-template-columns:minmax(0,1fr) 132px minmax(0,1fr);gap:12px;}
+  .has-a-stamp{width:126px;height:126px;}
+  .class-card{padding:22px 20px 19px;}
+  .spec-list code{font-size:12.7px;}
+  .split-layout{grid-template-columns:266px minmax(0,1fr);gap:20px;}
+  .guided .code-guide{min-width:0;}
+}
+@media (max-width: 1000px){
+  .chapter-nav{display:none;}
+  .header-cta{display:inline-flex;}
+  .formula-grid{grid-template-columns:1fr;}
+  .code-layout{grid-template-columns:1fr;}
+  .code-guide{position:static;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:15px;align-items:start;}
+  .guide-head{grid-column:1/-1;}
+  .test-card{min-width:0;}
+  .run-note{grid-column:1/-1;}
+  .split-layout{grid-template-columns:1fr;}
+  .split-aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 22px;align-items:start;}
+  .split-intro{grid-column:1/-1;}
+  .split-intro h3 br{display:none;}
+  .split-intro p{max-width:710px;}
+  .split-rules{grid-column:1;}
+  .dep-card{grid-column:2;grid-row:2;}
+  .compile-card{grid-column:2;grid-row:3;}
+  .split-aside .split-rules{grid-row:2 / span 2;}
+}
+@media (max-width: 900px){
+  .wrap{width:calc(100% - 40px);}
+  .section-head--split{grid-template-columns:1fr;gap:14px;align-items:start;}
+  .section-side{padding-bottom:0;}
+  .hero-grid{grid-template-columns:1fr;gap:36px;}
+  .hero-copy{max-width:680px;}
+  .hero h1{font-size:clamp(56px,11vw,94px);}
+  .hero-art{justify-self:center;max-width:520px;}
+  .analogy-grid{grid-template-columns:1fr;max-width:680px;margin-inline:auto;}
+  .analogy-art{height:138px;}
+  .analogy p{max-width:580px;}
+  .relation-strip{grid-template-columns:1fr;}
+  .relation-rule{border-left:0;border-top:1px solid rgba(251,246,233,.15);}
+  .relation-rule::before{left:24px;right:auto;top:22px;width:4px;height:auto;bottom:22px;border-radius:99px;}
+  .relation-rule{padding-left:40px;}
+  .lab-grid{grid-template-columns:1fr;}
+  .stage-pane{border-right:0;border-bottom:1.5px solid var(--ink);}
+  .lab-canvas{width:100%;max-width:620px;margin-inline:auto;}
+  .stage-controls{max-width:620px;width:100%;margin-inline:auto;margin-top:0;}
+  .stage-hint{max-width:620px;width:100%;margin-inline:auto;}
+  .lab-canvas{margin-bottom:0;}
+  .blueprint-grid{grid-template-columns:1fr;}
+  .has-a{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:10px 15px;max-width:560px;margin-inline:auto;padding:9px 0 6px;text-align:left;}
+  .has-a::before{display:none;}
+  .has-a-stamp{flex:0 0 auto;width:106px;height:106px;}
+  .stamp-mid{font-size:21px;}
+  .stamp-top,.stamp-bottom{font-size:10.5px;}
+  .has-a-text{font-size:16px;}
+  .blueprint-notes{grid-template-columns:1fr;}
+  .takeaway-strip{grid-template-columns:1fr;}
+  .takeaway strong{display:inline;}
+  .takeaway p{display:inline;}
+}
+@media (max-width: 760px){
+  .code-guide{grid-template-columns:1fr;}
+  .guide-head,.run-note{grid-column:auto;}
+  .section-title{line-height:1.24;}
+  .hero-art{padding-right:4px;}
+  .quiz-card[data-layout="long"] .options{grid-template-columns:1fr;}
+  .options{grid-template-columns:1fr;}
+}
+@media (max-width: 640px){
+  :root{--header-h:60px;}
+  .wrap{width:calc(100% - 32px);}
+  .nav-shell{width:calc(100% - 26px);min-height:var(--header-h);gap:10px;}
+  .brand-mark{width:34px;height:34px;}
+  .brand-mark svg{width:28px;height:28px;}
+  .brand-text strong{font-size:19px;}
+  .brand-text small{font-size:7.6px;}
+  .header-cta{font-size:11.5px;padding:7px 11px;}
+  .section{padding:58px 0;}
+  .section-head{margin-bottom:25px;}
+  .section-title{font-size:clamp(31px,8.8vw,43px);}
+  .eyebrow{font-size:9.5px;gap:6px;}
+  .eyebrow-rule{width:16px;}
+  .section-side > p{font-size:15px;line-height:1.85;}
+  .hero{padding:32px 0 56px;}
+  .hero-orbit{right:-440px;top:-380px;}
+  .hero-kicker{padding:6px 11px 6px 9px;font-size:11.2px;gap:6px;}
+  .kicker-lesson{font-size:8.5px;}
+  .hero h1{margin-top:16px;font-size:clamp(44px,13.8vw,62px);line-height:1.1;}
+  .hero-line + .hero-line{padding-left:0;}
+  .hero-word::before{border-width:2.1px;}
+  .hero-lede{margin-top:21px;font-size:15.8px;line-height:1.86;}
+  .hero-desc{font-size:13.2px;}
+  .hero-actions{margin-top:21px;gap:8px 16px;}
+  .btn{min-height:45px;padding:10px 18px;font-size:13.6px;}
+  .hero-meta{font-size:11.4px;margin-top:19px;}
+  .hero-meta span + span::before{margin:0 7px;}
+  .hero-art{padding:0 5px 50px 0;}
+  .hero-board{padding:15px 13px 12px;border-radius:22px;box-shadow:7px 8px 0 var(--yellow),12px 14px 0 rgba(21,43,36,.11);}
+  .board-head{font-size:8.4px;}
+  .board-tag{font-size:7.6px;padding:2px 5px;}
+  .board-foot{gap:5px 10px;padding-top:10px;font-size:10.6px;}
+  .board-key .rel-symbol{font-size:12.5px;}
+  .hero-sticker{right:0;bottom:0;padding:8px 13px 7px;font-size:18.5px;border-radius:7px 8px 10px 8px;}
+  .hero-sticker::before{width:32px;height:11px;top:-7px;}
+  .analogy{padding:19px 18px 18px;border-radius:21px;box-shadow:4px 5px 0 var(--ink);}
+  .analogy-art{height:122px;margin:10px 0 3px;}
+  .analogy h3{font-size:24px;}
+  .analogy p{font-size:13.8px;}
+  .analogy-tag{font-size:10.3px;}
+  .relation-strip{border-radius:20px;box-shadow:4px 5px 0 var(--coral);}
+  .strip-lead{padding:21px 19px;}
+  .relation-rule{padding:18px 19px 18px 34px;}
+  .relation-rule::before{left:18px;top:18px;bottom:18px;}
+  .relation-rule .relation-math{font-size:26px;}
+  .lab-shell{border-radius:22px;box-shadow:6px 8px 0 var(--yellow),0 24px 54px rgba(0,0,0,.28);}
+  .lab-chrome{padding:8px 11px;gap:6px 9px;min-height:43px;}
+  .chrome-file{font-size:9.2px;}
+  .lab-live{font-size:8.3px;}
+  .stage-pane{padding:11px 11px 13px;}
+  .lab-canvas{border-radius:16px;}
+  .stage-hint{font-size:10.9px;margin:9px 1px;gap:3px 10px;}
+  .stage-hint b{font-size:9.8px;padding:1px 5px;}
+  .preset-btn,.tour-btn{font-size:11px;padding:6px 9px;min-height:34px;gap:5px;}
+  .preset-btn .pdot{width:6px;height:6px;}
+  .tour-btn{margin-left:0;}
+  .verdict-pane{padding:14px 12px 14px;gap:9px;}
+  .verdict{padding:14px 14px 13px;border-radius:17px;}
+  .verdict-kicker{font-size:8.7px;}
+  .verdict-title{font-size:29px;}
+  .verdict-desc{font-size:12.6px;line-height:1.7;}
+  .verdict-seal{width:48px;height:48px;font-size:24px;margin-right:2px;border-radius:12px;box-shadow:2px 2px 0 var(--ink);}
+  .calc-card,.compare-card,.radius-card{padding:10px 11px 11px;border-radius:14px;}
+  .calc-label{font-size:10.8px;}
+  .var-chip{font-size:8.8px;padding:1px 5px;}
+  .symbolic{font-size:11.4px;white-space:normal;}
+  .calc-lines{font-size:12.7px;line-height:1.88;}
+  .calc-row{gap:5px;}
+  .calc-row--sub{padding-left:21px;}
+  .radius-expansion{font-size:13.5px;}
+  .meter-name{flex-basis:25px;font-size:15px;}
+  .meter-value{flex-basis:37px;font-size:13.5px;}
+  .decision{font-size:12.3px;}
+  .tuner-grid{grid-template-columns:1fr;gap:4px;}
+  .tune-row--wide{grid-column:auto;}
+  .tune-row{grid-template-columns:64px minmax(0,1fr) 27px;}
+  .formula-grid{gap:20px;}
+  .derive-card,.branch-card{padding:19px 15px 18px;border-radius:21px;box-shadow:4px 5px 0 var(--teal);}
+  .branch-card{box-shadow:4px 5px 0 var(--yellow);}
+  .coord-legend{font-size:12px;gap:6px 13px;margin-top:13px;}
+  .step{margin-top:14px;}
+  .math-line{font-size:clamp(19px,5.2vw,25px);}
+  .math-line--big{font-size:clamp(20px,5.6vw,27px);}
+  .step-arrow{font-size:18px;margin-top:11px;}
+  .rule-note{font-size:12px;padding:11px 11px;gap:8px;margin-top:17px;}
+  .rule-note-icon{width:21px;height:21px;font-size:12px;}
+  .branch-card h3{font-size:21px;}
+  .branch{padding:11px 10px;gap:9px;border-radius:14px;}
+  .branch-sketch{flex-basis:43px;width:43px;}
+  .branch-kicker{font-size:8.8px;}
+  .branch-formula{font-size:24px;}
+  .branch-copy p{font-size:11.7px;}
+  .branch-no{display:none;}
+  .branch-foot{font-size:11.5px;padding-top:13px;}
+  .blueprint-grid{gap:8px;}
+  .class-card{padding:19px 16px 17px;border-radius:21px;box-shadow:4px 5px 0 var(--teal);}
+  .class-card--circle{box-shadow:4px 5px 0 var(--yellow);}
+  .class-name{font-size:31px;}
+  .class-role{font-size:10.2px;padding:3px 7px;}
+  .class-desc{font-size:12.8px;margin-top:8px;}
+  .spec{margin-top:13px;}
+  .spec-head{padding:8px 10px 7px;font-size:10.6px;gap:5px;}
+  .access{font-size:9.3px;padding:2px 6px;}
+  .spec-list{padding:2px 10px 3px;}
+  .spec-list li{padding:7px 0;gap:8px;flex-wrap:wrap;}
+  .spec-list code{font-size:12.9px;white-space:normal;}
+  .spec-hint{font-size:10.8px;margin-left:auto;}
+  .has-a{flex-direction:column;gap:7px;padding:14px 0 8px;text-align:center;}
+  .has-a-stamp{width:104px;height:104px;}
+  .has-a-text{font-size:16px;line-height:1.45;}
+  .blueprint-notes{gap:10px;margin-top:19px;}
+  .bp-note{padding:14px 15px 14px 16px;}
+  .bp-note h4{font-size:14px;}
+  .bp-note p{font-size:12.3px;}
+  .code-shell{border-radius:21px;box-shadow:5px 6px 0 var(--coral);}
+  .code-chrome{padding:8px 10px;gap:6px 8px;min-height:42px;}
+  .code-chrome .chrome-file{font-size:9.2px;}
+  .chrome-right{gap:5px;}
+  .chrome-meta{font-size:9px;}
+  .copy-btn{min-height:26px;padding:3px 7px;font-size:9.6px;}
+  .code-scroll{max-height:520px;}
+  .code-block{--code-lh:22px;font-size:11.8px;padding:11px 0 13px;}
+  .code-line{padding-right:11px;}
+  .line-no{flex-basis:37px;width:37px;padding-right:10px;font-size:9.4px;}
+  .guide-head .eyebrow{font-size:9px;}
+  .guide-item{padding:10px 11px;gap:8px;grid-template-columns:29px minmax(0,1fr);}
+  .guide-no{width:24px;height:24px;font-size:9.2px;}
+  .guide-item h4{font-size:13px;}
+  .guide-item p{font-size:11.4px;}
+  .test-card{padding:12px 12px 11px;}
+  .test-fixed{font-size:8.4px;white-space:normal;}
+  .test-row{font-size:11.1px;gap:5px;}
+  .test-code{font-size:10.6px;}
+  .test-eq{font-size:9.6px;margin-left:4px;}
+  .test-result{font-size:10.2px;padding:2px 7px;}
+  .split-layout{gap:19px;}
+  .split-aside{display:flex;flex-direction:column;gap:13px;}
+  .split-intro h3{font-size:29px;margin-top:9px;}
+  .split-intro p{font-size:13px;}
+  .split-rules{width:100%;}
+  .split-rule{padding:10px 0;}
+  .rule-tag{flex-basis:35px;font-size:9.8px;height:24px;}
+  .dep-card,.compile-card{width:100%;}
+  .dep-card{display:grid;grid-template-columns:1fr;gap:0;}
+  .dep-card p{font-size:11px;}
+  .split-editor{border-radius:21px;box-shadow:5px 6px 0 var(--yellow);}
+  .split-editor .code-chrome{min-height:42px;}
+  .file-tabs{padding:0 6px;}
+  .file-tab{font-size:10.3px;padding:9px 8px 8px;gap:5px;}
+  .file-role{font-size:8.2px;padding:1px 4px;}
+  .split-editor .code-scroll{max-height:490px;}
+  .file-note{padding:10px 11px 11px;font-size:11.4px;gap:8px;}
+  .file-note::before{width:19px;height:19px;font-size:10.5px;}
+  .takeaway-strip{gap:8px;margin-bottom:18px;}
+  .takeaway{padding:10px 11px;gap:8px;}
+  .takeaway b{min-width:25px;height:21px;font-size:8.8px;}
+  .takeaway p{font-size:11.5px;}
+  .takeaway strong{font-size:12px;}
+  .quiz-top{align-items:flex-start;}
+  .quiz-score{font-size:19px;}
+  .quiz-caption{flex-basis:100%;order:3;font-size:11.3px;}
+  .quiz-reset{font-size:11.2px;min-height:32px;padding:5px 10px;}
+  .quiz-list{gap:13px;}
+  .quiz-card{padding:16px 14px 15px;border-radius:18px;box-shadow:4px 5px 0 var(--ink);}
+  .quiz-head{gap:5px 7px;margin-bottom:8px;}
+  .quiz-no{min-width:28px;height:23px;font-size:9.5px;}
+  .quiz-tag{font-size:9.8px;padding:2px 7px;}
+  .quiz-points{font-size:8.7px;}
+  .quiz-question{font-size:15.7px;line-height:1.72;}
+  .options{gap:7px;margin-top:11px;}
+  .option{padding:8px 28px 8px 8px;gap:8px;font-size:12.9px;line-height:1.68;border-radius:12px;min-height:43px;}
+  .opt-letter{flex-basis:23px;width:23px;height:23px;font-size:10px;border-radius:7px;}
+  .option.is-correct::after,.option.is-wrong::after{right:7px;width:18px;height:18px;font-size:11px;}
+  .feedback{padding:10px 10px;gap:8px;margin-top:10px;border-radius:12px;}
+  .feedback-icon{flex-basis:22px;width:22px;height:22px;font-size:12px;}
+  .feedback-title{font-size:12.9px;}
+  .feedback-body{font-size:12px;line-height:1.82;}
+  .quiz-complete{gap:11px;padding:13px 13px;border-radius:17px;box-shadow:4px 5px 0 var(--ink);}
+  .complete-seal{width:48px;height:48px;font-size:12.5px;}
+  .complete-copy strong{font-size:15px;}
+  .complete-copy p{font-size:11.4px;}
+  .site-footer{padding:35px 0 20px;}
+  .footer-top{gap:17px;padding-bottom:20px;}
+  .footer-mark{width:43px;height:43px;border-radius:13px;}
+  .footer-mark svg{width:33px;height:33px;}
+  .footer-brand strong{font-size:23px;}
+  .footer-brand small{font-size:7.8px;}
+  .footer-slogan{font-size:24px;white-space:normal;}
+  .footer-bottom{gap:7px 15px;padding-top:13px;font-size:10.7px;}
+  .footer-bottom .footer-meta{font-size:8.6px;white-space:normal;}
+}
+@media (max-width: 380px){
+  .hero h1{font-size:42px;}
+  .brand-text small{display:none;}
+  .header-cta{font-size:10.8px;padding:6px 10px;}
+  .options{grid-template-columns:1fr;}
+  .stage-controls{gap:5px;}
+  .preset-btn,.tour-btn{font-size:10.5px;padding:6px 8px;}
+}
+</style>
+</head>
+<body id="top">
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="scroll-progress" aria-hidden="true"><span id="progressBar"></span></div>
+
+<header class="site-header">
+  <div class="nav-shell">
+    <a class="brand" href="#top" aria-label="向心 · 回到页面顶部">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 36 36" fill="none">
+          <circle cx="18" cy="18" r="10.5" stroke="currentColor" stroke-width="2"/>
+          <circle cx="18" cy="18" r="3.2" fill="#f2c64e"/>
+          <circle cx="29" cy="9" r="2.4" fill="#e45b3e" stroke="#fbf6e9" stroke-width="1"/>
+        </svg>
+      </span>
+      <span class="brand-text"><strong>向心</strong><small>POINT × CIRCLE · 022</small></span>
+    </a>
+    <nav class="chapter-nav" aria-label="本课章节">
+      <a class="nav-link" href="#intuition"><span class="nav-num">01</span>直觉</a>
+      <a class="nav-link" href="#lab"><span class="nav-num">02</span>实验台</a>
+      <a class="nav-link" href="#formula"><span class="nav-num">03</span>公式</a>
+      <a class="nav-link" href="#blueprint"><span class="nav-num">04</span>建模</a>
+      <a class="nav-link" href="#code"><span class="nav-num">05</span>代码</a>
+      <a class="nav-link" href="#split"><span class="nav-num">06</span>分文件</a>
+      <a class="nav-link" href="#quiz"><span class="nav-num">07</span>小测</a>
+    </nav>
+    <a class="header-cta" href="#lab">进实验台 <span class="arrow" aria-hidden="true">→</span></a>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ============================================================
+       首屏 · 点，落进圆里了吗？
+       ============================================================ -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-orbit" aria-hidden="true"></div>
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="hero-kicker">
+          <span class="kicker-pip" aria-hidden="true"></span>
+          <span>C++ 零基础 · 封装案例 2</span>
+          <span class="kicker-slash" aria-hidden="true">/</span>
+          <span class="kicker-lesson">LESSON 22</span>
+        </p>
+        <h1 id="hero-title">
+          <span class="hero-line">点，落进</span>
+          <span class="hero-line"><span class="hero-word">圆里</span>了吗？</span>
+        </h1>
+        <p class="hero-lede">不靠眼睛猜。量出点 <span class="mv">P</span> 到圆心的距离，再和半径比一比；然后请两个类——<strong>Point</strong> 和 <strong>Circle</strong>——替我们把判断写成 C++。</p>
+        <p class="hero-desc">从一把圆规开始，亲手拖一拖点与圆；再把同一套思路装进类里、拆进文件里。零基础也能一步一步跟上。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#lab">进实验台，亲手拖一拖 <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn-quiet" href="#intuition">先补一点直觉 <span aria-hidden="true">↓</span></a>
+        </div>
+        <p class="hero-meta" aria-label="本课包含">
+          <span>01 个实时实验台</span>
+          <span>03 个生活类比</span>
+          <span>05 道随堂自测</span>
+        </p>
+      </div>
+
+      <div class="hero-art">
+        <div class="hero-board">
+          <div class="board-head"><span>FIG. 022 — 三种落点</span><span class="board-tag">C++ / GEOMETRY</span></div>
+          <svg class="hero-svg" viewBox="0 0 520 392" role="img" aria-labelledby="heroArtTitle heroArtDesc">
+            <title id="heroArtTitle">点与圆的三种位置关系</title>
+            <desc id="heroArtDesc">图中有圆心 C 与半径 r。点 A 在圆内，点 B 在圆周上，点 P 在圆外。</desc>
+            <defs>
+              <pattern id="heroDots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#fbf6e9"/></pattern>
+              <radialGradient id="heroInnerGlow" cx="50%" cy="46%" r="56%"><stop offset="0" stop-color="#f2c64e" stop-opacity=".12"/><stop offset="1" stop-color="#f2c64e" stop-opacity="0"/></radialGradient>
+            </defs>
+            <rect width="520" height="392" fill="url(#heroDots)" opacity=".13"/>
+            <circle cx="245" cy="211" r="162" fill="none" stroke="#fbf6e9" stroke-width="1" stroke-dasharray="1 11" stroke-linecap="round" opacity=".24"/>
+            <circle cx="245" cy="211" r="131" fill="url(#heroInnerGlow)"/>
+            <circle cx="245" cy="211" r="131" fill="#fbf6e9" fill-opacity=".055" stroke="#fbf6e9" stroke-width="2"/>
+            <circle cx="245" cy="211" r="99" fill="none" stroke="#fbf6e9" stroke-width="1" stroke-dasharray="3 9" opacity=".13"/>
+            <line x1="245" y1="211" x2="351" y2="134" stroke="#f2c64e" stroke-width="2.2" stroke-dasharray="2 7" stroke-linecap="round"/>
+            <text x="319" y="168" fill="#f2c64e" font-family="Georgia, 'Times New Roman', serif" font-size="27" font-style="italic" font-weight="700">r</text>
+            <circle cx="245" cy="211" r="13" fill="#f2c64e" opacity=".15"/>
+            <path d="M231 211h28M245 197v28" fill="none" stroke="#fbf6e9" stroke-width="1.6" stroke-linecap="round" opacity=".72"/>
+            <circle cx="245" cy="211" r="5.2" fill="#f2c64e" stroke="#09251f" stroke-width="2"/>
+            <text x="245" y="237" text-anchor="middle" fill="#fbf6e9" opacity=".7" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="12" font-weight="600">C · 圆心</text>
+
+            <!-- A：圆内 -->
+            <circle cx="197" cy="242" r="18" fill="#9bdfd0" opacity=".16"/>
+            <circle cx="197" cy="242" r="8.5" fill="#9bdfd0" stroke="#09251f" stroke-width="2"/>
+            <g>
+              <rect x="80" y="231" width="92" height="29" rx="14.5" fill="#f8f3e5"/>
+              <circle cx="96" cy="245.5" r="4" fill="#0d8375"/>
+              <text x="106" y="250.5" fill="#152b24" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="12.2" font-weight="700">圆内 · A</text>
+            </g>
+
+            <!-- B：圆上 -->
+            <circle cx="362" cy="277" r="18" fill="#f2c64e" opacity=".17"/>
+            <circle cx="362" cy="277" r="8.5" fill="#f2c64e" stroke="#09251f" stroke-width="2"/>
+            <g>
+              <rect x="378" y="262.5" width="86" height="29" rx="14.5" fill="#f2c64e"/>
+              <circle cx="394" cy="277" r="4" fill="#152b24"/>
+              <text x="404" y="282" fill="#152b24" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="12.2" font-weight="700">圆上 · B</text>
+            </g>
+
+            <!-- P：圆外 -->
+            <circle cx="438" cy="108" r="18" fill="#ff927a" opacity=".19"/>
+            <circle cx="438" cy="108" r="8.5" fill="#ff927a" stroke="#09251f" stroke-width="2"/>
+            <g>
+              <rect x="306" y="93.5" width="94" height="29" rx="14.5" fill="#f5d0c4"/>
+              <circle cx="322" cy="108" r="4" fill="#b5412b"/>
+              <text x="332" y="113" fill="#53251b" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="12.2" font-weight="700">圆外 · P</text>
+            </g>
+          </svg>
+          <div class="board-foot" aria-label="三种关系速记">
+            <span class="board-key board-key--in"><i class="bdot" aria-hidden="true"></i><span class="rel-symbol">d &lt; r</span> 圆内</span>
+            <span class="board-key board-key--on"><i class="bdot" aria-hidden="true"></i><span class="rel-symbol">d = r</span> 圆上</span>
+            <span class="board-key board-key--out"><i class="bdot" aria-hidden="true"></i><span class="rel-symbol">d &gt; r</span> 圆外</span>
+          </div>
+        </div>
+        <div class="hero-sticker" aria-hidden="true"><span>先量一量</span><strong>再下结论</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       01 · 直觉
+       ============================================================ -->
+  <section class="section intuition" id="intuition" aria-labelledby="intuition-title">
+    <div class="wrap">
+      <div class="section-head section-head--split">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-no">01</span><span class="eyebrow-rule" aria-hidden="true"></span><span>直觉 / Intuition</span></p>
+          <h2 class="section-title" id="intuition-title">先有<span class="title-accent">画面</span>，<br>再谈公式。</h2>
+        </div>
+        <div class="section-side">
+          <p>先别急着看代码。三个生活里的圆，把“点与圆的关系”变成一件有画面的事。</p>
+          <p class="side-notes"><b>一句提醒：</b>“点在圆上”是<strong>恰好踩在边界线</strong>上，不是“差不多在圆里”。</p>
+        </div>
+      </div>
+
+      <div class="analogy-grid">
+        <article class="analogy analogy--compass">
+          <div class="analogy-top"><span class="analogy-no">01</span><span class="analogy-tag">圆规 · 距离感</span></div>
+          <div class="analogy-art" aria-hidden="true">
+            <svg viewBox="0 0 280 122" fill="none">
+              <circle cx="86" cy="61" r="38" fill="#fbf6e9" fill-opacity=".62" stroke="#173029" stroke-width="2"/>
+              <circle cx="86" cy="61" r="32" stroke="#173029" stroke-width="1" stroke-dasharray="3 6" opacity=".22"/>
+              <line x1="86" y1="61" x2="125" y2="61" stroke="#e45b3e" stroke-width="2.2" stroke-dasharray="3 5" stroke-linecap="round"/>
+              <text x="99" y="53" fill="#a43c28" font-family="Georgia, 'Times New Roman', serif" font-size="19" font-style="italic" font-weight="700">r</text>
+              <line x1="191" y1="15" x2="86" y2="61" stroke="#173029" stroke-width="4.2" stroke-linecap="round"/>
+              <line x1="191" y1="15" x2="125" y2="61" stroke="#173029" stroke-width="4.2" stroke-linecap="round"/>
+              <circle cx="191" cy="15" r="7" fill="#f2c64e" stroke="#173029" stroke-width="2"/>
+              <circle cx="86" cy="61" r="4.8" fill="#173029"/>
+              <circle cx="125" cy="61" r="6.3" fill="#f2c64e" stroke="#173029" stroke-width="1.9"/>
+              <text x="56" y="114" fill="#2a4037" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" font-weight="600">针尖</text>
+              <text x="146" y="114" fill="#2a4037" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" font-weight="600">铅笔腿</text>
+            </svg>
+          </div>
+          <h3>圆规的两条腿</h3>
+          <p>针尖扎在圆心，铅笔腿张开的长度就是半径 <span class="mv">r</span>。把点 <span class="mv">P</span> 到针尖的距离记作 <span class="mv">d</span>：比铅笔腿短，在圆内；一样长，笔尖刚好划过；更长，就在圆外。</p>
+          <div class="analogy-foot"><span>针尖 ↔ 圆心</span><span>铅笔腿 ↔ 半径</span></div>
+        </article>
+
+        <article class="analogy analogy--delivery">
+          <div class="analogy-top"><span class="analogy-no">02</span><span class="analogy-tag">配送圈 · 边界感</span></div>
+          <div class="analogy-art" aria-hidden="true">
+            <svg viewBox="0 0 280 122" fill="none">
+              <circle cx="128" cy="61" r="45" fill="#fffdf7" stroke="#173029" stroke-width="2"/>
+              <circle cx="128" cy="61" r="38" stroke="#e45b3e" stroke-width="1.3" stroke-dasharray="3 6" opacity=".46"/>
+              <line x1="128" y1="61" x2="170" y2="76" stroke="#a43c28" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round"/>
+              <text x="142" y="72" fill="#a43c28" font-family="'Cascadia Code',Consolas,monospace" font-size="11.5" font-weight="700">3 km</text>
+              <circle cx="128" cy="61" r="13" fill="#173029"/>
+              <path d="M120 55l8-6 8 6v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 120 66z" fill="#fbf6e9"/>
+              <rect x="125" y="60" width="6" height="8" rx="1" fill="#0d8375"/>
+              <g transform="translate(170 76)">
+                <path d="M0 -13c-8.3 0-15 6.7-15 15 0 11.2 15 27 15 27s15-15.8 15-27c0-8.3-6.7-15-15-15z" fill="#0d8375" stroke="#173029" stroke-width="1.8"/>
+                <circle cx="0" cy="2" r="5.4" fill="#fffdf7"/>
+              </g>
+              <text x="48" y="115" fill="#2a4037" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" font-weight="600">店铺 = 圆心</text>
+              <text x="180" y="116" fill="#2a4037" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" font-weight="600">骑手 = 点 P</text>
+            </svg>
+          </div>
+          <h3>外卖的配送圈</h3>
+          <p>把店铺当作圆心，<strong>3 km</strong> 是配送半径。顾客的位置就是点 <span class="mv">P</span>：到店铺的距离小于 3 km，送得到，在圆内；正好 3 km，刚好压线，在圆上；超过 3 km，抱歉，圆外。</p>
+          <div class="analogy-foot"><span>店铺 ↔ 圆心</span><span>3 km ↔ 半径</span></div>
+        </article>
+
+        <article class="analogy analogy--square">
+          <div class="analogy-top"><span class="analogy-no">03</span><span class="analogy-tag">面积 · 平方感</span></div>
+          <div class="analogy-art" aria-hidden="true">
+            <svg viewBox="0 0 280 122" fill="none">
+              <rect x="34" y="43" width="55" height="55" rx="6" fill="#f2c64e" fill-opacity=".62" stroke="#173029" stroke-width="2"/>
+              <text x="61.5" y="77" text-anchor="middle" fill="#173029" font-family="Georgia, 'Times New Roman', serif" font-size="22" font-weight="700" font-style="italic">r²</text>
+              <text x="61.5" y="114" text-anchor="middle" fill="#2a4037" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" font-weight="600">边长 r</text>
+              <text x="111" y="77" text-anchor="middle" fill="#a43c28" font-family="Georgia, 'Times New Roman', serif" font-size="26" font-weight="700">&gt;</text>
+              <rect x="136" y="20" width="78" height="78" rx="7" fill="#f8d9ce" stroke="#a43c28" stroke-width="2"/>
+              <text x="175" y="66" text-anchor="middle" fill="#7a2a1a" font-family="Georgia, 'Times New Roman', serif" font-size="24" font-weight="700" font-style="italic">d²</text>
+              <text x="175" y="114" text-anchor="middle" fill="#2a4037" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" font-weight="600">边长 d</text>
+              <text x="225" y="52" fill="#2a4037" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="10.5" font-weight="600">示意</text>
+              <text x="225" y="68" fill="#a43c28" font-family="Georgia, 'Times New Roman', serif" font-size="13" font-style="italic" font-weight="700">d &gt; r</text>
+              <text x="225" y="85" fill="#a43c28" font-family="Georgia, 'Times New Roman', serif" font-size="13" font-style="italic" font-weight="700">d² &gt; r²</text>
+            </svg>
+          </div>
+          <h3>两块正方形的地砖</h3>
+          <p>距离 <span class="mv">d</span> 和半径 <span class="mv">r</span> 都不是负数。把它们当作两块正方形地砖的边长：边长谁大，面积 <span class="mv">d²</span>、<span class="mv">r²</span> 就谁大。平方不改变大小关系，所以不必开根号。</p>
+          <div class="analogy-foot"><span>d、r 都 ≥ 0</span><span>比较 d² 与 r² 就够了</span></div>
+        </article>
+      </div>
+
+      <div class="relation-strip" aria-label="三种关系速记">
+        <div class="strip-lead">
+          <small>ONE COMPARISON</small>
+          <h3>三种关系，<br>只看这一步。</h3>
+          <p><span class="mv">d</span> 是点 <span class="mv">P</span> 到圆心的距离，<span class="mv">r</span> 是半径。</p>
+        </div>
+        <div class="relation-rule relation-rule--in">
+          <span class="relation-math">d &lt; r</span>
+          <strong>点在圆内</strong>
+          <span>离圆心更近，还没走到边界。</span>
+        </div>
+        <div class="relation-rule relation-rule--on">
+          <span class="relation-math">d = r</span>
+          <strong>点在圆上</strong>
+          <span>恰好踩线，是圆周边界上的点。</span>
+        </div>
+        <div class="relation-rule relation-rule--out">
+          <span class="relation-math">d &gt; r</span>
+          <strong>点在圆外</strong>
+          <span>比半径走得更远，已经越过边界。</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       02 · 实验台
+       ============================================================ -->
+  <section class="section lab-section" id="lab" aria-labelledby="lab-title">
+    <div class="wrap">
+      <div class="section-head section-head--split">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-no">02</span><span class="eyebrow-rule" aria-hidden="true"></span><span>实验台 / Sandbox</span></p>
+          <h2 class="section-title" id="lab-title">点动起来，<br><span class="title-mark">关系</span>才看得见。</h2>
+        </div>
+        <div class="section-side">
+          <p>别背结论。拖一拖蓝点 <span class="mv">P</span>、圆心十字和黄色半径点，盯住右边的 <strong>d²</strong> 与 <strong>r²</strong>，看它们怎样一起变。</p>
+          <p class="side-notes"><b>动手找一找：</b>把点挪到圆周上——<span class="mv">d²</span> 与 <span class="mv">r²</span> 会恰好相等；再移动 1 格，它就可能立刻变成圆内或圆外。</p>
+        </div>
+      </div>
+
+      <div class="lab-shell" id="labShell" data-state="inside">
+        <div class="lab-chrome">
+          <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="chrome-file">interactive-lab / point-circle.cpp</span>
+          <span class="lab-live"><i aria-hidden="true"></i>LIVE · 实时演算</span>
+        </div>
+
+        <div class="lab-grid">
+          <div class="stage-pane">
+            <div class="lab-canvas">
+              <svg class="lab-svg" id="labSvg" viewBox="0 0 520 520" role="group" aria-labelledby="labSvgTitle labSvgDesc">
+                <title id="labSvgTitle">点与圆关系实验台</title>
+                <desc id="labSvgDesc">网格上有一个圆和一个点。可拖动蓝点 P、圆心十字和黄色半径点；蓝色圆点在不同位置会落在圆内、圆上或圆外。</desc>
+                <rect x="0" y="0" width="520" height="520" fill="#fbf7ec"/>
+                <g id="labGrid" aria-hidden="true"></g>
+                <g id="labAxes" aria-hidden="true"></g>
+
+                <circle class="lab-circle" id="labCircle" cx="285" cy="240" r="150" fill="var(--rel)" fill-opacity=".12" stroke="var(--rel)" stroke-width="3"/>
+                <line class="lab-radius-line" id="labRadiusLine" x1="285" y1="240" x2="435" y2="240"/>
+
+                <g class="lab-handle lab-handle--radius" id="radiusHandle" transform="translate(435 240)" tabindex="0" role="slider" aria-label="圆的半径 r。左右方向键调整" aria-valuemin="2" aria-valuemax="11" aria-valuenow="10" aria-valuetext="半径 r 等于 10">
+                  <circle class="focus-ring" cx="0" cy="0" r="22"/>
+                  <circle class="handle-hit" cx="0" cy="0" r="26"/>
+                  <g aria-hidden="true">
+                    <circle class="knob-halo" cx="0" cy="0" r="23"/>
+                    <circle class="knob-body" cx="0" cy="0" r="15"/>
+                  </g>
+                  <text class="knob-text" x="0" y="5" text-anchor="middle" aria-hidden="true">r</text>
+                  <g class="handle-label" id="radiusLabel" transform="translate(3 -42)" aria-hidden="true">
+                    <rect x="0" y="0" width="72" height="26" rx="8"/>
+                    <text x="9" y="18">r = 10</text>
+                  </g>
+                </g>
+
+                <g class="lab-handle lab-handle--center" id="centerHandle" transform="translate(285 240)" tabindex="0" role="slider" aria-label="圆心 C 的坐标。左右方向键改 x，上下方向键改 y" aria-valuetext="圆心 C，x 等于 1，y 等于 2">
+                  <circle class="focus-ring" cx="0" cy="0" r="23"/>
+                  <circle class="handle-hit" cx="0" cy="0" r="28"/>
+                  <g class="handle-visual" aria-hidden="true">
+                    <path d="M-17 0h34M0 -17v34" fill="none" stroke="#152b24" stroke-width="1.5" stroke-linecap="round" opacity=".5"/>
+                    <circle cx="0" cy="0" r="13" fill="#fffdf7" opacity=".72"/>
+                    <circle cx="0" cy="0" r="7" fill="#152b24" stroke="#fffdf7" stroke-width="2.5"/>
+                    <circle cx="0" cy="0" r="2" fill="#f2c64e"/>
+                  </g>
+                  <g class="handle-label" id="centerLabel" transform="translate(-53 22)" aria-hidden="true">
+                    <rect x="0" y="0" width="106" height="26" rx="8"/>
+                    <text x="10" y="18">圆心 C (1, 2)</text>
+                  </g>
+                </g>
+
+                <g class="lab-handle lab-handle--point" id="pointHandle" transform="translate(330 165)" tabindex="0" role="slider" aria-label="点 P 的坐标。左右方向键改 x，上下方向键改 y" aria-valuetext="点 P，x 等于 4，y 等于 7">
+                  <circle class="focus-ring" cx="0" cy="0" r="24"/>
+                  <circle class="handle-hit" cx="0" cy="0" r="28"/>
+                  <circle class="point-halo" cx="0" cy="0" r="21" aria-hidden="true"/>
+                  <circle class="point-body" cx="0" cy="0" r="9.5"/>
+                  <circle class="point-glint" cx="-3.2" cy="-3.4" r="2.4" aria-hidden="true"/>
+                  <g class="handle-label" id="pointLabel" transform="translate(23 -13)" aria-hidden="true">
+                    <rect x="0" y="0" width="96" height="28" rx="9"/>
+                    <text x="10" y="19">P (4, 7)</text>
+                  </g>
+                </g>
+              </svg>
+              <p class="sr-only" id="labLive" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="stage-hint">
+              <span><b>拖一拖</b>蓝点 P、圆心十字、黄色半径点</span>
+              <span><b>键盘</b>Tab 选中手柄后，用方向键微调</span>
+            </div>
+
+            <div class="stage-controls" aria-label="实验台快捷操作">
+              <button type="button" class="preset-btn preset-btn--in" data-preset="inside"><span class="pdot" aria-hidden="true"></span>圆内示例</button>
+              <button type="button" class="preset-btn preset-btn--on" data-preset="on"><span class="pdot" aria-hidden="true"></span>圆上示例</button>
+              <button type="button" class="preset-btn preset-btn--out" data-preset="outside"><span class="pdot" aria-hidden="true"></span>圆外示例</button>
+              <button type="button" class="tour-btn" id="tourBtn" aria-pressed="false">自动演示一下</button>
+            </div>
+          </div>
+
+          <div class="verdict-pane" aria-label="实时计算与判定">
+            <div class="verdict" aria-live="off">
+              <div class="verdict-top">
+                <div>
+                  <p class="verdict-kicker">VERDICT / 判定结果</p>
+                  <h3 class="verdict-title" id="verdictTitle">点在圆内</h3>
+                </div>
+                <span class="verdict-seal" id="verdictSeal" aria-hidden="true">内</span>
+              </div>
+              <p class="verdict-desc" id="verdictDesc">P 落在圆周以内，离圆心比半径更近。</p>
+            </div>
+
+            <div class="calc-card">
+              <div class="calc-head">
+                <span class="calc-label">点到圆心的距离平方 <span class="var-chip">int distance</span></span>
+                <span class="symbolic">d² = (x₁ − x₂)² + (y₁ − y₂)²</span>
+              </div>
+              <div class="calc-lines">
+                <div class="calc-row"><span class="calc-name">d²</span><span class="calc-math" id="dExpr">(4 − 1)² + (7 − 2)² = 3² + 5² = <b id="dValue">34</b></span></div>
+              </div>
+            </div>
+
+            <div class="calc-card radius-card">
+              <div class="calc-head">
+                <span class="calc-label">半径的平方 <span class="var-chip">int rDistance</span></span>
+              </div>
+              <div class="radius-expansion" id="rExpr">r² = 10² = <b id="rValue">100</b></div>
+            </div>
+
+            <div class="compare-card">
+              <div class="meter-row">
+                <span class="meter-name">d²</span>
+                <span class="meter-track" aria-hidden="true"><span class="meter-fill meter-fill--d" id="dBar"></span></span>
+                <span class="meter-value" id="dValue2">34</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-name">r²</span>
+                <span class="meter-track" aria-hidden="true"><span class="meter-fill meter-fill--r" id="rBar"></span></span>
+                <span class="meter-value" id="rValue2">100</span>
+              </div>
+              <p class="decision" id="decisionLine"><b>34 &lt; 100</b>，所以 <strong>d² &lt; r² → 点在圆内</strong>。</p>
+            </div>
+
+            <details class="tuner">
+              <summary>懒得拖？用滑块精确调</summary>
+              <div class="tuner-grid">
+                <div class="tune-row">
+                  <label for="rangePx">P.x</label>
+                  <input type="range" id="rangePx" min="-15" max="15" step="1" value="4" aria-label="点 P 的横坐标 x">
+                  <output id="outPx" for="rangePx">4</output>
+                </div>
+                <div class="tune-row">
+                  <label for="rangePy">P.y</label>
+                  <input type="range" id="rangePy" min="-14" max="14" step="1" value="7" aria-label="点 P 的纵坐标 y">
+                  <output id="outPy" for="rangePy">7</output>
+                </div>
+                <div class="tune-row">
+                  <label for="rangeCx">圆心 x</label>
+                  <input type="range" id="rangeCx" min="-4" max="4" step="1" value="1" aria-label="圆心的横坐标 x">
+                  <output id="outCx" for="rangeCx">1</output>
+                </div>
+                <div class="tune-row">
+                  <label for="rangeCy">圆心 y</label>
+                  <input type="range" id="rangeCy" min="-3" max="3" step="1" value="2" aria-label="圆心的纵坐标 y">
+                  <output id="outCy" for="rangeCy">2</output>
+                </div>
+                <div class="tune-row tune-row--wide">
+                  <label for="rangeR">半径 r</label>
+                  <input type="range" id="rangeR" min="2" max="11" step="1" value="10" aria-label="圆的半径 r">
+                  <output id="outR" for="rangeR">10</output>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       03 · 公式推理
+       ============================================================ -->
+  <section class="section formula-section" id="formula" aria-labelledby="formula-title">
+    <div class="wrap">
+      <div class="section-head section-head--split">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-no">03</span><span class="eyebrow-rule" aria-hidden="true"></span><span>推理 / Why it works</span></p>
+          <h2 class="section-title" id="formula-title">开根号？<span class="title-underline">先别急</span>。</h2>
+        </div>
+        <div class="section-side">
+          <p>判断关系，比的是“离圆心的远近”。两点间距离公式里有一个根号——但比大小，其实用不上它。</p>
+          <p class="side-notes"><b>本课的关键一步：</b>把含根号的 <strong>d</strong> 换成不含根号的 <strong>d²</strong>，计算更简单，判断不变。</p>
+        </div>
+      </div>
+
+      <div class="formula-grid">
+        <article class="derive-card" aria-labelledby="derive-heading">
+          <div class="doc-head"><span class="doc-tag" id="derive-heading">DERIVATION · 从距离到平方</span><span class="doc-no">2 步推理</span></div>
+          <div class="coord-legend" aria-label="坐标记号">
+            <span><i class="coord-badge coord-badge--one">1</i>圆心 C(x₁, y₁)</span>
+            <span><i class="coord-badge coord-badge--two">2</i>要判断的点 P(x₂, y₂)</span>
+            <span><b class="mv">r</b> 是半径</span>
+          </div>
+
+          <div class="step">
+            <span class="step-label">STEP 01 · 两点间距离公式</span>
+            <div class="math-line">
+              <span class="mv">d</span> <span>=</span>
+              <span class="sqrt"><span class="radicand">(<span class="mv">x₁</span> − <span class="mv">x₂</span>)² + (<span class="mv">y₁</span> − <span class="mv">y₂</span>)²</span></span>
+            </div>
+          </div>
+
+          <div class="step-arrow">两边同时平方，根号消失</div>
+
+          <div class="step">
+            <span class="step-label">STEP 02 · 用平方距离来判断</span>
+            <div class="math-line math-line--big">
+              <span class="mv">d²</span> = (<span class="mv">x₁</span> − <span class="mv">x₂</span>)² + (<span class="mv">y₁</span> − <span class="mv">y₂</span>)²
+            </div>
+          </div>
+
+          <div class="rule-note">
+            <span class="rule-note-icon" aria-hidden="true">i</span>
+            <p><strong>为什么可以这样做？</strong> 因为 <span class="mv">d</span> ≥ 0、<span class="mv">r</span> ≥ 0，平方不会改变大小关系：<code>d &lt; r ⇔ d² &lt; r²</code>，<code>d = r ⇔ d² = r²</code>，<code>d &gt; r ⇔ d² &gt; r²</code>。所以程序里只算平方和，<strong>不用 sqrt，也不引入浮点误差</strong>。</p>
+          </div>
+        </article>
+
+        <aside class="branch-card" aria-labelledby="branch-heading">
+          <div class="doc-head"><span class="doc-tag">JUDGE · 平方一比，三条出口</span><span class="doc-no">if / else if / else</span></div>
+          <h3 id="branch-heading">不比 <span class="mv">d</span> 和 <span class="mv">r</span>，<br>比 <span class="mv">d²</span> 和 <span class="mv">r²</span>。</h3>
+          <div class="branch-list">
+            <div class="branch branch--inside">
+              <div class="branch-sketch" aria-hidden="true">
+                <svg viewBox="0 0 54 46" fill="none"><circle cx="27" cy="23" r="17" fill="#fffdf7" fill-opacity=".7" stroke="#0b7467" stroke-width="1.8"/><circle cx="27" cy="23" r="2.2" fill="#173029"/><circle cx="32" cy="28" r="3.7" fill="#c14c32" stroke="#fffdf7" stroke-width="1.2"/></svg>
+              </div>
+              <div class="branch-copy">
+                <span class="branch-kicker">d² &lt; r²</span>
+                <span class="branch-formula">点在圆内</span>
+                <p>平方距离更小：还没来得及碰到圆周。</p>
+              </div>
+              <span class="branch-no" aria-hidden="true">01</span>
+            </div>
+            <div class="branch branch--on">
+              <div class="branch-sketch" aria-hidden="true">
+                <svg viewBox="0 0 54 46" fill="none"><circle cx="27" cy="23" r="17" fill="#fffdf7" fill-opacity=".72" stroke="#94640c" stroke-width="1.8"/><circle cx="27" cy="23" r="2.2" fill="#173029"/><circle cx="41" cy="13" r="3.7" fill="#c14c32" stroke="#fffdf7" stroke-width="1.2"/></svg>
+              </div>
+              <div class="branch-copy">
+                <span class="branch-kicker">d² = r²</span>
+                <span class="branch-formula">点在圆上</span>
+                <p>平方距离相等：刚好踩在圆周的边界线。</p>
+              </div>
+              <span class="branch-no" aria-hidden="true">02</span>
+            </div>
+            <div class="branch branch--outside">
+              <div class="branch-sketch" aria-hidden="true">
+                <svg viewBox="0 0 54 46" fill="none"><circle cx="27" cy="23" r="17" fill="#fffdf7" fill-opacity=".72" stroke="#ae3b24" stroke-width="1.8"/><circle cx="27" cy="23" r="2.2" fill="#173029"/><circle cx="46" cy="11" r="3.7" fill="#c14c32" stroke="#fffdf7" stroke-width="1.2"/></svg>
+              </div>
+              <div class="branch-copy">
+                <span class="branch-kicker">d² &gt; r²</span>
+                <span class="branch-formula">点在圆外</span>
+                <p>平方距离更大：已经越过圆周，走到外面。</p>
+              </div>
+              <span class="branch-no" aria-hidden="true">03</span>
+            </div>
+          </div>
+          <p class="branch-foot">代码里只写 <code>distance == rDistance</code> / <code>&gt;</code> / <code>&lt;</code> 三条分支，就能把三种关系分开。注意：比的是<strong>点到圆心</strong>的距离，不是点到圆周的距离。</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       04 · 类的蓝图
+       ============================================================ -->
+  <section class="section blueprint-section" id="blueprint" aria-labelledby="blueprint-title">
+    <div class="wrap">
+      <div class="section-head section-head--split">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-no">04</span><span class="eyebrow-rule" aria-hidden="true"></span><span>建模 / Two classes</span></p>
+          <h2 class="section-title" id="blueprint-title">两个类，<br><span class="title-mark">搭出</span>一个圆。</h2>
+        </div>
+        <div class="section-side">
+          <p>点有自己的坐标，圆有自己的圆心和半径。把它们写成两个类，再把“判断远不远”的任务交给一个函数。</p>
+          <p class="side-notes"><b>封装：</b>数据藏起来（<code>private</code>），只留函数当窗口（<code>public</code>）。外面想读写，请走 <code>set / get</code>。</p>
+        </div>
+      </div>
+
+      <div class="blueprint-grid">
+        <article class="class-card class-card--point" aria-labelledby="point-title">
+          <div class="class-top">
+            <div class="class-title-wrap"><span class="class-kind">class</span><h3 class="class-name" id="point-title">Point</h3></div>
+            <span class="class-role">点 · 一个坐标对</span>
+          </div>
+          <p class="class-desc">表示平面上的一个点。<strong>两个 int 藏起来</strong>，外面只能通过 set / get 读写。</p>
+          <div class="spec">
+            <div class="spec-head"><span class="access access--private">private</span><span>成员变量 · 数据藏起来</span></div>
+            <ul class="spec-list">
+              <li><code>int m_X;</code><span class="spec-hint">横坐标 x</span></li>
+              <li><code>int m_Y;</code><span class="spec-hint">纵坐标 y</span></li>
+            </ul>
+          </div>
+          <div class="spec">
+            <div class="spec-head"><span class="access access--public">public</span><span>成员函数 · 窗口开在这里</span></div>
+            <ul class="spec-list">
+              <li><code>void setX(int x)</code><span class="spec-hint">写入 x</span></li>
+              <li><code>int getX()</code><span class="spec-hint">读出 x</span></li>
+              <li><code>void setY(int y)</code><span class="spec-hint">写入 y</span></li>
+              <li><code>int getY()</code><span class="spec-hint">读出 y</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <div class="has-a" aria-label="Circle 拥有一个 Point 成员对象，关系是 has-a">
+          <span class="core-flag">核心 ① · 对象组合</span>
+          <div class="has-a-stamp" aria-hidden="true">
+            <span class="stamp-top">Circle</span>
+            <span class="stamp-mid">has-a</span>
+            <span class="stamp-bottom">Point</span>
+          </div>
+          <p class="has-a-text">Circle 里住着<br>一个 Point</p>
+        </div>
+
+        <article class="class-card class-card--circle" aria-labelledby="circle-title">
+          <div class="class-top">
+            <div class="class-title-wrap"><span class="class-kind">class</span><h3 class="class-name" id="circle-title">Circle</h3></div>
+            <span class="class-role">圆 · 圆心 + 半径</span>
+          </div>
+          <p class="class-desc">表示一个圆。<strong>半径是一个 int，圆心却是一个完整的 Point 对象。</strong></p>
+          <div class="spec">
+            <div class="spec-head"><span class="access access--private">private</span><span>成员变量 · 数据藏起来</span></div>
+            <ul class="spec-list">
+              <li><code>int m_R;</code><span class="spec-hint">半径 r</span></li>
+              <li class="is-key"><code>Point m_Center;</code><span class="spec-hint"><span class="key-star">核心 ①</span>圆心：一整个 Point 对象</span></li>
+            </ul>
+          </div>
+          <div class="spec">
+            <div class="spec-head"><span class="access access--public">public</span><span>成员函数 · 窗口开在这里</span></div>
+            <ul class="spec-list">
+              <li><code>void setR(int r)</code><span class="spec-hint">设置半径</span></li>
+              <li><code>int getR()</code><span class="spec-hint">读取半径</span></li>
+              <li><code>void setCenter(Point center)</code><span class="spec-hint">设置圆心</span></li>
+              <li><code>Point getCenter()</code><span class="spec-hint">取出整个圆心</span></li>
+            </ul>
+          </div>
+        </article>
+      </div>
+
+      <div class="blueprint-notes">
+        <div class="bp-note">
+          <h4><span class="note-spark" aria-hidden="true">✦</span>圆心不是一个 x、一个 y</h4>
+          <p>只在 Circle 里写 <code>Point m_Center;</code>——圆心本身就是一个完整的 <code>Point</code> 对象，有自己的 x、y 和 set / get。Circle 不是“继承”Point，而是<strong>拥有</strong>一个 Point 成员，这叫对象组合（has-a）。</p>
+        </div>
+        <div class="bp-note">
+          <h4><span class="note-spark" aria-hidden="true">✦</span>封装：数据藏起来，窗口留出来</h4>
+          <p>在 <code>main</code> 里不能直接写 <code>c.m_R = 10</code>，那是 private 的地盘。要写 <code>c.setR(10)</code>；判断函数要取半径，就用 <code>c.getR()</code>。隐藏数据、公开接口，正是封装的意义。</p>
+        </div>
+        <div class="bp-note">
+          <h4><span class="note-spark" aria-hidden="true">✦</span>为什么 getCenter 返回 Point？</h4>
+          <p>因为圆心是一整个点对象。取出来以后要 <code>c.getCenter().getX()</code>、<code>c.getCenter().getY()</code> 这样接着读坐标。让类做另一个类的成员，代码读起来就像在说人话。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       05 · 完整代码工坊
+       ============================================================ -->
+  <section class="section code-section" id="code" aria-labelledby="code-title">
+    <div class="wrap">
+      <div class="section-head section-head--split">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-no">05</span><span class="eyebrow-rule" aria-hidden="true"></span><span>代码 / Read the source</span></p>
+          <h2 class="section-title" id="code-title">把刚才的推理，<br><span class="title-accent">写成 C++</span>。</h2>
+        </div>
+        <div class="section-side">
+          <p>这是一份完整可运行的 <code>point-circle.cpp</code>。先看右侧四条路标，再沿着黄色高亮的三处核心慢慢读。</p>
+          <p class="side-notes"><b>读码顺序：</b>先扫一遍黄色行，再回到 <code>main</code>，看看测试用的圆心、半径和点坐标分别是什么。</p>
+        </div>
+      </div>
+
+      <div class="code-layout">
+        <div class="code-shell">
+          <div class="code-chrome">
+            <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="chrome-file">example / point-circle.cpp</span>
+            <span class="chrome-right">
+              <span class="chrome-meta" id="fullLineCount">100 行</span>
+              <button type="button" class="copy-btn" id="copyFullBtn" data-copy="full" aria-label="复制完整示例代码">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.3" y="5.3" width="8.2" height="8.2" rx="1.6"/><path d="M10.7 5.3V3.4a1.4 1.4 0 0 0-1.4-1.4H3.4A1.4 1.4 0 0 0 2 3.4v5.9a1.4 1.4 0 0 0 1.4 1.4h1.9"/></svg>
+                <span class="copy-label">复制代码</span>
+              </button>
+            </span>
+          </div>
+          <div class="code-scroll" id="fullCodeScroll" tabindex="0" role="region" aria-label="完整示例代码，可上下滚动">
+            <pre class="code-block" id="fullCode" aria-label="点与圆关系 C++ 示例代码"><code id="fullCodeInner"></code></pre>
+          </div>
+        </div>
+
+        <aside class="code-guide" aria-label="读码路标与运行观察">
+          <div class="guide-head">
+            <span class="eyebrow"><span class="eyebrow-rule" aria-hidden="true"></span><span>读码路标 / 4 stops</span></span>
+            <span class="guide-count">从上往下</span>
+          </div>
+          <div class="guide-list">
+            <div class="guide-item is-featured">
+              <span class="guide-no">01</span>
+              <div>
+                <h4>两间数据房：Point 与 Circle</h4>
+                <p><code>Point</code> 存 x、y；<code>Circle</code> 存 r，还住着 <code>Point m_Center</code>。数据都是 private，外面请走 <code>set / get</code>。</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="guide-no">02</span>
+              <div>
+                <h4>距离平方：坐标差先各自相乘</h4>
+                <p><code>int distance</code> 算的就是 d²：x 方向差的平方，加 y 方向差的平方。圆心坐标要穿过 <code>getCenter()</code> 再 <code>getX() / getY()</code> 取出来。</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="guide-no">03</span>
+              <div>
+                <h4>三条出口：比较 distance 与 rDistance</h4>
+                <p><code>if / else if / else</code> 分别打印圆上、圆外、圆内。比的是两个<strong>平方数</strong>，没有开根号。</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="guide-no">04</span>
+              <div>
+                <h4>在 main 里造圆、造点、调用函数</h4>
+                <p><code>isInCircle(c, p);</code> 用引用把对象交进去，函数里不复制一份。圆心 <code>C(10, 0)</code>、半径 <code>10</code>，改点 P 的 y 就能看三种输出。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="test-card">
+            <div class="test-head">
+              <span class="doc-tag">改一行试试 · 运行结果</span>
+              <span class="test-fixed">固定 C(10, 0) · r = 10 · x = 10</span>
+            </div>
+            <div class="test-row">
+              <span><span class="test-code">p.setY(9)</span><span class="test-eq">d² = 81</span></span>
+              <span class="test-result test-result--in">点在圆内</span>
+            </div>
+            <div class="test-row">
+              <span><span class="test-code">p.setY(10)</span><span class="test-eq">d² = 100</span></span>
+              <span class="test-result test-result--on">点在圆上</span>
+            </div>
+            <div class="test-row">
+              <span><span class="test-code">p.setY(11)</span><span class="test-eq">d² = 121</span></span>
+              <span class="test-result test-result--out">点在圆外</span>
+            </div>
+          </div>
+
+          <p class="run-note"><span aria-hidden="true">▶</span> 示例已用 g++ 编译验证，输出“点在圆上”。末尾的 <code>system("pause")</code> 是 Windows 控制台的暂停；在别的系统或不需要时，删掉这一行即可，核心逻辑不变。</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       06 · 分文件编写
+       ============================================================ -->
+  <section class="section split-section" id="split" aria-labelledby="split-title">
+    <div class="wrap">
+      <div class="section-head section-head--split">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-no">06</span><span class="eyebrow-rule" aria-hidden="true"></span><span>工程化 / Multi-file</span></p>
+          <h2 class="section-title" id="split-title">把两个类，<br><span class="title-mark">各放一间房</span>。</h2>
+        </div>
+        <div class="section-side">
+          <p>把所有 <code>class</code> 都塞进 <code>main.cpp</code>，代码一多就难找、难改。把每个类拆成 <strong>头文件 .h + 源文件 .cpp</strong>，结构立刻清楚。</p>
+          <p class="side-notes"><b>记忆法：</b><code>.h</code> 负责“长什么样”，<code>.cpp</code> 负责“怎么做”。声明和实现分居两间房，靠 <code>#include</code> 互相串门。</p>
+        </div>
+      </div>
+
+      <div class="split-layout">
+        <aside class="split-aside" aria-label="分文件编写要点">
+          <div class="split-intro">
+            <span class="core-flag">核心 ② · 分文件编写</span>
+            <h3>一个类，<br>一间房。</h3>
+            <p>头文件里写清楚“有什么”，源文件里写清楚“怎么做”，<code>main.cpp</code> 只负责使用和测试。每个文件都短了，每个名字都更好找。</p>
+          </div>
+
+          <div class="split-rules">
+            <div class="split-rule">
+              <span class="rule-tag">.h</span>
+              <div>
+                <strong>头文件：只写声明</strong>
+                <p>类、成员变量、成员函数头；类结尾的分号别丢；<code>#pragma once</code> 防止被重复包含。</p>
+              </div>
+            </div>
+            <div class="split-rule">
+              <span class="rule-tag">.cpp</span>
+              <div>
+                <strong>源文件：只写实现</strong>
+                <p>先包含自己的头文件，再写函数体；每个成员函数前加类名作用域 <code>Point::</code> 或 <code>Circle::</code>。</p>
+              </div>
+            </div>
+            <div class="split-rule">
+              <span class="rule-tag">main</span>
+              <div>
+                <strong>主程序：只留测试</strong>
+                <p>包含需要的头文件，在 <code>main</code> 里创建对象、调用判断函数；这里不能再写一遍类的实现。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="dep-card">
+            <span class="dep-title">谁包含谁？ / INCLUDES</span>
+            <ul class="dep-list">
+              <li><code>circle.h</code><span class="dep-arrow" aria-hidden="true">→</span><code>point.h</code><em>Circle 用到 Point 做成员，所以必须包含它。</em></li>
+              <li><code>main.cpp</code><span class="dep-arrow" aria-hidden="true">→</span><code>circle.h</code><span class="dep-arrow" aria-hidden="true">+</span><code>point.h</code></li>
+              <li><code>point.cpp</code><span class="dep-arrow" aria-hidden="true">→</span><code>point.h</code><span class="dep-arrow" aria-hidden="true">·</span><code>circle.cpp</code><span class="dep-arrow" aria-hidden="true">→</span><code>circle.h</code></li>
+            </ul>
+            <p>每个 .cpp 的第一行，都先包含自己的 .h；头文件里需要的，也别忘了包含。</p>
+          </div>
+
+          <div class="compile-card">
+            <span>编译：把三个 .cpp 一起交给编译器</span>
+            <code>g++ main.cpp circle.cpp point.cpp -o app.exe</code>
+            <p>不能只编译 main.cpp，否则链接器找不到成员函数的实现。用 IDE 时，把三个 .cpp 加进同一个项目即可。</p>
+          </div>
+        </aside>
+
+        <div class="split-editor">
+          <div class="code-chrome">
+            <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="chrome-file">multi-file / 分文件版</span>
+            <span class="chrome-right">
+              <span class="chrome-meta"><span id="splitFileRole">头文件</span> · <span id="splitFileLines">17 行</span></span>
+              <button type="button" class="copy-btn" id="copySplitBtn" data-copy="active" aria-label="复制当前打开的文件">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.3" y="5.3" width="8.2" height="8.2" rx="1.6"/><path d="M10.7 5.3V3.4a1.4 1.4 0 0 0-1.4-1.4H3.4A1.4 1.4 0 0 0 2 3.4v5.9a1.4 1.4 0 0 0 1.4 1.4h1.9"/></svg>
+                <span class="copy-label">复制当前文件</span>
+              </button>
+            </span>
+          </div>
+          <div class="file-tabs" role="tablist" aria-label="分文件代码：选择文件">
+            <button type="button" class="file-tab is-active" id="tab-point-h" data-file="point.h" role="tab" aria-selected="true" aria-controls="splitCodePanel" tabindex="0">point.h<span class="file-role">声明</span></button>
+            <button type="button" class="file-tab" id="tab-point-cpp" data-file="point.cpp" role="tab" aria-selected="false" aria-controls="splitCodePanel" tabindex="-1">point.cpp<span class="file-role">实现</span></button>
+            <button type="button" class="file-tab" id="tab-circle-h" data-file="circle.h" role="tab" aria-selected="false" aria-controls="splitCodePanel" tabindex="-1">circle.h<span class="file-role">声明</span></button>
+            <button type="button" class="file-tab" id="tab-circle-cpp" data-file="circle.cpp" role="tab" aria-selected="false" aria-controls="splitCodePanel" tabindex="-1">circle.cpp<span class="file-role">实现</span></button>
+            <button type="button" class="file-tab" id="tab-main-cpp" data-file="main.cpp" role="tab" aria-selected="false" aria-controls="splitCodePanel" tabindex="-1">main.cpp<span class="file-role">入口</span></button>
+          </div>
+          <div class="code-scroll" id="splitCodePanel" role="tabpanel" aria-labelledby="tab-point-h" tabindex="0">
+            <pre class="code-block" id="splitCode" aria-label="当前打开的分文件代码"><code id="splitCodeInner"></code></pre>
+          </div>
+          <p class="file-note" id="splitFileNote"><strong>point.h · 头文件</strong>　只写声明：<code>class Point</code> 的数据成员和四个成员函数头都放在这里，别忘 <code>#pragma once</code> 和结尾分号。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       07 · 随堂小测
+       ============================================================ -->
+  <section class="section quiz-section" id="quiz" aria-labelledby="quiz-title">
+    <div class="wrap quiz-wrap">
+      <div class="section-head section-head--split">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-no">07</span><span class="eyebrow-rule" aria-hidden="true"></span><span>自测 / Quick check</span></p>
+          <h2 class="section-title" id="quiz-title">五道小题，<br><span class="title-underline">检验手感</span>。</h2>
+        </div>
+        <div class="section-side">
+          <p>不翻笔记，先凭直觉选一次。放心，选错也会告诉你为什么；全部做完，还能看到一句话复盘。</p>
+          <p class="side-notes"><b>玩法：</b>每题只有一个正确答案。点下选项立刻判定，并展开全部选项解析；想重来，点右上角“重新作答”。</p>
+        </div>
+      </div>
+
+      <div class="takeaway-strip" aria-label="本课三句话">
+        <div class="takeaway"><b>01</b><p><strong>比距离</strong>　d 是点到圆心的距离，不是点到圆周的距离。</p></div>
+        <div class="takeaway"><b>02</b><p><strong>比平方</strong>　d² 与 r² 比大小：小于内，等号上，大在外。</p></div>
+        <div class="takeaway"><b>03</b><p><strong>类比大小</strong>　Circle 有一个 Point 成员；一个类住一组 .h / .cpp。</p></div>
+      </div>
+
+      <div class="quiz-top">
+        <div class="quiz-progress">
+          <span class="quiz-score" id="quizScore">答对 0 / 5</span>
+          <span class="score-dots" id="quizDots" aria-hidden="true"><i class="score-dot"></i><i class="score-dot"></i><i class="score-dot"></i><i class="score-dot"></i><i class="score-dot"></i></span>
+          <span class="quiz-caption">点选项即判定 · 选错也讲原因</span>
+        </div>
+        <button type="button" class="quiz-reset" id="quizReset" aria-label="清空选择，重新作答">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 6.4A5.6 5.6 0 1 0 13.4 9"/><path d="M13.4 2.8v3.8H9.6"/></svg>
+          重新作答
+        </button>
+      </div>
+
+      <div class="quiz-list" id="quizList">
+        <!-- Q1 -->
+        <article class="quiz-card" data-q="0" data-answer="C" aria-labelledby="q1-title">
+          <div class="quiz-head">
+            <span class="quiz-no">Q1</span><span class="quiz-tag">直接判定</span><span class="quiz-points">基础 · 单选</span>
+          </div>
+          <h3 class="quiz-question" id="q1-title">圆 C 的圆心是 C(10, 0)，半径 r = 10。点 P(10, 11) 与圆 C 的位置关系是？</h3>
+          <div class="options" role="group" aria-labelledby="q1-title">
+            <button type="button" class="option" data-opt="A"><span class="opt-letter" aria-hidden="true">A</span><span class="opt-text">点在圆内</span></button>
+            <button type="button" class="option" data-opt="B"><span class="opt-letter" aria-hidden="true">B</span><span class="opt-text">点在圆上</span></button>
+            <button type="button" class="option" data-opt="C"><span class="opt-letter" aria-hidden="true">C</span><span class="opt-text">点在圆外</span></button>
+            <button type="button" class="option" data-opt="D"><span class="opt-letter" aria-hidden="true">D</span><span class="opt-text">条件不足，无法判断</span></button>
+          </div>
+          <div class="feedback" id="feedback-1" role="status" aria-live="polite" hidden></div>
+          <div class="reasons" id="reasons-1" hidden></div>
+        </article>
+
+        <!-- Q2 -->
+        <article class="quiz-card" data-q="1" data-answer="A" aria-labelledby="q2-title">
+          <div class="quiz-head">
+            <span class="quiz-no">Q2</span><span class="quiz-tag">跟踪运行</span><span class="quiz-points">基础 · 单选</span>
+          </div>
+          <h3 class="quiz-question" id="q2-title">沿用上题：C(10, 0)、r = 10，点 P 初始为 (10, 10)。在 <code>main</code> 里把测试改成 <code>p.setY(9);</code> 后，程序会输出什么？</h3>
+          <div class="options" role="group" aria-labelledby="q2-title">
+            <button type="button" class="option" data-opt="A"><span class="opt-letter" aria-hidden="true">A</span><span class="opt-text">点在圆内</span></button>
+            <button type="button" class="option" data-opt="B"><span class="opt-letter" aria-hidden="true">B</span><span class="opt-text">点在圆上</span></button>
+            <button type="button" class="option" data-opt="C"><span class="opt-letter" aria-hidden="true">C</span><span class="opt-text">点在圆外</span></button>
+            <button type="button" class="option" data-opt="D"><span class="opt-letter" aria-hidden="true">D</span><span class="opt-text">什么都不输出</span></button>
+          </div>
+          <div class="feedback" id="feedback-2" role="status" aria-live="polite" hidden></div>
+          <div class="reasons" id="reasons-2" hidden></div>
+        </article>
+
+        <!-- Q3 -->
+        <article class="quiz-card" data-q="2" data-answer="A" data-layout="long" aria-labelledby="q3-title">
+          <div class="quiz-head">
+            <span class="quiz-no">Q3</span><span class="quiz-tag">原理解释</span><span class="quiz-points">进阶 · 单选</span>
+          </div>
+          <h3 class="quiz-question" id="q3-title">程序为什么不用 <code>sqrt</code> 开根号，只比较 <code>d²</code> 和 <code>r²</code> 也能得到正确结果？</h3>
+          <div class="options" role="group" aria-labelledby="q3-title">
+            <button type="button" class="option" data-opt="A"><span class="opt-letter" aria-hidden="true">A</span><span class="opt-text">因为 d 和 r 都是非负数，平方不会改变它们的大小关系</span></button>
+            <button type="button" class="option" data-opt="B"><span class="opt-letter" aria-hidden="true">B</span><span class="opt-text">因为平方会把 d 和 r 都变成 0，比较结果永远相等</span></button>
+            <button type="button" class="option" data-opt="C"><span class="opt-letter" aria-hidden="true">C</span><span class="opt-text">因为实际比较的是点到圆周的距离，它本身就是半径平方</span></button>
+            <button type="button" class="option" data-opt="D"><span class="opt-letter" aria-hidden="true">D</span><span class="opt-text">因为 C++ 的 int 不能开平方根，sqrt 只能处理 double</span></button>
+          </div>
+          <div class="feedback" id="feedback-3" role="status" aria-live="polite" hidden></div>
+          <div class="reasons" id="reasons-3" hidden></div>
+        </article>
+
+        <!-- Q4 -->
+        <article class="quiz-card" data-q="3" data-answer="B" data-layout="long" aria-labelledby="q4-title">
+          <div class="quiz-head">
+            <span class="quiz-no">Q4</span><span class="quiz-tag">类与对象</span><span class="quiz-points">进阶 · 单选</span>
+          </div>
+          <h3 class="quiz-question" id="q4-title">在 Circle 类里，要把“圆心”保存为一个完整的点（包含 x、y 坐标和读写接口），下面哪种成员写法最合适？</h3>
+          <div class="options" role="group" aria-labelledby="q4-title">
+            <button type="button" class="option" data-opt="A"><span class="opt-letter" aria-hidden="true">A</span><span class="opt-text"><code>int m_CenterX, m_CenterY;</code>　拆成两个整数分开存</span></button>
+            <button type="button" class="option" data-opt="B"><span class="opt-letter" aria-hidden="true">B</span><span class="opt-text"><code>Point m_Center;</code>　把另一个类的对象当成员</span></button>
+            <button type="button" class="option" data-opt="C"><span class="opt-letter" aria-hidden="true">C</span><span class="opt-text"><code>int m_Center;</code>　用整数存圆心坐标</span></button>
+            <button type="button" class="option" data-opt="D"><span class="opt-letter" aria-hidden="true">D</span><span class="opt-text"><code>Circle m_Center;</code>　在圆里再放一个圆当圆心</span></button>
+          </div>
+          <div class="feedback" id="feedback-4" role="status" aria-live="polite" hidden></div>
+          <div class="reasons" id="reasons-4" hidden></div>
+        </article>
+
+        <!-- Q5 -->
+        <article class="quiz-card" data-q="4" data-answer="B" data-layout="long" aria-labelledby="q5-title">
+          <div class="quiz-head">
+            <span class="quiz-no">Q5</span><span class="quiz-tag">分文件实现</span><span class="quiz-points">进阶 · 单选</span>
+          </div>
+          <h3 class="quiz-question" id="q5-title">拆分文件后，在 <code>point.cpp</code> 里实现成员函数，下面哪种写法既能把参数 <code>x</code> 存进 <code>m_X</code>，语法也正确？</h3>
+          <div class="options" role="group" aria-labelledby="q5-title">
+            <button type="button" class="option" data-opt="A"><span class="opt-letter" aria-hidden="true">A</span><span class="opt-text"><code>void setX(int x) { m_X = x; }</code></span></button>
+            <button type="button" class="option" data-opt="B"><span class="opt-letter" aria-hidden="true">B</span><span class="opt-text"><code>void Point::setX(int x) { m_X = x; }</code></span></button>
+            <button type="button" class="option" data-opt="C"><span class="opt-letter" aria-hidden="true">C</span><span class="opt-text"><code>void point::setX(int x) { m_X = x; }</code></span></button>
+            <button type="button" class="option" data-opt="D"><span class="opt-letter" aria-hidden="true">D</span><span class="opt-text"><code>void Point::setX(int x) { x = m_X; }</code></span></button>
+          </div>
+          <div class="feedback" id="feedback-5" role="status" aria-live="polite" hidden></div>
+          <div class="reasons" id="reasons-5" hidden></div>
+        </article>
+      </div>
+
+      <div class="quiz-complete" id="quizComplete" role="status" aria-live="polite" hidden>
+        <div class="complete-seal" aria-hidden="true"><span id="completeSeal">5/5</span></div>
+        <div class="complete-copy">
+          <strong id="completeTitle">全部答对，手感在线。</strong>
+          <p id="completeText">可以把页面收进口袋了：先量距离，再比平方，最后让类替你说话。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <span class="footer-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <circle cx="18" cy="18" r="11" stroke="currentColor" stroke-width="2"/>
+            <circle cx="18" cy="18" r="3.2" fill="#f2c64e"/>
+            <circle cx="29" cy="9" r="2.4" fill="#e45b3e" stroke="#09251f" stroke-width="1"/>
+          </svg>
+        </span>
+        <div><strong>向心</strong><small>POINT × CIRCLE · C++ LESSON 022</small></div>
+      </div>
+      <p class="footer-slogan">先量一量，再下结论。</p>
+    </div>
+    <div class="footer-bottom">
+      <p>C++ 零基础 · 封装案例 2「点和圆的关系」互动学习笔记。个人学习整理，内容以本课转写稿为准。</p>
+      <p class="footer-meta">单文件离线课件 · 无外部依赖 · 无需联网</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- 小工具 ---------- */
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  const minus = (value) => (value < 0 ? '−' + Math.abs(value) : String(value));
+  const pad2 = (value) => String(value).padStart(2, '0');
+  const motionQuery = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const REDUCED_MOTION = !!(motionQuery && motionQuery.matches);
+  const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  async function copyText(text) {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (error) { /* 某些浏览器在 file:// 下拒绝，走下面的兜底 */ }
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.top = '0';
+      area.style.left = '-9999px';
+      document.body.appendChild(area);
+      area.focus();
+      area.select();
+      const ok = document.execCommand && document.execCommand('copy');
+      area.remove();
+      return !!ok;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  /* ---------- 示例代码：已按上下文修正转写错字并验证可编译 ---------- */
+  const FULL_CODE = `#include <iostream>
+using namespace std;
+
+// Point 类：表示平面上的一个点
+class Point
+{
+public:
+    void setX(int x)
+    {
+        m_X = x;
+    }
+
+    int getX()
+    {
+        return m_X;
+    }
+
+    void setY(int y)
+    {
+        m_Y = y;
+    }
+
+    int getY()
+    {
+        return m_Y;
+    }
+
+private:
+    int m_X;
+    int m_Y;
+};
+
+// Circle 类：圆心是一个 Point 对象，再加上半径
+class Circle
+{
+public:
+    void setR(int r)
+    {
+        m_R = r;
+    }
+
+    int getR()
+    {
+        return m_R;
+    }
+
+    void setCenter(Point center)
+    {
+        m_Center = center;
+    }
+
+    Point getCenter()
+    {
+        return m_Center;
+    }
+
+private:
+    int m_R;
+    Point m_Center;     // 核心：Circle 的成员是另一个类的对象
+};
+
+// 判断点 p 在圆 c 的圆内、圆上，还是圆外
+void isInCircle(Circle &c, Point &p)
+{
+    // 圆心到点 P 的距离平方：d²
+    int distance = (c.getCenter().getX() - p.getX()) * (c.getCenter().getX() - p.getX())
+                 + (c.getCenter().getY() - p.getY()) * (c.getCenter().getY() - p.getY());
+    // 半径的平方：r²
+    int rDistance = c.getR() * c.getR();
+
+    if (distance == rDistance)
+    {
+        cout << "点在圆上" << endl;
+    }
+    else if (distance > rDistance)
+    {
+        cout << "点在圆外" << endl;
+    }
+    else
+    {
+        cout << "点在圆内" << endl;
+    }
+}
+
+int main()
+{
+    Circle c;
+    c.setR(10);
+
+    Point center;
+    center.setX(10);
+    center.setY(0);
+    c.setCenter(center);
+
+    Point p;
+    p.setX(10);
+    p.setY(10);
+
+    isInCircle(c, p);
+
+    // 改一行试试：11 → 圆外；9 → 圆内
+    // p.setY(11);
+    // p.setY(9);
+
+    system("pause");    // Windows 控制台暂停；不需要可删掉
+    return 0;
+}`;
+
+  const POINT_H = `#pragma once
+#include <iostream>
+using namespace std;
+
+class Point
+{
+public:
+    void setX(int x);
+    int getX();
+    void setY(int y);
+    int getY();
+
+private:
+    int m_X;
+    int m_Y;
+};`;
+
+  const POINT_CPP = `#include "point.h"
+
+void Point::setX(int x)
+{
+    m_X = x;
+}
+
+int Point::getX()
+{
+    return m_X;
+}
+
+void Point::setY(int y)
+{
+    m_Y = y;
+}
+
+int Point::getY()
+{
+    return m_Y;
+}`;
+
+  const CIRCLE_H = `#pragma once
+#include <iostream>
+#include "point.h"     // Circle 用到 Point，必须包含 point.h
+using namespace std;
+
+class Circle
+{
+public:
+    void setR(int r);
+    int getR();
+    void setCenter(Point center);
+    Point getCenter();
+
+private:
+    int m_R;
+    Point m_Center;    // 核心：Circle 的一个成员，是 Point 对象
+};`;
+
+  const CIRCLE_CPP = `#include "circle.h"
+
+void Circle::setR(int r)
+{
+    m_R = r;
+}
+
+int Circle::getR()
+{
+    return m_R;
+}
+
+void Circle::setCenter(Point center)
+{
+    m_Center = center;
+}
+
+Point Circle::getCenter()
+{
+    return m_Center;
+}`;
+
+  const MAIN_CPP = `#include <iostream>
+#include "circle.h"
+#include "point.h"
+using namespace std;
+
+// 判断点 p 在圆 c 的圆内、圆上，还是圆外
+void isInCircle(Circle &c, Point &p)
+{
+    // 圆心到点 P 的距离平方：d²
+    int distance = (c.getCenter().getX() - p.getX()) * (c.getCenter().getX() - p.getX())
+                 + (c.getCenter().getY() - p.getY()) * (c.getCenter().getY() - p.getY());
+    // 半径的平方：r²
+    int rDistance = c.getR() * c.getR();
+
+    if (distance == rDistance)
+    {
+        cout << "点在圆上" << endl;
+    }
+    else if (distance > rDistance)
+    {
+        cout << "点在圆外" << endl;
+    }
+    else
+    {
+        cout << "点在圆内" << endl;
+    }
+}
+
+int main()
+{
+    Circle c;
+    c.setR(10);
+
+    Point center;
+    center.setX(10);
+    center.setY(0);
+    c.setCenter(center);
+
+    Point p;
+    p.setX(10);
+    p.setY(10);
+
+    isInCircle(c, p);
+
+    // 改一行试试：11 → 圆外；9 → 圆内
+    // p.setY(11);
+    // p.setY(9);
+
+    system("pause");    // Windows 控制台暂停；不需要可删掉
+    return 0;
+}`;
+
+  const SPLIT_FILES = {
+    'point.h': POINT_H,
+    'point.cpp': POINT_CPP,
+    'circle.h': CIRCLE_H,
+    'circle.cpp': CIRCLE_CPP,
+    'main.cpp': MAIN_CPP
+  };
+
+  const FILE_META = {
+    'point.h': {
+      role: '头文件', tabId: 'tab-point-h',
+      note: '<strong>point.h · 头文件</strong>　只写声明：<code>class Point</code> 的数据成员和四个成员函数头都放在这里，别忘 <code>#pragma once</code> 和结尾分号。'
+    },
+    'point.cpp': {
+      role: '源文件', tabId: 'tab-point-cpp',
+      note: '<strong>point.cpp · 源文件</strong>　只写实现：先 <code>#include "point.h"</code>，每个函数前加 <code>Point::</code> 作用域，告诉编译器它属于 Point 类；函数体里照常写 <code>m_X = x;</code>。'
+    },
+    'circle.h': {
+      role: '头文件', tabId: 'tab-circle-h',
+      note: '<strong>circle.h · 头文件</strong>　<code>#include "point.h"</code> 不能少：Circle 用 Point 当成员类型，编译器必须先认识 Point。成员函数只留声明，分号补全。'
+    },
+    'circle.cpp': {
+      role: '源文件', tabId: 'tab-circle-cpp',
+      note: '<strong>circle.cpp · 源文件</strong>　实现全部加上 <code>Circle::</code> 作用域。<code>setCenter</code> 的参数和 <code>getCenter</code> 的返回值，类型都是 <code>Point</code>。'
+    },
+    'main.cpp': {
+      role: '主程序', tabId: 'tab-main-cpp',
+      note: '<strong>main.cpp · 主程序</strong>　只剩下全局函数 <code>isInCircle</code> 和 <code>main</code> 测试。包含 <code>circle.h</code> 与 <code>point.h</code> 后，就能创建对象并调用 Point、Circle 提供的接口。'
+    }
+  };
+
+  /* ---------- 自绘 C++ 语法高亮：每个记号都生成一个带类名的 span ---------- */
+  const KEYWORDS = new Set([
+    'class', 'struct', 'public', 'private', 'protected', 'void', 'int', 'return', 'if', 'else',
+    'using', 'namespace', 'true', 'false', 'new', 'delete', 'const', 'this', 'for', 'while',
+    'double', 'char', 'bool', 'float', 'long', 'short', 'unsigned', 'signed', 'static', 'inline',
+    'virtual', 'friend', 'operator', 'template', 'typename', 'switch', 'case', 'break', 'continue',
+    'default', 'do', 'try', 'catch', 'throw', 'auto', 'nullptr'
+  ]);
+  const TYPES = new Set(['Point', 'Circle', 'string', 'ostream', 'istream']);
+  const BUILTINS = new Set(['cout', 'cin', 'endl', 'system', 'sqrt']);
+
+  function highlightCpp(line) {
+    const src = String(line);
+    if (/^\s*#/.test(src)) {
+      return '<span class="tok-pre">' + escapeHtml(src) + '</span>';
+    }
+    let out = '';
+    let i = 0;
+    const push = (kind, text) => { out += '<span class="tok-' + kind + '">' + escapeHtml(text) + '</span>'; };
+    while (i < src.length) {
+      const ch = src[i];
+      if (ch === '/' && src[i + 1] === '/') {
+        push('com', src.slice(i));
+        break;
+      }
+      if (ch === '"') {
+        let j = i + 1;
+        while (j < src.length) {
+          if (src[j] === '\\') { j += 2; continue; }
+          if (src[j] === '"') { j += 1; break; }
+          j += 1;
+        }
+        push('str', src.slice(i, j));
+        i = j;
+        continue;
+      }
+      if (/\s/.test(ch)) {
+        let j = i + 1;
+        while (j < src.length && /\s/.test(src[j])) j += 1;
+        out += escapeHtml(src.slice(i, j));
+        i = j;
+        continue;
+      }
+      if (/[A-Za-z_]/.test(ch)) {
+        let j = i + 1;
+        while (j < src.length && /[A-Za-z0-9_]/.test(src[j])) j += 1;
+        const word = src.slice(i, j);
+        let k = j;
+        while (k < src.length && src[k] === ' ') k += 1;
+        const next = src[k];
+        const before = src.slice(0, i).replace(/\s+$/, '');
+        const prev = before[before.length - 1];
+        let kind = 'id';
+        if (KEYWORDS.has(word)) kind = 'kw';
+        else if (TYPES.has(word)) kind = 'type';
+        else if (BUILTINS.has(word)) kind = 'builtin';
+        else if (next === '(') kind = 'fn';
+        else if (next === ':' && src[k + 1] === ':') kind = 'type';
+        else if (prev === '.' && /^m_/.test(word)) kind = 'member';
+        push(kind, word);
+        i = j;
+        continue;
+      }
+      if (/[0-9]/.test(ch)) {
+        let j = i + 1;
+        while (j < src.length && /[0-9]/.test(src[j])) j += 1;
+        push('num', src.slice(i, j));
+        i = j;
+        continue;
+      }
+      if (ch === ':' && src[i + 1] === ':') {
+        push('punc', '::');
+        i += 2;
+        continue;
+      }
+      if ('+-*/%=!<>&|^~?'.indexOf(ch) !== -1) {
+        push('op', ch);
+        i += 1;
+        continue;
+      }
+      if ('(){}[];,.:'.indexOf(ch) !== -1) {
+        push('punc', ch);
+        i += 1;
+        continue;
+      }
+      out += escapeHtml(ch);
+      i += 1;
+    }
+    return out;
+  }
+
+  function isCoreSourceLine(line) {
+    const t = line.trim();
+    if (t.indexOf('//') === 0) return false;
+    return t.indexOf('Point m_Center;') === 0 ||
+      t.indexOf('int distance = (c.getCenter()') === 0 ||
+      t.indexOf('+ (c.getCenter()') === 0 ||
+      t.indexOf('int rDistance = c.getR()') === 0;
+  }
+
+  function renderCodeInto(container, source) {
+    const lines = source.split('\n');
+    container.innerHTML = lines.map((line, index) =>
+      '<div class="code-line' + (isCoreSourceLine(line) ? ' is-core-line' : '') + '">' +
+        '<span class="line-no" aria-hidden="true">' + (index + 1) + '</span>' +
+        '<span class="line-src">' + highlightCpp(line) + '</span>' +
+      '</div>'
+    ).join('');
+    return lines.length;
+  }
+
+  /* ---------- 代码区：完整代码、分文件标签页、复制 ---------- */
+  function initCode() {
+    const fullInner = $('#fullCodeInner');
+    const fullCount = $('#fullLineCount');
+    let fullLines = 0;
+    if (fullInner) {
+      fullLines = renderCodeInto(fullInner, FULL_CODE);
+      if (fullCount) fullCount.textContent = fullLines + ' 行';
+    }
+
+    const tabs = $$('.file-tab');
+    const splitInner = $('#splitCodeInner');
+    const splitRole = $('#splitFileRole');
+    const splitLines = $('#splitFileLines');
+    const splitNote = $('#splitFileNote');
+    const splitPanel = $('#splitCodePanel');
+    let activeFile = 'point.h';
+
+    function setActiveFile(name) {
+      if (!SPLIT_FILES[name]) return;
+      activeFile = name;
+      tabs.forEach((tab) => {
+        const on = tab.dataset.file === name;
+        tab.classList.toggle('is-active', on);
+        tab.setAttribute('aria-selected', on ? 'true' : 'false');
+        tab.tabIndex = on ? 0 : -1;
+      });
+      const meta = FILE_META[name];
+      let count = 0;
+      if (splitInner) count = renderCodeInto(splitInner, SPLIT_FILES[name]);
+      if (splitRole) splitRole.textContent = meta.role;
+      if (splitLines) splitLines.textContent = count + ' 行';
+      if (splitPanel) splitPanel.setAttribute('aria-labelledby', meta.tabId);
+      if (splitNote) splitNote.innerHTML = meta.note;
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => setActiveFile(tab.dataset.file));
+      tab.addEventListener('keydown', (event) => {
+        let nextIndex = null;
+        if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+        else if (event.key === 'Home') nextIndex = 0;
+        else if (event.key === 'End') nextIndex = tabs.length - 1;
+        if (nextIndex === null) return;
+        event.preventDefault();
+        const next = tabs[nextIndex];
+        setActiveFile(next.dataset.file);
+        next.focus();
+      });
+    });
+
+    function wireCopy(button, getText, idleLabel) {
+      if (!button) return;
+      let timer = null;
+      const label = button.querySelector('.copy-label');
+      button.addEventListener('click', async () => {
+        const ok = await copyText(getText());
+        button.classList.toggle('is-copied', ok);
+        if (label) label.textContent = ok ? '已复制 ✓' : '复制失败';
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+          button.classList.remove('is-copied');
+          if (label) label.textContent = idleLabel;
+        }, 1700);
+      });
+    }
+
+    wireCopy($('#copyFullBtn'), () => FULL_CODE, '复制代码');
+    wireCopy($('#copySplitBtn'), () => SPLIT_FILES[activeFile], '复制当前文件');
+
+    setActiveFile(activeFile);
+  }
+
+  /* ---------- 实验台：状态、SVG 更新、拖动、键盘、快捷示例、自动演示 ---------- */
+  const LAB_DOMAIN = {
+    px: [-15, 15], py: [-14, 14], cx: [-4, 4], cy: [-3, 3], r: [2, 11]
+  };
+  const LAB_PRESETS = {
+    inside: { px: 4, py: 7, cx: 1, cy: 2, r: 10 },
+    on: { px: 7, py: 10, cx: 1, cy: 2, r: 10 },
+    outside: { px: 9, py: 10, cx: 1, cy: 2, r: 10 }
+  };
+  const LAB_SCALE = 15;
+  const LAB_ORIGIN = 270;
+  const LAB_REL = {
+    inside: { label: '点在圆内', seal: '内', desc: 'P 落在圆周以内，离圆心比半径更近。' },
+    on: { label: '点在圆上', seal: '上', desc: 'P 恰好踩在圆周上，到圆心的距离正好等于半径。' },
+    outside: { label: '点在圆外', seal: '外', desc: 'P 落在圆周以外，到圆心的距离大于半径。' }
+  };
+  const LAB_SIGNS = { inside: '&lt;', on: '=', outside: '&gt;' };
+
+  function initLab() {
+    const shell = $('#labShell');
+    const svg = $('#labSvg');
+    if (!shell || !svg) return;
+
+    const circle = $('#labCircle');
+    const radiusLine = $('#labRadiusLine');
+    const radiusHandle = $('#radiusHandle');
+    const centerHandle = $('#centerHandle');
+    const pointHandle = $('#pointHandle');
+    const radiusLabel = $('#radiusLabel');
+    const centerLabel = $('#centerLabel');
+    const pointLabel = $('#pointLabel');
+    const live = $('#labLive');
+    const tourBtn = $('#tourBtn');
+    const title = $('#verdictTitle');
+    const seal = $('#verdictSeal');
+    const desc = $('#verdictDesc');
+    const dExpr = $('#dExpr');
+    const rExpr = $('#rExpr');
+    const dValue2 = $('#dValue2');
+    const rValue2 = $('#rValue2');
+    const dBar = $('#dBar');
+    const rBar = $('#rBar');
+    const decision = $('#decisionLine');
+    if (!circle || !radiusLine || !radiusHandle || !centerHandle || !pointHandle || !title || !dExpr || !rExpr || !decision) return;
+
+    const pointText = pointLabel ? pointLabel.querySelector('text') : null;
+    const centerText = centerLabel ? centerLabel.querySelector('text') : null;
+    const radiusText = radiusLabel ? radiusLabel.querySelector('text') : null;
+    const presetButtons = $$('.preset-btn', shell);
+    const ranges = {
+      px: $('#rangePx'), py: $('#rangePy'), cx: $('#rangeCx'), cy: $('#rangeCy'), r: $('#rangeR')
+    };
+    const outputs = {
+      px: $('#outPx'), py: $('#outPy'), cx: $('#outCx'), cy: $('#outCy'), r: $('#outR')
+    };
+    const rangeKeys = { rangePx: 'px', rangePy: 'py', rangeCx: 'cx', rangeCy: 'cy', rangeR: 'r' };
+
+    let state = Object.assign({}, LAB_PRESETS.inside);
+    let drag = null;
+    let tourTimer = null;
+    let tourIndex = 0;
+    const TOUR_ORDER = ['inside', 'on', 'outside'];
+
+    /* 网格与坐标轴只画一次 */
+    function buildStage() {
+      const gridEl = $('#labGrid');
+      const axesEl = $('#labAxes');
+      if (gridEl) {
+        let grid = '';
+        for (let k = -17; k <= 16; k += 1) {
+          const x = LAB_ORIGIN + k * LAB_SCALE;
+          grid += '<line x1="' + x + '" y1="6" x2="' + x + '" y2="514" class="' + (k % 5 === 0 ? 'grid-major' : 'grid-minor') + '"/>';
+        }
+        for (let k = -16; k <= 17; k += 1) {
+          const y = LAB_ORIGIN - k * LAB_SCALE;
+          grid += '<line x1="6" y1="' + y + '" x2="514" y2="' + y + '" class="' + (k % 5 === 0 ? 'grid-major' : 'grid-minor') + '"/>';
+        }
+        gridEl.innerHTML = grid;
+      }
+      if (axesEl) {
+        let axes = '';
+        axes += '<line x1="15" y1="270" x2="506" y2="270" class="axis-line"/>';
+        axes += '<path d="M497 263.5l10 6.5-10 6.5" fill="none" stroke="rgba(21,43,36,.54)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
+        axes += '<line x1="270" y1="508" x2="270" y2="19" class="axis-line"/>';
+        axes += '<path d="M263.5 28l6.5-10 6.5 10" fill="none" stroke="rgba(21,43,36,.54)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
+        [-15, -10, -5, 5, 10, 15].forEach((value) => {
+          const x = LAB_ORIGIN + value * LAB_SCALE;
+          axes += '<line x1="' + x + '" y1="264" x2="' + x + '" y2="276" stroke="rgba(21,43,36,.42)" stroke-width="1.3"/>';
+          axes += '<text class="tick-label" x="' + x + '" y="290" text-anchor="middle">' + minus(value) + '</text>';
+        });
+        [-10, -5, 5, 10].forEach((value) => {
+          const y = LAB_ORIGIN - value * LAB_SCALE;
+          axes += '<line x1="264" y1="' + y + '" x2="276" y2="' + y + '" stroke="rgba(21,43,36,.42)" stroke-width="1.3"/>';
+          axes += '<text class="tick-label" x="256" y="' + (y + 4.5) + '" text-anchor="end">' + minus(value) + '</text>';
+        });
+        axes += '<text class="tick-label" x="255" y="289" text-anchor="end">O</text>';
+        axes += '<text class="axis-name" x="506" y="256" text-anchor="middle">x</text>';
+        axes += '<text class="axis-name" x="286" y="28">y</text>';
+        axesEl.innerHTML = axes;
+      }
+    }
+
+    function evaluate(s) {
+      const dx = s.cx - s.px;
+      const dy = s.cy - s.py;
+      const dx2 = dx * dx;
+      const dy2 = dy * dy;
+      const d2 = dx2 + dy2;
+      const r2 = s.r * s.r;
+      let relation = 'inside';
+      if (d2 === r2) relation = 'on';
+      else if (d2 > r2) relation = 'outside';
+      return { dx: dx, dy: dy, dx2: dx2, dy2: dy2, d2: d2, r2: r2, relation: relation };
+    }
+
+    function setPresetActive(name) {
+      presetButtons.forEach((button) => {
+        const on = button.dataset.preset === name;
+        button.classList.toggle('is-active', on);
+        button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+
+    function syncControls() {
+      Object.keys(ranges).forEach((key) => {
+        const input = ranges[key];
+        const output = outputs[key];
+        const value = String(state[key]);
+        if (input && input.value !== value) input.value = value;
+        if (output) output.textContent = minus(state[key]);
+      });
+    }
+
+    function squaredTerm(value) {
+      return value < 0 ? '(−' + Math.abs(value) + ')²' : value + '²';
+    }
+    function coordValue(value) {
+      return value < 0 ? '(' + minus(value) + ')' : String(value);
+    }
+
+    function announce(result) {
+      if (!live) return;
+      const relation = LAB_REL[result.relation];
+      live.textContent = '当前' + relation.label + '。d² 等于 ' + result.d2 + '，r² 等于 ' + result.r2 + '。';
+    }
+
+    function render(options) {
+      const opts = options || {};
+      const result = evaluate(state);
+      const relation = result.relation;
+      const info = LAB_REL[relation];
+      const cx = LAB_ORIGIN + state.cx * LAB_SCALE;
+      const cy = LAB_ORIGIN - state.cy * LAB_SCALE;
+      const px = LAB_ORIGIN + state.px * LAB_SCALE;
+      const py = LAB_ORIGIN - state.py * LAB_SCALE;
+      const radiusPx = state.r * LAB_SCALE;
+      const handleX = cx + radiusPx;
+      const handleY = cy;
+
+      shell.dataset.state = relation;
+      circle.setAttribute('cx', String(cx));
+      circle.setAttribute('cy', String(cy));
+      circle.setAttribute('r', String(radiusPx));
+      radiusLine.setAttribute('x1', String(cx));
+      radiusLine.setAttribute('y1', String(cy));
+      radiusLine.setAttribute('x2', String(handleX));
+      radiusLine.setAttribute('y2', String(handleY));
+      radiusHandle.setAttribute('transform', 'translate(' + handleX + ' ' + handleY + ')');
+      centerHandle.setAttribute('transform', 'translate(' + cx + ' ' + cy + ')');
+      pointHandle.setAttribute('transform', 'translate(' + px + ' ' + py + ')');
+
+      /* 标签避开画布边缘：靠右就翻到左边，靠下就放到右边 */
+      if (radiusLabel) {
+        const labelX = handleX + 3 + 72 > 512 ? -75 : 3;
+        radiusLabel.setAttribute('transform', 'translate(' + labelX + ' -42)');
+      }
+      if (centerLabel) {
+        const labelX = clamp(cx - 53, 6, 512 - 106);
+        centerLabel.setAttribute('transform', 'translate(' + labelX + ' 22)');
+      }
+      if (pointLabel) {
+        const labelX = px + 23 + 96 > 512 ? -119 : 23;
+        pointLabel.setAttribute('transform', 'translate(' + labelX + ' -13)');
+      }
+      if (pointText) pointText.textContent = 'P (' + minus(state.px) + ', ' + minus(state.py) + ')';
+      if (centerText) centerText.textContent = '圆心 C (' + minus(state.cx) + ', ' + minus(state.cy) + ')';
+      if (radiusText) radiusText.textContent = 'r = ' + state.r;
+
+      /* 无障碍状态 */
+      pointHandle.setAttribute('aria-valuetext', '点 P，x 等于 ' + state.px + '，y 等于 ' + state.py + '，当前' + info.label);
+      centerHandle.setAttribute('aria-valuetext', '圆心 C，x 等于 ' + state.cx + '，y 等于 ' + state.cy + '，当前' + info.label);
+      radiusHandle.setAttribute('aria-valuenow', String(state.r));
+      radiusHandle.setAttribute('aria-valuetext', '半径 r 等于 ' + state.r + '，当前' + info.label);
+
+      /* 右侧同步：判定、展开式、r²、进度条、结论 */
+      title.textContent = info.label;
+      if (seal) seal.textContent = info.seal;
+      if (desc) desc.textContent = info.desc;
+      dExpr.innerHTML = '(' + coordValue(state.cx) + ' − ' + coordValue(state.px) + ')² + (' +
+        coordValue(state.cy) + ' − ' + coordValue(state.py) + ')² = ' +
+        squaredTerm(result.dx) + ' + ' + squaredTerm(result.dy) + ' = ' +
+        result.dx2 + ' + ' + result.dy2 + ' = <b>' + result.d2 + '</b>';
+      rExpr.innerHTML = 'r² = ' + state.r + '² = <b>' + result.r2 + '</b>';
+      if (dValue2) dValue2.textContent = String(result.d2);
+      if (rValue2) rValue2.textContent = String(result.r2);
+      const maxSquared = Math.max(result.d2, result.r2) || 1;
+      if (dBar) dBar.style.width = (result.d2 / maxSquared * 100).toFixed(1) + '%';
+      if (rBar) rBar.style.width = (result.r2 / maxSquared * 100).toFixed(1) + '%';
+      decision.innerHTML = '<b>' + result.d2 + ' ' + LAB_SIGNS[relation] + ' ' + result.r2 + '</b>，所以 <strong>d² ' +
+        LAB_SIGNS[relation] + ' r² → ' + info.label + '</strong>。';
+
+      syncControls();
+      if (opts.announce) announce(result);
+      return result;
+    }
+
+    function applyPreset(name, options) {
+      const preset = LAB_PRESETS[name];
+      if (!preset) return;
+      state = Object.assign({}, preset);
+      setPresetActive(name);
+      return render(options);
+    }
+
+    /* ---- 拖动手柄 ---- */
+    function eventToSvg(event) {
+      if (typeof svg.createSVGPoint === 'function' && typeof svg.getScreenCTM === 'function') {
+        try {
+          const ctm = svg.getScreenCTM();
+          if (ctm && typeof ctm.inverse === 'function') {
+            const point = svg.createSVGPoint();
+            point.x = event.clientX;
+            point.y = event.clientY;
+            const transformed = point.matrixTransform(ctm.inverse());
+            return { x: transformed.x, y: transformed.y };
+          }
+        } catch (error) { /* 走下面的矩形坐标兜底 */ }
+      }
+      const rect = typeof svg.getBoundingClientRect === 'function'
+        ? svg.getBoundingClientRect()
+        : { left: 0, top: 0, width: 520, height: 520 };
+      const width = rect.width || 520;
+      const height = rect.height || 520;
+      return {
+        x: (event.clientX - rect.left) * (520 / width),
+        y: (event.clientY - rect.top) * (520 / height)
+      };
+    }
+
+    function applyPointer(event, which) {
+      const point = eventToSvg(event);
+      if (which === 'point') {
+        state.px = clamp(Math.round((point.x - LAB_ORIGIN) / LAB_SCALE), LAB_DOMAIN.px[0], LAB_DOMAIN.px[1]);
+        state.py = clamp(Math.round((LAB_ORIGIN - point.y) / LAB_SCALE), LAB_DOMAIN.py[0], LAB_DOMAIN.py[1]);
+      } else if (which === 'center') {
+        state.cx = clamp(Math.round((point.x - LAB_ORIGIN) / LAB_SCALE), LAB_DOMAIN.cx[0], LAB_DOMAIN.cx[1]);
+        state.cy = clamp(Math.round((LAB_ORIGIN - point.y) / LAB_SCALE), LAB_DOMAIN.cy[0], LAB_DOMAIN.cy[1]);
+      } else {
+        const centerX = LAB_ORIGIN + state.cx * LAB_SCALE;
+        const centerY = LAB_ORIGIN - state.cy * LAB_SCALE;
+        const gx = point.x - centerX;
+        const gy = point.y - centerY;
+        const distance = Math.sqrt(gx * gx + gy * gy) / LAB_SCALE;
+        state.r = clamp(Math.round(distance), LAB_DOMAIN.r[0], LAB_DOMAIN.r[1]);
+      }
+      setPresetActive(null);
+      render();
+    }
+
+    const handles = [
+      { which: 'point', element: pointHandle },
+      { which: 'center', element: centerHandle },
+      { which: 'radius', element: radiusHandle }
+    ];
+
+    function cleanupDrag() {
+      const active = drag;
+      drag = null;
+      svg.classList.remove('is-dragging');
+      handles.forEach((item) => {
+        item.element.classList.remove('is-dragging');
+        if (active && active.pointerId !== undefined && typeof item.element.releasePointerCapture === 'function') {
+          try { item.element.releasePointerCapture(active.pointerId); } catch (error) { /* 忽略 */ }
+        }
+      });
+    }
+
+    function startDrag(which, event) {
+      if (event.button !== undefined && event.button !== 0) return;
+      if (event.preventDefault) event.preventDefault();
+      stopTour();
+      drag = { which: which, pointerId: event.pointerId };
+      svg.classList.add('is-dragging');
+      const target = which === 'point' ? pointHandle : which === 'center' ? centerHandle : radiusHandle;
+      target.classList.add('is-dragging');
+      if (event.pointerId !== undefined && typeof target.setPointerCapture === 'function') {
+        try { target.setPointerCapture(event.pointerId); } catch (error) { /* 忽略 */ }
+      }
+      if (typeof target.focus === 'function') {
+        try { target.focus({ preventScroll: true }); } catch (error) { try { target.focus(); } catch (error2) { /* 忽略 */ } }
+      }
+      applyPointer(event, which);
+    }
+
+    function onPointerMove(event) {
+      if (!drag) return;
+      if (drag.pointerId !== undefined && event.pointerId !== undefined && drag.pointerId !== event.pointerId) return;
+      if (event.cancelable && event.preventDefault) event.preventDefault();
+      applyPointer(event, drag.which);
+    }
+
+    function onPointerEnd(event) {
+      if (!drag) return;
+      if (event.pointerId !== undefined && drag.pointerId !== undefined && drag.pointerId !== event.pointerId) return;
+      cleanupDrag();
+      announce(evaluate(state));
+    }
+
+    handles.forEach((item) => {
+      item.element.addEventListener('pointerdown', (event) => startDrag(item.which, event));
+    });
+    window.addEventListener('pointermove', onPointerMove, { passive: false });
+    window.addEventListener('pointerup', onPointerEnd);
+    window.addEventListener('pointercancel', onPointerEnd);
+    window.addEventListener('blur', () => { if (drag) cleanupDrag(); });
+
+    /* ---- 键盘微调：方向键 ±1，Shift + 方向键 ±2 ---- */
+    function onHandleKey(which, event) {
+      const key = event.key;
+      const isArrow = key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown';
+      const isHomeEnd = (key === 'Home' || key === 'End') && which === 'radius';
+      if (!isArrow && !isHomeEnd) return;
+      event.preventDefault();
+      stopTour();
+      const step = event.shiftKey ? 2 : 1;
+      if (which === 'radius') {
+        if (key === 'ArrowRight' || key === 'ArrowUp') state.r += step;
+        else if (key === 'ArrowLeft' || key === 'ArrowDown') state.r -= step;
+        else if (key === 'Home') state.r = LAB_DOMAIN.r[0];
+        else if (key === 'End') state.r = LAB_DOMAIN.r[1];
+        state.r = clamp(state.r, LAB_DOMAIN.r[0], LAB_DOMAIN.r[1]);
+      } else if (which === 'center') {
+        if (key === 'ArrowLeft') state.cx -= step;
+        else if (key === 'ArrowRight') state.cx += step;
+        else if (key === 'ArrowUp') state.cy += step;
+        else if (key === 'ArrowDown') state.cy -= step;
+        state.cx = clamp(state.cx, LAB_DOMAIN.cx[0], LAB_DOMAIN.cx[1]);
+        state.cy = clamp(state.cy, LAB_DOMAIN.cy[0], LAB_DOMAIN.cy[1]);
+      } else {
+        if (key === 'ArrowLeft') state.px -= step;
+        else if (key === 'ArrowRight') state.px += step;
+        else if (key === 'ArrowUp') state.py += step;
+        else if (key === 'ArrowDown') state.py -= step;
+        state.px = clamp(state.px, LAB_DOMAIN.px[0], LAB_DOMAIN.px[1]);
+        state.py = clamp(state.py, LAB_DOMAIN.py[0], LAB_DOMAIN.py[1]);
+      }
+      setPresetActive(null);
+      const result = render();
+      announce(result);
+    }
+    pointHandle.addEventListener('keydown', (event) => onHandleKey('point', event));
+    centerHandle.addEventListener('keydown', (event) => onHandleKey('center', event));
+    radiusHandle.addEventListener('keydown', (event) => onHandleKey('radius', event));
+
+    /* ---- 滑块 ---- */
+    Object.keys(ranges).forEach((key) => {
+      const input = ranges[key];
+      if (!input) return;
+      input.addEventListener('input', () => {
+        stopTour();
+        const raw = parseInt(input.value, 10);
+        const value = isNaN(raw) ? state[key] : raw;
+        state[key] = clamp(value, LAB_DOMAIN[key][0], LAB_DOMAIN[key][1]);
+        setPresetActive(null);
+        render();
+      });
+      input.addEventListener('change', () => {
+        stopTour();
+        const raw = parseInt(input.value, 10);
+        if (!isNaN(raw)) state[key] = clamp(raw, LAB_DOMAIN[key][0], LAB_DOMAIN[key][1]);
+        setPresetActive(null);
+        render({ announce: true });
+      });
+    });
+
+    /* ---- 自动演示与快捷示例 ---- */
+    function clearTourTimer() {
+      if (tourTimer !== null) {
+        clearTimeout(tourTimer);
+        tourTimer = null;
+      }
+    }
+
+    function stopTour() {
+      clearTourTimer();
+      if (tourBtn) {
+        tourBtn.classList.remove('is-active');
+        tourBtn.setAttribute('aria-pressed', 'false');
+        tourBtn.textContent = '自动演示一下';
+      }
+    }
+
+    function nextTourStep() {
+      tourTimer = null;
+      tourIndex += 1;
+      if (tourIndex >= TOUR_ORDER.length) {
+        stopTour();
+        return;
+      }
+      applyPreset(TOUR_ORDER[tourIndex], { announce: true });
+      tourTimer = setTimeout(nextTourStep, REDUCED_MOTION ? 1600 : 2300);
+    }
+
+    function startTour() {
+      stopTour();
+      if (!tourBtn) return;
+      tourIndex = 0;
+      tourBtn.classList.add('is-active');
+      tourBtn.setAttribute('aria-pressed', 'true');
+      tourBtn.textContent = '停止演示';
+      applyPreset(TOUR_ORDER[0], { announce: true });
+      tourTimer = setTimeout(nextTourStep, REDUCED_MOTION ? 1600 : 1800);
+    }
+
+    if (tourBtn) {
+      tourBtn.addEventListener('click', () => {
+        if (tourTimer !== null) stopTour();
+        else startTour();
+      });
+    }
+
+    presetButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        stopTour();
+        applyPreset(button.dataset.preset, { announce: true });
+      });
+    });
+
+    buildStage();
+    setPresetActive('inside');
+    render();
+  }
+
+  /* ---------- 随堂小测：题库、判定、逐项解析、计分与重置 ---------- */
+  const QUIZ = [
+    {
+      answer: 'C',
+      correctTitle: '答对了：比的是点到圆心的距离。',
+      correctBody: '圆心 C(10, 0)，点 P(10, 11)。d² = (10 − 10)² + (11 − 0)² = 0 + 121 = <strong>121</strong>；r² = 10² = <strong>100</strong>。121 &gt; 100，所以 <strong>点在圆外</strong>。',
+      wrongBody: '圆心到 P 的竖直距离是 11，只比半径 10 大 1，但已经越过圆周了。d² = 0 + 121 = 121，r² = 100，<strong>121 &gt; 100</strong>，所以应选 C：点在圆外。',
+      reasons: {
+        A: '不对。点在圆内要求 <strong>d² &lt; r²</strong>；这里 121 比 100 大，已经跑到圆外了。',
+        B: '不对。点在圆上必须是 <strong>d² = r²</strong>；121 ≠ 100，P 不在圆周上。',
+        C: '正确。d² = 0 + 121 = 121，r² = 100，<strong>121 &gt; 100</strong>，所以点在圆外。',
+        D: '不对。圆心、半径和 P 的坐标都给出了，d² 与 r² 都能算出来，条件足够。'
+      }
+    },
+    {
+      answer: 'A',
+      correctTitle: '答对了：y 从 10 改成 9，点进了圆内。',
+      correctBody: '圆心 C(10, 0)，P 变成 (10, 9)。d² = (10 − 10)² + (0 − 9)² = 0 + 81 = <strong>81</strong>；r² = 10² = 100。81 &lt; 100，所以输出 <strong>“点在圆内”</strong>。',
+      wrongBody: '只改了 y，x 仍是 10。新坐标是 (10, 9)：d² = (10 − 10)² + (0 − 9)² = 81，r² = 100。81 &lt; 100，程序走到最后的 else，输出“点在圆内”（A）。',
+      reasons: {
+        A: '正确。d² = 0 + 81 = 81，r² = 100，<strong>81 &lt; 100</strong>，所以输出“点在圆内”。',
+        B: '不对。圆上要求 d² = r²；81 ≠ 100，P 不在圆周上。',
+        C: '不对。圆外要求 d² &gt; r²；81 &lt; 100，不满足。',
+        D: '不对。三个分支覆盖了所有情况；81 &lt; 100 会落入最后的 else，输出“点在圆内”。'
+      }
+    },
+    {
+      answer: 'A',
+      correctTitle: '答对了：非负数平方后，大小关系不变。',
+      correctBody: 'd、r 都 ≥ 0。非负数越大，平方也越大：d &lt; r ⇔ d² &lt; r²；等号与大于同理。所以只比较 d² 和 r² 就够了，还省去 <code>sqrt</code> 可能带来的浮点误差和类型转换。',
+      wrongBody: '平方并不会把正数变成 0：0² = 0，3² = 9。真正的原因是 d、r 都 ≥ 0，平方在非负数上保持大小顺序，所以 d &lt; r ⇔ d² &lt; r²，等号与大于同理。',
+      reasons: {
+        A: '正确。d ≥ 0、r ≥ 0，平方在非负数上单调递增，所以比较平方与比较原来的距离等价。',
+        B: '不对。只有 0² = 0；正数平方后会变大，例如 3² = 9，不会都变成 0。',
+        C: '不对。算的是点到圆心的距离 d，不是点到圆周的距离；用 d² 与 r² 比较恰好能判定三种位置。',
+        D: '不对。int 可以隐式转换成 double，写 <code>sqrt(d)</code> 也能编译，只是没必要；不开根号主要是为了简单，也避开浮点误差。'
+      }
+    },
+    {
+      answer: 'B',
+      correctTitle: '答对了：Point m_Center;',
+      correctBody: '圆心本身就是一个完整的点：有 x、y，也有读写接口。把 <code>Point</code> 对象直接当作 <code>Circle</code> 的成员，就能整体复用点类的数据和函数——这就是<strong>类的组合</strong>（has-a）。',
+      wrongBody: '圆心需要同时保存 x、y 并复用读写接口。两个 int 会丢掉“点”这个整体，用 Circle 自己则会递归。最合适的是 <code>Point m_Center;</code>：让 Circle 有一个 Point 成员。',
+      reasons: {
+        A: '不行。两个 int 能存坐标，但丢掉了点类的封装和现成的读写接口，点的操作要重新写一遍，也没有体现“圆有一个点”。',
+        B: '正确。Point 已经封装了坐标和读写接口，Circle 里直接定义一个 Point 成员，既复用又符合“圆有一个圆心”的整体语义。',
+        C: '不行。一个 int 只能存一个整数，装不下 x、y 两个坐标。',
+        D: '不行。Circle 里再放 Circle 不能表示一个点，还会让类型结构变得递归；圆心应该是 Point 对象。'
+      }
+    },
+    {
+      answer: 'B',
+      correctTitle: '答对了：类外实现要带上 Point::。',
+      correctBody: '在 <code>point.cpp</code> 里，<code>setX</code> 已经不在类定义内部，必须用 <code>Point::setX</code> 指出它属于 <code>Point</code>。函数体里 <code>m_X = x;</code> 才是把参数写进成员。',
+      wrongBody: '类外实现成员函数要带上类名作用域 <code>Point::</code>，并且与类名大小写一致；赋值时成员 <code>m_X</code> 要在等号左边。所以正确写法是 B。',
+      reasons: {
+        A: '不对。写成 <code>void setX(int x)</code> 是普通全局函数，不能直接访问 Point 的成员 m_X；在类外实现要加 <code>Point::</code>。',
+        B: '正确。<code>void Point::setX(int x) { m_X = x; }</code> 用 <code>Point::</code> 指明所属类，并把参数 x 赋给成员 m_X。',
+        C: '不对。C++ 区分大小写，类名是 <code>Point</code>，不存在 <code>point</code> 这个类。',
+        D: '不对。<code>x = m_X;</code> 是把成员 m_X 的值写给局部参数 x，函数结束后就丢了，m_X 并没有更新。'
+      }
+    }
+  ];
+
+  function initQuiz() {
+    const list = $('#quizList');
+    if (!list) return;
+    const cards = $$('.quiz-card', list);
+    const total = cards.length;
+    if (!total || total > QUIZ.length) return;
+
+    const scoreEl = $('#quizScore');
+    const dotsWrap = $('#quizDots');
+    const dots = dotsWrap ? $$('.score-dot', dotsWrap) : [];
+    const resetBtn = $('#quizReset');
+    const complete = $('#quizComplete');
+    const completeSeal = $('#completeSeal');
+    const completeTitle = $('#completeTitle');
+    const completeText = $('#completeText');
+    const initialComplete = {
+      title: completeTitle ? completeTitle.textContent : '',
+      text: completeText ? completeText.textContent : '',
+      seal: completeSeal ? completeSeal.textContent : total + '/' + total
+    };
+    const chosen = new Array(total).fill(null);
+    if (scoreEl) scoreEl.setAttribute('aria-live', 'polite');
+
+    function syncSummary() {
+      let correctCount = 0;
+      let answeredCount = 0;
+      chosen.forEach((value, index) => {
+        if (value === null) return;
+        answeredCount += 1;
+        if (value === QUIZ[index].answer) correctCount += 1;
+      });
+      if (scoreEl) scoreEl.textContent = '答对 ' + correctCount + ' / ' + total;
+      dots.forEach((dot, index) => {
+        const answered = chosen[index] !== null;
+        dot.classList.toggle('is-correct', answered && chosen[index] === QUIZ[index].answer);
+        dot.classList.toggle('is-wrong', answered && chosen[index] !== QUIZ[index].answer);
+      });
+      const done = answeredCount === total && total > 0;
+      if (complete) complete.hidden = !done;
+      if (done) {
+        const perfect = correctCount === total;
+        if (completeSeal) completeSeal.textContent = correctCount + '/' + total;
+        if (completeTitle) {
+          completeTitle.textContent = perfect ? initialComplete.title : '做完啦：答对 ' + correctCount + ' / ' + total + '。';
+        }
+        if (completeText) {
+          completeText.textContent = perfect
+            ? initialComplete.text
+            : '把标红项的解析再读一遍，再点“重新作答”练一轮；目标是把它们都变成绿色。';
+        }
+      }
+      return { correct: correctCount, answered: answeredCount };
+    }
+
+    function answerQuiz(index, choice) {
+      const card = cards[index];
+      const data = QUIZ[index];
+      if (!card || !data || chosen[index] !== null) return;
+      if (!Object.prototype.hasOwnProperty.call(data.reasons, choice)) return;
+      chosen[index] = choice;
+      const isCorrect = choice === data.answer;
+
+      $$('.option', card).forEach((option) => {
+        const letter = option.dataset.opt;
+        option.disabled = true;
+        option.setAttribute('aria-disabled', 'true');
+        option.classList.toggle('is-correct', letter === data.answer);
+        option.classList.toggle('is-wrong', letter !== data.answer && letter === choice);
+      });
+      card.classList.add('has-answer');
+      card.classList.toggle('is-wrong-answer', !isCorrect);
+
+      const feedback = $('#feedback-' + (index + 1));
+      if (feedback) {
+        feedback.className = 'feedback ' + (isCorrect ? 'feedback--correct' : 'feedback--wrong');
+        feedback.innerHTML =
+          '<span class="feedback-icon" aria-hidden="true">' + (isCorrect ? '✓' : '×') + '</span>' +
+          '<div class="feedback-copy">' +
+            '<div class="feedback-title">' + (isCorrect ? data.correctTitle : '再想想：正确答案是 ' + data.answer + '。') + '</div>' +
+            '<div class="feedback-body">' + (isCorrect ? data.correctBody : data.wrongBody) + '</div>' +
+          '</div>';
+        feedback.hidden = false;
+      }
+
+      const reasons = $('#reasons-' + (index + 1));
+      if (reasons) {
+        let html = '<div class="reasons-head">A–D 逐个看原因</div>';
+        ['A', 'B', 'C', 'D'].forEach((letter) => {
+          if (!Object.prototype.hasOwnProperty.call(data.reasons, letter)) return;
+          const isAnswer = letter === data.answer;
+          const isPicked = letter === choice;
+          let cls = '';
+          let heading = '其他选项';
+          let tag = '';
+          if (isAnswer && isPicked) {
+            cls = 'reason--correct'; heading = '正确答案'; tag = '你选对了';
+          } else if (isAnswer) {
+            cls = 'reason--correct'; heading = '正解'; tag = '正确答案';
+          } else if (isPicked) {
+            cls = 'reason--wrong'; heading = '这里踩坑了'; tag = '你选的';
+          }
+          html += '<div class="reason' + (cls ? ' ' + cls : '') + '">' +
+            '<span class="reason-letter" aria-hidden="true">' + letter + '</span>' +
+            '<div class="reason-copy"><strong>' + heading + (tag ? '<span class="reason-tag">' + tag + '</span>' : '') + '</strong>' +
+            '<p>' + data.reasons[letter] + '</p></div></div>';
+        });
+        reasons.innerHTML = html;
+        reasons.hidden = false;
+      }
+      syncSummary();
+    }
+
+    function resetQuiz() {
+      chosen.fill(null);
+      cards.forEach((card, index) => {
+        card.classList.remove('has-answer', 'is-wrong-answer');
+        $$('.option', card).forEach((option) => {
+          option.disabled = false;
+          option.classList.remove('is-correct', 'is-wrong');
+          option.removeAttribute('aria-disabled');
+        });
+        const feedback = $('#feedback-' + (index + 1));
+        if (feedback) {
+          feedback.className = 'feedback';
+          feedback.innerHTML = '';
+          feedback.hidden = true;
+        }
+        const reasons = $('#reasons-' + (index + 1));
+        if (reasons) {
+          reasons.innerHTML = '';
+          reasons.hidden = true;
+        }
+      });
+      if (complete) complete.hidden = true;
+      if (completeSeal) completeSeal.textContent = initialComplete.seal;
+      if (completeTitle) completeTitle.textContent = initialComplete.title;
+      if (completeText) completeText.textContent = initialComplete.text;
+      syncSummary();
+    }
+
+    cards.forEach((card, index) => {
+      $$('.option', card).forEach((option) => {
+        option.addEventListener('click', () => answerQuiz(index, option.dataset.opt));
+      });
+    });
+    if (resetBtn) resetBtn.addEventListener('click', resetQuiz);
+    syncSummary();
+  }
+
+  /* ---------- 阅读辅助：顶部进度条与章节目录高亮 ---------- */
+  function initScrollUI() {
+    const links = $$('.nav-link');
+    const bar = $('#progressBar');
+    if (!links.length && !bar) return;
+    const items = links.map((link) => {
+      const href = link.getAttribute('href') || '';
+      return { link: link, section: href.charAt(0) === '#' ? document.getElementById(href.slice(1)) : null };
+    }).filter((item) => item.section);
+    let ticking = false;
+
+    function update() {
+      ticking = false;
+      const root = document.documentElement;
+      const body = document.body;
+      const scrollTop = window.pageYOffset || (root ? root.scrollTop : 0) || (body ? body.scrollTop : 0) || 0;
+      const viewport = window.innerHeight || (root ? root.clientHeight : 0) || 0;
+      const docHeight = Math.max(root ? root.scrollHeight : 0, body ? body.scrollHeight : 0, viewport);
+      const maxScroll = Math.max(1, docHeight - viewport);
+      if (bar) bar.style.width = (clamp(scrollTop / maxScroll, 0, 1) * 100).toFixed(2) + '%';
+      const marker = viewport * 0.34;
+      let active = '';
+      items.forEach((item) => {
+        const rect = item.section.getBoundingClientRect();
+        if (rect.top <= marker) active = item.section.id;
+      });
+      /* 仍在封面区时不抢先高亮第一章，进入正文后才点亮目录。 */
+      if (scrollTop < 40) active = '';
+      if (maxScroll > 1 && scrollTop >= maxScroll - 2 && items.length) {
+        active = items[items.length - 1].section.id;
+      }
+      links.forEach((link) => {
+        const on = active !== '' && link.getAttribute('href') === '#' + active;
+        link.classList.toggle('is-active', on);
+        if (on) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    }
+
+    function requestUpdate() {
+      if (ticking) return;
+      ticking = true;
+      if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(update);
+      else setTimeout(update, 30);
+    }
+
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate);
+    update();
+  }
+
+  /* ---------- 启动：各模块互不拖累 ---------- */
+  function boot() {
+    const modules = [
+      ['目录与进度条', initScrollUI],
+      ['代码区', initCode],
+      ['关系实验台', initLab],
+      ['随堂小测', initQuiz]
+    ];
+    modules.forEach((entry) => {
+      try {
+        entry[1]();
+      } catch (error) {
+        if (typeof console !== 'undefined' && console.error) console.error('[向心] ' + entry[0] + ' 初始化失败：', error);
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  } else {
+    boot();
+  }
+})();
+</script>
+</body>
+</html>

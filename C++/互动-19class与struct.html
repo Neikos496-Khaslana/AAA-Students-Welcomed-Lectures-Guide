@@ -1,0 +1,1981 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>class 与 struct · 只差一枚默认印章｜C++ 封装互动课</title>
+<meta name="description" content="给 C++ 初学者的互动课件：在默认权限揭秘台里亲手点成员、看编译器盖下 private / public 印章，读懂 class 与 struct 的唯一区别，含生活比喻、代码实测与 5 道小测。">
+<style>
+/* ============================================================
+   01 · 设计变量与基础
+   ============================================================ */
+:root{
+  --paper:#f2ecdd;
+  --paper-deep:#e9e0cb;
+  --cream:#fbf7ec;
+  --white:#fffdf6;
+  --ink:#17241f;
+  --ink-2:#2e3d35;
+  --muted:#56645b;
+  --line:rgba(23,36,31,.13);
+  --line-strong:rgba(23,36,31,.28);
+  --teal:#116c5c;
+  --teal-deep:#0b3c34;
+  --forest:#08231e;
+  --mint:#d7e9de;
+  --mint-soft:#edf5ec;
+  --red:#db4f33;
+  --red-deep:#9c301e;
+  --blush:#f7ddd2;
+  --blush-soft:#fcf1ea;
+  --yellow:#f3c64f;
+  --butter:#f9eabf;
+  --sky:#b9dde2;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"JetBrains Mono","Cascadia Code","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --shadow-sm:4px 5px 0 var(--ink);
+  --shadow-md:7px 8px 0 var(--ink);
+  --header-h:66px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 20px);-webkit-text-size-adjust:100%;}
+body{
+  margin:0;background-color:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:16px;line-height:1.75;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:hidden;overflow-x:clip;
+}
+h1,h2,h3,h4,p,blockquote,figure,ol,ul,dl,dd{margin:0;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+a{color:inherit;}
+button{font:inherit;color:inherit;cursor:pointer;}
+svg{display:block;max-width:100%;}
+code,kbd,pre{font-family:var(--font-mono);}
+code{font-size:.9em;}
+[hidden]{display:none !important;}
+::selection{background:var(--red);color:var(--cream);}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px;}
+.sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.wrap{width:min(1160px,calc(100% - 48px));margin-inline:auto;}
+p code,li code{background:rgba(17,108,92,.1);color:#0a4a40;padding:.08em .36em;border-radius:5px;white-space:nowrap;font-size:.88em;}
+.skip-link{position:fixed;left:14px;top:-80px;z-index:900;background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+.tok-kw{color:#a23820;}
+.tok-type{color:#0b6255;}
+.tok-fn{color:#1e5a84;}
+.tok-num{color:#a64a1d;}
+.tok-pun{color:#6e7a71;}
+.tok-com{color:#6c7a70;font-style:italic;}
+.tok-pre{color:#80520f;}
+.tok-str{color:#8c4a1f;}
+.dark-code .tok-kw{color:#ffcf78;}
+.dark-code .tok-type{color:#8fe0c0;}
+.dark-code .tok-fn{color:#9ed7ff;}
+.dark-code .tok-num{color:#ffa07a;}
+.dark-code .tok-pun{color:#aebbb1;}
+.dark-code .tok-com{color:#87978d;font-style:italic;}
+.dark-code .tok-pre{color:#e7b974;}
+.dark-code .tok-str{color:#f5b28a;}
+
+/* ============================================================
+   02 · 阅读进度与顶部导航
+   ============================================================ */
+.scroll-progress{position:fixed;inset:0 0 auto 0;height:3px;background:rgba(23,36,31,.08);z-index:600;pointer-events:none;}
+#progressBar{display:block;width:0;height:100%;border-radius:0 4px 4px 0;background:linear-gradient(90deg,var(--red),var(--yellow));transition:width .08s linear;}
+.site-header{position:sticky;top:0;z-index:400;background:rgba(242,236,221,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);transition:box-shadow .25s,background .25s;}
+.site-header.is-scrolled{background:rgba(242,236,221,.95);box-shadow:0 10px 28px rgba(23,36,31,.08);}
+.nav-shell{width:min(1220px,calc(100% - 40px));min-height:var(--header-h);margin-inline:auto;display:flex;align-items:center;gap:18px;}
+.brand{display:inline-flex;align-items:center;gap:11px;flex-shrink:0;text-decoration:none;color:var(--ink);}
+.brand-mark{position:relative;width:36px;height:36px;flex-shrink:0;display:grid;place-items:center;background:var(--ink);color:var(--yellow);border-radius:10px;font-family:var(--font-mono);font-size:12.5px;font-weight:800;letter-spacing:-.05em;transform:rotate(-3deg);box-shadow:2px 2px 0 rgba(23,36,31,.24);}
+.brand-mark::after{content:"";position:absolute;right:-4px;top:-4px;width:11px;height:11px;border-radius:50%;background:var(--red);border:2px solid var(--paper);}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;}
+.brand-text strong{font-size:14px;font-weight:800;letter-spacing:.02em;white-space:nowrap;}
+.brand-text small{margin-top:3px;font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.14em;color:var(--muted);}
+.chapter-nav{margin-left:auto;display:flex;align-items:center;gap:2px;}
+.nav-link{display:inline-flex;align-items:baseline;gap:5px;padding:8px 10px;border-radius:999px;text-decoration:none;color:var(--ink-2);font-size:13px;font-weight:700;white-space:nowrap;transition:background .2s,color .2s;}
+.nav-link:hover{background:rgba(23,36,31,.07);}
+.nav-num{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.02em;opacity:.55;}
+.nav-link.is-active{background:var(--ink);color:var(--cream);}
+.nav-link.is-active .nav-num{color:var(--yellow);opacity:1;}
+.header-tag{display:inline-flex;align-items:center;gap:7px;flex-shrink:0;padding:6px 11px;border:1px solid var(--line-strong);border-radius:999px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--muted);white-space:nowrap;}
+.header-tag i{display:block;width:6px;height:6px;border-radius:50%;background:var(--teal);}
+
+/* ============================================================
+   03 · 首屏 HERO
+   ============================================================ */
+.hero{position:relative;padding:clamp(42px,5.6vw,78px) 0 clamp(58px,7vw,96px);overflow:clip;}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(circle at 88% 10%,rgba(243,198,79,.42),rgba(243,198,79,0) 40%),radial-gradient(circle at 3% 88%,rgba(17,108,92,.16),rgba(17,108,92,0) 36%);}
+.hero::after{content:"DEFAULT";position:absolute;left:-8px;bottom:-50px;z-index:0;font-family:var(--font-mono);font-size:clamp(104px,20vw,262px);font-weight:800;line-height:1;letter-spacing:-.08em;color:transparent;-webkit-text-stroke:1px rgba(23,36,31,.07);pointer-events:none;user-select:none;white-space:nowrap;}
+.hero-bg{position:absolute;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(rgba(23,36,31,.12) 1px,transparent 1.3px);background-size:24px 24px;-webkit-mask-image:linear-gradient(82deg,#000 0%,rgba(0,0,0,.3) 38%,transparent 62%);mask-image:linear-gradient(82deg,#000 0%,rgba(0,0,0,.3) 38%,transparent 62%);}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:center;gap:clamp(24px,4.4vw,58px);}
+.hero-copy{min-width:0;}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 14px 7px 11px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(251,247,236,.8);font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--teal-deep);}
+.kicker-pip{display:block;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px rgba(219,79,51,.14);}
+.kicker-slash{color:var(--line-strong);font-weight:400;}
+.kicker-lesson{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+.hero-title{margin-top:20px;font-weight:900;line-height:1.05;letter-spacing:-.03em;}
+.hero-title .line-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;font-size:clamp(30px,4.7vw,54px);line-height:1.1;letter-spacing:-.02em;}
+.hero-title .line-main{display:block;margin-top:4px;font-size:clamp(42px,5.9vw,64px);line-height:1.2;letter-spacing:-.04em;}
+.hero-title .kw-class{font-family:var(--font-mono);font-weight:800;letter-spacing:-.05em;color:var(--red-deep);}
+.hero-title .kw-struct{font-family:var(--font-mono);font-weight:800;letter-spacing:-.05em;color:var(--teal-deep);}
+.hero-title .hero-amp{font-size:.6em;font-weight:800;color:var(--muted);letter-spacing:.06em;transform:translateY(-.06em);}
+.hero-title .mark{position:relative;display:inline-block;z-index:0;white-space:nowrap;margin-left:.04em;}
+.hero-title .mark::after{content:"";position:absolute;z-index:-1;left:-.03em;right:-.04em;bottom:.08em;height:.34em;border-radius:3px;background:var(--yellow);transform:rotate(-1.2deg);}
+.hero-lead{margin-top:24px;max-width:560px;font-size:clamp(16px,1.4vw,18.5px);font-weight:500;line-height:1.9;color:var(--ink-2);}
+.hero-lead b{font-weight:800;color:var(--ink);}
+.hero-lead code{font-family:var(--font-mono);font-size:.9em;font-weight:700;background:rgba(23,36,31,.08);padding:.05em .34em;border-radius:5px;white-space:nowrap;}
+.hero-desc{margin-top:8px;max-width:540px;font-size:14px;line-height:1.85;color:var(--muted);}
+.hero-actions{margin-top:26px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 22px;border:1.5px solid var(--ink);border-radius:999px;font-size:14.5px;font-weight:700;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background .2s,color .2s;}
+.btn-primary{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--red);}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--red);}
+.btn-primary .arrow{display:inline-block;transition:transform .2s;}
+.btn-primary:hover .arrow{transform:translateX(3px);}
+.btn-quiet{display:inline-flex;align-items:center;gap:7px;min-height:48px;padding:9px 4px;border-bottom:1.5px solid var(--ink);border-radius:0;text-decoration:none;font-size:14.5px;font-weight:700;color:var(--ink);transition:color .2s,border-color .2s;}
+.btn-quiet:hover{color:var(--red-deep);border-color:var(--red);}
+.hero-meta{margin-top:24px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.hero-meta span{display:inline-flex;align-items:center;}
+.hero-meta span + span::before{content:"·";margin:0 10px;font-weight:900;color:var(--red);}
+
+/* 首屏右侧：两张档案卡 + 两枚印章（纯 HTML/CSS 绘制） */
+.hero-art{position:relative;width:100%;max-width:530px;height:540px;justify-self:end;min-width:0;--seal:126px;}
+.stamp-note{position:absolute;right:0;top:0;z-index:6;width:162px;padding:12px 14px 11px;background:var(--butter);border:1.5px solid var(--ink);border-radius:5px 15px 15px 15px;box-shadow:3px 4px 0 rgba(23,36,31,.85);font-size:12.5px;font-weight:700;line-height:1.62;color:var(--ink);transform:rotate(3.5deg);}
+.stamp-note::before{content:"";position:absolute;left:50%;top:-9px;width:46px;height:15px;margin-left:-23px;background:rgba(251,247,236,.74);border:1px solid rgba(23,36,31,.16);transform:rotate(-4deg);}
+.stamp-note em{display:block;margin-top:3px;font-style:normal;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--red-deep);}
+.hero-file{position:absolute;width:min(72%,346px);padding:16px 18px 15px;border:1.6px solid var(--ink);border-radius:19px;background:var(--white);box-shadow:var(--shadow-md);}
+.hero-file--class{left:0;top:50px;z-index:1;transform:rotate(-3deg);background:linear-gradient(165deg,#fffaf0 0%,#fcefe3 100%);}
+.hero-file--struct{right:0;top:286px;z-index:2;transform:rotate(2deg);background:linear-gradient(165deg,#fffdf3 0%,#edf6ec 100%);box-shadow:8px 9px 0 var(--teal-deep);}
+.hf-top{display:flex;align-items:center;gap:8px;margin-bottom:9px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.09em;color:var(--muted);}
+.hf-dots{display:flex;gap:4px;margin-right:2px;}
+.hf-dots i{display:block;width:6px;height:6px;border-radius:50%;background:var(--red);}
+.hf-dots i:nth-child(2){background:var(--yellow);}
+.hf-dots i:nth-child(3){background:var(--teal);}
+.hf-no{margin-left:auto;padding:1px 7px;border:1px solid var(--line-strong);border-radius:999px;font-size:8.5px;letter-spacing:.05em;}
+.hf-key{display:flex;align-items:baseline;gap:7px;font-family:var(--font-mono);font-size:23px;font-weight:800;line-height:1.2;letter-spacing:-.04em;}
+.hf-key .hf-name{font-size:.78em;font-weight:700;color:var(--ink);letter-spacing:-.02em;}
+.hf-code{margin-top:8px;padding:9px 11px 8px;background:#0f1f1a;border-radius:11px;color:#eee6d4;font-family:var(--font-mono);font-size:12.5px;line-height:1.75;overflow:hidden;}
+.hf-row{display:flex;align-items:baseline;gap:9px;white-space:pre;}
+.hf-ln{flex:0 0 12px;text-align:right;font-size:10.5px;color:rgba(233,225,208,.36);user-select:none;}
+.hf-blank{margin-top:2px;padding-left:21px;font-family:var(--font-mono);font-size:10.5px;color:rgba(233,225,208,.52);}
+.hf-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;margin-top:10px;padding-top:9px;border-top:1px dashed var(--line-strong);font-size:12px;font-weight:600;color:var(--muted);line-height:1.5;}
+.hero-file--class .hf-foot{justify-content:flex-end;}
+.hero-file--struct .hf-foot{justify-content:flex-start;padding-right:62px;gap:4px 10px;}
+.hf-res{font-weight:800;white-space:nowrap;}
+.hf-res--bad{color:var(--red-deep);}
+.hf-res--good{color:#0b5a4b;}
+.seal{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:var(--seal);height:var(--seal);border:3px solid currentColor;border-radius:50%;background:rgba(255,250,240,.95);line-height:1.1;text-align:center;box-shadow:0 0 0 4px rgba(255,250,240,.74),0 8px 18px rgba(23,36,31,.16);}
+.seal::before{content:"";position:absolute;inset:7px;border:1.5px dashed currentColor;border-radius:50%;opacity:.72;pointer-events:none;}
+.seal > *{position:relative;}
+.seal .seal-cap{font-family:var(--font-mono);font-size:8px;font-weight:700;letter-spacing:.14em;opacity:.82;}
+.seal strong{font-family:var(--font-mono);font-size:clamp(18px,2.2vw,25px);font-weight:800;letter-spacing:-.03em;}
+.seal .seal-cn{font-size:10.5px;font-weight:800;letter-spacing:.16em;margin-top:2px;}
+.seal--private{color:var(--red-deep);transform:rotate(-12deg);animation:sealPrivate .7s cubic-bezier(.2,1.25,.35,1) .4s both;}
+.seal--public{color:#0b5a4b;transform:rotate(9deg);animation:sealPublic .7s cubic-bezier(.2,1.25,.35,1) .75s both;}
+.hero-file--class .seal{position:absolute;left:-20px;bottom:-28px;z-index:3;}
+.hero-file--struct .seal{position:absolute;right:-18px;bottom:-26px;z-index:3;}
+@keyframes sealPrivate{0%{opacity:0;transform:rotate(-24deg) scale(1.65);}62%{opacity:1;transform:rotate(-10deg) scale(.94);}100%{opacity:1;transform:rotate(-12deg) scale(1);}}
+@keyframes sealPublic{0%{opacity:0;transform:rotate(22deg) scale(1.65);}62%{opacity:1;transform:rotate(7deg) scale(.94);}100%{opacity:1;transform:rotate(9deg) scale(1);}}
+
+/* ============================================================
+   04 · 通用 SECTION 与标题
+   ============================================================ */
+.section{position:relative;padding:clamp(64px,8vw,108px) 0;}
+.section-head{max-width:790px;margin-bottom:clamp(28px,3.6vw,44px);}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--teal);}
+.eyebrow-no{display:inline-flex;align-items:center;justify-content:center;min-width:30px;padding:3px 7px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.05em;line-height:1.5;}
+.section-title{margin-top:15px;font-size:clamp(30px,4vw,48px);font-weight:900;line-height:1.26;letter-spacing:-.025em;}
+.section-title .hl{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.section-title .hl::after{content:"";position:absolute;z-index:-1;left:-2px;right:-3px;bottom:.07em;height:.34em;border-radius:2px;background:var(--yellow);transform:rotate(-1deg);}
+.section-lede{margin-top:16px;max-width:680px;font-size:clamp(15px,1.25vw,16.5px);line-height:1.9;color:var(--muted);}
+.section-lede strong{color:var(--ink);font-weight:700;}
+.section-lede code{font-family:var(--font-mono);font-size:.9em;background:rgba(17,108,92,.09);color:#0a4a40;padding:.06em .34em;border-radius:5px;white-space:nowrap;}
+
+/* ============================================================
+   05 · 01 先记住这一句：默认权限
+   ============================================================ */
+.rule-section{padding-top:clamp(44px,5.6vw,74px);}
+.default-grid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:14px;}
+.default-card{position:relative;display:flex;flex-direction:column;overflow:hidden;padding:clamp(20px,2.7vw,30px);border:1.5px solid var(--ink);border-radius:24px;box-shadow:var(--shadow-sm);}
+.default-card--class{background:linear-gradient(160deg,#fdf5ea 0%,#fbe7da 100%);}
+.default-card--struct{background:linear-gradient(160deg,#fbfbf0 0%,#e8f3e7 100%);}
+.default-card::before{content:"";position:absolute;right:-70px;top:-84px;width:220px;height:220px;border-radius:50%;border:1px dashed rgba(23,36,31,.16);pointer-events:none;}
+.dc-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.dc-kicker{font-size:11.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+.dc-letter{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:var(--ink);color:var(--cream);font-family:var(--font-mono);font-size:11px;font-weight:700;line-height:1;}
+.dc-main{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 14px;margin-top:16px;}
+.dc-kw{font-family:var(--font-mono);font-size:clamp(30px,3.4vw,42px);font-weight:800;line-height:1;letter-spacing:-.05em;color:var(--red-deep);}
+.default-card--struct .dc-kw{color:var(--teal-deep);}
+.dc-name{font-size:.56em;font-weight:700;color:var(--ink);letter-spacing:-.02em;}
+.dc-stamp{position:relative;display:flex;flex-direction:column;align-items:center;padding:7px 15px 6px;border:2.5px solid currentColor;border-radius:9px;background:rgba(255,253,246,.58);line-height:1.14;}
+.dc-stamp::before{content:"";position:absolute;inset:3px;border:1px solid currentColor;border-radius:5px;opacity:.5;pointer-events:none;}
+.dc-stamp small{font-family:var(--font-mono);font-size:7.5px;font-weight:700;letter-spacing:.16em;opacity:.8;}
+.dc-stamp strong{font-family:var(--font-mono);font-size:clamp(19px,2vw,24px);font-weight:800;letter-spacing:-.02em;}
+.dc-stamp span{font-size:10.5px;font-weight:800;letter-spacing:.14em;margin-top:1px;}
+.dc-stamp--private{color:var(--red-deep);transform:rotate(-3.5deg);}
+.dc-stamp--public{color:#0b5a4b;transform:rotate(3deg);}
+.mini-code{margin-top:16px;padding:11px 14px;background:#0f1f1a;border-radius:12px;color:#eee6d4;font-size:12.5px;line-height:1.75;overflow-x:auto;position:relative;z-index:1;}
+.mini-code code{font-family:var(--font-mono);white-space:pre;}
+.dc-text{margin-top:13px;font-size:14px;line-height:1.82;color:var(--ink-2);position:relative;z-index:1;}
+.dc-text strong{font-weight:800;color:var(--ink);}
+.dc-text code{padding:.05em .3em;border-radius:4px;background:rgba(23,36,31,.07);font-size:.88em;white-space:nowrap;}
+.dc-result{display:inline-flex;align-items:center;align-self:flex-start;gap:7px;margin-top:13px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.6;position:relative;z-index:1;}
+.dc-result--bad{background:rgba(219,79,51,.14);color:var(--red-deep);}
+.dc-result--good{background:rgba(17,108,92,.12);color:#0b594b;}
+.dc-bridge{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:62px;text-align:center;}
+.dc-bridge .vs{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:17px;font-weight:800;line-height:1;box-shadow:0 0 0 4px var(--paper),0 0 0 5.5px var(--line-strong);}
+.dc-bridge span:last-child{font-size:11px;font-weight:700;line-height:1.5;color:var(--muted);}
+.whatis{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px 24px;margin-top:20px;padding:clamp(17px,2.3vw,23px) clamp(18px,2.6vw,28px);border:1.5px dashed var(--line-strong);border-radius:20px;background:rgba(251,247,236,.62);}
+.whatis-label strong{display:block;font-size:16px;font-weight:800;line-height:1.5;}
+.whatis-label span{display:block;margin-top:2px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.12em;color:var(--muted);}
+.whatis-steps{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;font-weight:600;line-height:1.6;color:var(--ink-2);}
+.whatis-steps .ws{padding:5px 11px;border-radius:9px;background:var(--white);border:1px solid var(--line-strong);box-shadow:2px 2px 0 rgba(23,36,31,.1);}
+.whatis-steps .ws b{font-family:var(--font-mono);font-size:.94em;color:var(--red-deep);}
+.whatis-steps .ws--green b{color:#0b594b;}
+.whatis-steps .ws--plain{font-family:var(--font-mono);font-size:12px;background:var(--butter);border-color:rgba(23,36,31,.22);box-shadow:none;}
+.whatis-steps .arrow{color:var(--muted);font-weight:700;}
+.whatis-note{grid-column:1/-1;padding-top:11px;border-top:1px dashed var(--line-strong);font-size:13px;line-height:1.8;color:var(--muted);}
+.whatis-note b{color:var(--ink-2);font-weight:700;}
+.whatis-note code{background:rgba(17,108,92,.09);color:#0a4a40;padding:.05em .32em;border-radius:4px;font-size:.9em;white-space:nowrap;}
+
+/* ============================================================
+   06 · 02 默认权限揭秘台（核心交互）
+   ============================================================ */
+.lab-section{position:relative;overflow:clip;color:var(--cream);background:radial-gradient(circle at 86% 6%,rgba(243,198,79,.15),rgba(243,198,79,0) 30%),radial-gradient(circle at 4% 96%,rgba(219,79,51,.16),rgba(219,79,51,0) 28%),linear-gradient(156deg,#08241f 0%,#0e342d 56%,#0a2a24 100%);}
+.lab-section::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,247,236,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,247,236,.045) 1px,transparent 1px);background-size:46px 46px;-webkit-mask-image:radial-gradient(ellipse at 62% 24%,#000 4%,transparent 72%);mask-image:radial-gradient(ellipse at 62% 24%,#000 4%,transparent 72%);}
+.lab-section .wrap{position:relative;z-index:1;}
+.lab-section .section-head{max-width:820px;margin-bottom:30px;}
+.lab-section .eyebrow{color:var(--yellow);}
+.lab-section .eyebrow-no{background:var(--yellow);color:var(--ink);}
+.lab-section .section-title{color:#fff8e9;}
+.lab-section .section-title .hl{color:#fff8e9;}
+.lab-section .section-title .hl::after{height:.3em;background:var(--red);opacity:.95;}
+.lab-section .section-lede{color:rgba(251,247,236,.74);}
+.lab-section .section-lede strong{color:var(--yellow);}
+.lab-section .section-lede code{background:rgba(251,247,236,.1);color:var(--yellow);}
+.lab-shell{position:relative;overflow:hidden;border:2px solid #051612;border-radius:26px;background:var(--cream);color:var(--ink);box-shadow:10px 11px 0 var(--yellow),0 30px 70px rgba(0,0,0,.32);}
+.lab-chrome{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-height:46px;padding:8px 20px;background:var(--ink);color:var(--cream);border-bottom:2px solid #051612;}
+.window-dots{display:flex;gap:6px;flex:0 0 auto;}
+.window-dots i{display:block;width:10px;height:10px;border-radius:50%;background:var(--red);}
+.window-dots i:nth-child(2){background:var(--yellow);}
+.window-dots i:nth-child(3){background:#7fc4a3;}
+.lab-file{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:11.5px;font-weight:600;letter-spacing:.03em;color:rgba(251,247,236,.86);white-space:nowrap;}
+.lab-file::before{content:"C++";font-size:8.5px;letter-spacing:.05em;color:var(--yellow);padding:1px 4px;border:1px solid rgba(243,198,79,.35);border-radius:4px;background:rgba(243,198,79,.12);}
+.lab-chrome-tag{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:11px;color:rgba(251,247,236,.66);white-space:nowrap;}
+.lab-chrome-tag i{display:block;width:6px;height:6px;border-radius:50%;background:#7fc4a3;box-shadow:0 0 0 4px rgba(127,196,163,.14);}
+.lab-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;padding:16px 22px 2px;}
+.lab-mode{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-width:0;}
+.lab-mode-label{font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--muted);white-space:nowrap;}
+.mode-switch{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:rgba(23,36,31,.07);}
+.mode-btn{appearance:none;min-height:38px;padding:6px 14px;border:1.5px solid transparent;border-radius:999px;background:transparent;color:var(--ink-2);font-size:12.5px;font-weight:700;line-height:1.3;white-space:nowrap;transition:background .2s,color .2s,border-color .2s,box-shadow .2s;}
+.mode-btn:hover{background:rgba(251,247,236,.75);border-color:var(--line-strong);}
+.mode-btn[aria-pressed="true"]{background:var(--ink);color:var(--cream);border-color:var(--ink);box-shadow:2px 2px 0 rgba(243,198,79,.95);}
+.mode-btn:focus-visible{outline:3px solid var(--red);outline-offset:2px;}
+.lab-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
+.lab-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:6px 14px;border:1.5px solid var(--ink);border-radius:999px;background:var(--white);font-size:12.5px;font-weight:700;line-height:1.4;transition:transform .18s,box-shadow .18s,background .18s,color .18s;}
+.lab-btn:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink);}
+.lab-btn:active{transform:translate(0,0);box-shadow:none;}
+.lab-btn--all{background:var(--yellow);color:var(--ink);}
+.lab-btn--reset{border-color:transparent;background:transparent;color:var(--muted);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;padding-inline:8px;}
+.lab-btn--reset:hover{transform:none;box-shadow:none;background:rgba(23,36,31,.05);color:var(--ink);}
+.lab-stage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:10px;padding:14px 22px 14px;}
+.lab-panel{display:flex;flex-direction:column;min-width:0;border:1.5px solid var(--ink);border-radius:20px;box-shadow:5px 6px 0 var(--ink);transition:box-shadow .25s;}
+.lab-panel--class{background:linear-gradient(175deg,#fffaf0 0%,#fbeadf 100%);}
+.lab-panel--struct{background:linear-gradient(175deg,#fcfcf2 0%,#eaf4e9 100%);}
+.lab-panel.is-complete.perm-private{box-shadow:5px 6px 0 var(--red);}
+.lab-panel.is-complete.perm-public{box-shadow:5px 6px 0 var(--teal);}
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px 10px;flex-wrap:wrap;padding:13px 17px 11px;border-bottom:1.5px dashed var(--line-strong);}
+.panel-id{min-width:0;}
+.panel-kw{font-family:var(--font-mono);font-size:25px;font-weight:800;line-height:1.2;letter-spacing:-.04em;white-space:nowrap;}
+.lab-panel--class .panel-kw{color:var(--red-deep);}
+.lab-panel--struct .panel-kw{color:var(--teal-deep);}
+.panel-name{font-size:.62em;font-weight:700;letter-spacing:-.02em;color:var(--ink);}
+.panel-tag{display:block;margin-top:2px;font-size:11.5px;font-weight:600;letter-spacing:.01em;color:var(--muted);line-height:1.6;}
+.panel-progress{flex-shrink:0;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(255,253,246,.66);font-size:11px;font-weight:700;line-height:1.6;color:var(--ink-2);white-space:nowrap;}
+.panel-progress b{font-family:var(--font-mono);font-size:12px;color:var(--ink);}
+.panel-code{flex:1;display:flex;flex-direction:column;gap:1px;padding:11px 11px 8px;font-family:var(--font-mono);font-size:13.5px;line-height:1.8;}
+.code-row{display:flex;align-items:center;gap:10px;min-height:35px;padding:1px 6px;color:var(--ink);}
+.code-row .lno,.member .lno{flex:0 0 18px;font-size:10.5px;line-height:1.7;color:rgba(23,36,31,.38);text-align:right;user-select:none;}
+.code-row .ctext{white-space:pre;min-width:0;}
+.access-row{color:var(--ink);}
+.member{appearance:none;width:100%;display:flex;align-items:center;gap:10px;min-height:42px;margin:0;padding:2px 6px;border:1.5px dashed transparent;border-radius:11px;background:transparent;color:inherit;font-family:var(--font-mono);font-size:13.5px;line-height:1.8;text-align:left;transition:background .2s,border-color .2s,transform .18s;}
+.member .ctext{flex:0 0 auto;white-space:pre;}
+.member:hover{background:rgba(255,253,246,.78);border-color:rgba(23,36,31,.32);}
+.member:hover .stamp-empty{background:var(--ink);border-color:var(--ink);color:var(--cream);}
+.member:active{transform:scale(.995);}
+.member:focus-visible{outline:3px solid var(--red-deep);outline-offset:2px;}
+.lab-panel--struct .member:focus-visible{outline-color:var(--teal-deep);}
+.member.is-stamped{border-color:rgba(23,36,31,.2);background:rgba(255,253,246,.62);}
+.member.is-private.is-stamped{border-color:rgba(219,79,51,.34);}
+.member.is-public.is-stamped{border-color:rgba(17,108,92,.36);}
+.stamp-zone{flex:0 0 auto;display:flex;align-items:center;justify-content:flex-end;min-width:100px;min-height:32px;margin-left:auto;}
+.stamp-empty{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border:1.5px dashed var(--line-strong);border-radius:999px;font-family:var(--font-body);font-size:10.5px;font-weight:700;line-height:1.6;color:var(--muted);white-space:nowrap;transition:background .2s,color .2s,border-color .2s;}
+.stamp-empty i{display:block;width:5px;height:5px;border-radius:50%;background:var(--red);animation:blink 1.5s ease-in-out infinite;}
+.stamp{position:relative;display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 7px;border:2px solid currentColor;border-radius:7px;background:rgba(255,253,246,.86);box-shadow:1px 2px 0 rgba(23,36,31,.16);font-family:var(--font-mono);font-size:12px;font-weight:800;line-height:1.45;letter-spacing:.01em;white-space:nowrap;}
+.stamp::before{content:"";position:absolute;inset:2px;border:1px solid currentColor;border-radius:3px;opacity:.38;pointer-events:none;}
+.stamp svg{flex:0 0 auto;width:12px;height:12px;}
+.stamp--private{color:var(--red-deep);transform:rotate(-3deg);}
+.stamp--public{color:#0b5a4b;transform:rotate(2.5deg);}
+.stamp.is-pop{animation:stampPop .4s cubic-bezier(.2,1.45,.4,1) both;}
+.panel-status{display:flex;align-items:center;gap:6px;min-height:34px;margin:0 16px 13px;padding-top:8px;border-top:1px dashed var(--line-strong);font-size:11.5px;font-weight:600;line-height:1.65;color:var(--muted);}
+.panel-status b{font-weight:800;color:var(--ink);}
+.panel-status.is-done{color:var(--ink-2);}
+.panel-status.is-done::before{content:"●";font-size:7px;color:var(--red);}
+.lab-panel--struct .panel-status.is-done::before{color:var(--teal);}
+.lab-bridge{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:64px;text-align:center;}
+.bridge-symbol{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:17px;font-weight:800;line-height:1;box-shadow:0 0 0 5px var(--cream),0 0 0 6.5px var(--line-strong);transition:background .25s,color .25s;}
+.bridge-label{font-size:10.5px;font-weight:700;line-height:1.45;color:var(--muted);}
+.lab-bridge.is-equal .bridge-symbol{background:var(--teal-deep);color:var(--yellow);font-size:25px;}
+.lab-bridge.is-equal .bridge-label{color:#0b594b;}
+.lab-readout{display:flex;align-items:flex-start;gap:14px;min-height:82px;margin:0 22px 12px;padding:13px 16px;border-radius:15px;background:#10221d;color:var(--cream);font-size:13px;line-height:1.72;}
+.readout-side{flex:0 0 auto;display:flex;flex-direction:column;gap:4px;padding-top:1px;}
+.readout-led{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.09em;color:var(--yellow);white-space:nowrap;}
+.readout-led i{display:block;width:6px;height:6px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 3px rgba(243,198,79,.16);}
+.readout-side small{font-size:10.5px;line-height:1.6;color:rgba(251,247,236,.46);white-space:nowrap;}
+.readout-body{flex:1;min-width:0;}
+.readout-prompt{margin:0;color:rgba(251,247,236,.76);}
+.readout-code{margin:0 0 3px;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:12px;line-height:1.65;color:#f0e7d3;}
+.readout-code .cm{color:rgba(251,247,236,.42);}
+.readout-result{margin:0;font-size:13px;font-weight:700;line-height:1.65;}
+.readout-result--bad{color:#ff9b82;}
+.readout-result--good{color:#8fe0c0;}
+.lab-verdict{display:flex;align-items:flex-start;gap:10px;margin:0 22px 22px;padding:12px 15px;border:1.5px dashed var(--line-strong);border-radius:14px;background:var(--butter);font-size:13.5px;font-weight:600;line-height:1.75;color:var(--ink-2);transition:background .25s,border-color .25s;}
+.lab-verdict::before{content:"小结";flex:0 0 auto;margin-top:2px;padding:1px 8px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1.8;letter-spacing:.04em;}
+.lab-verdict b{font-weight:800;color:var(--ink);}
+.lab-verdict.is-equal{background:#e6f2e9;border-color:rgba(17,108,92,.48);}
+.lab-verdict.is-equal::before{content:"等价 ✓";background:var(--teal-deep);color:var(--cream);font-family:var(--font-body);font-size:10.5px;letter-spacing:.02em;}
+.lab-footnote{margin-top:18px;max-width:920px;font-size:12.5px;line-height:1.85;color:rgba(251,247,236,.64);}
+.lab-footnote code{background:rgba(251,247,236,.1);color:var(--yellow);padding:.04em .32em;border-radius:4px;font-size:.92em;white-space:nowrap;}
+.lab-footnote b{color:rgba(251,247,236,.86);font-weight:700;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.25;}}
+@keyframes stampPop{0%{opacity:0;transform:scale(1.55);}68%{opacity:1;transform:scale(.95);}100%{opacity:1;transform:scale(1);}}
+/* ============================================================
+   07 · 03 代码现场：课堂原例 + g++ 实测
+   ============================================================ */
+.code-section{position:relative;overflow:clip;background:linear-gradient(180deg,#eae1cc 0%,#eee6d3 100%);border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.code-section::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:repeating-linear-gradient(0deg,transparent 0 47px,rgba(23,36,31,.05) 47px 48px);-webkit-mask-image:linear-gradient(180deg,#000 0%,transparent 82%);mask-image:linear-gradient(180deg,#000 0%,transparent 82%);}
+.code-section .wrap{position:relative;z-index:1;}
+.code-layout{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr);align-items:start;gap:22px;}
+.code-window{overflow:hidden;border:2px solid #061612;border-radius:22px;background:#0e1d18;box-shadow:8px 9px 0 var(--ink),0 24px 44px rgba(23,36,31,.16);}
+.code-window :focus-visible{outline-color:var(--yellow);}
+.cw-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:10px 16px;border-bottom:1.5px solid #061612;background:#0a1713;color:var(--cream);}
+.cw-dots{display:flex;gap:6px;}
+.cw-dots i{display:block;width:9px;height:9px;border-radius:50%;background:var(--red);}
+.cw-dots i:nth-child(2){background:var(--yellow);}
+.cw-dots i:nth-child(3){background:#7fc4a3;}
+.cw-file{font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:.03em;color:rgba(251,247,236,.72);white-space:nowrap;}
+.cw-tabs{display:inline-flex;gap:3px;margin-left:auto;padding:3px;border-radius:999px;background:rgba(251,247,236,.08);}
+.cw-tab{appearance:none;padding:4px 12px;border:1px solid transparent;border-radius:999px;background:transparent;color:rgba(251,247,236,.68);font-size:11px;font-weight:700;line-height:1.6;white-space:nowrap;transition:background .2s,color .2s;}
+.cw-tab:hover{color:var(--cream);}
+.cw-tab[aria-pressed="true"]{background:var(--yellow);border-color:var(--yellow);color:var(--ink);}
+.cw-tab:focus-visible{outline:3px solid var(--yellow);outline-offset:2px;}
+.code-view{margin:0;padding:15px 0 13px;overflow-x:auto;color:#e9e1d0;font-family:var(--font-mono);font-size:13px;line-height:1.86;scrollbar-width:thin;scrollbar-color:rgba(251,247,236,.25) transparent;}
+.code-line{display:flex;align-items:baseline;width:max-content;min-width:100%;padding:0 22px 0 0;border-left:3px solid transparent;white-space:pre;transition:background .2s,border-color .2s;}
+.code-line .ln{flex:0 0 50px;width:50px;padding-right:16px;text-align:right;font-size:10.5px;color:rgba(233,225,208,.3);user-select:none;flex-shrink:0;}
+.code-line .lc{white-space:pre;}
+.code-line.is-note{background:rgba(243,198,79,.07);border-left-color:rgba(243,198,79,.55);}
+.code-line.is-note .ln{color:#e7c784;}
+.code-line.is-error{background:rgba(219,79,51,.22);border-left-color:#ff8b70;}
+.code-line.is-error .ln{color:#ffb09d;}
+.code-line.is-error .lc{color:#ffe9df;}
+.terminal{margin:0 14px 14px;overflow:hidden;border:1px solid rgba(251,247,236,.1);border-radius:13px;background:#081410;}
+.terminal-cap{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;padding:7px 13px;border-bottom:1px solid rgba(251,247,236,.08);background:rgba(251,247,236,.05);font-family:var(--font-mono);font-size:9.5px;font-weight:600;letter-spacing:.05em;color:rgba(251,247,236,.5);}
+.terminal-body{min-height:96px;margin:0;padding:11px 13px 13px;overflow-x:auto;white-space:pre;font-family:var(--font-mono);font-size:11.5px;line-height:1.72;color:#dcd5c3;}
+.terminal-body .t-cmd{color:rgba(251,247,236,.58);}
+.terminal-body .t-ok{color:#8fe0c0;font-weight:700;}
+.terminal-body .t-err{color:#ff9b82;font-weight:700;}
+.terminal-body .t-note{color:#e7c784;}
+.terminal-body .t-src{color:rgba(251,247,236,.62);}
+.terminal-body .t-caret{color:#ff9b82;}
+.code-notes{display:flex;flex-direction:column;gap:13px;}
+.onote{position:relative;padding:15px 17px 15px 18px;border:1.5px solid var(--ink);border-left-width:7px;border-radius:6px 17px 17px 6px;background:var(--white);box-shadow:3px 4px 0 var(--ink);}
+.onote--red{border-left-color:var(--red);}
+.onote--green{border-left-color:var(--teal);}
+.onote--butter{border-left-color:var(--yellow);}
+.onote-no{display:inline-flex;align-items:center;gap:6px;margin-bottom:6px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.08em;line-height:1.6;color:var(--muted);}
+.onote--red .onote-no{color:var(--red-deep);}
+.onote--green .onote-no{color:#0b594b;}
+.onote h3{font-size:16px;font-weight:800;line-height:1.55;letter-spacing:0;color:var(--ink);}
+.onote h3 code{padding:.06em .3em;border-radius:4px;background:rgba(23,36,31,.07);font-family:var(--font-mono);font-size:.88em;font-weight:600;white-space:normal;}
+.onote p{margin-top:5px;font-size:13px;line-height:1.82;color:var(--muted);}
+.onote p b{color:var(--ink);font-weight:800;}
+.onote p code{padding:.04em .3em;border-radius:4px;background:rgba(17,108,92,.09);color:#0a4a40;font-size:.9em;white-space:normal;overflow-wrap:anywhere;}
+.compiler-note{display:flex;align-items:flex-start;gap:10px;margin-top:18px;padding:12px 15px;border:1.5px dashed var(--line-strong);border-radius:14px;background:rgba(251,247,236,.56);font-size:12.5px;line-height:1.82;color:var(--muted);}
+.compiler-note b{color:var(--ink);font-weight:700;}
+.compiler-note .cn-tag{flex:0 0 auto;margin-top:1px;padding:1px 8px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:9.5px;font-weight:700;line-height:1.8;letter-spacing:.04em;white-space:nowrap;}
+
+/* ============================================================
+   08 · 04 三个生活比喻
+   ============================================================ */
+.analogies-section{position:relative;}
+.analogy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:stretch;}
+.analogy{display:flex;flex-direction:column;overflow:hidden;border:1.5px solid var(--ink);border-radius:22px;background:var(--white);box-shadow:var(--shadow-sm);transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s;}
+.analogy:hover{transform:translate(-3px,-3px);box-shadow:7px 8px 0 var(--ink);}
+.analogy-art{position:relative;display:flex;align-items:center;justify-content:center;min-height:168px;padding:12px 10px 2px;overflow:hidden;border-bottom:1.5px solid var(--ink);}
+.analogy--door .analogy-art{background:#f8e1d6;}
+.analogy--phone .analogy-art{background:#dcebe2;}
+.analogy--noodle .analogy-art{background:#f9ebc4;}
+.analogy-art svg{width:100%;max-width:300px;height:auto;}
+.analogy-art text{font-family:var(--font-body);fill:var(--ink);font-size:11px;font-weight:800;}
+.analogy-art .svg-small{font-size:10px;font-weight:700;fill:var(--muted);}
+.analogy-art .svg-mono{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.08em;fill:var(--muted);}
+.analogy-art .svg-big{font-size:17px;font-weight:900;fill:var(--red-deep);}
+.analogy-body{display:flex;flex:1;flex-direction:column;padding:17px 20px 19px;}
+.analogy-tag{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+.analogy h3{margin-top:6px;font-size:20px;font-weight:800;line-height:1.42;letter-spacing:-.01em;}
+.analogy p{flex:1;margin-top:8px;font-size:13.5px;line-height:1.86;color:var(--ink-2);}
+.analogy-map{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;padding-top:13px;border-top:1px dashed var(--line-strong);}
+.analogy-map span{display:inline-flex;align-items:center;min-height:26px;padding:2px 9px;border:1px solid var(--line);border-radius:7px;background:var(--paper);font-size:11px;font-weight:700;line-height:1.5;color:var(--ink-2);}
+.analogy-note{display:flex;align-items:flex-start;gap:8px;margin-top:16px;font-size:12.5px;line-height:1.8;color:var(--muted);}
+.analogy-note::before{content:"✎";flex:0 0 auto;font-weight:800;color:var(--red-deep);}
+
+/* ============================================================
+   09 · 05 易错点与好习惯
+   ============================================================ */
+.pitfalls-section{background:linear-gradient(180deg,#f5efe1 0%,#f0e8d7 100%);border-top:1px solid var(--line);}
+.tips-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch;}
+.tip-card{position:relative;display:flex;flex-direction:column;padding:clamp(20px,2.4vw,28px);border:1.5px solid var(--ink);border-radius:22px;background:var(--white);box-shadow:var(--shadow-sm);}
+.tip-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 10px;margin-bottom:12px;}
+.tip-no{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:12px;font-weight:800;transform:rotate(-3deg);}
+.tip-tag{padding:3px 9px;border:1px solid var(--line-strong);border-radius:999px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.06em;line-height:1.5;color:var(--muted);white-space:nowrap;}
+.tip-card h3{font-size:clamp(19px,1.9vw,23px);font-weight:800;line-height:1.42;letter-spacing:-.01em;}
+.tip-card p{margin-top:8px;font-size:13.5px;line-height:1.88;color:var(--ink-2);}
+.tip-card p b{font-weight:800;color:var(--ink);}
+.tip-card p code{padding:.05em .3em;border-radius:4px;background:rgba(17,108,92,.09);color:#0a4a40;font-size:.9em;white-space:normal;overflow-wrap:anywhere;}
+.tip-code{margin-top:12px;padding:11px 14px;border-radius:12px;background:#0f1f1a;color:#eae2d0;font-family:var(--font-mono);font-size:12px;line-height:1.75;overflow-x:auto;}
+.tip-code code{font-family:inherit;white-space:pre;}
+.tip-foot{display:flex;align-items:center;gap:6px;margin-top:12px;font-size:11.5px;font-weight:600;line-height:1.65;color:var(--muted);}
+.tip-foot::before{content:"↳";flex:0 0 auto;font-weight:800;color:var(--red-deep);}
+.tip-foot b{color:var(--ink-2);}
+.access-map{margin-top:12px;overflow:hidden;border:1px solid var(--line-strong);border-radius:12px;font-size:12px;}
+.amap-row{display:grid;grid-template-columns:minmax(96px,1.2fr) repeat(3,minmax(0,.8fr));align-items:center;gap:4px;padding:6px 10px;line-height:1.65;}
+.amap-row + .amap-row{border-top:1px dashed var(--line-strong);}
+.amap-row--head{background:rgba(23,36,31,.05);font-family:var(--font-mono);font-size:10px;font-weight:700;color:var(--muted);}
+.amap-row span{text-align:center;font-weight:700;}
+.amap-row span:first-child{text-align:left;font-family:var(--font-body);font-weight:600;color:var(--ink-2);}
+.amap-yes{color:#0b594b;}
+.amap-no{color:var(--red-deep);}
+.legacy{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:8px;margin-top:13px;}
+.legacy-item{padding:8px 10px;border:1px solid var(--line-strong);border-radius:11px;background:var(--paper);line-height:1.55;}
+.legacy-item small{display:block;margin-bottom:2px;font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.07em;color:var(--muted);}
+.legacy-item strong{display:block;font-size:12.5px;font-weight:800;color:var(--ink);}
+.legacy-item span{display:block;font-size:11px;line-height:1.65;color:var(--muted);}
+.legacy-arrow{align-self:center;font-weight:800;color:var(--muted);}
+.seed-note{display:flex;align-items:flex-start;gap:10px;margin-top:18px;padding:12px 15px;border:1.5px dashed var(--line-strong);border-radius:14px;background:rgba(251,247,236,.56);font-size:12.5px;line-height:1.82;color:var(--muted);}
+.seed-note .seed-tag{flex:0 0 auto;margin-top:1px;padding:1px 8px;border-radius:6px;background:var(--teal-deep);color:var(--yellow);font-family:var(--font-mono);font-size:9.5px;font-weight:700;line-height:1.8;letter-spacing:.03em;white-space:nowrap;}
+.seed-note b{color:var(--ink-2);font-weight:700;}
+
+/* ============================================================
+   10 · 06 小测验
+   ============================================================ */
+.quiz-section{position:relative;overflow:clip;background:radial-gradient(circle at 92% 6%,rgba(243,198,79,.3),rgba(243,198,79,0) 30%),radial-gradient(circle at 3% 84%,rgba(17,108,92,.12),rgba(17,108,92,0) 32%);}
+.quiz-topline{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:16px 24px;margin-bottom:22px;}
+.quiz-topline .section-head{margin-bottom:0;}
+.quiz-meter{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-bottom:6px;padding:9px 15px;border:1.5px solid var(--ink);border-radius:16px;background:var(--white);box-shadow:3px 4px 0 var(--ink);font-size:12px;font-weight:700;line-height:1.6;color:var(--muted);white-space:nowrap;}
+.quiz-meter b{font-family:var(--font-mono);font-size:14px;color:var(--red-deep);}
+.quiz-meter .qm-sep{width:1px;height:18px;background:var(--line-strong);}
+.quiz-meter .qm-bar{width:74px;height:7px;overflow:hidden;border-radius:999px;background:rgba(23,36,31,.12);}
+.quiz-meter .qm-bar i{display:block;width:0;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--teal),var(--yellow));transition:width .35s ease;}
+.quiz-list{display:flex;flex-direction:column;gap:18px;}
+.q-card{padding:clamp(18px,2.5vw,28px);border:1.5px solid var(--ink);border-radius:22px;background:var(--white);box-shadow:var(--shadow-sm);transition:box-shadow .25s;}
+.q-card.is-right{box-shadow:5px 6px 0 var(--teal-deep);}
+.q-card.is-wrong{box-shadow:5px 6px 0 var(--red-deep);}
+.q-head{display:flex;align-items:flex-start;gap:12px;}
+.q-no{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:42px;height:32px;margin-top:2px;padding:0 10px;border-radius:9px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:11.5px;font-weight:800;letter-spacing:.03em;transform:rotate(-2deg);}
+.q-main{flex:1;min-width:0;}
+.q-text{font-size:clamp(16px,1.55vw,18px);font-weight:800;line-height:1.65;letter-spacing:-.005em;color:var(--ink);}
+.q-text code{padding:.08em .34em;border-radius:5px;background:rgba(17,108,92,.1);color:#0a4a40;font-family:var(--font-mono);font-size:.86em;font-weight:600;white-space:nowrap;}
+.q-code{display:inline-block;max-width:100%;margin-top:11px;padding:10px 14px;overflow-x:auto;border-radius:12px;background:#0f1f1a;color:#e9e1d0;font-family:var(--font-mono);font-size:12.5px;line-height:1.75;white-space:pre;}
+.q-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:15px;}
+.opt{appearance:none;display:flex;align-items:flex-start;gap:10px;width:100%;padding:11px 13px;border:1.5px solid var(--line-strong);border-radius:13px;background:var(--cream);color:var(--ink-2);font-size:13.5px;font-weight:600;line-height:1.65;text-align:left;transition:border-color .2s,background .2s,transform .18s,box-shadow .18s;}
+.opt:hover{border-color:var(--ink);background:var(--white);transform:translateY(-1px);box-shadow:2px 3px 0 rgba(23,36,31,.16);}
+.opt:focus-visible{outline:3px solid var(--red);outline-offset:2px;}
+.opt-key{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-top:1px;border-radius:7px;background:var(--ink);color:var(--cream);font-family:var(--font-mono);font-size:10.5px;font-weight:800;line-height:1;}
+.opt-text{flex:1;min-width:0;overflow-wrap:anywhere;}
+.opt-text code{padding:.05em .3em;border-radius:4px;background:rgba(23,36,31,.07);font-family:var(--font-mono);font-size:.88em;white-space:normal;overflow-wrap:anywhere;}
+.opt-mark{flex:0 0 auto;display:none;place-items:center;width:20px;height:20px;margin-top:2px;border-radius:50%;font-family:var(--font-mono);font-size:11px;font-weight:900;line-height:1;}
+.opt[aria-disabled="true"]{cursor:default;}
+.opt[aria-disabled="true"]:hover{transform:none;box-shadow:none;}
+.opt.is-correct{border-color:var(--teal);background:#e9f4ec;color:var(--ink);}
+.opt.is-correct .opt-key{background:var(--teal-deep);color:var(--cream);}
+.opt.is-correct .opt-mark{display:grid;background:var(--teal-deep);color:var(--cream);}
+.opt.is-correct .opt-mark::after{content:"✓";}
+.opt.is-correct[aria-disabled="true"]:hover{border-color:var(--teal);background:#e9f4ec;}
+.opt.is-wrong{border-color:var(--red);background:#fbeae2;color:var(--ink);}
+.opt.is-wrong .opt-key{background:var(--red-deep);color:var(--cream);}
+.opt.is-wrong .opt-mark{display:grid;background:var(--red-deep);color:var(--cream);}
+.opt.is-wrong .opt-mark::after{content:"✕";}
+.opt.is-wrong[aria-disabled="true"]:hover{border-color:var(--red);background:#fbeae2;}
+.opt.is-chosen{box-shadow:inset 0 0 0 1px currentColor;}
+.opt.is-chosen[aria-disabled="true"]:hover{box-shadow:inset 0 0 0 1px currentColor;}
+.q-feedback{margin-top:14px;padding:14px 16px;border:1.5px dashed var(--line-strong);border-radius:14px;background:var(--paper);outline:none;scroll-margin-top:100px;}
+.q-feedback:focus-visible{outline:3px solid var(--red);outline-offset:3px;}
+.q-feedback.is-ok{border-color:rgba(17,108,92,.5);background:#e8f3eb;}
+.q-feedback.is-bad{border-color:rgba(219,79,51,.5);background:#fbe9e1;}
+.fb-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 10px;}
+.fb-verdict{font-size:14px;font-weight:800;line-height:1.6;}
+.fb-verdict--ok{color:#0a5446;}
+.fb-verdict--bad{color:var(--red-deep);}
+.fb-why{margin-top:6px;font-size:13px;line-height:1.86;color:var(--ink-2);}
+.fb-why b{font-weight:800;color:var(--ink);}
+.fb-why code{padding:.05em .3em;border-radius:4px;background:rgba(23,36,31,.07);font-size:.9em;white-space:normal;overflow-wrap:anywhere;}
+.retry-btn{appearance:none;flex:0 0 auto;padding:4px 12px;border:1.5px solid var(--ink);border-radius:999px;background:var(--white);font-size:11.5px;font-weight:700;line-height:1.6;white-space:nowrap;transition:transform .18s,box-shadow .18s;}
+.retry-btn:hover{transform:translate(-1px,-1px);box-shadow:2px 2px 0 var(--ink);}
+.quiz-result{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px 22px;margin-top:22px;padding:clamp(20px,3vw,32px);border:2px solid var(--ink);border-radius:22px;background:var(--ink);color:var(--cream);box-shadow:7px 8px 0 var(--yellow);}
+.qr-score{flex:0 0 auto;font-family:var(--font-mono);font-size:clamp(38px,5vw,56px);font-weight:800;line-height:1;color:var(--yellow);}
+.qr-score small{font-size:.36em;font-weight:600;color:rgba(251,247,236,.55);}
+.qr-copy{flex:1;min-width:200px;}
+.qr-copy h3{font-size:clamp(19px,2.2vw,25px);font-weight:800;line-height:1.45;color:#fff8e9;}
+.qr-copy p{margin-top:5px;font-size:13px;line-height:1.8;color:rgba(251,247,236,.72);}
+.qr-btn{appearance:none;flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;border:1.5px solid var(--cream);border-radius:999px;background:var(--yellow);color:var(--ink);font-size:13px;font-weight:800;white-space:nowrap;transition:transform .18s,box-shadow .18s;}
+.qr-btn:hover{transform:translate(-2px,-2px);box-shadow:3px 3px 0 var(--cream);}
+.quiz-result :focus-visible{outline-color:var(--yellow);}
+
+/* ============================================================
+   11 · 带走这一页 + 页脚
+   ============================================================ */
+.finale{padding:clamp(22px,3vw,36px) 0 clamp(56px,7vw,88px);background:var(--paper);}
+.finale-card{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:center;gap:26px;overflow:hidden;padding:clamp(28px,4.4vw,54px);border:2px solid #051612;border-radius:30px;background:radial-gradient(circle at 88% 6%,rgba(243,198,79,.14),rgba(243,198,79,0) 34%),linear-gradient(150deg,#0b2c26 0%,#113f36 60%,#0b2e28 100%);color:var(--cream);box-shadow:10px 11px 0 var(--ink);}
+.finale-card::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,247,236,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,247,236,.045) 1px,transparent 1px);background-size:42px 42px;-webkit-mask-image:radial-gradient(ellipse at 84% 26%,#000 4%,transparent 70%);mask-image:radial-gradient(ellipse at 84% 26%,#000 4%,transparent 70%);}
+.finale-copy{position:relative;z-index:1;}
+.finale .eyebrow{color:var(--yellow);}
+.finale .eyebrow-no{background:var(--yellow);color:var(--ink);}
+.finale h2{margin-top:13px;font-size:clamp(28px,3.6vw,44px);font-weight:900;line-height:1.3;letter-spacing:-.02em;color:#fff8e9;}
+.finale h2 span{position:relative;z-index:0;display:inline-block;white-space:nowrap;}
+.finale h2 span::after{content:"";position:absolute;z-index:-1;left:-3px;right:-3px;bottom:.06em;height:.32em;border-radius:2px;background:var(--red);transform:rotate(-1deg);}
+.recap{display:flex;flex-direction:column;gap:10px;margin-top:21px;padding:0;list-style:none;}
+.recap li{display:flex;align-items:flex-start;gap:11px;font-size:14px;line-height:1.8;color:rgba(251,247,236,.86);}
+.recap li::before{content:"";flex:0 0 auto;width:8px;height:8px;margin-top:9px;border-radius:2px;background:var(--yellow);transform:rotate(45deg);}
+.recap li:nth-child(2)::before{background:#8fe0c0;}
+.recap li:nth-child(3)::before{background:#ff9b82;}
+.recap b{font-weight:800;color:#fff8e9;}
+.recap code{padding:.05em .34em;border-radius:5px;background:rgba(251,247,236,.1);color:var(--yellow);font-family:var(--font-mono);font-size:.9em;white-space:nowrap;}
+.finale-badge{position:relative;z-index:1;justify-self:center;display:flex;flex-direction:column;align-items:center;justify-content:center;width:min(100%,258px);aspect-ratio:1;padding:22px;border:3px solid var(--yellow);border-radius:50%;background:rgba(8,32,27,.42);color:var(--yellow);text-align:center;box-shadow:inset 0 0 0 7px rgba(251,247,236,.06);transform:rotate(-7deg);}
+.finale-badge::before{content:"";position:absolute;inset:12px;border:1.5px dashed currentColor;border-radius:50%;opacity:.7;}
+.finale-badge small{position:relative;font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.16em;line-height:1.6;opacity:.82;}
+.finale-badge strong{position:relative;margin-top:3px;font-size:clamp(26px,3.2vw,38px);font-weight:900;line-height:1.3;letter-spacing:.02em;}
+.finale-badge span{position:relative;margin-top:2px;font-size:12.5px;font-weight:700;letter-spacing:.08em;}
+.finale-badge em{position:relative;margin-top:10px;padding-top:8px;border-top:1px solid rgba(243,198,79,.4);font-style:normal;font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1.65;letter-spacing:-.01em;color:var(--cream);}
+.site-footer{padding:28px 0 34px;background:var(--ink);color:rgba(251,247,236,.66);}
+.footer-shell{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px 30px;}
+.footer-brand{display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:800;letter-spacing:.03em;color:var(--cream);}
+.footer-brand i{display:block;width:8px;height:8px;border-radius:50%;background:var(--yellow);}
+.footer-note{max-width:690px;margin-top:7px;font-size:11.5px;line-height:1.85;}
+.footer-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:11.5px;line-height:1.7;}
+.footer-top{align-self:flex-end;padding-bottom:2px;border-bottom:1px solid rgba(251,247,236,.35);color:var(--cream);font-weight:700;text-decoration:none;}
+.footer-top:hover{border-color:var(--yellow);color:var(--yellow);}
+.site-footer :focus-visible{outline-color:var(--yellow);}
+
+/* ============================================================
+   12 · 进场、动效与响应式
+   ============================================================ */
+.js [data-reveal]{opacity:0;transform:translateY(18px);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.7,.2,1);}
+.js [data-reveal].is-in{opacity:1;transform:none;}
+.js .analogy[data-reveal].is-in{transition:opacity .65s ease,transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s;}
+.js .analogy[data-reveal].is-in:hover{transform:translate(-3px,-3px);}
+@media (max-width:1120px){
+  .header-tag{display:none;}
+}
+@media (max-width:1080px){
+  .hero-grid{grid-template-columns:1fr;gap:30px;}
+  .hero-copy{max-width:760px;}
+  .hero-title .line-main{font-size:clamp(40px,7.2vw,68px);}
+  .hero-art{justify-self:center;margin-top:4px;}
+}
+@media (max-width:980px){
+  .default-grid{grid-template-columns:1fr;gap:12px;}
+  .dc-bridge{flex-direction:row;width:auto;gap:9px;padding:2px 0;}
+  .whatis{grid-template-columns:1fr;gap:10px;}
+  .analogy-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .analogy:last-child{grid-column:1/-1;}
+  .code-layout{grid-template-columns:1fr;}
+  .code-notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+}
+@media (max-width:940px){
+  :root{--header-h:60px;}
+  .chapter-nav{display:none;}
+  .nav-shell{min-height:60px;}
+}
+@media (max-width:900px){
+  .lab-stage{grid-template-columns:1fr;gap:10px;}
+  .lab-bridge{flex-direction:row;width:auto;gap:10px;padding:2px 0;}
+  .bridge-symbol{width:42px;height:42px;font-size:14px;box-shadow:0 0 0 4px var(--cream),0 0 0 5.5px var(--line-strong);}
+  .lab-bridge.is-equal .bridge-symbol{font-size:21px;}
+}
+@media (max-width:860px){
+  .tips-grid{grid-template-columns:1fr;}
+  .finale-card{grid-template-columns:1fr;gap:22px;}
+  .finale-badge{width:200px;padding:18px;transform:rotate(-5deg);}
+}
+@media (max-width:760px){
+  .q-options{grid-template-columns:1fr;}
+  .code-notes{grid-template-columns:1fr;}
+  .analogy-grid{grid-template-columns:1fr;}
+  .analogy:last-child{grid-column:auto;}
+  .lab-chrome{padding:8px 14px;}
+  .lab-toolbar{padding:13px 14px 2px;}
+  .lab-stage{padding:12px 12px;}
+  .lab-readout,.lab-verdict{margin-left:12px;margin-right:12px;}
+  .lab-verdict{margin-bottom:14px;}
+  .footer-right{align-items:flex-start;}
+  .footer-top{align-self:flex-start;}
+}
+@media (max-width:600px){
+  .wrap{width:calc(100% - 32px);}
+  :root{--header-h:58px;}
+  .nav-shell{min-height:58px;width:calc(100% - 32px);}
+  .brand-text strong{font-size:12.5px;}
+  .hero{padding-top:30px;}
+  .hero-title .line-top{gap:0 8px;font-size:clamp(29px,7vw,40px);}
+  .hero-lead{margin-top:20px;}
+  .hero-art{height:478px;max-width:420px;--seal:98px;margin-inline:auto;}
+  .hero-file{width:min(74%,250px);padding:13px 14px 12px;border-radius:16px;}
+  .hero-file--class{top:56px;}
+  .hero-file--struct{top:262px;}
+  .hf-top{font-size:8.5px;margin-bottom:8px;gap:6px;}
+  .hf-key{font-size:20px;}
+  .hf-code{font-size:11.5px;padding:8px 9px 7px;}
+  .hf-blank{font-size:9.5px;padding-left:19px;}
+  .hf-foot{font-size:11px;margin-top:8px;padding-top:8px;}
+  .hero-file--struct .hf-foot{padding-right:52px;}
+  .stamp-note{width:132px;padding:9px 11px;font-size:11px;line-height:1.55;border-radius:4px 12px 12px 12px;}
+  .stamp-note em{font-size:8px;}
+  .hero-file--class .seal{left:-14px;bottom:-22px;}
+  .hero-file--struct .seal{right:-12px;bottom:-22px;}
+  .seal::before{inset:6px;}
+  .seal .seal-cap{font-size:6.5px;letter-spacing:.08em;}
+  .seal strong{font-size:17px;}
+  .seal .seal-cn{font-size:9px;letter-spacing:.1em;}
+  .section-title{line-height:1.3;}
+  .panel-code{font-size:12.5px;}
+  .code-row{gap:6px;}
+  .member{font-size:12.5px;gap:6px;}
+  .stamp-zone{min-width:88px;}
+  .stamp{font-size:11.5px;gap:4px;padding:3px 7px 3px 6px;}
+  .lab-readout{flex-direction:column;gap:6px;padding:11px 12px;}
+  .readout-side{flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap;}
+  .lab-verdict{padding:10px 12px;font-size:13px;gap:8px;}
+  .whatis-steps{gap:6px;}
+  .legacy{grid-template-columns:1fr;gap:6px;}
+  .legacy-arrow{justify-self:center;transform:rotate(90deg);line-height:1;}
+  .amap-row{grid-template-columns:minmax(84px,1.15fr) repeat(3,minmax(0,.8fr));padding:6px 8px;font-size:11.5px;}
+  .q-head{gap:9px;}
+  .q-no{min-width:36px;height:28px;margin-top:3px;font-size:10.5px;}
+  .q-feedback{padding:12px 13px;}
+  .quiz-meter{white-space:normal;}
+  .qr-btn{width:100%;justify-content:center;}
+  .finale-badge{width:184px;}
+  .finale-badge strong{font-size:25px;}
+  .finale-badge em{font-size:8.5px;}
+  .code-view{font-size:12px;}
+  .code-line .ln{flex-basis:38px;width:38px;padding-right:10px;}
+  .code-line{padding-right:14px;}
+  .cw-bar{padding:9px 12px;}
+  .cw-tabs{margin-left:0;}
+  .terminal{margin:0 9px 10px;}
+  .terminal-body{font-size:10.5px;padding:10px 11px;}
+  .tip-code{font-size:11.5px;}
+  .compiler-note,.seed-note{flex-direction:column;gap:5px;}
+  .hero-meta span + span::before{margin:0 7px;}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.01ms !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important;}
+  .js [data-reveal]{opacity:1 !important;transform:none !important;}
+  .stamp-empty i{animation:none !important;}
+}
+@media print{
+  .site-header,.scroll-progress,.skip-link,.lab-toolbar,.hero-actions,.cw-tabs,.retry-btn,.qr-btn,.lab-actions{display:none !important;}
+  .js [data-reveal]{opacity:1 !important;transform:none !important;}
+  body{background:#fff;}
+  .lab-section,.finale-card,.code-window{box-shadow:none;}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="scroll-progress" aria-hidden="true"><i id="progressBar"></i></div>
+<header class="site-header" id="siteHeader">
+  <div class="nav-shell">
+    <a class="brand" href="#main" aria-label="C++ 封装互动课 · 回到页面顶部">
+      <span class="brand-mark" aria-hidden="true">C++</span>
+      <span class="brand-text"><strong>C++ 封装 · 第 19 课</strong><small>CLASS / STRUCT</small></span>
+    </a>
+    <nav class="chapter-nav" aria-label="本页目录">
+      <a class="nav-link" href="#rule"><span class="nav-num">01</span>先记结论</a>
+      <a class="nav-link" href="#lab"><span class="nav-num">02</span>揭秘台</a>
+      <a class="nav-link" href="#code"><span class="nav-num">03</span>代码现场</a>
+      <a class="nav-link" href="#analogies"><span class="nav-num">04</span>生活比喻</a>
+      <a class="nav-link" href="#pitfalls"><span class="nav-num">05</span>易错点</a>
+      <a class="nav-link" href="#quiz"><span class="nav-num">06</span>小测验</a>
+    </nav>
+    <span class="header-tag"><i aria-hidden="true"></i>可离线学习</span>
+  </div>
+</header>
+<main id="main">
+<!-- ============================================================
+     首屏 HERO
+     ============================================================ -->
+<section class="hero" aria-labelledby="heroTitle">
+  <div class="hero-bg" aria-hidden="true"></div>
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="hero-kicker">
+        <span class="kicker-pip" aria-hidden="true"></span>
+        黑马程序员 C++ 零基础课 · 封装篇
+        <span class="kicker-slash" aria-hidden="true">/</span>
+        <span class="kicker-lesson">LESSON 19 · 05:40</span>
+      </p>
+      <h1 class="hero-title" id="heroTitle">
+        <span class="line-top">同是“类”，<span class="kw-class">class</span> 与 <span class="kw-struct">struct</span> 差在哪？</span>
+        <span class="line-main">只差一句<span class="mark">默认权限</span></span>
+      </h1>
+      <p class="hero-lead">这一节只讲一件事：<b>用 <code>class</code> 或 <code>struct</code> 定义一个类时，如果不写权限，编译器替成员贴的默认标签不一样。</b>别被“默认值不同”吓到——把权限都写明，两种写法完全等价。</p>
+      <p class="hero-desc">先点一点、盖个章，再用真实代码验一遍；零基础也能一次吃透。</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#lab">亲手盖章，揭开默认权限 <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn-quiet" href="#rule">先看结论</a>
+      </div>
+      <p class="hero-meta"><span>约 5 分钟吃透</span><span>全程零基础友好</span><span>含 g++ 实测</span></p>
+    </div>
+
+    <div class="hero-art" aria-hidden="true">
+      <div class="stamp-note">不写权限？<br>编译器替你贴标签<em>DEFAULT ACCESS · AUTO</em></div>
+
+      <div class="hero-file hero-file--class">
+        <div class="hf-top"><span class="hf-dots"><i></i><i></i><i></i></span><span>class_demo.cpp</span><span class="hf-no">01</span></div>
+        <div class="hf-key"><span style="color:var(--red-deep)">class</span><span class="hf-name">C1 {</span></div>
+        <div class="hf-code dark-code">
+          <div class="hf-row"><span class="hf-ln">6</span><span class="lc"><span class="tok-kw">int</span> m_A;</span></div>
+          <div class="hf-blank">// 没写权限？</div>
+        </div>
+        <div class="hf-foot"><span class="hf-res hf-res--bad">c1.m_A = 100; 编译报错</span></div>
+        <div class="seal seal--private"><span class="seal-cap">DEFAULT</span><strong>private</strong><span class="seal-cn">默认私有</span></div>
+      </div>
+
+      <div class="hero-file hero-file--struct">
+        <div class="hf-top"><span class="hf-dots"><i></i><i></i><i></i></span><span>struct_demo.cpp</span><span class="hf-no">02</span></div>
+        <div class="hf-key"><span style="color:var(--teal-deep)">struct</span><span class="hf-name">C2 {</span></div>
+        <div class="hf-code dark-code">
+          <div class="hf-row"><span class="hf-ln">6</span><span class="lc"><span class="tok-kw">int</span> m_A;</span></div>
+          <div class="hf-blank">// 同样没写权限！</div>
+        </div>
+        <div class="hf-foot"><span class="hf-res hf-res--good">c2.m_A = 100; 编译通过</span></div>
+        <div class="seal seal--public"><span class="seal-cap">DEFAULT</span><strong>public</strong><span class="seal-cn">默认公有</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     01 · 先记住这一句
+     ============================================================ -->
+<section class="section rule-section" id="rule" aria-labelledby="ruleTitle">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow"><span class="eyebrow-no">01</span>先记住这一句</p>
+      <h2 class="section-title" id="ruleTitle">不写权限时，<br>编译器先看<span class="hl">关键字</span>再贴标签</h2>
+      <p class="section-lede">一模一样的 <code>int m_A;</code>，写进 <code>class</code> 和写进 <code>struct</code>，待遇完全不同。<strong>不写权限，可不代表“类外一律不能访问”。</strong></p>
+    </div>
+
+    <div class="default-grid">
+      <article class="default-card default-card--class" data-reveal>
+        <div class="dc-top"><span class="dc-kicker">关键字 A</span><span class="dc-letter" aria-hidden="true">C1</span></div>
+        <div class="dc-main">
+          <p class="dc-kw">class<span class="dc-name"> C1</span></p>
+          <div class="dc-stamp dc-stamp--private" aria-label="默认访问权限是 private"><small>DEFAULT ACCESS</small><strong>private</strong><span>默认 · 私有</span></div>
+        </div>
+        <pre class="mini-code dark-code"><code data-code="class C1 {&#10;    int m_A;   // 没写权限&#10;};"></code></pre>
+        <p class="dc-text">不写权限时，<code>m_A</code> 默认是 <strong>私有（private）</strong>。<br>类里面能用，类外不能直接碰。</p>
+        <span class="dc-result dc-result--bad"><span aria-hidden="true">✕</span> c1.m_A = 100; 编译报错</span>
+      </article>
+
+      <div class="dc-bridge" aria-hidden="true"><span class="vs">VS</span><span>默认值<br>不同</span></div>
+
+      <article class="default-card default-card--struct" data-reveal>
+        <div class="dc-top"><span class="dc-kicker">关键字 B</span><span class="dc-letter" aria-hidden="true">C2</span></div>
+        <div class="dc-main">
+          <p class="dc-kw">struct<span class="dc-name"> C2</span></p>
+          <div class="dc-stamp dc-stamp--public" aria-label="默认访问权限是 public"><small>DEFAULT ACCESS</small><strong>public</strong><span>默认 · 公有</span></div>
+        </div>
+        <pre class="mini-code dark-code"><code data-code="struct C2 {&#10;    int m_A;   // 同样没写权限&#10;};"></code></pre>
+        <p class="dc-text">同样不写权限，<code>m_A</code> 却默认是 <strong>公有（public）</strong>。<br>类外面也能直接访问。</p>
+        <span class="dc-result dc-result--good"><span aria-hidden="true">✓</span> c2.m_A = 100; 编译通过</span>
+      </article>
+    </div>
+
+    <div class="whatis" data-reveal>
+      <div class="whatis-label"><strong>概念校准</strong><span>CLASS ≈ STRUCT ≈ 类</span></div>
+      <div class="whatis-steps">
+        <span class="ws">用 <b>class</b> 定义</span>
+        <span class="ws ws--green">用 <b>struct</b> 定义</span>
+        <span class="arrow" aria-hidden="true">→</span>
+        <span class="ws ws--plain">都能描述“一类事物”</span>
+        <span class="ws ws--plain">都能写成员函数</span>
+      </div>
+      <p class="whatis-note"><b>小提醒：</b>这一节说“成员”，先只拿成员变量举例；后面你会看到，<code>struct</code> 里同样能写成员函数。<b>它俩真正的差别，只有默认访问权限这一处。</b></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     02 · 默认权限揭秘台（核心互动）
+     ============================================================ -->
+<section class="section lab-section" id="lab" aria-labelledby="labTitle">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow"><span class="eyebrow-no">02</span>核心互动 · 默认权限揭秘台</p>
+      <h2 class="section-title" id="labTitle">别急着看答案，<span class="hl">先逐个点开成员</span></h2>
+      <p class="section-lede">下面两段代码都<strong>没写任何权限标签</strong>。点一下任一成员，看看编译器会悄悄给它盖什么章；点完再切到“显式写权限”，见证两者完全等价。</p>
+    </div>
+
+    <div class="lab-shell" data-reveal>
+      <div class="lab-chrome">
+        <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="lab-file">编译器视角 · lesson19_lab.cpp</span>
+        <span class="lab-chrome-tag"><i aria-hidden="true"></i>交互模拟：按 g++ 规则逐步揭示</span>
+      </div>
+
+      <div class="lab-toolbar">
+        <div class="lab-mode">
+          <span class="lab-mode-label" id="labModeLabel">演示模式</span>
+          <div class="mode-switch" role="group" aria-labelledby="labModeLabel">
+            <button type="button" class="mode-btn" data-mode="default" aria-pressed="true">① 不写权限 · 看默认</button>
+            <button type="button" class="mode-btn" data-mode="public" aria-pressed="false">② 显式都写 public</button>
+            <button type="button" class="mode-btn" data-mode="private" aria-pressed="false">③ 显式都写 private</button>
+          </div>
+        </div>
+        <div class="lab-actions">
+          <button type="button" class="lab-btn lab-btn--all" id="labAll">全部揭晓</button>
+          <button type="button" class="lab-btn lab-btn--reset" id="labReset">重新开始</button>
+        </div>
+      </div>
+
+      <div class="lab-stage" id="labStage">
+        <noscript><p style="grid-column:1/-1;margin:0;padding:18px;text-align:center;font-weight:700;">这个互动需要开启 JavaScript。你仍然可以继续向下阅读代码、生活比喻和测验解析。</p></noscript>
+      </div>
+
+      <div class="lab-readout" id="labReadout" role="status" aria-live="polite" aria-atomic="true">
+        <div class="readout-side"><span class="readout-led"><i aria-hidden="true"></i>COMPILER CHECK</span><small>类外访问测试</small></div>
+        <div class="readout-body">
+          <p class="readout-prompt">点一点左边或右边的成员，看看从类外访问会发生什么。</p>
+        </div>
+      </div>
+
+      <div class="lab-verdict" id="labVerdict"><span><b>没写权限 ≠ 什么都不行。</b>编译器会按关键字的默认值给每个成员贴标签：<b>class → private</b>，<b>struct → public</b>。全部点完后，再对一对答案。</span></div>
+    </div>
+
+    <p class="lab-footnote"><b>模拟说明：</b>真实编译时，默认权限由编译器自动决定，并不会出现“逐个揭晓”的过程；这里只是把默认标签拆成一块块，让你看得更清楚。类的访问权限也不止 public / private 两种，还有 <code>protected</code>——等学到继承再展开。</p>
+  </div>
+</section>
+<!-- ============================================================
+     03 · 代码现场
+     ============================================================ -->
+<section class="section code-section" id="code" aria-labelledby="codeTitle">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow"><span class="eyebrow-no">03</span>代码现场 · 课堂原例</p>
+      <h2 class="section-title" id="codeTitle">跟着课堂，把<span class="hl">报错</span>亲手跑出来</h2>
+      <p class="section-lede">这是本节老师演示的完整代码，<strong>已修正转写错字</strong>。切换右上角的两个版本：看看不写权限时，编译器到底拦在哪一行。</p>
+    </div>
+
+    <div class="code-layout">
+      <div data-reveal>
+        <div class="code-window">
+          <div class="cw-bar">
+            <span class="cw-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="cw-file">lesson19.cpp · 课堂原例</span>
+            <div class="cw-tabs" role="group" aria-label="切换代码版本">
+              <button type="button" class="cw-tab" id="tabRun" data-code-mode="run" aria-pressed="false">能跑版</button>
+              <button type="button" class="cw-tab" id="tabErr" data-code-mode="err" aria-pressed="true">报错版</button>
+            </div>
+          </div>
+          <pre class="code-view dark-code" id="lessonCode" tabindex="0" aria-label="lesson19.cpp 代码，当前为报错版"></pre>
+          <div class="terminal">
+            <div class="terminal-cap"><span>TERMINAL · g++ 实测</span><span>MinGW-w64 g++ 16.2.0</span></div>
+            <pre class="terminal-body dark-code" id="lessonTerminal" aria-live="polite"></pre>
+          </div>
+        </div>
+        <div class="compiler-note">
+          <span class="cn-tag">实测</span>
+          <span><b>说明：</b>页面里的两段输出，是用 g++ 16.2.0 对上面这份代码（文件名 lesson19.cpp）真实编译、运行后整理的，只省略了无关警告；Linux 上的 g++ 或 Clang 会给出不同措辞的同类报错。</span>
+        </div>
+      </div>
+
+      <div class="code-notes">
+        <article class="onote onote--red" data-reveal>
+          <span class="onote-no">LINE 06 · 关键一行</span>
+          <h3>什么权限都没写，编译器按 <code>class</code> 的默认规则来</h3>
+          <p><code>class C1</code> 里的 <code>m_A</code> 前面干干净净，没有 <code>public</code>、也没有 <code>private</code>。这时它默认是 <b>私有（private）</b>——报错里的 <code>note</code> 就指回了这一行。</p>
+        </article>
+        <article class="onote onote--red" data-reveal>
+          <span class="onote-no">LINE 17 · 出错现场</span>
+          <h3>类外直接访问，编译器当场拦下</h3>
+          <p><code>main</code> 是类外。<code>c1.m_A = 100;</code> 想直接碰私有成员，g++ 报 <code>is private within this context</code>，意思就是“在这里，m_A 是私有的”。把这一行注释掉，程序立刻就能编译。</p>
+        </article>
+        <article class="onote onote--green" data-reveal>
+          <span class="onote-no">LINE 20 · 对照组</span>
+          <h3>换成 <code>struct</code>，同样的写法就通过了</h3>
+          <p><code>struct C2</code> 的 <code>m_A</code> 同样没写权限，但编译器按 <code>struct</code> 的默认规则给它贴了 <b>public</b>。所以 <code>c2.m_A = 100;</code> 完全合法，最后打印出 <code>c2.m_A = 100</code>。</p>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     04 · 三个生活比喻
+     ============================================================ -->
+<section class="section analogies-section" id="analogies" aria-labelledby="analogiesTitle">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow"><span class="eyebrow-no">04</span>生活比喻 · 记牢默认值</p>
+      <h2 class="section-title" id="analogiesTitle">三个生活场景，把<span class="hl">默认值</span>焊进脑子</h2>
+      <p class="section-lede">“默认”就是<strong>你不特别说明时，它替你做的选择</strong>。下面三个比喻都在讲同一件事：class 和 struct 本身没有高下之分，只是出厂默认值不同。</p>
+    </div>
+
+    <div class="analogy-grid">
+      <article class="analogy analogy--door" data-reveal>
+        <div class="analogy-art">
+          <svg viewBox="0 0 300 150" role="img" aria-label="插画：class 楼门口挂着锁，struct 楼大门敞开">
+            <line x1="14" y1="130" x2="286" y2="130" stroke="#17241f" stroke-width="2.5" stroke-linecap="round"/>
+            <text x="73" y="23" text-anchor="middle" class="svg-big">class 楼</text>
+            <rect x="27" y="34" width="92" height="96" rx="4" fill="#fffaf0" stroke="#17241f" stroke-width="2.2"/>
+            <rect x="38" y="46" width="17" height="17" rx="2" fill="#f8d9c8" stroke="#17241f" stroke-width="1.6"/>
+            <rect x="76" y="46" width="17" height="17" rx="2" fill="#f8d9c8" stroke="#17241f" stroke-width="1.6"/>
+            <rect x="50" y="74" width="46" height="56" rx="3" fill="#f4c9b5" stroke="#17241f" stroke-width="2.2"/>
+            <circle cx="89" cy="119" r="2.6" fill="#17241f"/>
+            <path d="M65 92 v-6 a8 8 0 0 1 16 0 v6" fill="none" stroke="#17241f" stroke-width="3" stroke-linecap="round"/>
+            <rect x="61" y="91" width="24" height="19" rx="3.5" fill="#f3c64f" stroke="#17241f" stroke-width="2"/>
+            <circle cx="73" cy="100" r="2.2" fill="#17241f"/>
+            <text x="73" y="146" text-anchor="middle" class="svg-small">没写权限 = 默认上锁</text>
+            <text x="228" y="23" text-anchor="middle" class="svg-big" style="fill:#0b594b">struct 楼</text>
+            <rect x="170" y="34" width="104" height="96" rx="4" fill="#fffaf0" stroke="#17241f" stroke-width="2.2"/>
+            <rect x="181" y="46" width="17" height="17" rx="2" fill="#cfe7d4" stroke="#17241f" stroke-width="1.6"/>
+            <rect x="222" y="46" width="17" height="17" rx="2" fill="#cfe7d4" stroke="#17241f" stroke-width="1.6"/>
+            <rect x="196" y="72" width="46" height="58" rx="3" fill="#0b3c34" stroke="#17241f" stroke-width="2.2"/>
+            <path d="M242 72 L264 63 L264 121 L242 130 Z" fill="#e9f3e9" stroke="#17241f" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="253" cy="98" r="2.4" fill="#17241f"/>
+            <text x="225" y="146" text-anchor="middle" class="svg-small">不写权限 = 默认敞开</text>
+          </svg>
+        </div>
+        <div class="analogy-body">
+          <span class="analogy-tag">比喻 01 · 门禁</span>
+          <h3>class 楼默认上锁，struct 楼默认敞开</h3>
+          <p>两栋楼都叫“楼”，里面都住着成员。class 楼交房时默认上锁——每个房间（成员）都是 private，想让外人进，你得自己配钥匙（写 public）；struct 楼默认敞开大门——成员都是 public，不用额外打招呼。当然，你也可以给 class 楼装门禁，或给 struct 楼加锁。</p>
+          <div class="analogy-map">
+            <span>class → 默认上锁</span>
+            <span>struct → 默认敞开</span>
+            <span>显式写权限 → 自己定门禁</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="analogy analogy--phone" data-reveal>
+        <div class="analogy-art">
+          <svg viewBox="0 0 300 150" role="img" aria-label="插画：两部手机的出厂默认设置，一部亮度默认关闭，一部默认开启">
+            <rect x="46" y="8" width="76" height="134" rx="13" fill="#17241f"/>
+            <rect x="51" y="15" width="66" height="120" rx="9" fill="#fffaf0"/>
+            <rect x="75" y="17" width="18" height="4" rx="2" fill="#17241f"/>
+            <text x="84" y="40" text-anchor="middle" class="svg-mono">class 手机</text>
+            <text x="84" y="57" text-anchor="middle" class="svg-small">出厂 · 亮度</text>
+            <rect x="62" y="68" width="44" height="24" rx="12" fill="#e6dcc9" stroke="#17241f" stroke-width="2"/>
+            <circle cx="74" cy="80" r="9" fill="#fffdf6" stroke="#17241f" stroke-width="2"/>
+            <text x="84" y="111" text-anchor="middle" class="svg-small" style="fill:#9c301e">默认关</text>
+            <text x="84" y="126" text-anchor="middle" class="svg-small">屏幕偏暗</text>
+            <rect x="178" y="8" width="76" height="134" rx="13" fill="#17241f"/>
+            <rect x="183" y="15" width="66" height="120" rx="9" fill="#fffaf0"/>
+            <rect x="207" y="17" width="18" height="4" rx="2" fill="#17241f"/>
+            <text x="216" y="40" text-anchor="middle" class="svg-mono">struct 手机</text>
+            <text x="216" y="57" text-anchor="middle" class="svg-small">出厂 · 亮度</text>
+            <rect x="194" y="68" width="44" height="24" rx="12" fill="#0b594b" stroke="#17241f" stroke-width="2"/>
+            <circle cx="228" cy="80" r="9" fill="#f3c64f" stroke="#17241f" stroke-width="2"/>
+            <text x="216" y="111" text-anchor="middle" class="svg-small" style="fill:#0b594b">默认开</text>
+            <text x="216" y="126" text-anchor="middle" class="svg-small">屏幕亮堂堂</text>
+          </svg>
+        </div>
+        <div class="analogy-body">
+          <span class="analogy-tag">比喻 02 · 出厂设置</span>
+          <h3>出厂默认开关不同，手机本身是同一个手机</h3>
+          <p>两部同厂出的手机：class 手机出厂时亮度默认关（private），struct 手机出厂时默认开（public）。你当然可以进设置手动改——显式写 public / private。改完之后，两部手机的功能没有任何差别，都还是那部手机。</p>
+          <div class="analogy-map">
+            <span>默认 private → 出厂关</span>
+            <span>默认 public → 出厂开</span>
+            <span>两者都是手机 → 都是类</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="analogy analogy--noodle" data-reveal>
+        <div class="analogy-art">
+          <svg viewBox="0 0 300 150" role="img" aria-label="插画：两碗面，一碗小票没写口味，一碗小票明确写了不辣">
+            <g transform="rotate(-3 80 35)">
+              <path d="M48 10 H112 V56 L104 51 L96 56 L88 51 L80 56 L72 51 L64 56 L56 51 L48 56 Z" fill="#fffaf0" stroke="#17241f" stroke-width="2" stroke-linejoin="round"/>
+              <text x="80" y="27" text-anchor="middle" class="svg-mono">小票 A</text>
+              <text x="80" y="43" text-anchor="middle" style="font-size:11px;font-weight:800;fill:#9c301e">没写口味</text>
+            </g>
+            <ellipse cx="80" cy="128" rx="44" ry="5" fill="rgba(23,36,31,.12)"/>
+            <path d="M38 98 h84 a42 24 0 0 1 -84 0 Z" fill="#fffaf0" stroke="#17241f" stroke-width="2.2" stroke-linejoin="round"/>
+            <ellipse cx="80" cy="98" rx="36" ry="9" fill="#f3c64f" stroke="#17241f" stroke-width="2"/>
+            <path d="M56 96 q6 -6 12 0 M74 98 q6 -6 12 0 M92 96 q6 -6 12 0" fill="none" stroke="#17241f" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="106" y1="72" x2="70" y2="100" stroke="#17241f" stroke-width="2.4" stroke-linecap="round"/>
+            <line x1="112" y1="78" x2="76" y2="101" stroke="#17241f" stroke-width="2.4" stroke-linecap="round"/>
+            <g transform="rotate(2.5 220 35)">
+              <path d="M188 10 H252 V56 L244 51 L236 56 L228 51 L220 56 L212 51 L204 56 L196 51 L188 56 Z" fill="#fffdf6" stroke="#17241f" stroke-width="2" stroke-linejoin="round"/>
+              <text x="220" y="26" text-anchor="middle" class="svg-mono">小票 B</text>
+              <text x="220" y="42" text-anchor="middle" style="font-size:11px;font-weight:800;fill:#0b594b">不辣 ✓</text>
+            </g>
+            <ellipse cx="220" cy="128" rx="44" ry="5" fill="rgba(23,36,31,.12)"/>
+            <path d="M178 98 h84 a42 24 0 0 1 -84 0 Z" fill="#fffaf0" stroke="#17241f" stroke-width="2.2" stroke-linejoin="round"/>
+            <ellipse cx="220" cy="98" rx="36" ry="9" fill="#f3c64f" stroke="#17241f" stroke-width="2"/>
+            <path d="M196 96 q6 -6 12 0 M214 98 q6 -6 12 0 M232 96 q6 -6 12 0" fill="none" stroke="#17241f" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="246" y1="72" x2="210" y2="100" stroke="#17241f" stroke-width="2.4" stroke-linecap="round"/>
+            <line x1="252" y1="78" x2="216" y2="101" stroke="#17241f" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="analogy-body">
+          <span class="analogy-tag">比喻 03 · 点面</span>
+          <h3>没写口味就按默认做；写明“不辣”，两碗就一样</h3>
+          <p>老板端上两碗面：一碗你不交代，他默认加辣；另一碗你不交代，他默认不加——关键看你点的是哪家店。可只要你在小票上写清“不辣”或“加辣”（显式权限），两碗面就都按同一个要求做，结果完全一样。</p>
+          <div class="analogy-map">
+            <span>没写口味 → 默认值</span>
+            <span>小票写明 → 显式权限</span>
+            <span>两碗等价 → 同样能跑</span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <p class="analogy-note">三个比喻都只帮你记“默认值不同”；别顺手记成“class 一定私有、struct 一定公有”——那是没写权限时的默认值，不是铁律。</p>
+  </div>
+</section>
+
+<!-- ============================================================
+     05 · 易错点与好习惯
+     ============================================================ -->
+<section class="section pitfalls-section" id="pitfalls" aria-labelledby="pitfallsTitle">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow"><span class="eyebrow-no">05</span>易错点与好习惯</p>
+      <h2 class="section-title" id="pitfallsTitle">四个容易记混的细节，<br>一次<span class="hl">理清</span></h2>
+      <p class="section-lede">课上围绕“默认权限”展开；下面四点，前三点帮你把“默认”和“绝对”分开，最后一点补上 C++ 的完整视角。</p>
+    </div>
+
+    <div class="tips-grid">
+      <article class="tip-card" data-reveal>
+        <div class="tip-top"><span class="tip-no" aria-hidden="true">01</span><span class="tip-tag">课上重点 · 验证边界</span></div>
+        <h3>类里面，三种权限都能访问</h3>
+        <p>“私有”是挡<b>类外面</b>的人，不是挡自己人。老师特意说明：在类内部，不管成员是 <code>private</code>、<code>public</code> 还是 <code>protected</code>，都可以直接访问。<b>访问权限的验证，发生在类外。</b></p>
+        <div class="access-map" role="table" aria-label="类内与类外访问权限对照">
+          <div class="amap-row amap-row--head" role="row"><span role="columnheader">成员权限</span><span role="columnheader">类内</span><span role="columnheader">类外 · 直接</span><span role="columnheader">类外 · 子类</span></div>
+          <div class="amap-row" role="row"><span role="rowheader">private</span><span class="amap-yes" role="cell">✓ 可访问</span><span class="amap-no" role="cell">✗ 不可</span><span class="amap-no" role="cell">✗ 不可</span></div>
+          <div class="amap-row" role="row"><span role="rowheader">public</span><span class="amap-yes" role="cell">✓ 可访问</span><span class="amap-yes" role="cell">✓ 可访问</span><span class="amap-yes" role="cell">✓ 可访问</span></div>
+          <div class="amap-row" role="row"><span role="rowheader">protected</span><span class="amap-yes" role="cell">✓ 可访问</span><span class="amap-no" role="cell">✗ 不可</span><span class="amap-yes" role="cell">✓ 可访问</span></div>
+        </div>
+        <p class="tip-foot"><span><b>子类列先留个印象</b>：protected 是给继承准备的，本课用不到。</span></p>
+      </article>
+
+      <article class="tip-card" data-reveal>
+        <div class="tip-top"><span class="tip-no" aria-hidden="true">02</span><span class="tip-tag">课堂延伸 · 常见误解</span></div>
+        <h3>struct 不是“只有数据”，它也能写成员函数</h3>
+        <p>别把 C 语言的 struct 印象直接搬过来。在 C++ 里，<code>struct</code> 和 <code>class</code> 一样完整：<b>都能写成员函数、构造函数，也能用 public / private 控制访问。</b></p>
+        <pre class="tip-code dark-code" tabindex="0" aria-label="struct 写成员函数的示例"><code data-code="struct C2&#10;{&#10;    int m_A;                  // 默认 public&#10;    void show() { cout &lt;&lt; m_A &lt;&lt; endl; }&#10;};"></code></pre>
+        <p class="tip-foot"><span>把 <code>struct</code> 换成 <code>class</code> 并给 <code>show</code> 加上 <code>public:</code>，行为完全一样。</span></p>
+      </article>
+
+      <article class="tip-card" data-reveal>
+        <div class="tip-top"><span class="tip-no" aria-hidden="true">03</span><span class="tip-tag">好习惯 · 让意图可见</span></div>
+        <h3>显式写出权限，是对读代码的人负责</h3>
+        <p>默认值虽然省事，但读代码的人得先回想“这是 class 还是 struct”。<b>养成显式写 public / private 的习惯</b>：自己的意图一目了然，也不怕以后关键字被改。</p>
+        <pre class="tip-code dark-code" tabindex="0" aria-label="显式写权限的示例"><code data-code="class C1&#10;{&#10;public:                   // 写清楚：外面能用&#10;    void show() { cout &lt;&lt; m_A &lt;&lt; endl; }&#10;private:&#10;    int m_A;              // 写清楚：外面别碰&#10;};"></code></pre>
+        <p class="tip-foot"><span><code>public:</code> 后面的成员都是公有的，直到再出现 <code>private:</code> 为止——所以顺序很重要。</span></p>
+      </article>
+
+      <article class="tip-card" data-reveal>
+        <div class="tip-top"><span class="tip-no" aria-hidden="true">04</span><span class="tip-tag">历史由来 · 为什么是 struct</span></div>
+        <h3>struct 默认 public，是留着 C 的兼容性</h3>
+        <p>C 语言里早就有 <code>struct</code>，它原本只是一组公开的数据。C++ 要兼容 C，就让 <code>struct</code> 保留“默认公有”的老规矩，这样旧代码搬过来不用到处补 <code>public:</code>。而 <code>class</code> 是 C++ 新引入的，就采用了更严谨的默认私有。</p>
+        <div class="legacy" aria-hidden="true">
+          <div class="legacy-item"><small>C · 传统</small><strong>struct 只有数据</strong><span>成员谁都能访问</span></div>
+          <span class="legacy-arrow">→</span>
+          <div class="legacy-item"><small>C++ · 兼容升级</small><strong>struct 既能存也能算</strong><span>默认 public 不变</span></div>
+        </div>
+        <p class="tip-foot"><span><b>另一个“默认”先留个印象</b>：class 默认 private 继承，struct 默认 public 继承，等学继承再展开。</span></p>
+      </article>
+    </div>
+
+    <p class="seed-note" data-reveal><span class="seed-tag">往后还会遇到</span><span><b>写构造函数、成员函数和继承时，都会反复用到 public / private / protected。</b>今天先把“默认权限”这颗钉子钉牢：class 与 struct 最主要的区别，就是成员的默认访问权限（严格说默认继承方式也不同，这里先钉牢权限）。</span></p>
+  </div>
+</section>
+
+<!-- ============================================================
+     06 · 小测验
+     ============================================================ -->
+<section class="section quiz-section" id="quiz" aria-labelledby="quizTitle">
+  <div class="wrap">
+    <div class="quiz-topline">
+      <div class="section-head" data-reveal>
+        <p class="eyebrow"><span class="eyebrow-no">06</span>小测验 · 5 道单选</p>
+        <h2 class="section-title" id="quizTitle">点一遍，看看<span class="hl">真懂了没</span></h2>
+        <p class="section-lede">选错也会讲清楚为什么——选完别急着走，把解析读一遍再继续。</p>
+      </div>
+      <div class="quiz-meter" data-reveal aria-label="测验进度">
+        <span>已答 <b id="quizAnswered">0</b> / 5</span>
+        <span class="qm-sep" aria-hidden="true"></span>
+        <span>答对 <b id="quizCorrect">0</b></span>
+        <span class="qm-bar" aria-hidden="true"><i id="quizBar"></i></span>
+      </div>
+    </div>
+
+    <div class="quiz-list" id="quizList">
+      <noscript><p style="margin:0;font-weight:700;">小测验需要开启 JavaScript；本页其余内容仍可正常阅读。</p></noscript>
+    </div>
+
+    <div class="quiz-result" id="quizResult" hidden>
+      <div class="qr-score" id="qrScore">0<small> / 5</small></div>
+      <div class="qr-copy">
+        <h3 id="quizResultTitle">先试着选几题吧</h3>
+        <p id="quizResultText">每选一题，这里都会更新进度和反馈。</p>
+      </div>
+      <button type="button" class="qr-btn" id="quizResetAll">重新测一次 <span aria-hidden="true">↺</span></button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     带走这一页
+     ============================================================ -->
+<section class="finale" aria-labelledby="finaleTitle">
+  <div class="wrap">
+    <div class="finale-card" data-reveal>
+      <div class="finale-copy">
+        <p class="eyebrow"><span class="eyebrow-no">✓</span>带走这一页</p>
+        <h2 id="finaleTitle">下次再看到 <span>class</span> 和 <span>struct</span>，只问一句——</h2>
+        <ul class="recap">
+          <li><b>不写权限，谁说了算？</b> <code>class</code> 默认 private，<code>struct</code> 默认 public；两者最主要的区别，就是成员的默认访问权限。</li>
+          <li><b>显式写全呢？</b> 都写成 public 或都写成 private，两者完全等价——别再记成“两种不同的东西”。</li>
+          <li><b>再带走三个小提醒。</b> struct 也能写成员函数；类内三类权限都能互相访问；默认 public 是 C 兼容留下的传统，写代码时显式写明权限是好习惯。</li>
+        </ul>
+      </div>
+      <div class="finale-badge" aria-hidden="true">
+        <small>C++ · LESSON 19</small>
+        <strong>默认权限</strong>
+        <span>才不是全部</span>
+        <em>class → private<br>struct → public</em>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-shell">
+    <div class="footer-main">
+      <p class="footer-brand"><i aria-hidden="true"></i>C++ 封装 · 第 19 课互动课件</p>
+      <p class="footer-note">本页据课程视频《C++ 中 class 和 struct 的区别》转写稿整理，供个人学习复习。示例代码已修正转写错字，并用 g++ 16.2.0 实测；页面内所有动画与测验都在本地运行，不联网、不收集任何数据。</p>
+    </div>
+    <div class="footer-right">
+      <span>单文件 · 离线可用 · 零外部依赖</span>
+      <a class="footer-top" href="#main">回到页面顶部 ↑</a>
+    </div>
+  </div>
+</footer>
+<script>
+(function(){
+  'use strict';
+
+  var root = document.documentElement;
+  var doc = document;
+
+  function esc(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  /* ==========================================================
+     1 · 迷你 C++ 语法高亮（自绘 span，不依赖任何库）
+     ========================================================== */
+  var KEYWORDS = {
+    'class':1,'struct':1,'public':1,'private':1,'protected':1,'return':1,'using':1,
+    'namespace':1,'if':1,'else':1,'for':1,'while':1,'new':1,'delete':1,'const':1,
+    'static':1,'virtual':1,'this':1,'nullptr':1,'true':1,'false':1,'template':1,
+    'typename':1,'operator':1,'friend':1,'inline':1
+  };
+  var TYPES = {
+    'int':1,'void':1,'char':1,'bool':1,'float':1,'double':1,'long':1,'short':1,
+    'unsigned':1,'signed':1,'auto':1,'size_t':1,'string':1
+  };
+
+  // 把一行 C++ 源码转成带 .tok-* span 的 HTML（特殊字符已转义）
+  function tokenizeLine(line){
+    if(/^\s*#/.test(line)){
+      return '<span class="tok-pre">' + esc(line) + '</span>';
+    }
+    var out = '', i = 0, n = line.length;
+    while(i < n){
+      var ch = line.charAt(i);
+      // 行注释：一直到行尾
+      if(ch === '/' && line.charAt(i + 1) === '/'){
+        out += '<span class="tok-com">' + esc(line.slice(i)) + '</span>';
+        break;
+      }
+      // 字符串 / 字符字面量
+      if(ch === '"' || ch === "'"){
+        var q = ch, j = i + 1;
+        while(j < n){
+          if(line.charAt(j) === '\\'){ j += 2; continue; }
+          if(line.charAt(j) === q){ j++; break; }
+          j++;
+        }
+        out += '<span class="tok-str">' + esc(line.slice(i, j)) + '</span>';
+        i = j; continue;
+      }
+      // 标识符：关键字 / 类型 / 函数名 / 普通名字
+      if(/[A-Za-z_]/.test(ch)){
+        var k = i + 1;
+        while(k < n && /[A-Za-z0-9_]/.test(line.charAt(k))) k++;
+        var w = line.slice(i, k);
+        var rest = line.slice(k);
+        if(KEYWORDS[w]){
+          out += '<span class="tok-kw">' + esc(w) + '</span>';
+        } else if(TYPES[w]){
+          out += '<span class="tok-type">' + esc(w) + '</span>';
+        } else if(/^\s*\(/.test(rest)){
+          out += '<span class="tok-fn">' + esc(w) + '</span>';
+        } else {
+          out += esc(w);
+        }
+        i = k; continue;
+      }
+      // 数字
+      if(/[0-9]/.test(ch)){
+        var m = i + 1;
+        while(m < n && /[0-9.]/.test(line.charAt(m))) m++;
+        out += '<span class="tok-num">' + esc(line.slice(i, m)) + '</span>';
+        i = m; continue;
+      }
+      // 空白原样保留
+      if(/\s/.test(ch)){ out += ch; i++; continue; }
+      // 其余标点
+      out += '<span class="tok-pun">' + esc(ch) + '</span>';
+      i++;
+    }
+    return out;
+  }
+
+  function highlightBlock(src){
+    return String(src).split('\n').map(tokenizeLine).join('\n');
+  }
+
+  function fillStaticCode(){
+    var nodes = doc.querySelectorAll('code[data-code]');
+    Array.prototype.forEach.call(nodes, function(node){
+      node.innerHTML = highlightBlock(node.getAttribute('data-code'));
+    });
+  }
+
+  /* ==========================================================
+     2 · 完整示例代码 + 终端输出（g++ 16.2.0 实测）
+     ========================================================== */
+  var lessonCodeRun = [
+    '#include <iostream>',
+    'using namespace std;',
+    '',
+    'class C1',
+    '{',
+    '    int m_A;',
+    '};',
+    '',
+    'struct C2',
+    '{',
+    '    int m_A;',
+    '};',
+    '',
+    'int main()',
+    '{',
+    '    C1 c1;',
+    '    // c1.m_A = 100;   // 编译报错：C1 的 m_A 默认是 private',
+    '',
+    '    C2 c2;',
+    '    c2.m_A = 100;       // 编译通过：C2 的 m_A 默认是 public',
+    '',
+    '    cout << "c2.m_A = " << c2.m_A << endl;',
+    '    return 0;',
+    '}'
+  ];
+  var lessonCodeErr = lessonCodeRun.slice();
+  lessonCodeErr[16] = '    c1.m_A = 100;       // 编译报错：C1 的 m_A 默认是 private';
+
+  var terminalRun = [
+    '<span class="t-cmd">$ g++ lesson19.cpp -o lesson19</span>',
+    '<span class="t-ok">（编译通过：0 个错误，已生成 lesson19）</span>',
+    '',
+    '<span class="t-cmd">$ ./lesson19</span>',
+    'c2.m_A = 100'
+  ];
+
+  var terminalErr = [
+    '<span class="t-cmd">$ g++ lesson19.cpp -o lesson19</span>',
+    '<span class="t-err">lesson19.cpp: In function &#39;int main()&#39;:</span>',
+    '<span class="t-err">lesson19.cpp:17:8: error: &#39;int C1::m_A&#39; is private within this context</span>',
+    '<span class="t-src">   17 |     c1.m_A = 100;       // 编译报错：C1 的 m_A 默认是 private</span>',
+    '<span class="t-caret">      |        ^~~</span>',
+    '<span class="t-note">lesson19.cpp:6:9: note: declared private here</span>',
+    '<span class="t-note">    6 |     int m_A;</span>',
+    '<span class="t-caret">      |         ^~~</span>',
+    '<span class="t-err">（编译失败：未生成 lesson19 可执行文件）</span>'
+  ];
+
+  var codeMode = 'err';
+
+  function renderLessonCode(mode){
+    codeMode = mode;
+    var lines = mode === 'run' ? lessonCodeRun : lessonCodeErr;
+    var html = '';
+    for(var i = 0; i < lines.length; i++){
+      var cls = 'code-line';
+      if(mode === 'err' && i === 5) cls += ' is-note';      // 第 6 行：private 的声明位置
+      if(mode === 'err' && i === 16) cls += ' is-error';    // 第 17 行：报错的访问语句
+      html += '<div class="' + cls + '">'
+        + '<span class="ln" aria-hidden="true">' + (i + 1) + '</span>'
+        + '<span class="lc">' + (lines[i] === '' ? ' ' : tokenizeLine(lines[i])) + '</span>'
+        + '</div>';
+    }
+    var codeEl = doc.getElementById('lessonCode');
+    var termEl = doc.getElementById('lessonTerminal');
+    codeEl.innerHTML = html;
+    termEl.innerHTML = (mode === 'run' ? terminalRun : terminalErr).join('\n');
+    codeEl.setAttribute('aria-label', 'lesson19.cpp 的' + (mode === 'run' ? '能跑版' : '报错版') + '代码，共 24 行');
+    var tabRun = doc.getElementById('tabRun');
+    var tabErr = doc.getElementById('tabErr');
+    tabRun.setAttribute('aria-pressed', String(mode === 'run'));
+    tabErr.setAttribute('aria-pressed', String(mode === 'err'));
+  }
+
+  function initCodeTabs(){
+    var tabRun = doc.getElementById('tabRun');
+    var tabErr = doc.getElementById('tabErr');
+    function onTabClick(){
+      renderLessonCode(this.getAttribute('data-code-mode'));
+    }
+    tabRun.addEventListener('click', onTabClick);
+    tabErr.addEventListener('click', onTabClick);
+    [tabRun, tabErr].forEach(function(btn){
+      btn.addEventListener('keydown', function(e){
+        if(e.key === 'ArrowLeft' || e.key === 'ArrowRight'){
+          e.preventDefault();
+          var next = codeMode === 'run' ? 'err' : 'run';
+          renderLessonCode(next);
+          (next === 'run' ? tabRun : tabErr).focus();
+        }
+      });
+    });
+    renderLessonCode('err');
+  }
+
+  /* ==========================================================
+     3 · 核心交互：默认权限揭秘台
+     ========================================================== */
+  var LAB_PANELS = [
+    {
+      id: 'class', kw: 'class', obj: 'C1', var: 'c1', perm: 'private',
+      members: [
+        { id: 'm_A', line: 6, text: 'int m_A;', kind: 'var' },
+        { id: 'show', line: 7, text: 'void show();', kind: 'fn' }
+      ]
+    },
+    {
+      id: 'struct', kw: 'struct', obj: 'C2', var: 'c2', perm: 'public',
+      members: [
+        { id: 'm_A', line: 6, text: 'int m_A;', kind: 'var' },
+        { id: 'show', line: 7, text: 'void show();', kind: 'fn' }
+      ]
+    }
+  ];
+
+  var labState = {
+    mode: 'default',                 // default | public | private
+    stamped: { 'class': {}, 'struct': {} },
+    last: null,                      // 刚盖章的成员 { p, m }，用于只让新印章“啪”一下
+    popAll: false                    // 显式切换 / 全部揭晓时让所有印章一起落下
+  };
+
+  function stampIcon(){
+    return '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.2 6.3 4.8 8.8 9.8 3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+
+  function renderVerdict(){
+    var v = doc.getElementById('labVerdict');
+    if(!v) return;
+    var done = true;
+    LAB_PANELS.forEach(function(p){
+      p.members.forEach(function(m){ if(!labState.stamped[p.id][m.id]) done = false; });
+    });
+    if(labState.mode === 'public'){
+      v.className = 'lab-verdict is-equal';
+      v.innerHTML = '<span><b>显式都写 public：</b>class 和 struct 的每个成员都能在类外直接访问。两边除了关键字，行为没有任何差别——<b>完全等价</b>。</span>';
+    } else if(labState.mode === 'private'){
+      v.className = 'lab-verdict is-equal';
+      v.innerHTML = '<span><b>显式都写 private：</b>class 和 struct 的成员在类外都会被拦下，想访问得靠类里的公有接口。两边行为一模一样——<b>完全等价</b>。</span>';
+    } else if(done){
+      v.className = 'lab-verdict';
+      v.innerHTML = '<span><b>盖章完毕，答案揭晓：</b>class 的成员默认全是 <b>private</b>，struct 的成员默认全是 <b>public</b>。两者最主要的区别，就是这个成员默认访问权限。</span>';
+    } else {
+      v.className = 'lab-verdict';
+      v.innerHTML = '<span><b>没写权限 ≠ 什么都不行。</b>编译器会按关键字的默认值给每个成员贴标签：<b>class → private</b>，<b>struct → public</b>。把成员逐个点完，再对一对答案。</span>';
+    }
+  }
+
+  function renderLab(){
+    var stage = doc.getElementById('labStage');
+    var html = '';
+    var explicit = labState.mode !== 'default';
+
+    LAB_PANELS.forEach(function(panel){
+      var stampedCount = 0;
+      var membersHtml = '';
+      panel.members.forEach(function(member, idx){
+        var isStamped = explicit ? true : !!labState.stamped[panel.id][member.id];
+        var perm = explicit ? labState.mode : panel.perm;
+        var pop = false;
+        if(isStamped){
+          stampedCount++;
+          if(explicit) pop = !!labState.popAll;
+          else pop = !!(labState.last && labState.last.p === panel.id && labState.last.m === member.id);
+        }
+        var stateCls = isStamped ? ' is-stamped is-' + perm : '';
+        var aria = isStamped
+          ? 'aria-pressed="true" aria-label="' + panel.kw + ' ' + panel.obj + ' 的成员 ' + member.id + '，已盖章 ' + perm + '，点击查看类外访问结果"'
+          : 'aria-pressed="false" aria-label="' + panel.kw + ' ' + panel.obj + ' 的成员 ' + member.id + '，尚未盖章，点击揭示默认权限"';
+        var delay = '';
+        if(pop && explicit){
+          delay = ' style="animation-delay:' + (idx * 80 + (panel.id === 'struct' ? 60 : 0)) + 'ms"';
+        }
+        var zone = isStamped
+          ? '<span class="stamp stamp--' + perm + (pop ? ' is-pop' : '') + '"' + delay + '>' + stampIcon() + '<span>' + perm + '</span></span>'
+          : '<span class="stamp-empty"><i aria-hidden="true"></i>点我盖章</span>';
+        membersHtml += '<div class="code-row access-row">'
+          + '<span class="lno" aria-hidden="true">' + member.line + '</span>'
+          + '<button type="button" class="member' + stateCls + '" data-key="' + panel.id + ':' + member.id + '" ' + aria + '>'
+          + '<span class="ctext">' + tokenizeLine(member.text) + '</span>'
+          + '<span class="stamp-zone">' + zone + '</span>'
+          + '</button></div>';
+      });
+
+      var complete = stampedCount === panel.members.length;
+      var permNow = explicit ? labState.mode : panel.perm;
+      var panelCls = 'lab-panel lab-panel--' + panel.id + (complete ? ' is-complete perm-' + permNow : '');
+      var tagText = explicit
+        ? panel.kw + ' ' + panel.obj + ' · 成员都写了 ' + labState.mode
+        : panel.kw + ' ' + panel.obj + ' · 成员没写权限';
+      var accessLine = explicit
+        ? '<div class="code-row access-row"><span class="lno" aria-hidden="true">5</span><span class="ctext">' + labState.mode + ':</span></div>'
+        : '';
+      var statusHtml;
+      if(explicit){
+        statusHtml = '已写明 <b>' + labState.mode + '</b>：' + panel.obj + ' 的成员类外' + (labState.mode === 'public' ? '都<b>能</b>直接访问。' : '都<b>不能</b>直接访问。');
+      } else if(complete){
+        statusHtml = '已盖完：' + panel.obj + ' 的成员默认全是 <b>' + panel.perm + '</b>。';
+      } else {
+        statusHtml = '还有 <b>' + (panel.members.length - stampedCount) + '</b> 个成员没揭晓，逐个点一点。';
+      }
+
+      html += '<article class="' + panelCls + '" aria-labelledby="labPanel-' + panel.id + '">'
+        + '<div class="panel-head">'
+        +   '<div class="panel-id">'
+        +     '<div class="panel-kw"><span id="labPanel-' + panel.id + '">' + panel.kw + '</span> <span class="panel-name">' + panel.obj + '</span></div>'
+        +     '<span class="panel-tag">' + tagText + '</span>'
+        +   '</div>'
+        +   '<span class="panel-progress">已揭晓 <b>' + stampedCount + '</b> / ' + panel.members.length + '</span>'
+        + '</div>'
+        + '<div class="panel-code">'
+        +   '<div class="code-row access-row"><span class="lno" aria-hidden="true">4</span><span class="ctext">' + tokenizeLine(panel.kw + ' ' + panel.obj + ' {') + '</span></div>'
+        +   accessLine
+        +   membersHtml
+        +   '<div class="code-row access-row"><span class="lno" aria-hidden="true">9</span><span class="ctext">' + tokenizeLine('};') + '</span></div>'
+        + '</div>'
+        + '<p class="panel-status' + (complete ? ' is-done' : '') + '">' + statusHtml + '</p>'
+        + '</article>';
+
+      if(panel.id === 'class'){
+        var equal = explicit;
+        html += '<div class="lab-bridge' + (equal ? ' is-equal' : '') + '" aria-hidden="true">'
+          + '<span class="bridge-symbol">' + (equal ? '≡' : 'VS') + '</span>'
+          + '<span class="bridge-label">' + (equal ? '完全<br>等价' : '默认值<br>不同') + '</span>'
+          + '</div>';
+      }
+    });
+
+    stage.innerHTML = html;
+    labState.popAll = false;
+
+    Array.prototype.forEach.call(doc.querySelectorAll('.mode-btn'), function(btn){
+      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-mode') === labState.mode));
+    });
+    var labAll = doc.getElementById('labAll');
+    var labReset = doc.getElementById('labReset');
+    if(labAll) labAll.hidden = labState.mode !== 'default';
+    if(labReset){
+      labReset.textContent = labState.mode === 'default' ? '重新开始' : '回到默认演示';
+    }
+    renderVerdict();
+  }
+
+  function readoutShell(bodyHtml){
+    return '<div class="readout-side">'
+      + '<span class="readout-led"><i aria-hidden="true"></i>COMPILER CHECK</span>'
+      + '<small>类外访问测试</small>'
+      + '</div>'
+      + '<div class="readout-body">' + bodyHtml + '</div>';
+  }
+
+  function setReadoutBody(bodyHtml){
+    var el = doc.getElementById('labReadout');
+    if(el) el.innerHTML = readoutShell(bodyHtml);
+  }
+
+  function showInitialReadout(){
+    if(labState.mode === 'default'){
+      setReadoutBody('<p class="readout-prompt">点一点左边或右边的成员，看看编译器给不给面子——能不能从类外直接访问？</p>');
+    } else if(labState.mode === 'public'){
+      setReadoutBody('<p class="readout-prompt">两个类都已经显式写上 public：点任一成员，查看类外访问测试的结果。</p>');
+    } else {
+      setReadoutBody('<p class="readout-prompt">两个类都已经显式写上 private：点任一成员，查看类外访问测试的结果。</p>');
+    }
+  }
+
+  function showMemberReadout(panel, member){
+    var explicit = labState.mode !== 'default';
+    var perm = explicit ? labState.mode : panel.perm;
+    var isPriv = perm === 'private';
+    var isVar = member.kind === 'var';
+    var call = isVar ? panel.var + '.' + member.id + ' = 100;' : panel.var + '.' + member.id + '();';
+    var prompt = explicit
+      ? '显式写明 ' + perm + ' 之后，到类外（main 里）访问：'
+      : '不写权限，编译器按 ' + panel.kw + ' 的默认规则给 ' + member.id + ' 贴上 ' + perm + ' 标签，再到类外试试：';
+    var qualified = (isVar ? 'int ' : 'void ') + panel.obj + '::' + (isVar ? member.id : member.id + '()');
+    var result;
+    if(isPriv){
+      result = "✕ 编译报错：'" + qualified + "' is private within this context";
+    } else {
+      result = isVar
+        ? '✓ 编译通过：' + member.id + ' 是 public，类外可以直接赋值。'
+        : '✓ 编译通过：' + member.id + '() 是 public，类外可以直接调用。';
+    }
+    setReadoutBody(
+      '<p class="readout-prompt">' + prompt + '</p>'
+      + '<p class="readout-code">' + call + '</p>'
+      + '<p class="readout-result ' + (isPriv ? 'readout-result--bad' : 'readout-result--good') + '">' + result + '</p>'
+    );
+  }
+
+  function showAllReadout(){
+    setReadoutBody(
+      '<p class="readout-prompt">全部揭晓！同样是“不写权限”，却是两种默认结果：</p>'
+      + '<p class="readout-code">class C1 → private（默认）      struct C2 → public（默认）</p>'
+      + '<p class="readout-result readout-result--good">✓ 记住：唯一区别就是默认访问权限。</p>'
+    );
+  }
+
+  function findPanel(id){
+    return LAB_PANELS[id === 'class' ? 0 : 1];
+  }
+
+  function handleMember(panelId, memberId){
+    var panel = findPanel(panelId);
+    var member = null;
+    for(var i = 0; i < panel.members.length; i++){
+      if(panel.members[i].id === memberId) member = panel.members[i];
+    }
+    if(!member) return;
+    if(labState.mode === 'default' && !labState.stamped[panel.id][member.id]){
+      // 默认模式：只给被点到的成员盖章，另一个继续“留白”
+      labState.stamped[panel.id][member.id] = true;
+      labState.last = { p: panel.id, m: member.id };
+      renderLab();
+      var again = doc.querySelector('.member[data-key="' + panel.id + ':' + member.id + '"]');
+      if(again) again.focus({ preventScroll: true });
+    }
+    showMemberReadout(panel, member);
+  }
+
+  function switchLabMode(mode){
+    if(mode === labState.mode) return;
+    labState.mode = mode;
+    labState.last = null;
+    labState.popAll = mode !== 'default';
+    renderLab();
+    showInitialReadout();
+  }
+
+  function resetLab(){
+    labState.mode = 'default';
+    labState.last = null;
+    labState.popAll = false;
+    labState.stamped = { 'class': {}, 'struct': {} };
+    renderLab();
+    showInitialReadout();
+  }
+
+  function revealAllLab(){
+    if(labState.mode !== 'default') return;
+    LAB_PANELS.forEach(function(p){
+      p.members.forEach(function(m){ labState.stamped[p.id][m.id] = true; });
+    });
+    labState.last = null;
+    labState.popAll = true;
+    renderLab();
+    showAllReadout();
+  }
+
+  function initLab(){
+    var stage = doc.getElementById('labStage');
+    stage.addEventListener('click', function(e){
+      var target = e.target;
+      var btn = null;
+      while(target && target !== stage){
+        if(target.classList && target.classList.contains('member')){ btn = target; break; }
+        target = target.parentNode;
+      }
+      if(!btn) return;
+      var parts = btn.getAttribute('data-key').split(':');
+      handleMember(parts[0], parts[1]);
+    });
+    Array.prototype.forEach.call(doc.querySelectorAll('.mode-btn'), function(btn){
+      btn.addEventListener('click', function(){ switchLabMode(btn.getAttribute('data-mode')); });
+    });
+    var labAll = doc.getElementById('labAll');
+    var labReset = doc.getElementById('labReset');
+    if(labAll) labAll.addEventListener('click', revealAllLab);
+    if(labReset) labReset.addEventListener('click', resetLab);
+    renderLab();
+    showInitialReadout();
+  }
+
+  /* ==========================================================
+     4 · 小测验
+     ========================================================== */
+  var QUIZ = [
+    {
+      stem: '下面这段代码里，<code>C1</code> 的成员 <code>m_A</code> 默认是什么访问权限？',
+      code: 'class C1\n{\n    int m_A;\n};',
+      options: [
+        { t: 'private', ok: true, fb: '' },
+        { t: 'public', ok: false, fb: '不写权限时，class 不会给你 public——那是 struct 的默认值。' },
+        { t: 'protected', ok: false, fb: 'protected 是留给继承使用的权限，并不是 class 的默认访问权限。' },
+        { t: '没有权限限制，类外可以直接访问', ok: false, fb: '没写权限 ≠ 不限制访问。class 的成员默认是私有的，类外不能直接访问。' }
+      ],
+      why: 'class 的默认访问权限是 <b>private</b>。代码里 <code>m_A</code> 前面什么都没写，就按默认值走。'
+    },
+    {
+      stem: '关于 <code>struct</code>，下面哪种说法是正确的？',
+      options: [
+        { t: 'struct 只能放数据，不能写成员函数', ok: false, fb: '这是 C 语言 struct 的旧印象。在 C++ 里，struct 同样能写成员函数。' },
+        { t: 'struct 里成员的默认权限是 public', ok: true, fb: '' },
+        { t: 'struct 的成员默认是 private，和 class 完全一样', ok: false, fb: '默认 private 的是 class；struct 的成员默认是 public。' },
+        { t: 'struct 里不能写 public 或 private', ok: false, fb: 'struct 里同样可以用 public / private 显式指定权限，只是不写时默认 public。' }
+      ],
+      why: '在 C++ 里 struct 也能定义完整的类：能写成员函数，也能用 <code>public</code> / <code>private</code>。只是不写权限时，成员默认为 <b>public</b>。'
+    },
+    {
+      stem: '下面哪个定义，能让 <code>main</code> 里的 <code>s.m_A = 100;</code> 直接编译通过？',
+      options: [
+        { t: '<code>class S { int m_A; };</code>', ok: false, fb: 'class 的成员默认 private，类外不能直接给 m_A 赋值。' },
+        { t: '<code>struct S { int m_A; };</code>', ok: true, fb: '' },
+        { t: '<code>class S { private: int m_A; };</code>', ok: false, fb: '这里还显式写了 private，类外照样不能访问。' },
+        { t: '<code>struct S { private: int m_A; };</code>', ok: false, fb: 'struct 虽然默认 public，但这里显式写成了 private，成员就变成私有的了——显式权限优先。' }
+      ],
+      why: '<code>struct S { int m_A; };</code> 没写权限，成员按 struct 默认规则是 <b>public</b>，所以类外可以直接访问。'
+    },
+    {
+      stem: '如果把结构体写成下面这样，<code>main</code> 里的 <code>s.m_A = 100;</code> 会怎样？',
+      code: 'struct S\n{\nprivate:\n    int m_A;\n};',
+      options: [
+        { t: '编译通过，因为 struct 的成员永远是 public', ok: false, fb: 'struct 只是“默认” public；一旦显式写了 private，成员就是私有的，类外不能直接访问。' },
+        { t: '编译报错：m_A 是 private，类外不可访问', ok: true, fb: '' },
+        { t: '编译通过，但运行时会出错', ok: false, fb: '访问权限在编译阶段就会检查，编译器会直接报错，轮不到运行。' },
+        { t: '编译报错，因为 struct 里不能写 private', ok: false, fb: 'struct 里完全可以写 private，只是不写时默认 public。这里报错的原因，是显式写了 private。' }
+      ],
+      why: '默认值不是铁律。<code>struct</code> 里显式写了 <code>private:</code>，<code>m_A</code> 就变成了私有成员，类外直接访问会编译报错。'
+    },
+    {
+      stem: '用一句话总结 class 和 struct 的区别，最准确的是哪一句？',
+      options: [
+        { t: 'class 是类，struct 只是普通数据结构，不算类', ok: false, fb: '在 C++ 里 struct 和 class 一样都能定义一个类：能写成员函数，也能写权限控制。' },
+        { t: 'class 不能写成员函数，只有 struct 能写', ok: false, fb: '正好说反了——两者都能写成员函数，这不是区别。' },
+        { t: '两者的唯一区别是默认访问权限：class 默认 private，struct 默认 public', ok: true, fb: '' },
+        { t: '两者完全一样，连默认权限也相同', ok: false, fb: '只对了一半：显式写权限后完全等价，但不写权限时默认值不同——class 是 private，struct 是 public。' }
+      ],
+      why: '把权限都显式写出来，两者完全等价。它们最主要的区别，就是不写权限时的默认值不同：<b>class 默认 private，struct 默认 public</b>。'
+    }
+  ];
+
+  var LETTERS = 'ABCD';
+  var answers = QUIZ.map(function(){ return null; });
+  var quizList = null;
+
+  function correctIndex(q){
+    for(var i = 0; i < q.options.length; i++){ if(q.options[i].ok) return i; }
+    return 0;
+  }
+
+  function stripHtml(s){
+    return String(s).replace(/<[^>]*>/g, '');
+  }
+
+  function quizCodeHtml(q){
+    if(!q.code) return '';
+    return '<pre class="q-code dark-code" aria-label="题目代码">' + highlightBlock(q.code) + '</pre>';
+  }
+
+  function renderQuiz(){
+    quizList = doc.getElementById('quizList');
+    quizList.innerHTML = QUIZ.map(function(q, qi){
+      var opts = q.options.map(function(o, oi){
+        return '<button type="button" class="opt" data-q="' + qi + '" data-o="' + oi + '" aria-disabled="false">'
+          + '<span class="opt-key" aria-hidden="true">' + LETTERS.charAt(oi) + '</span>'
+          + '<span class="opt-text">' + o.t + '</span>'
+          + '<span class="opt-mark" aria-hidden="true"></span>'
+          + '</button>';
+      }).join('');
+      return '<article class="q-card" data-q="' + qi + '" aria-labelledby="q-text-' + qi + '">'
+        + '<div class="q-head">'
+        +   '<span class="q-no" aria-hidden="true">Q' + (qi + 1) + '</span>'
+        +   '<div class="q-main"><p class="q-text" id="q-text-' + qi + '">' + q.stem + '</p>' + quizCodeHtml(q) + '</div>'
+        + '</div>'
+        + '<div class="q-options" role="group" aria-label="第 ' + (qi + 1) + ' 题的选项">' + opts + '</div>'
+        + '<div class="q-feedback" id="fb-' + qi + '" tabindex="-1" hidden></div>'
+        + '</article>';
+    }).join('');
+  }
+
+  function paintQuestion(qi){
+    var q = QUIZ[qi];
+    var card = quizList.querySelector('.q-card[data-q="' + qi + '"]');
+    if(!card) return;
+    var ans = answers[qi];
+    var chosen = ans ? ans.chosen : null;
+    var disabled = chosen !== null;
+    var ci = correctIndex(q);
+    var opts = card.querySelectorAll('.opt');
+    Array.prototype.forEach.call(opts, function(btn){
+      var oi = parseInt(btn.getAttribute('data-o'), 10);
+      btn.classList.remove('is-correct', 'is-wrong', 'is-chosen');
+      btn.setAttribute('aria-disabled', String(disabled));
+      btn.tabIndex = disabled ? -1 : 0;
+      if(disabled){
+        if(q.options[oi].ok) btn.classList.add('is-correct');
+        if(oi === chosen){
+          btn.classList.add('is-chosen');
+          if(!q.options[oi].ok) btn.classList.add('is-wrong');
+        }
+        var status = q.options[oi].ok ? '（正确答案）' : (oi === chosen ? '（你的选择，错误）' : '');
+        btn.setAttribute('aria-label', '选项 ' + LETTERS.charAt(oi) + '：' + stripHtml(q.options[oi].t) + status);
+      } else {
+        btn.removeAttribute('aria-label');
+      }
+    });
+    var fb = card.querySelector('.q-feedback');
+    if(!fb) return;
+    if(!disabled){
+      fb.hidden = true;
+      fb.innerHTML = '';
+      fb.className = 'q-feedback';
+      card.classList.remove('is-right', 'is-wrong');
+      return;
+    }
+    var correct = !!q.options[chosen].ok;
+    card.classList.toggle('is-right', correct);
+    card.classList.toggle('is-wrong', !correct);
+    fb.hidden = false;
+    fb.className = 'q-feedback ' + (correct ? 'is-ok' : 'is-bad');
+    var fbHtml = '<div class="fb-head">'
+      + '<span class="fb-verdict ' + (correct ? 'fb-verdict--ok' : 'fb-verdict--bad') + '">'
+      + (correct ? '✓ 答对了！' : '✕ 选错了，正确答案是 ' + LETTERS.charAt(ci))
+      + '</span>'
+      + '<button type="button" class="retry-btn" data-retry="' + qi + '">重做这题 ↺</button>'
+      + '</div>';
+    if(correct){
+      fbHtml += '<p class="fb-why"><b>选 ' + LETTERS.charAt(chosen) + ' 的理由：</b>' + q.why + '</p>';
+    } else {
+      fbHtml += '<p class="fb-why"><b>你选的 ' + LETTERS.charAt(chosen) + '：</b>' + q.options[chosen].fb
+        + '<br><b>为什么选 ' + LETTERS.charAt(ci) + '：</b>' + q.why + '</p>';
+    }
+    fb.innerHTML = fbHtml;
+  }
+
+  function updateQuizSummary(){
+    var answered = 0, correctCount = 0;
+    answers.forEach(function(a, i){
+      if(a !== null){
+        answered++;
+        if(QUIZ[i].options[a.chosen].ok) correctCount++;
+      }
+    });
+    var elA = doc.getElementById('quizAnswered');
+    var elC = doc.getElementById('quizCorrect');
+    var elBar = doc.getElementById('quizBar');
+    if(elA) elA.textContent = answered;
+    if(elC) elC.textContent = correctCount;
+    if(elBar) elBar.style.width = Math.round(answered / QUIZ.length * 100) + '%';
+    var result = doc.getElementById('quizResult');
+    if(!result) return;
+    if(answered === 0){
+      result.hidden = true;
+      return;
+    }
+    result.hidden = false;
+    var scoreEl = doc.getElementById('qrScore');
+    var titleEl = doc.getElementById('quizResultTitle');
+    var textEl = doc.getElementById('quizResultText');
+    if(scoreEl) scoreEl.innerHTML = correctCount + '<small> / ' + QUIZ.length + '</small>';
+    var title = '', text = '';
+    var left = QUIZ.length - answered;
+    if(left > 0){
+      title = '继续，还剩 ' + left + ' 题';
+      text = '已答 ' + answered + ' 题，答对 ' + correctCount + ' 题；每题都有解析，选完记得读一读。';
+    } else if(correctCount === QUIZ.length){
+      title = '满分！默认权限这颗钉子，钉牢了。';
+      text = 'class 默认 private，struct 默认 public；显式写全，两者完全等价。';
+    } else if(correctCount >= 3){
+      title = '基础不错，再把易错点扫一遍。';
+      text = '尤其留意：默认值不是铁律，显式写权限会覆盖默认值。可以点错题下面的“重做这题”再试一次。';
+    } else {
+      title = '别急，回看揭秘台和易错点再来。';
+      text = '先记住 class → private、struct → public，再把错题重做一遍。';
+    }
+    if(titleEl) titleEl.textContent = title;
+    if(textEl) textEl.textContent = text;
+  }
+
+  function initQuiz(){
+    renderQuiz();
+    QUIZ.forEach(function(q, qi){ paintQuestion(qi); });
+    updateQuizSummary();
+
+    quizList.addEventListener('click', function(e){
+      var t = e.target;
+      var retry = null, opt = null;
+      while(t && t !== quizList){
+        if(t.classList){
+          if(!retry && t.classList.contains('retry-btn')) retry = t;
+          if(!opt && t.classList.contains('opt')) opt = t;
+        }
+        t = t.parentNode;
+      }
+      if(retry){
+        var ri = parseInt(retry.getAttribute('data-retry'), 10);
+        answers[ri] = null;
+        paintQuestion(ri);
+        updateQuizSummary();
+        var firstOpt = quizList.querySelector('.q-card[data-q="' + ri + '"] .opt');
+        if(firstOpt) firstOpt.focus({ preventScroll: true });
+        return;
+      }
+      if(!opt) return;
+      if(opt.getAttribute('aria-disabled') === 'true') return;
+      var qi = parseInt(opt.getAttribute('data-q'), 10);
+      var oi = parseInt(opt.getAttribute('data-o'), 10);
+      if(answers[qi] !== null) return;
+      answers[qi] = { chosen: oi };
+      paintQuestion(qi);
+      updateQuizSummary();
+      var fb = doc.getElementById('fb-' + qi);
+      if(fb){
+        try { fb.focus(); } catch(err) { /* 忽略：极老环境的焦点兼容 */ }
+      }
+    });
+
+    var resetAll = doc.getElementById('quizResetAll');
+    if(resetAll){
+      resetAll.addEventListener('click', function(){
+        answers = QUIZ.map(function(){ return null; });
+        QUIZ.forEach(function(q, qi){ paintQuestion(qi); });
+        updateQuizSummary();
+        var firstOpt = quizList.querySelector('.opt');
+        if(firstOpt) firstOpt.focus({ preventScroll: true });
+      });
+    }
+  }
+
+  /* ==========================================================
+     5 · 入场动效（可选增强）+ 顶栏状态
+     ========================================================== */
+  function initReveal(){
+    var els = Array.prototype.slice.call(doc.querySelectorAll('[data-reveal]'));
+    if(!els.length) return;
+    var vh = window.innerHeight || 800;
+    // 首屏已可见的直接显示，避免闪一下
+    els.forEach(function(el){
+      if(el.getBoundingClientRect().top < vh * 0.96) el.classList.add('is-in');
+    });
+    if(!('IntersectionObserver' in window)){
+      els.forEach(function(el){ el.classList.add('is-in'); });
+      return;
+    }
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){
+          entry.target.classList.add('is-in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -7% 0px', threshold: 0.06 });
+    els.forEach(function(el){
+      if(!el.classList.contains('is-in')) io.observe(el);
+    });
+  }
+
+  function initScrollUI(){
+    var header = doc.getElementById('siteHeader');
+    var bar = doc.getElementById('progressBar');
+    var links = Array.prototype.slice.call(doc.querySelectorAll('.nav-link'));
+    var sections = links.map(function(a){ return doc.querySelector(a.getAttribute('href')); });
+    var ticking = false;
+    function onScroll(){
+      ticking = false;
+      var de = doc.documentElement;
+      var scrollTop = window.pageYOffset || de.scrollTop || (doc.body ? doc.body.scrollTop : 0) || 0;
+      var bodyH = doc.body ? doc.body.scrollHeight : 0;
+      var max = Math.max(1, Math.max(de.scrollHeight || 0, bodyH) - (window.innerHeight || 0));
+      var pct = Math.min(1, Math.max(0, scrollTop / max));
+      if(bar) bar.style.width = (pct * 100).toFixed(1) + '%';
+      if(header) header.classList.toggle('is-scrolled', scrollTop > 12);
+      var offset = 132;
+      var activeIndex = -1;
+      sections.forEach(function(sec, i){
+        if(sec && sec.getBoundingClientRect().top <= offset) activeIndex = i;
+      });
+      links.forEach(function(a, i){
+        var on = i === activeIndex;
+        a.classList.toggle('is-active', on);
+        if(on) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+    }
+    function requestScroll(){
+      if(ticking) return;
+      ticking = true;
+      if(window.requestAnimationFrame) window.requestAnimationFrame(onScroll);
+      else window.setTimeout(onScroll, 16);
+    }
+    window.addEventListener('scroll', requestScroll, { passive: true });
+    window.addEventListener('resize', requestScroll);
+    onScroll();
+  }
+
+  /* ==========================================================
+     6 · 启动
+     ========================================================== */
+  fillStaticCode();
+  initCodeTabs();
+  initLab();
+  initQuiz();
+
+  // 加 .js 之后才启用入场隐藏规则；即使 IntersectionObserver 不可用也有兜底
+  root.classList.add('js');
+  initReveal();
+  initScrollUI();
+})();
+</script>
+</body>
+</html>

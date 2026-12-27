@@ -1,0 +1,2709 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>同一个插槽，不同的本事｜C++ 多态 · 电脑组装实现互动课</title>
+<meta name="description" content="把 C++ 多态装进一台电脑：从 CPU、显卡、内存三个抽象零件，到 Computer 的点名与清理，再到三台不同配置的整机。含可开机、换零件、关机的互动装机台、生活比喻、自绘高亮源码与随堂小测。">
+<style>
+/* ============================================================
+   01 · 设计变量与基础
+   ============================================================ */
+:root{
+  --paper:#f3eddf;
+  --paper-deep:#e8dfca;
+  --cream:#fbf6e9;
+  --white:#fffdf6;
+  --ink:#13241e;
+  --ink-2:#2d3f36;
+  --muted:#57675d;
+  --line:rgba(19,36,30,.14);
+  --line-strong:rgba(19,36,30,.28);
+  --teal:#0d6e60;
+  --teal-deep:#0c3b33;
+  --mint:#d8eadd;
+  --mint-light:#eaf3e9;
+  --coral:#e9583b;
+  --coral-deep:#9c3623;
+  --blush:#f9ded2;
+  --yellow:#f2c44f;
+  --butter:#f9eabf;
+  --sky:#b9dde0;
+  --good:#1b7457;
+  --good-soft:#e1f2e8;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"JetBrains Mono","Cascadia Code","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --shadow-sm:4px 5px 0 var(--ink);
+  --shadow-md:7px 8px 0 var(--ink);
+  --header-h:66px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 20px);-webkit-text-size-adjust:100%;}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:16px;line-height:1.75;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:clip;
+}
+h1,h2,h3,h4,p,blockquote,figure,ol,ul,pre{margin:0;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+button{font:inherit;color:inherit;}
+svg{display:block;max-width:100%;}
+code,kbd,pre{font-family:var(--font-mono);}
+code{font-size:.9em;}
+[hidden]{display:none !important;}
+::selection{background:var(--coral);color:var(--white);}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:8px;}
+.sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.wrap{width:min(1160px,calc(100% - 48px));margin-inline:auto;}
+.mono{font-family:var(--font-mono);}
+p code,li code,.quiz-q h3 code,.quiz-feedback code,.code-footnote code{
+  background:rgba(13,110,96,.1);color:#0a4a41;padding:.08em .36em;border-radius:5px;font-size:.88em;
+  white-space:normal;overflow-wrap:anywhere;
+}
+.skip-link{position:fixed;left:14px;top:-80px;z-index:900;background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+.noscript{background:var(--coral-deep);color:#fff8e9;text-align:center;padding:10px 16px;font-size:13px;font-weight:600;}
+
+/* 三件零件的统一配色：accent 主色 / accent-soft 浅底 / accent-deep 深字 / accent-ring 光晕 */
+.p-cpu{--accent:#e9583b;--accent-soft:#f9ded2;--accent-deep:#9c3623;--accent-ring:rgba(233,88,59,.24);}
+.p-gpu{--accent:#e6b13c;--accent-soft:#f9eabf;--accent-deep:#6f4f08;--accent-ring:rgba(230,177,60,.3);}
+.p-ram{--accent:#0d6e60;--accent-soft:#d8eadd;--accent-deep:#0a4c42;--accent-ring:rgba(13,110,96,.23);}
+
+/* ============================================================
+   02 · 按钮、标签与滚动显现
+   ============================================================ */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 21px;border:1.5px solid var(--ink);border-radius:999px;font-size:14.5px;font-weight:700;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background .2s,color .2s;}
+.btn-primary{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--coral);}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral);}
+.btn-primary .arrow{display:inline-block;transition:transform .2s;}
+.btn-primary:hover .arrow{transform:translateX(3px);}
+.btn-ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink);}
+.btn-ghost:hover{background:var(--ink);color:var(--cream);}
+.btn:disabled{opacity:.5;cursor:default;}
+.mini-kicker{display:inline-block;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--teal);}
+.js .reveal{opacity:0;transform:translateY(20px);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0s);}
+.js .reveal.is-in{opacity:1;transform:none;}
+
+/* ============================================================
+   03 · 阅读进度与顶部导航
+   ============================================================ */
+.scroll-progress{position:fixed;inset:0 0 auto 0;height:3px;background:rgba(19,36,30,.08);z-index:700;pointer-events:none;}
+#progressBar{display:block;width:0;height:100%;border-radius:0 4px 4px 0;background:linear-gradient(90deg,var(--coral),var(--yellow));transition:width .08s linear;}
+.site-header{position:sticky;top:0;z-index:600;background:rgba(243,237,223,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(19,36,30,.12);}
+.site-header.is-scrolled{box-shadow:0 10px 28px rgba(19,36,30,.08);}
+.nav-shell{width:min(1220px,calc(100% - 40px));min-height:var(--header-h);margin-inline:auto;display:flex;align-items:center;gap:18px;}
+.brand{display:inline-flex;align-items:center;gap:11px;text-decoration:none;color:var(--ink);flex-shrink:0;}
+.brand-mark{width:36px;height:36px;flex-shrink:0;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1.5px solid var(--ink);border-radius:10px;background:var(--teal-deep);box-shadow:2.5px 2.5px 0 var(--ink);transform:rotate(-4deg);}
+.brand-mark i{display:block;height:3px;border-radius:2px;background:var(--cream);}
+.brand-mark i:nth-child(1){width:17px;}
+.brand-mark i:nth-child(2){width:12px;background:var(--yellow);}
+.brand-mark i:nth-child(3){width:7px;background:var(--coral);}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;}
+.brand-text strong{font-size:15px;font-weight:800;letter-spacing:.05em;white-space:nowrap;}
+.brand-text small{margin-top:3px;font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.12em;color:var(--muted);white-space:nowrap;}
+.chapter-nav{margin-left:auto;display:flex;align-items:center;gap:2px;}
+.nav-link{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:999px;text-decoration:none;color:var(--ink-2);font-size:12.5px;font-weight:600;white-space:nowrap;transition:background .2s,color .2s;}
+.nav-link:hover{background:rgba(19,36,30,.07);}
+.nav-num{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.02em;opacity:.55;}
+.nav-link.is-active{background:var(--ink);color:var(--cream);}
+.nav-link.is-active .nav-num{color:var(--yellow);opacity:1;}
+.nav-cta{display:none;margin-left:auto;align-items:center;gap:6px;padding:9px 14px;border:1.5px solid var(--ink);border-radius:999px;background:var(--ink);color:var(--cream);text-decoration:none;font-size:12.5px;font-weight:700;white-space:nowrap;box-shadow:2.5px 3px 0 var(--coral);}
+.header-tag{flex-shrink:0;display:inline-flex;align-items:center;padding:5px 10px;border:1px solid var(--line-strong);border-radius:999px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--muted);white-space:nowrap;}
+
+/* ============================================================
+   04 · 首屏 HERO
+   ============================================================ */
+.hero{position:relative;padding:clamp(38px,5.4vw,74px) 0 clamp(46px,6vw,78px);overflow:clip;}
+.hero::before{content:"";position:absolute;width:640px;height:640px;right:-210px;top:-250px;border-radius:50%;background:radial-gradient(circle,rgba(242,196,79,.36),rgba(242,196,79,0) 65%);pointer-events:none;z-index:0;}
+.hero::after{content:"doWork()";position:absolute;left:-14px;bottom:-58px;z-index:0;font-family:var(--font-mono);font-size:clamp(96px,19vw,250px);font-weight:800;line-height:1;letter-spacing:-.075em;color:transparent;-webkit-text-stroke:1px rgba(19,36,30,.07);pointer-events:none;user-select:none;white-space:nowrap;}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(360px,.96fr);align-items:center;gap:clamp(26px,4.6vw,60px);}
+.hero-copy{min-width:0;}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:7px;padding:6px 13px 6px 11px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(251,246,233,.76);font-size:12.5px;font-weight:700;letter-spacing:.03em;color:var(--teal-deep);}
+.kicker-pip{display:block;width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(233,88,59,.14);}
+.kicker-slash{color:var(--line-strong);font-weight:400;}
+.kicker-lesson{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.07em;color:var(--muted);}
+.hero h1{margin-top:20px;font-weight:900;line-height:1.08;letter-spacing:-.045em;font-size:clamp(46px,6.5vw,88px);}
+.hero-line{display:block;}
+.hero-mark{position:relative;display:inline-block;z-index:0;color:var(--coral-deep);}
+.hero-mark::after{content:"";position:absolute;z-index:-1;left:-.04em;right:-.07em;bottom:.035em;height:.36em;border-radius:4px;background:var(--yellow);transform:rotate(-1.5deg);}
+.hero-lead{margin-top:23px;max-width:535px;font-size:clamp(16px,1.42vw,18.5px);font-weight:500;line-height:1.88;color:var(--ink-2);}
+.hero-lead code{font-weight:700;background:rgba(19,36,30,.08);padding:.06em .35em;border-radius:5px;font-family:var(--font-mono);font-size:.9em;white-space:nowrap;}
+.hero-desc{margin-top:9px;max-width:510px;font-size:13.8px;line-height:1.85;color:var(--muted);}
+.hero-actions{margin-top:25px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;}
+.hero-meta{margin-top:21px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font-size:12.3px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.hero-meta span{display:inline-flex;align-items:center;}
+.hero-meta span + span::before{content:"✦";margin:0 9px;font-size:8px;color:var(--coral);}
+.hero-art-wrap{position:relative;min-width:0;justify-self:end;width:100%;max-width:520px;}
+.hero-svg{width:100%;height:auto;overflow:visible;filter:drop-shadow(0 24px 34px rgba(8,32,26,.17));}
+.hero-svg text{font-family:var(--font-body);}
+.hero-svg .t-mono{font-family:var(--font-mono);}
+
+/* 代码关键词跑马灯 */
+.spec-strip{position:relative;z-index:2;background:var(--ink);color:var(--cream);padding:12px 0;overflow:hidden;border-block:1.5px solid #06130f;}
+.spec-track{display:flex;width:max-content;animation:marquee 38s linear infinite;will-change:transform;}
+.spec-strip:hover .spec-track{animation-play-state:paused;}
+.spec-group{display:flex;align-items:center;flex-shrink:0;}
+.spec-item{display:inline-flex;align-items:center;gap:12px;padding:0 21px;font-family:var(--font-mono);font-size:12px;letter-spacing:.015em;white-space:nowrap;color:rgba(251,246,233,.87);}
+.spec-item::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--yellow);transform:rotate(45deg);flex-shrink:0;}
+@keyframes marquee{to{transform:translateX(-50%);}}
+
+/* ============================================================
+   05 · 通用 SECTION 与标题
+   ============================================================ */
+.section{position:relative;padding:clamp(60px,8vw,102px) 0;}
+.section-head{max-width:790px;margin-bottom:clamp(26px,3.8vw,42px);}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--teal);}
+.eyebrow-no{display:inline-flex;align-items:center;justify-content:center;min-width:30px;padding:3px 7px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.04em;line-height:1.5;}
+.eyebrow-label{padding-top:1px;}
+.section-title{margin-top:15px;font-size:clamp(30px,4vw,48px);font-weight:850;line-height:1.28;letter-spacing:-.022em;}
+.section-title .hl{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.section-title .hl::after{content:"";position:absolute;z-index:-1;left:-3px;right:-4px;bottom:.06em;height:.34em;border-radius:2px;background:var(--yellow);transform:rotate(-1.1deg);}
+.section-lede{margin-top:15px;max-width:700px;font-size:clamp(15px,1.3vw,16.8px);line-height:1.9;color:var(--muted);}
+.section-lede strong{color:var(--ink);font-weight:700;}
+
+/* ============================================================
+   06 · 先认零件
+   ============================================================ */
+.parts-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;}
+.part-card{position:relative;display:flex;flex-direction:column;padding:24px 22px 20px;background:var(--white);border:1.5px solid var(--ink);border-radius:22px;box-shadow:var(--shadow-sm);overflow:hidden;}
+.part-card::before{content:"";position:absolute;inset:0 0 auto 0;height:7px;background:var(--accent);}
+.part-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px;}
+.part-icon{width:58px;height:58px;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--ink);border-radius:13px;background:var(--accent-soft);box-shadow:3px 3px 0 var(--ink);font-family:var(--font-mono);font-size:13px;font-weight:800;letter-spacing:.02em;color:var(--accent-deep);}
+.part-kind{font-size:9.5px;font-weight:700;letter-spacing:.07em;color:var(--muted);white-space:nowrap;}
+.part-card h3{margin-top:17px;font-size:26px;font-weight:850;letter-spacing:-.01em;line-height:1.3;}
+.part-card h3 small{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:6px;}
+.part-role{margin-top:9px;font-size:12.5px;font-weight:600;color:var(--muted);}
+.part-role b{display:inline-block;padding:1px 9px;border-radius:6px;background:var(--accent-soft);color:var(--accent-deep);font-weight:800;margin-left:2px;}
+.part-desc{margin-top:8px;font-size:13.2px;line-height:1.8;color:var(--muted);}
+.part-method{margin-top:13px;display:flex;flex-direction:column;gap:5px;padding:9px 11px;background:var(--accent-soft);border:1px dashed rgba(19,36,30,.3);border-radius:12px;}
+.part-method code{font-size:12px;font-weight:700;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;background:transparent;padding:0;}
+.mono-tag{align-self:flex-start;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.07em;color:var(--accent-deep);}
+.part-vendors{margin-top:13px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+.vendor-chip{padding:3px 9px;border:1px solid var(--ink);border-radius:999px;background:var(--cream);font-family:var(--font-mono);font-size:10px;font-weight:600;color:var(--ink);}
+.vendor-more{font-family:var(--font-mono);font-size:10.5px;color:var(--muted);}
+
+.arch-card{margin-top:17px;padding:20px 22px 18px;background:var(--white);border:1.5px solid var(--ink);border-radius:22px;box-shadow:var(--shadow-sm);}
+.arch-head{display:flex;align-items:flex-end;justify-content:space-between;gap:6px 20px;flex-wrap:wrap;margin-bottom:12px;}
+.arch-head h3{margin-top:3px;font-size:21px;font-weight:850;line-height:1.35;}
+.arch-head p{font-size:12px;color:var(--muted);}
+.arch-rows{display:grid;gap:8px;}
+.arch-row{display:grid;grid-template-columns:minmax(0,.92fr) auto minmax(0,1.08fr);align-items:center;gap:8px 13px;padding:9px 11px;border:1px dashed var(--line-strong);border-radius:13px;background:var(--cream);}
+.arch-base{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;}
+.arch-base .mono-tag{color:var(--muted);align-self:center;white-space:nowrap;}
+.arch-base b{font-size:15px;font-weight:800;letter-spacing:.01em;}
+.arch-base code{font-size:12px;font-weight:700;color:var(--ink-2);background:transparent;padding:0;white-space:nowrap;}
+.arch-arrow{font-family:var(--font-mono);font-size:10px;font-weight:600;color:var(--muted);white-space:nowrap;}
+.arch-arrow .tall{display:none;}
+.arch-concrete{display:flex;flex-wrap:wrap;gap:6px;min-width:0;}
+.concrete-chip{display:inline-flex;align-items:center;padding:4px 9px;border:1.5px solid var(--ink);border-radius:9px;background:var(--accent-soft);color:var(--accent-deep);font-family:var(--font-mono);font-size:11px;font-weight:700;box-shadow:2px 2px 0 var(--ink);white-space:nowrap;}
+.arch-note{margin-top:10px;font-size:12px;line-height:1.75;color:var(--muted);}
+
+.concept-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:17px;margin-top:17px;}
+.pure-card{position:relative;overflow:hidden;padding:24px 25px 22px;border:1.5px solid var(--ink);border-radius:22px;background:var(--ink);color:var(--cream);box-shadow:5px 6px 0 var(--teal);}
+.pure-card::after{content:"";position:absolute;right:-70px;top:-90px;width:270px;height:270px;border-radius:50%;background:radial-gradient(circle,rgba(242,196,79,.26),rgba(242,196,79,0) 66%);pointer-events:none;}
+.pure-card > *{position:relative;z-index:1;}
+.pure-card .mini-kicker{color:var(--yellow);}
+.pure-big{margin-top:13px;font-size:clamp(23px,2.5vw,33px);font-weight:850;line-height:1.42;letter-spacing:-.01em;color:#fff8e8;}
+.pure-big em{font-style:normal;color:var(--yellow);}
+.pure-big .strike{position:relative;display:inline-block;color:rgba(251,246,233,.55);}
+.pure-big .strike::after{content:"";position:absolute;left:-3px;right:-3px;top:52%;height:3px;border-radius:2px;background:var(--coral);transform:rotate(-3deg);}
+.pure-card p:not(.pure-big){margin-top:12px;font-size:13.3px;line-height:1.9;color:rgba(251,246,233,.8);}
+.pure-card p strong{color:#fff8e8;font-weight:700;}
+.pure-card p code{background:rgba(251,246,233,.12);color:var(--yellow);padding:.07em .36em;}
+.pure-code{margin-top:15px;padding:9px 12px;border:1px solid rgba(251,246,233,.22);border-radius:11px;background:rgba(251,246,233,.07);overflow-x:auto;}
+.pure-code code{font-size:12.5px;font-weight:600;color:var(--yellow);white-space:pre;background:transparent;padding:0;}
+.computer-card{padding:22px 24px 20px;background:var(--white);border:1.5px solid var(--ink);border-radius:22px;box-shadow:var(--shadow-sm);}
+.computer-card h3{margin-top:4px;font-size:23px;font-weight:850;line-height:1.35;}
+.computer-list{list-style:none;margin:11px 0 0;padding:0;display:grid;gap:9px;}
+.computer-list li{display:flex;gap:11px;align-items:flex-start;padding-top:9px;border-top:1px solid var(--line);}
+.computer-list .num{flex:0 0 27px;width:27px;height:27px;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--ink);border-radius:8px;background:var(--butter);font-family:var(--font-mono);font-size:11px;font-weight:800;box-shadow:2px 2px 0 var(--ink);}
+.computer-list b{display:block;font-size:13.8px;font-weight:800;line-height:1.6;}
+.computer-list p{margin-top:1px;font-size:12.6px;line-height:1.78;color:var(--muted);}
+
+/* ============================================================
+   07 · 装机台（核心互动）
+   ============================================================ */
+.lab-section{
+  position:relative;overflow:clip;color:var(--cream);
+  background:
+    radial-gradient(circle at 84% 6%,rgba(242,196,79,.16),transparent 30%),
+    radial-gradient(circle at 5% 94%,rgba(233,88,59,.15),transparent 28%),
+    linear-gradient(158deg,#0a2a25 0%,#103831 56%,#0b2c27 100%);
+}
+.lab-section::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,246,233,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,246,233,.045) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 60% 25%,#000 8%,transparent 74%);mask-image:radial-gradient(ellipse at 60% 25%,#000 8%,transparent 74%);}
+.lab-section .wrap{position:relative;z-index:1;}
+.lab-section .section-head{max-width:800px;margin-bottom:28px;}
+.lab-section .eyebrow{color:var(--yellow);}
+.lab-section .eyebrow-no{background:var(--yellow);color:var(--ink);}
+.lab-section .section-title{color:#fff8e9;}
+.lab-section .section-title .hl{color:#fff8e9;}
+.lab-section .section-title .hl::after{height:.3em;background:var(--coral);opacity:.95;}
+.lab-section .section-lede{color:rgba(251,246,233,.74);}
+.lab-section .section-lede strong{color:var(--yellow);}
+.lab-section .section-lede code{background:rgba(251,246,233,.1);color:#fff3d0;padding:.08em .36em;border-radius:5px;font-size:.88em;}
+
+.bench{position:relative;background:var(--cream);color:var(--ink);border:2px solid #061713;border-radius:26px;overflow:hidden;box-shadow:10px 11px 0 var(--yellow),0 28px 70px rgba(0,0,0,.32);}
+.bench-chrome{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 18px;background:var(--ink);color:var(--cream);border-bottom:2px solid #061713;}
+.window-dots{display:flex;gap:6px;flex:0 0 auto;}
+.window-dots i{display:block;width:10px;height:10px;border-radius:50%;background:var(--coral);}
+.window-dots i:nth-child(2){background:var(--yellow);}
+.window-dots i:nth-child(3){background:#78b59f;}
+.chrome-file{font-family:var(--font-mono);font-size:11.5px;font-weight:600;letter-spacing:.02em;color:rgba(251,246,233,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.chrome-tag{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:11px;color:rgba(251,246,233,.65);white-space:nowrap;}
+.chrome-tag i{display:block;width:6px;height:6px;border-radius:50%;background:#7fc4a3;box-shadow:0 0 0 4px rgba(127,196,163,.13);}
+.bench-head{display:flex;align-items:flex-end;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;padding:17px 22px 13px;}
+.bench-kicker{font-size:9px;font-weight:700;letter-spacing:.1em;color:var(--teal);}
+.bench-head h3{margin-top:3px;font-size:clamp(19px,2vw,23px);font-weight:850;letter-spacing:-.01em;line-height:1.35;}
+.config-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);}
+.config-line b{font-family:var(--font-mono);font-size:10.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--ink);color:var(--yellow);letter-spacing:.01em;white-space:nowrap;}
+.bench-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:17px;padding:0 22px 15px;align-items:start;}
+.slots{display:grid;gap:9px;min-width:0;}
+.slot{position:relative;display:flex;flex-direction:column;gap:8px;min-width:0;padding:11px 12px 10px 13px;background:var(--white);border:1.5px solid var(--ink);border-left:5px solid var(--accent);border-radius:16px;box-shadow:3px 3px 0 var(--ink);transition:background .3s ease,box-shadow .3s ease,transform .3s ease;}
+.slot.is-active{background:var(--accent-soft);transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink);}
+.slot.is-done{background:var(--accent-soft);}
+.slot-head{display:flex;align-items:center;gap:9px;min-width:0;}
+.slot-icon{flex:0 0 auto;width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--ink);border-radius:10px;background:var(--accent-soft);color:var(--accent-deep);font-family:var(--font-mono);font-size:10.5px;font-weight:800;box-shadow:2px 2px 0 var(--ink);}
+.slot-name{min-width:0;line-height:1.25;}
+.slot-name h4{font-size:14.5px;font-weight:850;letter-spacing:.01em;}
+.slot-name h4 small{font-size:10.5px;font-weight:600;color:var(--muted);margin-left:4px;letter-spacing:0;}
+.slot-name p{font-size:10.5px;color:var(--muted);margin-top:1px;line-height:1.4;}
+.slot-name p code{font-size:10.5px;background:transparent;padding:0;color:var(--accent-deep);font-weight:600;}
+.slot-led{margin-left:auto;flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:rgba(19,36,30,.18);border:1px solid rgba(19,36,30,.28);transition:background .3s,box-shadow .3s,border-color .3s;}
+.slot.is-active .slot-led,.slot.is-done .slot-led{background:var(--accent);border-color:var(--ink);box-shadow:0 0 0 4px var(--accent-ring);}
+.slot.is-active .slot-led{animation:ledPulse .9s ease-in-out infinite;}
+.brand-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:11px;background:rgba(19,36,30,.07);border:1px solid var(--line);}
+.brand-switch button{display:flex;align-items:baseline;justify-content:center;gap:5px;min-height:36px;padding:6px 6px;border:0;border-radius:8px;background:transparent;color:var(--ink-2);cursor:pointer;line-height:1.2;transition:background .2s,color .2s,box-shadow .2s,opacity .2s;}
+.brand-switch button b{font-size:12.5px;font-weight:800;letter-spacing:.01em;}
+.brand-switch button small{font-size:10px;color:var(--muted);font-weight:600;}
+.brand-switch button:hover:not(:disabled):not(.is-on){background:rgba(255,253,246,.75);}
+.brand-switch button.is-on{background:var(--ink);color:var(--cream);box-shadow:2px 2px 0 rgba(19,36,30,.22);}
+.brand-switch button.is-on small{color:rgba(251,246,233,.72);}
+.brand-switch button:disabled{cursor:default;}
+.brand-switch button:disabled:not(.is-on){opacity:.5;}
+.brand-switch button:disabled.is-on{opacity:.88;}
+.slot-foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10px;line-height:1.45;padding-top:1px;}
+.slot-foot code{background:transparent;padding:0;color:var(--muted);font-size:10.3px;font-weight:600;overflow-wrap:anywhere;}
+.slot-foot > span{color:var(--muted);font-family:var(--font-mono);font-size:10px;}
+.slot-foot b{font-family:var(--font-mono);font-size:10.3px;font-weight:700;color:var(--accent-deep);overflow-wrap:anywhere;}
+
+.stage{display:flex;flex-direction:column;gap:9px;min-width:0;}
+.power-panel{display:flex;align-items:center;justify-content:space-between;gap:9px 12px;flex-wrap:wrap;padding:10px 11px 10px 15px;border-radius:16px;background:var(--ink);color:var(--cream);border:1.5px solid #061713;box-shadow:3px 3px 0 rgba(19,36,30,.25);}
+.power-info{display:flex;flex-direction:column;min-width:0;line-height:1.3;}
+.power-label{display:inline-flex;align-items:center;gap:6px;font-size:8.6px;font-weight:700;letter-spacing:.1em;color:rgba(251,246,233,.6);}
+.power-label i{display:block;width:6px;height:6px;border-radius:50%;background:var(--coral);}
+.power-info strong{margin-top:2px;font-size:17px;font-weight:850;letter-spacing:.01em;color:#fff8e9;}
+.power-info small{margin-top:1px;font-size:10.8px;color:rgba(251,246,233,.62);}
+.power-btn{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:6px 15px 6px 8px;border:1.5px solid var(--ink);border-radius:999px;background:var(--yellow);color:var(--ink);cursor:pointer;line-height:1.15;box-shadow:3px 3px 0 rgba(0,0,0,.45);transition:transform .18s ease,box-shadow .18s ease,background .25s ease,color .25s ease,opacity .2s;flex-shrink:0;}
+.power-btn:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:5px 5px 0 rgba(0,0,0,.45);}
+.power-btn:active:not(:disabled){transform:translate(1px,1px);box-shadow:2px 2px 0 rgba(0,0,0,.45);}
+.power-ring{width:34px;height:34px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;border:1.5px solid var(--ink);background:var(--cream);color:var(--ink);}
+.power-ring svg{display:block;width:19px;height:19px;}
+.power-text{display:flex;flex-direction:column;align-items:flex-start;text-align:left;}
+.power-text b{font-size:13px;font-weight:850;letter-spacing:.02em;}
+.power-text small{margin-top:2px;font-family:var(--font-mono);font-size:8px;font-weight:600;opacity:.68;line-height:1.2;white-space:nowrap;}
+.power-btn[data-mode="on"]{background:var(--coral);color:var(--ink);}
+.power-btn[data-mode="on"] .power-ring{background:var(--ink);color:var(--yellow);border-color:var(--ink);}
+.power-btn[data-mode="busy"]{background:rgba(251,246,233,.13);color:var(--cream);border-color:rgba(251,246,233,.3);cursor:progress;box-shadow:none;}
+.power-btn[data-mode="busy"] .power-ring{background:transparent;border-color:rgba(251,246,233,.5);color:var(--yellow);}
+.power-btn[data-mode="busy"] .power-ring svg{animation:spin 1.6s linear infinite;}
+.power-btn:disabled{opacity:.94;}
+
+.calls{list-style:none;margin:0;padding:0;display:grid;gap:6px;}
+.call{position:relative;display:grid;grid-template-columns:25px minmax(0,1fr) auto;align-items:center;gap:3px 8px;padding:7px 10px;background:var(--white);border:1.5px solid var(--line-strong);border-radius:13px;transition:background .3s ease,border-color .3s ease,transform .3s ease,box-shadow .3s ease,opacity .3s ease,filter .3s ease;}
+.call-idx{width:23px;height:23px;display:inline-flex;align-items:center;justify-content:center;border-radius:7px;background:rgba(19,36,30,.07);font-family:var(--font-mono);font-size:10.5px;font-weight:800;color:var(--muted);transition:background .3s,color .3s;}
+.call-main{min-width:0;display:flex;flex-direction:column;line-height:1.35;}
+.call-code{font-size:12.3px;font-weight:700;color:var(--ink);background:transparent;padding:0;white-space:nowrap;}
+.call-target{font-family:var(--font-mono);font-size:9.6px;font-weight:600;color:var(--muted);margin-top:1px;overflow-wrap:anywhere;}
+.call-voice{max-height:0;opacity:0;overflow:hidden;margin-top:0;font-size:12.2px;font-weight:700;color:var(--accent-deep);line-height:1.5;transition:max-height .3s ease,opacity .3s ease,margin .3s ease;}
+.call-state{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap;}
+.call-state i{display:block;width:7px;height:7px;border-radius:50%;background:rgba(19,36,30,.2);transition:background .25s,box-shadow .25s;}
+.call.is-active{background:var(--accent-soft);border-color:var(--ink);box-shadow:3px 3px 0 var(--ink);transform:translate(-1px,-1px);}
+.call.is-active .call-idx{background:var(--ink);color:var(--yellow);}
+.call.is-active .call-state{color:var(--ink);}
+.call.is-active .call-state i{background:var(--accent);box-shadow:0 0 0 4px var(--accent-ring);animation:ledPulse .9s ease-in-out infinite;}
+.call.is-done{background:var(--accent-soft);border-color:var(--accent);}
+.call.is-done .call-idx{background:var(--ink);color:var(--yellow);}
+.call.is-done .call-target{color:var(--accent-deep);}
+.call.is-done .call-state{color:var(--accent-deep);}
+.call.is-done .call-state i{background:var(--accent);box-shadow:0 0 0 3px var(--accent-ring);}
+.call.is-done .call-voice{max-height:60px;opacity:1;margin-top:3px;}
+.call.is-freed{opacity:.42;filter:grayscale(.4);}
+.call.is-freed .call-state{color:var(--muted);}
+.call.is-freed .call-state i{background:var(--muted);}
+
+.console{border:1.5px solid #061713;border-radius:14px;overflow:hidden;background:#0a1b16;color:#dbe7dc;}
+.console-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 11px;border-bottom:1px solid rgba(251,246,233,.1);font-family:var(--font-mono);font-size:9.3px;font-weight:600;letter-spacing:.03em;color:rgba(251,246,233,.52);}
+.console-head > span:first-child{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.console-head i{display:block;width:5px;height:5px;border-radius:50%;background:#7fc4a3;}
+.console-hint{white-space:nowrap;}
+.console-body{height:148px;overflow-y:auto;padding:8px 11px 10px;font-family:var(--font-mono);font-size:11px;line-height:1.72;scrollbar-width:thin;scrollbar-color:rgba(251,246,233,.2) transparent;overscroll-behavior:contain;}
+.log-line{padding:1px 0;white-space:pre-wrap;overflow-wrap:anywhere;animation:logIn .22s ease both;}
+.log-head{color:var(--yellow);font-weight:700;}
+.log-sys{color:rgba(186,207,196,.66);}
+.log-out{color:#fff7e0;font-weight:600;padding-left:11px;position:relative;}
+.log-out::before{content:"▸";position:absolute;left:0;top:0;color:var(--yellow);font-size:9px;}
+.log-free{color:#ffb9a8;}
+.log-ok{color:var(--yellow);font-weight:600;}
+
+.heap{margin:0 22px 13px;padding:9px 12px 8px;border:1.5px dashed var(--line-strong);border-radius:14px;background:rgba(19,36,30,.035);}
+.heap-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.heap-title{display:inline-flex;align-items:center;gap:6px;font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+.heap-title i{display:block;width:6px;height:6px;border-radius:2px;background:var(--coral);transform:rotate(45deg);}
+.heap-count{font-family:var(--font-mono);font-size:9.8px;font-weight:600;color:var(--muted);white-space:nowrap;}
+.heap-track{display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-height:38px;margin-top:2px;}
+.heap-empty{font-size:11.8px;line-height:1.6;color:var(--muted);}
+.heap-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1.5px solid var(--ink);border-radius:9px;background:var(--accent-soft);font-family:var(--font-mono);font-size:10px;font-weight:600;line-height:1.5;box-shadow:2px 2px 0 var(--ink);}
+.heap-chip.is-live{animation:chipPop .34s cubic-bezier(.2,.8,.2,1) both;}
+.heap-chip .heap-dot{width:7px;height:7px;flex:0 0 auto;border-radius:50%;background:var(--accent);}
+.heap-chip .heap-addr{color:var(--accent-deep);font-weight:700;}
+.heap-chip .heap-cls{color:var(--ink);font-weight:700;}
+.heap-chip .heap-state{padding:0 5px;border-radius:5px;background:rgba(255,253,246,.62);font-size:8.6px;font-weight:700;color:var(--accent-deep);}
+.heap-chip.is-free{background:transparent;border-style:dashed;border-color:var(--line-strong);box-shadow:none;opacity:.58;animation:chipFree .36s ease;}
+.heap-chip.is-free .heap-dot{background:transparent;border:1.5px dashed var(--muted);}
+.heap-chip.is-free .heap-addr,.heap-chip.is-free .heap-cls{text-decoration:line-through;color:var(--muted);}
+.heap-chip.is-free .heap-state{background:rgba(19,36,30,.06);color:var(--muted);text-decoration:none;}
+.heap-note{margin-top:4px;font-size:10.3px;line-height:1.68;color:var(--muted);}
+.heap-note code{font-size:.95em;background:rgba(19,36,30,.06);color:var(--ink-2);padding:.04em .3em;border-radius:4px;}
+.bench-foot{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding:10px 22px 11px;border-top:1.5px dashed var(--line-strong);background:rgba(19,36,30,.035);font-size:11.8px;line-height:1.7;color:var(--muted);}
+.bench-foot p{min-width:0;}
+.bench-foot code{font-size:.92em;background:rgba(13,110,96,.1);color:#0a4a41;padding:.06em .34em;border-radius:5px;}
+.foot-arrow{margin-right:3px;color:var(--coral-deep);font-weight:700;}
+.mix-btn{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 13px;border:1.5px solid var(--ink);border-radius:999px;background:var(--butter);color:var(--ink);font-size:11.8px;font-weight:700;cursor:pointer;box-shadow:2px 2px 0 var(--ink);transition:transform .18s,box-shadow .18s,background .2s,opacity .2s;}
+.mix-btn:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink);}
+.mix-btn:active:not(:disabled){transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink);}
+.mix-btn:disabled{opacity:.45;cursor:default;box-shadow:none;}
+.mix-ico{font-family:var(--font-mono);font-weight:700;font-size:13px;line-height:1;}
+
+@keyframes ledPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.32);}}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes logIn{from{opacity:0;transform:translateY(3px);}to{opacity:1;transform:none;}}
+@keyframes chipPop{from{opacity:0;transform:translateY(8px) scale(.94);}to{opacity:1;transform:none;}}
+@keyframes chipFree{0%{transform:scale(1);}45%{transform:scale(.95) rotate(-1.4deg);}100%{transform:none;}}
+
+/* ============================================================
+   08 · 生活比喻
+   ============================================================ */
+.analogy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
+.analogy-card{position:relative;display:flex;flex-direction:column;gap:8px;padding:21px 23px 21px;background:var(--white);border:1.5px solid var(--ink);border-radius:22px;box-shadow:var(--shadow-sm);overflow:hidden;}
+.analogy-card:nth-child(2){background:var(--butter);}
+.analogy-card:nth-child(3){background:var(--mint-light);}
+.analogy-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.analogy-icon{width:54px;height:54px;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--ink);border-radius:15px;background:var(--white);box-shadow:3px 3px 0 var(--ink);color:var(--ink);}
+.analogy-icon svg{width:36px;height:36px;display:block;overflow:visible;}
+.analogy-no{padding-top:3px;font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--muted);}
+.analogy-card h3{margin-top:2px;font-size:clamp(19px,2vw,23px);font-weight:850;line-height:1.42;letter-spacing:-.01em;}
+.analogy-card h3 br{display:block;}
+.analogy-card p{font-size:13.6px;line-height:1.9;color:var(--ink-2);}
+.analogy-card p code{background:rgba(19,36,30,.08);color:var(--ink);font-size:.87em;padding:.07em .35em;border-radius:5px;}
+.analogy-card p.analogy-code{margin-top:auto;padding:9px 11px;border-radius:10px;background:var(--ink);color:#fff6df;font-family:var(--font-mono);font-size:10.8px;font-weight:500;line-height:1.7;overflow-x:auto;white-space:pre;}
+.analogy-card p.analogy-code code{background:transparent;color:inherit;font-size:inherit;padding:0;white-space:pre;}
+
+/* ============================================================
+   09 · 三台成品 + 扩展
+   ============================================================ */
+.fleet-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch;}
+.rig-card{display:flex;flex-direction:column;background:var(--white);border:1.5px solid var(--ink);border-radius:20px;box-shadow:var(--shadow-sm);overflow:hidden;}
+.rig-strip{height:6px;flex:0 0 auto;background:linear-gradient(90deg,var(--coral) 0 33.33%,var(--yellow) 33.33% 66.66%,var(--teal) 66.66% 100%);}
+.rig-body{padding:15px 18px 18px;display:flex;flex-direction:column;flex:1;min-width:0;}
+.rig-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.rig-no{font-size:9.2px;font-weight:700;letter-spacing:.1em;color:var(--muted);}
+.rig-badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;border:1px solid var(--ink);font-size:10.5px;font-weight:700;white-space:nowrap;background:var(--blush);}
+.rig-card:nth-child(2) .rig-badge{background:var(--mint);}
+.rig-card:nth-child(3) .rig-badge{background:var(--butter);}
+.rig-card h3{margin-top:9px;font-size:21px;font-weight:850;line-height:1.35;}
+.rig-card h3 span{font-size:12.5px;font-weight:600;color:var(--muted);margin-left:4px;white-space:nowrap;}
+.rig-parts{list-style:none;margin:11px 0 0;padding:0;display:grid;gap:5px;}
+.rig-parts li{display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:8px;background:rgba(19,36,30,.04);font-size:11.3px;line-height:1.5;min-width:0;}
+.rig-parts li i{flex:0 0 auto;width:8px;height:8px;border-radius:3px;background:var(--accent);}
+.rig-parts li span{flex:0 0 31px;color:var(--muted);font-weight:600;}
+.rig-parts li code{font-family:var(--font-mono);font-size:10.6px;font-weight:700;color:var(--accent-deep);background:transparent;padding:0;overflow-wrap:anywhere;min-width:0;}
+.rig-console{margin-top:11px;padding:8px 11px 9px;border-radius:11px;background:#0b1b16;border:1.5px solid var(--ink);color:#fff7e0;font-family:var(--font-mono);font-size:10.3px;line-height:1.85;}
+.rig-console-cap{display:block;margin-bottom:2px;font-size:8.2px;letter-spacing:.08em;color:rgba(251,246,233,.48);}
+.rig-console p{white-space:normal;overflow-wrap:anywhere;}
+.rig-note{margin-top:11px;font-size:12.1px;line-height:1.8;color:var(--muted);}
+.rig-note strong{color:var(--ink);font-weight:700;}
+.rig-note code{font-size:.92em;}
+
+.extension{margin-top:17px;display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:22px;align-items:center;padding:25px 27px;border-radius:24px;background:var(--ink);color:var(--cream);border:1.5px solid #061310;box-shadow:7px 8px 0 var(--yellow);}
+.extension-copy{min-width:0;}
+.extension .mini-kicker{color:var(--yellow);}
+.extension h3{margin-top:7px;font-size:clamp(23px,2.7vw,32px);font-weight:850;line-height:1.42;color:#fff8e9;letter-spacing:-.01em;}
+.extension h3 em{font-style:normal;color:var(--yellow);white-space:nowrap;}
+.extension p{margin-top:9px;font-size:13.1px;line-height:1.88;color:rgba(251,246,233,.76);}
+.extension p code{background:rgba(251,246,233,.1);color:#fff3d0;padding:.07em .34em;border-radius:5px;}
+.extension-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;}
+.extension-tags span{padding:3px 10px;border:1px solid rgba(251,246,233,.28);border-radius:999px;font-size:10.8px;font-weight:600;color:rgba(251,246,233,.86);}
+.extension-code{min-width:0;padding:13px 15px;border-radius:15px;background:#0a1a16;border:1px solid rgba(251,246,233,.16);overflow-x:auto;}
+.ec-cap{display:block;margin-bottom:6px;font-size:8.6px;font-weight:700;letter-spacing:.08em;color:rgba(251,246,233,.45);}
+.extension-code pre{font-family:var(--font-mono);font-size:11px;line-height:1.86;color:#e9e2d1;white-space:pre;overflow-x:auto;}
+.c-kw{color:#ff9f88;}
+.c-type{color:#f5cd71;}
+.c-fn{color:#8fd8d3;}
+.c-str{color:#b7e3a8;}
+.c-com{color:#81988d;}
+
+/* ============================================================
+   10 · 代码工作台
+   ============================================================ */
+.code-workbench{background:#0b1b16;border:2px solid #06110e;border-radius:24px;overflow:hidden;box-shadow:8px 9px 0 var(--ink);color:#eae3d3;}
+.code-chrome{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 16px;background:#13241e;border-bottom:1px solid rgba(251,246,233,.12);}
+.code-file{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:600;letter-spacing:.02em;color:rgba(251,246,233,.86);}
+.copy-btn{margin-left:auto;flex:0 0 auto;min-height:30px;padding:4px 12px;border:1px solid rgba(251,246,233,.34);border-radius:999px;background:rgba(251,246,233,.06);color:rgba(251,246,233,.9);font-size:11px;font-weight:700;cursor:pointer;transition:background .2s,border-color .2s,color .2s;}
+.copy-btn:hover{background:var(--yellow);color:var(--ink);border-color:var(--yellow);}
+.copy-btn.is-copied{background:#7fc4a3;color:var(--ink);border-color:#7fc4a3;}
+.code-tabs{display:flex;gap:4px;padding:9px 12px 0;overflow-x:auto;background:#0f211c;border-bottom:1px solid rgba(251,246,233,.12);scrollbar-width:thin;scrollbar-color:rgba(251,246,233,.2) transparent;}
+.code-tab{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding:9px 13px 10px;border:1px solid transparent;border-bottom:none;border-radius:10px 10px 0 0;background:transparent;color:rgba(251,246,233,.62);font-family:var(--font-mono);font-size:10.8px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s;}
+.code-tab small{font-size:8.5px;font-weight:700;letter-spacing:.04em;color:rgba(251,246,233,.38);}
+.code-tab:hover{color:#fff8e9;background:rgba(251,246,233,.06);}
+.code-tab.is-active{background:var(--cream);color:var(--ink);}
+.code-tab.is-active small{color:var(--coral-deep);}
+.code-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr);align-items:stretch;}
+.code-pane{min-width:0;background:#0b1b16;border-right:1.5px solid rgba(251,246,233,.12);}
+.code-scroll{margin:0;max-height:588px;overflow:auto;padding:14px 0 18px;font-family:var(--font-mono);font-size:12.6px;line-height:1.82;color:#e9e2d1;scrollbar-width:thin;scrollbar-color:rgba(251,246,233,.22) transparent;tab-size:4;}
+.code-scroll code{display:block;font-family:inherit;font-size:inherit;background:transparent;padding:0;white-space:pre;}
+.code-row{display:flex;align-items:baseline;width:max-content;min-width:100%;padding-right:22px;}
+.code-row:hover{background:rgba(251,246,233,.04);}
+.code-row .ln{position:sticky;left:0;z-index:1;flex:0 0 46px;width:46px;padding-right:13px;text-align:right;font-size:10.4px;color:rgba(234,227,211,.26);background:#0b1b16;user-select:none;}
+.code-row .lc{white-space:pre;}
+.tok-kw{color:#ff9e87;}
+.tok-type{color:#f5cd71;}
+.tok-fn{color:#8fd8d3;}
+.tok-str{color:#b9e5a9;}
+.tok-num{color:#cdb9ff;}
+.tok-com{color:#7d9589;font-style:italic;}
+.tok-pre{color:#f0b17a;}
+.tok-ns{color:#e5cda0;}
+.tok-id{color:inherit;}
+
+.notes-panel{min-width:0;display:flex;flex-direction:column;padding:18px 20px 19px;background:var(--cream);color:var(--ink);}
+.notes-kicker{font-size:9px;font-weight:700;letter-spacing:.1em;color:var(--teal);}
+.notes-panel h3{margin-top:5px;font-size:19px;font-weight:850;line-height:1.4;letter-spacing:-.005em;}
+.notes-list{list-style:none;margin:11px 0 0;padding:0;display:grid;gap:8px;counter-reset:note;}
+.notes-list li{position:relative;padding-left:24px;font-size:12.6px;line-height:1.82;color:var(--ink-2);counter-increment:note;}
+.notes-list li::before{content:counter(note);position:absolute;left:0;top:3px;width:17px;height:17px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;background:var(--butter);border:1px solid var(--ink);font-family:var(--font-mono);font-size:8.8px;font-weight:800;color:var(--ink);line-height:1;}
+.notes-list code{font-size:.87em;background:rgba(13,110,96,.1);color:#0a4a41;padding:.07em .32em;border-radius:4px;overflow-wrap:anywhere;}
+.patch-card{margin-top:auto;padding:11px 12px 12px;border:1.5px dashed var(--coral-deep);border-radius:12px;background:var(--blush);}
+.patch-tag{display:inline-block;padding:2px 7px;border-radius:5px;background:var(--coral-deep);color:#fff8e9;font-size:8.6px;font-weight:700;letter-spacing:.05em;}
+.patch-card pre{margin:7px 0 0;padding:7px 9px;border-radius:8px;background:rgba(251,246,233,.72);font-family:var(--font-mono);font-size:10.6px;line-height:1.7;overflow-x:auto;color:var(--ink);white-space:pre;}
+.patch-card p{margin-top:7px;font-size:11.2px;line-height:1.75;color:var(--ink-2);}
+.patch-card p code{background:rgba(19,36,30,.07);padding:.04em .3em;border-radius:4px;font-size:.92em;}
+.notes-list + .patch-card{margin-top:14px;}
+.code-footnote{margin-top:13px;display:flex;gap:7px;align-items:flex-start;font-size:12.1px;line-height:1.85;color:var(--muted);}
+.code-footnote > span{flex:0 0 auto;color:var(--coral-deep);font-weight:700;}
+
+/* ============================================================
+   11 · 收工小结与小测
+   ============================================================ */
+.recap-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-bottom:17px;}
+.recap-card{padding:13px 16px 14px;border:1.5px solid var(--ink);border-radius:16px;background:var(--white);box-shadow:3px 3px 0 var(--ink);}
+.recap-no{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--coral-deep);}
+.recap-card h3{margin-top:2px;font-size:17px;font-weight:850;line-height:1.4;}
+.recap-card p{margin-top:4px;font-size:12.3px;line-height:1.8;color:var(--muted);}
+.quiz-card{padding:21px 24px 20px;background:var(--white);border:1.5px solid var(--ink);border-radius:24px;box-shadow:var(--shadow-md);overflow:hidden;}
+.quiz-head{display:flex;align-items:flex-end;justify-content:space-between;gap:9px 20px;flex-wrap:wrap;padding-bottom:13px;border-bottom:1.5px solid var(--ink);}
+.quiz-head h3{margin-top:4px;font-size:clamp(22px,2.6vw,28px);font-weight:850;line-height:1.3;}
+.quiz-status{display:flex;flex-direction:column;align-items:flex-end;gap:5px;font-family:var(--font-mono);font-size:10px;font-weight:600;color:var(--muted);}
+.quiz-dots{display:flex;gap:5px;}
+.quiz-dots i{display:block;width:20px;height:5px;border-radius:3px;background:rgba(19,36,30,.12);transition:background .25s;}
+.quiz-dots i.is-ok{background:var(--good);}
+.quiz-dots i.is-bad{background:var(--coral);}
+.quiz-list{display:flex;flex-direction:column;}
+.quiz-item{padding:17px 0 18px;border-bottom:1px dashed var(--line-strong);}
+.quiz-item:last-child{border-bottom:none;}
+.quiz-q{display:flex;gap:10px;align-items:flex-start;}
+.q-no{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:25px;padding:0 7px;border-radius:7px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:800;letter-spacing:.03em;margin-top:2px;}
+.quiz-q h3{font-size:15.2px;font-weight:800;line-height:1.7;letter-spacing:.003em;min-width:0;}
+.quiz-code{margin-top:8px;display:inline-block;padding:8px 11px;border-radius:9px;background:var(--ink);color:#fff7e0;font-family:var(--font-mono);font-size:11.2px;line-height:1.75;white-space:pre;overflow-x:auto;max-width:100%;}
+.quiz-options{display:grid;gap:7px;margin-top:10px;padding-left:44px;}
+.quiz-opt{display:flex;align-items:flex-start;gap:9px;width:100%;padding:8px 10px;border:1.5px solid var(--line-strong);border-radius:11px;background:var(--cream);color:var(--ink);font-size:12.8px;line-height:1.7;text-align:left;cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s,opacity .2s;}
+.quiz-opt:hover:not(:disabled){border-color:var(--ink);background:#fff;box-shadow:2px 2px 0 var(--ink);}
+.quiz-opt:disabled{cursor:default;}
+.opt-letter{flex:0 0 auto;width:23px;height:23px;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--ink);border-radius:7px;background:var(--white);font-family:var(--font-mono);font-size:10px;font-weight:800;line-height:1;margin-top:1px;}
+.opt-text{flex:1;min-width:0;overflow-wrap:anywhere;}
+.opt-mark{flex:0 0 auto;align-self:center;font-size:10px;font-weight:700;white-space:nowrap;color:var(--muted);}
+.quiz-opt.is-correct{background:var(--good-soft);border-color:var(--good);box-shadow:2px 2px 0 var(--good);}
+.quiz-opt.is-correct .opt-letter{background:var(--good);border-color:var(--good);color:#fff;}
+.quiz-opt.is-correct .opt-mark{color:var(--good);}
+.quiz-opt.is-wrong{background:var(--blush);border-color:var(--coral-deep);box-shadow:2px 2px 0 var(--coral-deep);}
+.quiz-opt.is-wrong .opt-letter{background:var(--coral-deep);border-color:var(--coral-deep);color:#fff;}
+.quiz-opt.is-wrong .opt-mark{color:var(--coral-deep);}
+.quiz-opt:disabled:not(.is-correct):not(.is-wrong):not(.is-chosen){opacity:.52;}
+.quiz-opt.is-chosen:not(.is-wrong):not(.is-correct){box-shadow:3px 3px 0 var(--ink);}
+.quiz-feedback{margin:9px 0 0 44px;padding:9px 12px;border-radius:11px;border-left:4px solid var(--line-strong);background:var(--cream);font-size:12.4px;line-height:1.82;color:var(--ink-2);}
+.quiz-feedback.is-ok{border-left-color:var(--good);background:var(--good-soft);}
+.quiz-feedback.is-bad{border-left-color:var(--coral-deep);background:var(--blush);}
+.quiz-feedback strong{display:block;margin-bottom:3px;font-size:12.5px;font-weight:800;color:var(--ink);}
+.quiz-feedback p + p{margin-top:5px;}
+.quiz-feedback code{font-size:.9em;}
+.quiz-result{display:flex;gap:11px;align-items:flex-start;margin-top:15px;padding:13px 15px;border:1.5px solid var(--ink);border-radius:15px;background:var(--butter);box-shadow:3px 3px 0 var(--ink);}
+.result-spark{flex:0 0 auto;font-size:17px;line-height:1.5;color:var(--coral-deep);}
+.quiz-result strong{font-size:15px;font-weight:850;}
+.quiz-result p{margin-top:2px;font-size:12.4px;line-height:1.75;color:var(--ink-2);}
+.quiz-actions{display:flex;align-items:center;justify-content:space-between;gap:9px 16px;flex-wrap:wrap;margin-top:15px;}
+.quiz-actions-note{font-size:11.3px;line-height:1.7;color:var(--muted);}
+.quiz-actions .btn{min-height:40px;padding:7px 16px;font-size:12.3px;}
+
+/* ============================================================
+   12 · 页脚
+   ============================================================ */
+.site-footer{padding:27px 0 25px;background:#0c2a24;color:var(--cream);border-top:1.5px solid #061713;}
+.footer-inner{display:flex;align-items:flex-start;justify-content:space-between;gap:16px 30px;flex-wrap:wrap;}
+.footer-brand{display:flex;align-items:flex-start;gap:12px;max-width:670px;}
+.footer-brand .brand-mark{flex:0 0 auto;box-shadow:2.5px 2.5px 0 rgba(0,0,0,.5);}
+.footer-brand strong{display:block;font-size:15px;font-weight:800;letter-spacing:.04em;color:#fff8e9;}
+.footer-brand p{margin-top:5px;font-size:11.8px;line-height:1.8;color:rgba(251,246,233,.6);}
+.footer-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:11.3px;color:rgba(251,246,233,.58);}
+.footer-right a{color:var(--yellow);font-weight:700;text-decoration:none;border-bottom:1px solid rgba(242,196,79,.45);padding-bottom:1px;}
+.footer-right a:hover{border-color:var(--yellow);}
+
+/* ============================================================
+   13 · 响应式
+   ============================================================ */
+@media (max-width:1120px){
+  .chapter-nav{display:none;}
+  .nav-cta{display:inline-flex;}
+}
+@media (max-width:1020px){
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:30px;}
+  .hero-art-wrap{justify-self:center;max-width:470px;}
+  .hero::after{bottom:-34px;}
+  .bench-grid{grid-template-columns:minmax(0,1fr);}
+  .slots{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .stage{margin-top:1px;}
+  .code-layout{grid-template-columns:minmax(0,1fr);}
+  .code-pane{border-right:none;border-bottom:1.5px solid rgba(251,246,233,.12);}
+  .code-scroll{max-height:480px;}
+  .notes-panel .patch-card{margin-top:14px;}
+}
+@media (max-width:900px){
+  .parts-grid{grid-template-columns:minmax(0,1fr);}
+  .part-desc{min-height:0;}
+  .concept-grid{grid-template-columns:minmax(0,1fr);}
+  .fleet-grid{grid-template-columns:minmax(0,1fr);}
+  .extension{grid-template-columns:minmax(0,1fr);gap:16px;}
+  .recap-grid{grid-template-columns:minmax(0,1fr);}
+}
+@media (max-width:820px){
+  .slots{grid-template-columns:minmax(0,1fr);}
+  .analogy-grid{grid-template-columns:minmax(0,1fr);}
+}
+@media (max-width:760px){
+  .arch-row{grid-template-columns:minmax(0,1fr);gap:6px;}
+  .arch-arrow .wide{display:none;}
+  .arch-arrow .tall{display:inline;}
+  .arch-arrow{padding-left:2px;}
+  .header-tag{display:none;}
+}
+@media (max-width:640px){
+  :root{--header-h:58px;}
+  .wrap{width:min(1160px,calc(100% - 28px));}
+  .nav-shell{width:calc(100% - 24px);gap:10px;}
+  .brand{gap:9px;}
+  .brand-mark{width:32px;height:32px;}
+  .brand-text strong{font-size:14px;}
+  .brand-text small{font-size:7.8px;letter-spacing:.08em;}
+  .nav-cta{padding:8px 12px;font-size:12px;}
+  .section{padding:54px 0;}
+  .section-title{font-size:clamp(28px,8.4vw,36px);}
+  .section-lede{font-size:14.6px;}
+  .hero{padding:30px 0 48px;}
+  .hero h1{font-size:clamp(43px,12.6vw,62px);}
+  .hero-lead{font-size:15.6px;line-height:1.85;}
+  .hero-desc{font-size:13px;}
+  .hero-actions{gap:9px 9px;}
+  .hero-actions .btn{padding:10px 17px;font-size:13.5px;min-height:46px;}
+  .hero-meta{font-size:11.5px;}
+  .hero-art-wrap{max-width:410px;}
+  .spec-item{font-size:11px;padding:0 15px;}
+  .part-card{padding:21px 18px 18px;}
+  .arch-card{padding:17px 14px 15px;}
+  .pure-card{padding:21px 18px 19px;}
+  .computer-card{padding:19px 17px 17px;}
+  .bench-chrome{padding:0 12px;gap:8px;}
+  .chrome-tag{display:none;}
+  .bench-head{padding:14px 14px 11px;}
+  .bench-grid{padding:0 12px 12px;gap:11px;}
+  .slots{gap:8px;}
+  .slot{padding:10px 10px 9px 12px;}
+  .heap{margin:0 12px 11px;padding:9px 10px 8px;}
+  .heap-note{font-size:9.9px;}
+  .bench-foot{padding:10px 13px 11px;}
+  .console-body{height:140px;font-size:10.4px;line-height:1.72;}
+  .console-hint{display:none;}
+  .call{padding:7px 8px;gap:3px 7px;grid-template-columns:23px minmax(0,1fr) auto;}
+  .call-idx{width:22px;height:22px;font-size:10px;}
+  .call-code{font-size:11.8px;}
+  .call-target{font-size:9.1px;}
+  .call-state{font-size:9.4px;gap:4px;}
+  .call-voice{font-size:11.8px;}
+  .power-panel{padding:10px 10px 10px 12px;}
+  .power-info strong{font-size:16px;}
+  .power-btn{padding:6px 12px 6px 7px;gap:7px;min-height:46px;}
+  .power-ring{width:31px;height:31px;}
+  .analogy-card{padding:19px 17px 18px;}
+  .extension{padding:21px 17px;box-shadow:5px 6px 0 var(--yellow);}
+  .rig-body{padding:14px 15px 16px;}
+  .code-workbench{border-radius:19px;box-shadow:5px 6px 0 var(--ink);}
+  .code-chrome{padding:0 11px;gap:8px;}
+  .code-tabs{padding:8px 8px 0;}
+  .code-tab{padding:8px 11px 9px;font-size:10.3px;}
+  .code-scroll{font-size:11.7px;line-height:1.78;max-height:430px;padding:11px 0 14px;}
+  .code-row .ln{flex-basis:36px;width:36px;padding-right:9px;font-size:9.6px;}
+  .code-row{padding-right:16px;}
+  .notes-panel{padding:15px 14px 16px;}
+  .notes-panel h3{font-size:17.5px;}
+  .notes-list li{font-size:12.2px;}
+  .recap-grid{gap:9px;}
+  .quiz-card{padding:17px 14px 17px;border-radius:19px;box-shadow:5px 6px 0 var(--ink);}
+  .quiz-options{padding-left:0;}
+  .quiz-feedback{margin-left:0;}
+  .quiz-q h3{font-size:14.3px;}
+  .quiz-status{align-items:flex-start;}
+  .q-no{margin-top:2px;}
+  .quiz-opt{padding:8px 8px;gap:8px;font-size:12.4px;}
+  .opt-mark{font-size:9.4px;}
+  .footer-right{align-items:flex-start;}
+  .footer-inner{gap:15px;}
+}
+@media (max-width:380px){
+  .hero h1{font-size:clamp(38px,12.2vw,48px);letter-spacing:-.04em;}
+  .brand-text small{display:none;}
+  .call-state-text{display:inline;}
+  .power-info small{font-size:10px;}
+  .power-btn{padding-right:10px;}
+  .code-tab small{display:none;}
+}
+
+/* ============================================================
+   14 · 减弱动效
+   ============================================================ */
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important;}
+  .js .reveal{opacity:1 !important;transform:none !important;}
+  .spec-track{animation:none !important;width:auto;flex-wrap:wrap;justify-content:center;}
+  .spec-group{flex-wrap:wrap;justify-content:center;row-gap:2px;}
+  .spec-dup{display:none;}
+}
+</style>
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body id="top">
+
+<a class="skip-link" href="#main">跳到正文</a>
+<noscript><div class="noscript">本页的互动装机台、代码高亮与小测验需要启用 JavaScript；启用后刷新即可。</div></noscript>
+<div class="scroll-progress" aria-hidden="true"><span id="progressBar"></span></div>
+
+<header class="site-header">
+  <div class="nav-shell">
+    <a class="brand" href="#top" aria-label="装机台 · 回到顶部">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-text"><strong>装机台</strong><small>POLY · LAB 60</small></span>
+    </a>
+    <nav class="chapter-nav" aria-label="本课章节">
+      <a class="nav-link" href="#parts"><span class="nav-num">01</span>认零件</a>
+      <a class="nav-link" href="#bench"><span class="nav-num">02</span>装机台</a>
+      <a class="nav-link" href="#analogies"><span class="nav-num">03</span>生活比喻</a>
+      <a class="nav-link" href="#fleet"><span class="nav-num">04</span>三台成品</a>
+      <a class="nav-link" href="#code"><span class="nav-num">05</span>读代码</a>
+      <a class="nav-link" href="#quiz"><span class="nav-num">06</span>小测验</a>
+    </nav>
+    <span class="header-tag">C++ 多态 · 互动课</span>
+    <a class="nav-cta" href="#bench">去装机 <span aria-hidden="true">→</span></a>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ============================================================
+       首屏
+       ============================================================ -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="hero-kicker"><span class="kicker-pip" aria-hidden="true"></span> C++ 多态 <span class="kicker-slash" aria-hidden="true">/</span> 案例三 · 电脑组装 <span class="kicker-lesson">LESSON 60</span></p>
+          <h1 id="hero-title"><span class="hero-line">同一个插槽，</span><span class="hero-line">不同的<span class="hero-mark">本事</span>。</span></h1>
+          <p class="hero-lead">Computer 只认三个抽象接口，开机只喊一声 <code>doWork()</code>；插上 Intel 还是 Lenovo，<strong>由零件自己决定怎么干活</strong>。这一课，把上一课画好的图，真的装起来。</p>
+          <p class="hero-desc">从抽象类、纯虚函数，到 <code>new</code> 出零件、<code>delete</code> 清场——课堂上的整段实现，一段不落。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#bench">去装机台，按开机 <span class="arrow" aria-hidden="true">→</span></a>
+            <a class="btn btn-ghost" href="#code">先看完整代码</a>
+          </div>
+          <p class="hero-meta"><span>零基础友好</span><span>约 10 分钟</span><span>可编译源码</span><span>离线单文件</span></p>
+        </div>
+        <div class="hero-art-wrap">
+          <svg class="hero-svg" viewBox="0 0 540 510" role="img" aria-labelledby="heroArtTitle heroArtDesc">
+            <title id="heroArtTitle">装机台示意图：三件零件插进 Computer 的三个接口</title>
+            <desc id="heroArtDesc">一块深绿色主板上插着 CPU、显卡和内存条三张零件卡。CPU 对应 m_cpu 调用 calculator，显卡对应 m_vc 调用 display，内存条对应 m_mem 调用 storage。右上角贴着第 60 课的标签。</desc>
+            <defs>
+              <radialGradient id="heroGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0" stop-color="#f2c44f" stop-opacity=".62"/>
+                <stop offset="1" stop-color="#f2c44f" stop-opacity="0"/>
+              </radialGradient>
+              <pattern id="boardDots" width="18" height="18" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="2" r="1" fill="#fbf6e9" opacity=".17"/>
+              </pattern>
+            </defs>
+            <circle cx="398" cy="120" r="178" fill="url(#heroGlow)"/>
+            <circle cx="268" cy="262" r="228" fill="none" stroke="#13241e" stroke-opacity=".14" stroke-width="1.5" stroke-dasharray="3 9"/>
+            <path d="M34 154l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#e9583b" opacity=".72"/>
+            <g transform="rotate(-1.8 270 260)">
+              <rect x="64" y="84" width="430" height="366" rx="30" fill="#13241e"/>
+              <rect x="56" y="74" width="430" height="366" rx="30" fill="#0c3a33" stroke="#13241e" stroke-width="3"/>
+              <rect x="70" y="88" width="402" height="338" rx="22" fill="url(#boardDots)" stroke="#fbf6e9" stroke-opacity=".14" stroke-width="1.2"/>
+              <path d="M84 414 H106 V396 H126" fill="none" stroke="#8fd8d3" stroke-opacity=".34" stroke-width="1.6"/>
+              <path d="M84 102 H118 V122" fill="none" stroke="#8fd8d3" stroke-opacity=".34" stroke-width="1.6"/>
+              <circle cx="128" cy="396" r="3" fill="#f2c44f" opacity=".75"/>
+              <circle cx="120" cy="124" r="3" fill="#e9583b" opacity=".85"/>
+              <text x="142" y="111" class="t-mono" font-size="10.5" font-weight="700" letter-spacing="1.1" fill="#f8e8b5">COMPUTER · doWork()</text>
+              <rect x="382" y="95" width="72" height="22" rx="11" fill="#e9583b"/>
+              <circle cx="396" cy="106" r="3" fill="#13241e"/>
+              <text x="428" y="110" text-anchor="middle" class="t-mono" font-size="8.5" font-weight="800" letter-spacing=".6" fill="#13241e">POWER</text>
+
+              <!-- CPU 卡 -->
+              <rect x="76" y="132" width="384" height="76" rx="16" fill="#fbf6e9" stroke="#13241e" stroke-width="2.5"/>
+              <rect x="68" y="160" width="10" height="20" rx="3" fill="#e9583b" stroke="#13241e" stroke-width="1.5"/>
+              <rect x="89" y="145" width="50" height="50" rx="12" fill="#f9ded2" stroke="#13241e" stroke-width="2"/>
+              <text x="114" y="176" text-anchor="middle" class="t-mono" font-size="12" font-weight="800" fill="#9c3623">CPU</text>
+              <text x="152" y="163" font-size="17" font-weight="800" fill="#13241e">CPU · 负责计算</text>
+              <text x="152" y="185" class="t-mono" font-size="11.5" font-weight="600" fill="#57675d"><tspan>m_cpu-&gt;</tspan><tspan font-weight="700" fill="#9c3623">calculator()</tspan></text>
+              <circle cx="436" cy="156" r="5" fill="#e9583b" stroke="#13241e" stroke-width="1.6"/>
+              <g fill="#13241e" opacity=".72"><rect x="366" y="207" width="5" height="6" rx="1"/><rect x="384" y="207" width="5" height="6" rx="1"/><rect x="402" y="207" width="5" height="6" rx="1"/><rect x="420" y="207" width="5" height="6" rx="1"/><rect x="438" y="207" width="5" height="6" rx="1"/></g>
+
+              <!-- 显卡卡 -->
+              <rect x="76" y="220" width="384" height="76" rx="16" fill="#fbf6e9" stroke="#13241e" stroke-width="2.5"/>
+              <rect x="68" y="248" width="10" height="20" rx="3" fill="#e6b13c" stroke="#13241e" stroke-width="1.5"/>
+              <rect x="89" y="233" width="50" height="50" rx="12" fill="#f9eabf" stroke="#13241e" stroke-width="2"/>
+              <text x="114" y="264" text-anchor="middle" class="t-mono" font-size="11.5" font-weight="800" fill="#6f4f08">GPU</text>
+              <text x="152" y="251" font-size="17" font-weight="800" fill="#13241e">显卡 · 负责显示</text>
+              <text x="152" y="273" class="t-mono" font-size="11.5" font-weight="600" fill="#57675d"><tspan>m_vc-&gt;</tspan><tspan font-weight="700" fill="#6f4f08">display()</tspan></text>
+              <circle cx="436" cy="244" r="5" fill="#e6b13c" stroke="#13241e" stroke-width="1.6"/>
+              <g fill="#13241e" opacity=".72"><rect x="366" y="295" width="5" height="6" rx="1"/><rect x="384" y="295" width="5" height="6" rx="1"/><rect x="402" y="295" width="5" height="6" rx="1"/><rect x="420" y="295" width="5" height="6" rx="1"/><rect x="438" y="295" width="5" height="6" rx="1"/></g>
+
+              <!-- 内存条卡 -->
+              <rect x="76" y="308" width="384" height="76" rx="16" fill="#fbf6e9" stroke="#13241e" stroke-width="2.5"/>
+              <rect x="68" y="336" width="10" height="20" rx="3" fill="#0d6e60" stroke="#13241e" stroke-width="1.5"/>
+              <rect x="89" y="321" width="50" height="50" rx="12" fill="#d8eadd" stroke="#13241e" stroke-width="2"/>
+              <text x="114" y="352" text-anchor="middle" class="t-mono" font-size="11.5" font-weight="800" fill="#0a4c42">RAM</text>
+              <text x="152" y="339" font-size="17" font-weight="800" fill="#13241e">内存条 · 负责存储</text>
+              <text x="152" y="361" class="t-mono" font-size="11.5" font-weight="600" fill="#57675d"><tspan>m_mem-&gt;</tspan><tspan font-weight="700" fill="#0a4c42">storage()</tspan></text>
+              <circle cx="436" cy="332" r="5" fill="#0d6e60" stroke="#13241e" stroke-width="1.6"/>
+              <g fill="#13241e" opacity=".72"><rect x="366" y="383" width="5" height="6" rx="1"/><rect x="384" y="383" width="5" height="6" rx="1"/><rect x="402" y="383" width="5" height="6" rx="1"/><rect x="420" y="383" width="5" height="6" rx="1"/><rect x="438" y="383" width="5" height="6" rx="1"/></g>
+
+              <text x="94" y="416" font-size="11.2" font-weight="600" fill="#f8e8b5" opacity=".84">Computer 只认接口，不认品牌——插上谁，谁干活。</text>
+            </g>
+            <g transform="rotate(7 474 66)">
+              <circle cx="479" cy="71" r="39" fill="#13241e" opacity=".9"/>
+              <circle cx="474" cy="66" r="39" fill="#f2c44f" stroke="#13241e" stroke-width="2.5"/>
+              <circle cx="474" cy="66" r="30" fill="none" stroke="#13241e" stroke-opacity=".35" stroke-width="1" stroke-dasharray="2 3"/>
+              <text x="474" y="67" text-anchor="middle" class="t-mono" font-size="23" font-weight="900" fill="#13241e">60</text>
+              <text x="474" y="81" text-anchor="middle" class="t-mono" font-size="7.5" font-weight="800" letter-spacing="1.6" fill="#13241e">LESSON</text>
+            </g>
+            <g transform="rotate(-3 122 470)">
+              <rect x="20" y="451" width="212" height="38" rx="10" fill="#13241e" opacity=".9"/>
+              <rect x="16" y="446" width="212" height="38" rx="10" fill="#fbf6e9" stroke="#13241e" stroke-width="2"/>
+              <text x="122" y="470" text-anchor="middle" font-size="12.5" font-weight="800" fill="#13241e">同一个插槽 · 不同本事</text>
+            </g>
+            <g transform="rotate(3 423 470)">
+              <rect x="324" y="451" width="206" height="38" rx="10" fill="#f2c44f" opacity=".8"/>
+              <rect x="320" y="446" width="206" height="38" rx="10" fill="#13241e" stroke="#13241e" stroke-width="2"/>
+              <text x="423" y="469" text-anchor="middle" class="t-mono" font-size="9.2" font-weight="600" fill="#f8e8b5">new IntelCPU / new LenovoCPU</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 代码跑马灯 -->
+  <div class="spec-strip" aria-hidden="true">
+    <div class="spec-track">
+      <div class="spec-group">
+        <span class="spec-item">CPU* m_cpu = new IntelCPU;</span>
+        <span class="spec-item">virtual void calculator() = 0;</span>
+        <span class="spec-item">m_cpu-&gt;calculator();</span>
+        <span class="spec-item">m_vc-&gt;display();</span>
+        <span class="spec-item">m_mem-&gt;storage();</span>
+        <span class="spec-item">delete m_cpu; m_cpu = NULL;</span>
+        <span class="spec-item">~Computer() { … }</span>
+        <span class="spec-item">class LenovoCPU : public CPU</span>
+      </div>
+      <div class="spec-group spec-dup">
+        <span class="spec-item">CPU* m_cpu = new IntelCPU;</span>
+        <span class="spec-item">virtual void calculator() = 0;</span>
+        <span class="spec-item">m_cpu-&gt;calculator();</span>
+        <span class="spec-item">m_vc-&gt;display();</span>
+        <span class="spec-item">m_mem-&gt;storage();</span>
+        <span class="spec-item">delete m_cpu; m_cpu = NULL;</span>
+        <span class="spec-item">~Computer() { … }</span>
+        <span class="spec-item">class LenovoCPU : public CPU</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       01 · 先认零件
+       ============================================================ -->
+  <section class="section" id="parts" aria-labelledby="parts-title">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <span class="eyebrow"><span class="eyebrow-no">01</span><span class="eyebrow-label">先认零件 · PARTS</span></span>
+        <h2 class="section-title" id="parts-title">三样零件，<span class="hl">各管一件事</span>。</h2>
+        <p class="section-lede">上一课把图纸画好了；这一课，先把图纸翻成代码。CPU 算、显卡显、内存存——但 <strong>Computer 不需要知道它们姓 Intel 还是姓 Lenovo</strong>，它只认三张“岗位说明书”。</p>
+      </header>
+
+      <div class="parts-grid">
+        <article class="part-card p-cpu reveal">
+          <div class="part-top"><span class="part-icon" aria-hidden="true">CPU</span><span class="part-kind">抽象零件 · 01</span></div>
+          <h3>CPU <small>中央处理器</small></h3>
+          <p class="part-role">负责 <b>计算</b></p>
+          <p class="part-desc">整台电脑里负责算数的零件。基类只规定“你得会算”，至于怎么算，交给具体厂商的子类去写。</p>
+          <p class="part-method"><span class="mono-tag">纯虚函数</span><code>virtual void calculator() = 0;</code></p>
+          <div class="part-vendors"><span class="vendor-chip">IntelCPU</span><span class="vendor-chip">LenovoCPU</span><span class="vendor-more">…</span></div>
+        </article>
+        <article class="part-card p-gpu reveal" style="--d:.08s">
+          <div class="part-top"><span class="part-icon" aria-hidden="true">GPU</span><span class="part-kind">抽象零件 · 02</span></div>
+          <h3>显卡 <small>VideoCard</small></h3>
+          <p class="part-role">负责 <b>显示</b></p>
+          <p class="part-desc">把画面“显”出来的零件。抽象类里只放一个纯虚函数 <code>display()</code>，谁来显示，谁自己实现。</p>
+          <p class="part-method"><span class="mono-tag">纯虚函数</span><code>virtual void display() = 0;</code></p>
+          <div class="part-vendors"><span class="vendor-chip">IntelVideoCard</span><span class="vendor-chip">LenovoVideoCard</span></div>
+        </article>
+        <article class="part-card p-ram reveal" style="--d:.16s">
+          <div class="part-top"><span class="part-icon" aria-hidden="true">RAM</span><span class="part-kind">抽象零件 · 03</span></div>
+          <h3>内存条 <small>Memory</small></h3>
+          <p class="part-role">负责 <b>存储</b></p>
+          <p class="part-desc">用来“存”数据的零件。抽象类只声明 <code>storage()</code>，具体存成什么样，由子类给出。</p>
+          <p class="part-method"><span class="mono-tag">纯虚函数</span><code>virtual void storage() = 0;</code></p>
+          <div class="part-vendors"><span class="vendor-chip">IntelMemory</span><span class="vendor-chip">LenovoMemory</span></div>
+        </article>
+      </div>
+
+      <div class="arch-card reveal">
+        <div class="arch-head">
+          <div><span class="mini-kicker">INHERITANCE MAP</span><h3>一张图看懂：谁继承谁</h3></div>
+          <p>左边只立规矩，右边才真正干活。</p>
+        </div>
+        <div class="arch-rows">
+          <div class="arch-row p-cpu">
+            <div class="arch-base"><span class="mono-tag">抽象基类</span><b>CPU</b><code>calculator()</code></div>
+            <span class="arch-arrow"><span class="wide">— public 继承 →</span><span class="tall">↓ public 继承</span></span>
+            <div class="arch-concrete"><span class="concrete-chip">IntelCPU</span><span class="concrete-chip">LenovoCPU</span></div>
+          </div>
+          <div class="arch-row p-gpu">
+            <div class="arch-base"><span class="mono-tag">抽象基类</span><b>VideoCard</b><code>display()</code></div>
+            <span class="arch-arrow"><span class="wide">— public 继承 →</span><span class="tall">↓ public 继承</span></span>
+            <div class="arch-concrete"><span class="concrete-chip">IntelVideoCard</span><span class="concrete-chip">LenovoVideoCard</span></div>
+          </div>
+          <div class="arch-row p-ram">
+            <div class="arch-base"><span class="mono-tag">抽象基类</span><b>Memory</b><code>storage()</code></div>
+            <span class="arch-arrow"><span class="wide">— public 继承 →</span><span class="tall">↓ public 继承</span></span>
+            <div class="arch-concrete"><span class="concrete-chip">IntelMemory</span><span class="concrete-chip">LenovoMemory</span></div>
+          </div>
+        </div>
+        <p class="arch-note">三件抽象零件、六家具体零件。明天想再加一个厂商，也只需要往右边这一列继续添子类。</p>
+      </div>
+
+      <div class="concept-grid">
+        <article class="pure-card reveal">
+          <span class="mini-kicker">THE KEY · 纯虚函数</span>
+          <p class="pure-big"><code style="background:none;color:inherit;padding:0;font-family:inherit">= 0</code> 不是<span class="strike">返回 0</span>，<br>是“<em>只立规矩</em>”。</p>
+          <p>在函数声明后面写 <code>= 0</code>，它就成了<strong>纯虚函数</strong>：没有函数体，基类不提供实现。含有纯虚函数的类叫<strong>抽象类</strong>，不能直接 new 出对象，只能等着被继承。</p>
+          <div class="pure-code"><code>virtual void calculator() = 0;</code></div>
+        </article>
+        <article class="computer-card reveal" style="--d:.08s">
+          <span class="mini-kicker">THE HOST · Computer</span>
+          <h3>整机只做三件事</h3>
+          <ol class="computer-list">
+            <li><span class="num" aria-hidden="true">1</span><div><b>收下三个基类指针</b><p><code>CPU* m_cpu</code>、<code>VideoCard* m_vc</code>、<code>Memory* m_mem</code>，在构造函数里接住。</p></div></li>
+            <li><span class="num" aria-hidden="true">2</span><div><b>用 doWork() 点名</b><p><code>m_cpu-&gt;calculator()</code> → <code>m_vc-&gt;display()</code> → <code>m_mem-&gt;storage()</code>，喊三声，各干各的。</p></div></li>
+            <li><span class="num" aria-hidden="true">3</span><div><b>用 ~Computer() 清场</b><p>关机时逐个 <code>delete</code> 三个零件并置空，堆区的账一笔勾销。</p></div></li>
+          </ol>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       02 · 装机台
+       ============================================================ -->
+  <section class="section lab-section" id="bench" aria-labelledby="bench-title">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <span class="eyebrow"><span class="eyebrow-no">02</span><span class="eyebrow-label">动手装机 · PLAYGROUND</span></span>
+        <h2 class="section-title" id="bench-title">点一下开机，看 <span class="hl">多态</span> 跑起来。</h2>
+        <p class="section-lede">左边挑品牌，右边按 <strong>POWER</strong>。<code>doWork()</code> 会依次点名三件零件；每个名字亮起时，留意它到底进了谁家的函数。关机时别走开——<code>~Computer()</code> 要逐件清理。</p>
+      </header>
+
+      <div class="bench reveal" id="playground" data-phase="off">
+        <div class="bench-chrome">
+          <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="chrome-file">computer_lab.cpp <span aria-hidden="true">—</span> 装机台</span>
+          <span class="chrome-tag"><i aria-hidden="true"></i> 实时演示 · 无需刷新</span>
+        </div>
+
+        <div class="bench-head">
+          <div>
+            <p class="bench-kicker mono">YOUR BUILD · 配置单</p>
+            <h3>三张零件卡，插进同一台 Computer</h3>
+          </div>
+          <p class="config-line"><span>当前配置</span><b id="cfgSummary">Intel · Intel · Intel</b></p>
+        </div>
+
+        <div class="bench-grid">
+          <div class="slots" role="group" aria-label="为三件零件选择品牌">
+            <article class="slot p-cpu" data-part="cpu">
+              <div class="slot-head">
+                <span class="slot-icon" aria-hidden="true">CPU</span>
+                <div class="slot-name"><h4>CPU <small>负责计算</small></h4><p><code>calculator()</code></p></div>
+                <span class="slot-led" aria-hidden="true"></span>
+              </div>
+              <div class="brand-switch" role="group" aria-label="CPU 品牌">
+                <button type="button" data-part="cpu" data-brand="intel" aria-pressed="true"><b>Intel</b><small>英特尔</small></button>
+                <button type="button" data-part="cpu" data-brand="lenovo" aria-pressed="false"><b>Lenovo</b><small>联想</small></button>
+              </div>
+              <p class="slot-foot"><code>CPU* m_cpu</code><span aria-hidden="true">→</span><b id="cls-cpu">IntelCPU</b></p>
+            </article>
+
+            <article class="slot p-gpu" data-part="gpu">
+              <div class="slot-head">
+                <span class="slot-icon" aria-hidden="true">GPU</span>
+                <div class="slot-name"><h4>显卡 <small>负责显示</small></h4><p><code>display()</code></p></div>
+                <span class="slot-led" aria-hidden="true"></span>
+              </div>
+              <div class="brand-switch" role="group" aria-label="显卡 品牌">
+                <button type="button" data-part="gpu" data-brand="intel" aria-pressed="true"><b>Intel</b><small>英特尔</small></button>
+                <button type="button" data-part="gpu" data-brand="lenovo" aria-pressed="false"><b>Lenovo</b><small>联想</small></button>
+              </div>
+              <p class="slot-foot"><code>VideoCard* m_vc</code><span aria-hidden="true">→</span><b id="cls-gpu">IntelVideoCard</b></p>
+            </article>
+
+            <article class="slot p-ram" data-part="ram">
+              <div class="slot-head">
+                <span class="slot-icon" aria-hidden="true">RAM</span>
+                <div class="slot-name"><h4>内存条 <small>负责存储</small></h4><p><code>storage()</code></p></div>
+                <span class="slot-led" aria-hidden="true"></span>
+              </div>
+              <div class="brand-switch" role="group" aria-label="内存条 品牌">
+                <button type="button" data-part="ram" data-brand="intel" aria-pressed="true"><b>Intel</b><small>英特尔</small></button>
+                <button type="button" data-part="ram" data-brand="lenovo" aria-pressed="false"><b>Lenovo</b><small>联想</small></button>
+              </div>
+              <p class="slot-foot"><code>Memory* m_mem</code><span aria-hidden="true">→</span><b id="cls-ram">IntelMemory</b></p>
+            </article>
+          </div>
+
+          <div class="stage">
+            <div class="power-panel">
+              <div class="power-info">
+                <span class="power-label mono"><i aria-hidden="true"></i> POWER · 整机电源</span>
+                <strong id="powerStatus">待机中</strong>
+                <small id="powerHint">选好三个品牌，再按开机</small>
+              </div>
+              <button class="power-btn" id="powerBtn" type="button" data-mode="off">
+                <span class="power-ring" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.4 6.9a8 8 0 1 0 11.2 0"/></svg>
+                </span>
+                <span class="power-text"><b id="powerMain">开机</b><small id="powerSub">new Computer(...)</small></span>
+              </button>
+            </div>
+
+            <ol class="calls" aria-label="doWork() 调用顺序">
+              <li class="call p-cpu" id="call-cpu" data-part="cpu">
+                <span class="call-idx" aria-hidden="true">1</span>
+                <div class="call-main">
+                  <code class="call-code">m_cpu-&gt;calculator();</code>
+                  <span class="call-target">CPU* m_cpu → IntelCPU::calculator()</span>
+                  <span class="call-voice" aria-hidden="true"></span>
+                </div>
+                <span class="call-state"><i aria-hidden="true"></i><span class="call-state-text">待机</span></span>
+              </li>
+              <li class="call p-gpu" id="call-gpu" data-part="gpu">
+                <span class="call-idx" aria-hidden="true">2</span>
+                <div class="call-main">
+                  <code class="call-code">m_vc-&gt;display();</code>
+                  <span class="call-target">VideoCard* m_vc → IntelVideoCard::display()</span>
+                  <span class="call-voice" aria-hidden="true"></span>
+                </div>
+                <span class="call-state"><i aria-hidden="true"></i><span class="call-state-text">待机</span></span>
+              </li>
+              <li class="call p-ram" id="call-ram" data-part="ram">
+                <span class="call-idx" aria-hidden="true">3</span>
+                <div class="call-main">
+                  <code class="call-code">m_mem-&gt;storage();</code>
+                  <span class="call-target">Memory* m_mem → IntelMemory::storage()</span>
+                  <span class="call-voice" aria-hidden="true"></span>
+                </div>
+                <span class="call-state"><i aria-hidden="true"></i><span class="call-state-text">待机</span></span>
+              </li>
+            </ol>
+
+            <div class="console">
+              <div class="console-head"><span><i aria-hidden="true"></i> 终端 · 运行轨迹</span><span class="console-hint">亮色 = 程序真实输出</span></div>
+              <div class="console-body" id="terminal" role="log" aria-live="polite" aria-label="程序运行轨迹"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="heap" aria-label="堆区零件台账">
+          <div class="heap-head">
+            <span class="heap-title mono"><i aria-hidden="true"></i> HEAP · 零件台账</span>
+            <span class="heap-count" id="heapCount" aria-live="polite">存活对象 0</span>
+          </div>
+          <div class="heap-track" id="heapTrack">
+            <p class="heap-empty" id="heapEmpty">还没开机：堆区空空的。按下 POWER 后，三件零件会在这里安家。</p>
+          </div>
+          <p class="heap-note">只记三件零件；<code>computer1</code> 本身也在堆区，由最后的 <code>delete computer1</code> 回收。析构顺序按课堂代码：<b>m_cpu → m_vc → m_mem</b>。</p>
+        </div>
+
+        <div class="bench-foot">
+          <p><span class="foot-arrow" aria-hidden="true">↳</span> 换一个品牌再开机看看：<code>doWork()</code> 一个字没改，输出却换了主人。</p>
+          <button class="mix-btn" id="mixBtn" type="button"><span class="mix-ico" aria-hidden="true">⇄</span> 随机混搭一次</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       03 · 生活比喻
+       ============================================================ -->
+  <section class="section" id="analogies" aria-labelledby="analogies-title">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <span class="eyebrow"><span class="eyebrow-no">03</span><span class="eyebrow-label">换个说法 · ANALOGIES</span></span>
+        <h2 class="section-title" id="analogies-title">把多态，翻译成<span class="hl">四件生活小事</span>。</h2>
+        <p class="section-lede">如果“基类指针”“虚函数派发”听起来太硬，就先记住这四个画面，再回头看一眼代码。</p>
+      </header>
+
+      <div class="analogy-grid">
+        <article class="analogy-card reveal">
+          <div class="analogy-top">
+            <span class="analogy-icon" aria-hidden="true">
+              <svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="20" width="44" height="26" rx="8" fill="#fbf6e9"/><circle cx="18" cy="33" r="3" fill="currentColor"/><circle cx="28" cy="33" r="3" fill="currentColor"/><circle cx="38" cy="33" r="3" fill="currentColor"/><path d="M16 20V11M40 20V11"/><path d="M24 11h8"/></svg>
+            </span>
+            <span class="analogy-no mono">01</span>
+          </div>
+          <h3>万能插排：<br>插孔只认形状，不认牌子</h3>
+          <p><code>CPU* m_cpu</code> 就像主板上的标准插孔，它只认一条规矩：插进来的零件必须会 <code>calculator()</code>。Intel 的插头和 Lenovo 的插头各干各的，但都能插进来。Computer 不研究牌子，只管通电。</p>
+          <p class="analogy-code"><code>CPU* m_cpu = new IntelCPU;  // 基类指针，接住子类对象</code></p>
+        </article>
+
+        <article class="analogy-card reveal" style="--d:.07s">
+          <div class="analogy-top">
+            <span class="analogy-icon" aria-hidden="true">
+              <svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 24v9h9l14 10V14L18 24H9z" fill="#fbf6e9"/><path d="M18 33l3 11 7-2-3-11" fill="#f2c44f"/><path d="M38 23c3 3 3 8 0 11M44 17c6 6 6 16 0 22"/></svg>
+            </span>
+            <span class="analogy-no mono">02</span>
+          </div>
+          <h3>同一句口令：<br>谁应声，谁决定端出什么</h3>
+          <p><code>doWork()</code> 是店长，依次喊三声：<code>calculator()</code>、<code>display()</code>、<code>storage()</code>。口令写代码时就定死了，可后厨站的是 Intel 还是 Lenovo，要开机那一刻才知道。谁应声，谁决定输出。</p>
+          <p class="analogy-code"><code>m_vc-&gt;display();  // 同一个动作名，不同的实现</code></p>
+        </article>
+
+        <article class="analogy-card reveal" style="--d:.1s">
+          <div class="analogy-top">
+            <span class="analogy-icon" aria-hidden="true">
+              <svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="13" y="10" width="30" height="38" rx="6" fill="#fbf6e9"/><rect x="22" y="6" width="12" height="9" rx="3" fill="#f2c44f"/><path d="M19 24l3 3 5-6M19 35l3 3 5-6"/><path d="M31 25h6M31 36h6"/></svg>
+            </span>
+            <span class="analogy-no mono">03</span>
+          </div>
+          <h3>退租清点单：<br>谁借的，谁负责送走</h3>
+          <p><code>new</code> 是签收，<code>delete computer1</code> 是退租。<code>~Computer()</code> 拿着清单逐件清点：<code>delete m_cpu</code>、<code>delete m_vc</code>、<code>delete m_mem</code>，再把指针置空。基类析构写成 <code>virtual</code>，好比按“真实房客”结算，派生类那一份也能退干净。</p>
+          <p class="analogy-code"><code>delete m_cpu; m_cpu = NULL;  // 清点一件，划掉一件</code></p>
+        </article>
+
+        <article class="analogy-card reveal" style="--d:.14s">
+          <div class="analogy-top">
+            <span class="analogy-icon" aria-hidden="true">
+              <svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l4-8h30l4 8" fill="#f2c44f"/><path d="M9 18h38v4a5 5 0 0 1-10 0 5 5 0 0 1-9 0 5 5 0 0 1-9 0 5 5 0 0 1-10 0v-4z" fill="#fbf6e9"/><path d="M13 27v18h30V27" fill="#fbf6e9"/><rect x="24" y="34" width="9" height="11" rx="1.5" fill="#e9583b"/></svg>
+            </span>
+            <span class="analogy-no mono">04</span>
+          </div>
+          <h3>连锁上新：<br>开新店，不用重印总部菜单</h3>
+          <p>想再加一家 AMD 厂商？写一个 <code>class AMDCPU : public CPU</code>，把 <code>calculator()</code> 重写出来，再 <code>new</code> 进 <code>Computer</code> 就行。原来的抽象类、<code>doWork()</code>、析构函数统统不用动。</p>
+          <p class="analogy-code"><code>class AMDCPU : public CPU { ... };  // 只追加，不改旧代码</code></p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       04 · 三台成品
+       ============================================================ -->
+  <section class="section" id="fleet" aria-labelledby="fleet-title">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <span class="eyebrow"><span class="eyebrow-no">04</span><span class="eyebrow-label">三台成品 · TEST 01</span></span>
+        <h2 class="section-title" id="fleet-title">三台配置单，<span class="hl">一次跑通</span>。</h2>
+        <p class="section-lede">课堂的 <code>test01()</code> 里，老师一口气装了 <strong>三台电脑</strong>：全 Intel、全 Lenovo，还有一台混搭。配置变来变去，<code>doWork()</code> 始终只有那三行。</p>
+      </header>
+
+      <div class="fleet-grid">
+        <article class="rig-card reveal">
+          <div class="rig-strip" aria-hidden="true"></div>
+          <div class="rig-body">
+            <div class="rig-top"><span class="rig-no mono">MACHINE 01</span><span class="rig-badge">全 Intel</span></div>
+            <h3>一号机 <span>原厂全家桶</span></h3>
+            <ul class="rig-parts">
+              <li class="p-cpu"><i aria-hidden="true"></i><span>CPU</span><code>new IntelCPU</code></li>
+              <li class="p-gpu"><i aria-hidden="true"></i><span>显卡</span><code>new IntelVideoCard</code></li>
+              <li class="p-ram"><i aria-hidden="true"></i><span>内存</span><code>new IntelMemory</code></li>
+            </ul>
+            <div class="rig-console" aria-label="一号机运行输出">
+              <span class="rig-console-cap">终端输出</span>
+              <p>Intel的CPU开始计算了</p>
+              <p>Intel的显卡开始显示了</p>
+              <p>Intel的内存条开始存储了</p>
+            </div>
+            <p class="rig-note">先用三个<strong>基类指针</strong>接住 new 出来的 Intel 零件，再把指针交给 <code>new Computer(cpu, vc, mem)</code>。</p>
+          </div>
+        </article>
+
+        <article class="rig-card reveal" style="--d:.07s">
+          <div class="rig-strip" aria-hidden="true"></div>
+          <div class="rig-body">
+            <div class="rig-top"><span class="rig-no mono">MACHINE 02</span><span class="rig-badge">全 Lenovo</span></div>
+            <h3>二号机 <span>整齐划一</span></h3>
+            <ul class="rig-parts">
+              <li class="p-cpu"><i aria-hidden="true"></i><span>CPU</span><code>new LenovoCPU</code></li>
+              <li class="p-gpu"><i aria-hidden="true"></i><span>显卡</span><code>new LenovoVideoCard</code></li>
+              <li class="p-ram"><i aria-hidden="true"></i><span>内存</span><code>new LenovoMemory</code></li>
+            </ul>
+            <div class="rig-console" aria-label="二号机运行输出">
+              <span class="rig-console-cap">终端输出</span>
+              <p>Lenovo的CPU开始计算了</p>
+              <p>Lenovo的显卡开始显示了</p>
+              <p>Lenovo的内存条开始存储了</p>
+            </div>
+            <p class="rig-note">这一次，<code>new LenovoCPU(...)</code> 三兄弟被<strong>直接写进</strong> <code>new Computer(...)</code> 的括号里，省掉了三个临时指针。</p>
+          </div>
+        </article>
+
+        <article class="rig-card reveal" style="--d:.14s">
+          <div class="rig-strip" aria-hidden="true"></div>
+          <div class="rig-body">
+            <div class="rig-top"><span class="rig-no mono">MACHINE 03</span><span class="rig-badge">混搭</span></div>
+            <h3>三号机 <span>各取所长</span></h3>
+            <ul class="rig-parts">
+              <li class="p-cpu"><i aria-hidden="true"></i><span>CPU</span><code>new LenovoCPU</code></li>
+              <li class="p-gpu"><i aria-hidden="true"></i><span>显卡</span><code>new IntelVideoCard</code></li>
+              <li class="p-ram"><i aria-hidden="true"></i><span>内存</span><code>new LenovoMemory</code></li>
+            </ul>
+            <div class="rig-console" aria-label="三号机运行输出">
+              <span class="rig-console-cap">终端输出</span>
+              <p>Lenovo的CPU开始计算了</p>
+              <p>Intel的显卡开始显示了</p>
+              <p>Lenovo的内存条开始存储了</p>
+            </div>
+            <p class="rig-note">只把 <code>new</code> 后面的类型换一换：同一句 <code>doWork()</code>，三行输出立刻<strong>各归各家</strong>。最能看出多态的就是这台。</p>
+          </div>
+        </article>
+      </div>
+
+      <aside class="extension reveal" aria-label="扩展思路">
+        <div class="extension-copy">
+          <span class="mini-kicker">OPEN FOR EXTENSION · 扩展开放</span>
+          <h3>明天来了新厂商 AMD，<br>旧代码要改几行？<em>零行。</em></h3>
+          <p>新建三个类，分别继承 <code>CPU</code>、<code>VideoCard</code>、<code>Memory</code>，重写那三个纯虚函数；测试时把 new 出来的新零件传给 <code>Computer</code>。原来的抽象类、<code>doWork()</code>、析构函数统统不动。</p>
+          <div class="extension-tags"><span>只追加</span><span>不修改</span><span>照样多态</span></div>
+        </div>
+        <div class="extension-code" aria-hidden="true">
+          <span class="ec-cap mono">AMD_CPU.cpp · 只新增一个文件</span>
+<pre><code><span class="c-kw">class</span> <span class="c-type">AMDCPU</span> : <span class="c-kw">public</span> <span class="c-type">CPU</span>
+{
+<span class="c-kw">public</span>:
+    <span class="c-kw">void</span> <span class="c-fn">calculator</span>() <span class="c-kw">override</span>
+    {
+        cout &lt;&lt; <span class="c-str">"AMD的CPU开始计算了"</span> &lt;&lt; endl;
+    }
+};</code></pre>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       05 · 读代码
+       ============================================================ -->
+  <section class="section" id="code" aria-labelledby="code-title">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <span class="eyebrow"><span class="eyebrow-no">05</span><span class="eyebrow-label">读完成品代码 · CODE</span></span>
+        <h2 class="section-title" id="code-title">四段代码，<span class="hl">拼成一台整机</span>。</h2>
+        <p class="section-lede">按课堂顺序拆开读：先立规矩，再造整机，接着是 Intel 与 Lenovo 两家厂商，最后装出三台电脑。最后一份是<strong>完整可运行版</strong>，可以整段带走。</p>
+      </header>
+
+      <div class="code-workbench reveal">
+        <div class="code-chrome">
+          <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="code-file mono" id="codeFile">01_抽象零件.cpp</span>
+          <button class="copy-btn" id="copyBtn" type="button">复制本段</button>
+        </div>
+        <div class="code-tabs" id="codeTabs" role="tablist" aria-label="代码分段"></div>
+        <div class="code-layout">
+          <div class="code-pane" id="codePanel" role="tabpanel" aria-labelledby="tab-abs">
+            <pre class="code-scroll" id="codeScroll" tabindex="0" aria-label="示例代码，支持横向滚动"><code id="codeBody"></code></pre>
+          </div>
+          <aside class="notes-panel" aria-label="代码导读">
+            <span class="notes-kicker mono">READ WITH ME · 边读边想</span>
+            <h3 id="notesTitle">先立规矩：三个抽象零件</h3>
+            <ol class="notes-list" id="codeNotes"></ol>
+            <div class="patch-card" id="patchCard">
+              <span class="patch-tag mono">防泄漏补丁 · 课件补充</span>
+              <pre><code>virtual ~CPU() {}
+virtual ~VideoCard() {}
+virtual ~Memory() {}</code></pre>
+              <p>用 <code>CPU*</code> 这样的基类指针去 <code>delete</code> 派生类对象时，基类析构必须是 <code>virtual</code>，否则派生类析构不会执行——C++ 标准里这是未定义行为。转写稿没有展开这一点，上面代码把它补进了基类。</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+      <p class="code-footnote"><span aria-hidden="true">✎</span><span>代码按转写稿口述整理并修正同音错字；<code>override</code>、虚析构与 <code>int main()</code> 是为可运行而补的“课件补丁”。完整版已用 <code>g++ -std=c++11</code> 编译运行并核对输出，与上方装机台一致。</span></p>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       06 · 收工自测
+       ============================================================ -->
+  <section class="section" id="quiz" aria-labelledby="quiz-title">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <span class="eyebrow"><span class="eyebrow-no">06</span><span class="eyebrow-label">收工自测 · QUICK CHECK</span></span>
+        <h2 class="section-title" id="quiz-title">装完这一台，<span class="hl">带走三句话</span>。</h2>
+        <p class="section-lede">关机之前，先把本课的骨架装进脑子；再用 5 道小题验一验。选完立刻看解释，<strong>选错也不扣分</strong>。</p>
+      </header>
+
+      <div class="recap-grid">
+        <article class="recap-card reveal"><span class="recap-no mono">01</span><h3>规矩在上</h3><p>抽象类只写纯虚函数，<code>= 0</code> 是“只立规矩”；具体实现交给子类。</p></article>
+        <article class="recap-card reveal" style="--d:.06s"><span class="recap-no mono">02</span><h3>点名看对象</h3><p>基类指针 + <code>virtual</code>：同一个调用，运行时按对象的真实类型找实现。</p></article>
+        <article class="recap-card reveal" style="--d:.12s"><span class="recap-no mono">03</span><h3>有借有还</h3><p>构造里 <code>new</code>、析构里 <code>delete</code> 并置空；基类析构要 <code>virtual</code>。</p></article>
+      </div>
+
+      <div class="quiz-card reveal">
+        <div class="quiz-head">
+          <div><span class="mini-kicker">QUICK CHECK · 5 题</span><h3>多态装机小测</h3></div>
+          <div class="quiz-status">
+            <span id="quizSummary" aria-live="polite">已答 0 / 5 · 答对 0</span>
+            <span class="quiz-dots" id="quizDots" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="quiz-list" id="quizList"></div>
+        <div class="quiz-result" id="quizResult" role="status" hidden>
+          <span class="result-spark" aria-hidden="true">✦</span>
+          <div><strong id="quizResultTitle"></strong><p id="quizResultText"></p></div>
+        </div>
+        <div class="quiz-actions">
+          <p class="quiz-actions-note">每道题选一个答案，对错都会告诉你为什么。</p>
+          <button class="btn btn-ghost" id="quizReset" type="button">清空重做</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div>
+        <strong>装机台 · C++ 多态篇</strong>
+        <p>个人学习整理，非官方资料。源课：黑马程序员《C++ 从 0 到 1 入门编程》第 60 课「多态案例 3 - 电脑组装具体实现」。</p>
+      </div>
+    </div>
+    <div class="footer-right">
+      <a href="#top">回到顶部 ↑</a>
+      <p>单文件 · 离线可开 · 无外部依赖</p>
+    </div>
+  </div>
+</footer>
+
+<script id="course-data">
+/* ============================================================
+   课件数据：代码分段 + 小测题库
+   （与界面逻辑分开存放，便于核对；也可被 Node 测试脚本直接读取）
+   ============================================================ */
+var COURSE_DATA = (function () {
+  "use strict";
+
+  /* ---------- 代码分段 ---------- */
+  var ABS_CODE = [
+    '// 三个抽象零件：只立规矩，不干具体活',
+    'class CPU',
+    '{',
+    'public:',
+    '    virtual void calculator() = 0;   // 纯虚函数：只负责计算',
+    '',
+    '    virtual ~CPU() {}                // 课件补充：虚析构，防泄漏',
+    '};',
+    '',
+    'class VideoCard',
+    '{',
+    'public:',
+    '    virtual void display() = 0;      // 纯虚函数：只负责显示',
+    '',
+    '    virtual ~VideoCard() {}          // 课件补充：虚析构，防泄漏',
+    '};',
+    '',
+    'class Memory',
+    '{',
+    'public:',
+    '    virtual void storage() = 0;      // 纯虚函数：只负责存储',
+    '',
+    '    virtual ~Memory() {}             // 课件补充：虚析构，防泄漏',
+    '};'
+  ].join('\n');
+
+  var COMPUTER_CODE = [
+    '// 整机：收下三个基类指针，开机点名，关机清场',
+    'class Computer',
+    '{',
+    'private:',
+    '    CPU* m_cpu;          // 基类指针，能接住任意品牌的 CPU',
+    '    VideoCard* m_vc;     // 能接住任意品牌的显卡',
+    '    Memory* m_mem;       // 能接住任意品牌的内存条',
+    '',
+    'public:',
+    '    Computer(CPU* cpu, VideoCard* vc, Memory* mem)',
+    '    {',
+    '        m_cpu = cpu;',
+    '        m_vc = vc;',
+    '        m_mem = mem;',
+    '    }',
+    '',
+    '    // 开机：依次点名，具体进哪个函数由运行时对象决定',
+    '    void doWork()',
+    '    {',
+    '        m_cpu->calculator();   // 计算',
+    '        m_vc->display();       // 显示',
+    '        m_mem->storage();      // 存储',
+    '    }',
+    '',
+    '    // 关机：把三件零件还回堆区，并随手把指针置空',
+    '    ~Computer()',
+    '    {',
+    '        if (m_cpu != NULL)',
+    '        {',
+    '            delete m_cpu;',
+    '            m_cpu = NULL;',
+    '        }',
+    '',
+    '        if (m_vc != NULL)',
+    '        {',
+    '            delete m_vc;',
+    '            m_vc = NULL;',
+    '        }',
+    '',
+    '        if (m_mem != NULL)',
+    '        {',
+    '            delete m_mem;',
+    '            m_mem = NULL;',
+    '        }',
+    '    }',
+    '};'
+  ].join('\n');
+
+  var VENDORS_CODE = [
+    '// Intel：三个零件各自的实现',
+    'class IntelCPU : public CPU',
+    '{',
+    'public:',
+    '    void calculator() override',
+    '    {',
+    '        cout << "Intel的CPU开始计算了" << endl;',
+    '    }',
+    '};',
+    '',
+    'class IntelVideoCard : public VideoCard',
+    '{',
+    'public:',
+    '    void display() override',
+    '    {',
+    '        cout << "Intel的显卡开始显示了" << endl;',
+    '    }',
+    '};',
+    '',
+    'class IntelMemory : public Memory',
+    '{',
+    'public:',
+    '    void storage() override',
+    '    {',
+    '        cout << "Intel的内存条开始存储了" << endl;',
+    '    }',
+    '};',
+    '',
+    '// Lenovo：同样的岗位，不同的“口音”',
+    'class LenovoCPU : public CPU',
+    '{',
+    'public:',
+    '    void calculator() override',
+    '    {',
+    '        cout << "Lenovo的CPU开始计算了" << endl;',
+    '    }',
+    '};',
+    '',
+    'class LenovoVideoCard : public VideoCard',
+    '{',
+    'public:',
+    '    void display() override',
+    '    {',
+    '        cout << "Lenovo的显卡开始显示了" << endl;',
+    '    }',
+    '};',
+    '',
+    'class LenovoMemory : public Memory',
+    '{',
+    'public:',
+    '    void storage() override',
+    '    {',
+    '        cout << "Lenovo的内存条开始存储了" << endl;',
+    '    }',
+    '};'
+  ].join('\n');
+
+  var TEST_CODE = [
+    '#include <iostream>',
+    'using namespace std;',
+    '',
+    'void test01()',
+    '{',
+    '    // ---------- 第一台：全 Intel，分三行准备零件 ----------',
+    '    CPU* cpu = new IntelCPU;',
+    '    VideoCard* vc = new IntelVideoCard;',
+    '    Memory* mem = new IntelMemory;',
+    '    Computer* computer1 = new Computer(cpu, vc, mem);',
+    '    cout << "--------------第一台电脑开始工作--------------" << endl;',
+    '    computer1->doWork();',
+    '    delete computer1;   // 触发 ~Computer()，零件随之释放',
+    '',
+    '    // ---------- 第二台：全 Lenovo，直接 new 进参数 ----------',
+    '    cout << "--------------第二台电脑开始工作--------------" << endl;',
+    '    Computer* computer2 = new Computer(new LenovoCPU, new LenovoVideoCard, new LenovoMemory);',
+    '    computer2->doWork();',
+    '    delete computer2;',
+    '',
+    '    // ---------- 第三台：混搭，只改 new 后面的类型 ----------',
+    '    cout << "--------------第三台电脑开始工作--------------" << endl;',
+    '    Computer* computer3 = new Computer(new LenovoCPU, new IntelVideoCard, new LenovoMemory);',
+    '    computer3->doWork();',
+    '    delete computer3;',
+    '}',
+    '',
+    'int main()',
+    '{',
+    '    test01();',
+    '    return 0;',
+    '}'
+  ].join('\n');
+
+  var FULL_CODE = [
+    '// ============================================================',
+    '//  第 60 课 · 多态案例 3：电脑组装具体实现',
+    '//  单文件可运行版：g++ -std=c++11 computer.cpp -o computer',
+    '// ============================================================',
+    '#include <iostream>',
+    'using namespace std;',
+    '',
+    '// ---------- 1. 抽象零件：只立规矩 ----------',
+    'class CPU',
+    '{',
+    'public:',
+    '    virtual void calculator() = 0;   // 纯虚函数：只负责计算',
+    '    virtual ~CPU() {}                // 课件补充：虚析构，防泄漏',
+    '};',
+    '',
+    'class VideoCard',
+    '{',
+    'public:',
+    '    virtual void display() = 0;      // 纯虚函数：只负责显示',
+    '    virtual ~VideoCard() {}          // 课件补充：虚析构，防泄漏',
+    '};',
+    '',
+    'class Memory',
+    '{',
+    'public:',
+    '    virtual void storage() = 0;      // 纯虚函数：只负责存储',
+    '    virtual ~Memory() {}             // 课件补充：虚析构，防泄漏',
+    '};',
+    '',
+    '// ---------- 2. 整机：只认接口，不认品牌 ----------',
+    'class Computer',
+    '{',
+    'private:',
+    '    CPU* m_cpu;          // 基类指针，能接住任意品牌的 CPU',
+    '    VideoCard* m_vc;     // 能接住任意品牌的显卡',
+    '    Memory* m_mem;       // 能接住任意品牌的内存条',
+    '',
+    'public:',
+    '    Computer(CPU* cpu, VideoCard* vc, Memory* mem)',
+    '    {',
+    '        m_cpu = cpu;',
+    '        m_vc = vc;',
+    '        m_mem = mem;',
+    '    }',
+    '',
+    '    // 开机：依次点名，具体进哪个函数由运行时对象决定',
+    '    void doWork()',
+    '    {',
+    '        m_cpu->calculator();   // 计算',
+    '        m_vc->display();       // 显示',
+    '        m_mem->storage();      // 存储',
+    '    }',
+    '',
+    '    // 关机：把三件零件还回堆区，并随手把指针置空',
+    '    ~Computer()',
+    '    {',
+    '        if (m_cpu != NULL)',
+    '        {',
+    '            delete m_cpu;',
+    '            m_cpu = NULL;',
+    '        }',
+    '',
+    '        if (m_vc != NULL)',
+    '        {',
+    '            delete m_vc;',
+    '            m_vc = NULL;',
+    '        }',
+    '',
+    '        if (m_mem != NULL)',
+    '        {',
+    '            delete m_mem;',
+    '            m_mem = NULL;',
+    '        }',
+    '    }',
+    '};',
+    '',
+    '// ---------- 3. 厂商零件：各自实现 ----------',
+    'class IntelCPU : public CPU',
+    '{',
+    'public:',
+    '    void calculator() override',
+    '    {',
+    '        cout << "Intel的CPU开始计算了" << endl;',
+    '    }',
+    '};',
+    '',
+    'class IntelVideoCard : public VideoCard',
+    '{',
+    'public:',
+    '    void display() override',
+    '    {',
+    '        cout << "Intel的显卡开始显示了" << endl;',
+    '    }',
+    '};',
+    '',
+    'class IntelMemory : public Memory',
+    '{',
+    'public:',
+    '    void storage() override',
+    '    {',
+    '        cout << "Intel的内存条开始存储了" << endl;',
+    '    }',
+    '};',
+    '',
+    'class LenovoCPU : public CPU',
+    '{',
+    'public:',
+    '    void calculator() override',
+    '    {',
+    '        cout << "Lenovo的CPU开始计算了" << endl;',
+    '    }',
+    '};',
+    '',
+    'class LenovoVideoCard : public VideoCard',
+    '{',
+    'public:',
+    '    void display() override',
+    '    {',
+    '        cout << "Lenovo的显卡开始显示了" << endl;',
+    '    }',
+    '};',
+    '',
+    'class LenovoMemory : public Memory',
+    '{',
+    'public:',
+    '    void storage() override',
+    '    {',
+    '        cout << "Lenovo的内存条开始存储了" << endl;',
+    '    }',
+    '};',
+    '',
+    '// ---------- 4. 装配与测试：三台电脑 ----------',
+    'void test01()',
+    '{',
+    '    // 第一台：全 Intel，分三行准备零件',
+    '    CPU* cpu = new IntelCPU;',
+    '    VideoCard* vc = new IntelVideoCard;',
+    '    Memory* mem = new IntelMemory;',
+    '    Computer* computer1 = new Computer(cpu, vc, mem);',
+    '    cout << "--------------第一台电脑开始工作--------------" << endl;',
+    '    computer1->doWork();',
+    '    delete computer1;   // 触发 ~Computer()，零件随之释放',
+    '',
+    '    // 第二台：全 Lenovo，直接 new 进参数',
+    '    cout << "--------------第二台电脑开始工作--------------" << endl;',
+    '    Computer* computer2 = new Computer(new LenovoCPU, new LenovoVideoCard, new LenovoMemory);',
+    '    computer2->doWork();',
+    '    delete computer2;',
+    '',
+    '    // 第三台：混搭，只改 new 后面的类型',
+    '    cout << "--------------第三台电脑开始工作--------------" << endl;',
+    '    Computer* computer3 = new Computer(new LenovoCPU, new IntelVideoCard, new LenovoMemory);',
+    '    computer3->doWork();',
+    '    delete computer3;',
+    '}',
+    '',
+    'int main()',
+    '{',
+    '    test01();',
+    '    return 0;',
+    '}'
+  ].join('\n');
+
+  var CODE_TABS = [
+    {
+      id: 'abs',
+      no: '01',
+      label: '抽象零件',
+      file: '01_抽象零件.cpp',
+      notesTitle: '先立规矩：三个抽象零件',
+      patch: true,
+      code: ABS_CODE,
+      notes: [
+        'CPU、VideoCard、Memory 各自只放一个纯虚函数：`calculator()`、`display()`、`storage()`。声明末尾的 `= 0` 表示“只立规矩、不给实现”。',
+        '含有纯虚函数的类是抽象类：不能直接 `new CPU` 出对象，但可以定义 `CPU*` 指针，指向后来实现了它的子类。',
+        '三行 `virtual ~CPU() {}` 等是课件补充：用基类指针 `delete` 派生类对象时，基类析构必须是虚函数，否则派生类析构不会被调用。'
+      ]
+    },
+    {
+      id: 'computer',
+      no: '02',
+      label: 'Computer',
+      file: '02_Computer.cpp',
+      notesTitle: '整机：收指针、点名、清场',
+      patch: true,
+      code: COMPUTER_CODE,
+      notes: [
+        '三个成员 `CPU* m_cpu`、`VideoCard* m_vc`、`Memory* m_mem` 全是基类指针：既能接 Intel，也能接 Lenovo，这就是多态的入口。',
+        '构造函数只负责把传进来的三个指针存好，不负责 `new` 零件；所以谁申请，最后由谁清点。',
+        '`doWork()` 只写三句调用：`m_cpu->calculator()`、`m_vc->display()`、`m_mem->storage()`。函数名在编译时就写定了，具体进哪个类的函数，运行时才按对象的真实类型决定。',
+        '`~Computer()` 对三个指针各自“判非空 → `delete` → 置 `NULL`”。置空是顺手拆掉悬空指针，避免以后误用。',
+        '不看品牌名，只看岗位：这正是“面向接口编程”的小小样板。'
+      ]
+    },
+    {
+      id: 'vendors',
+      no: '03',
+      label: '厂商零件',
+      file: '03_厂商零件.cpp',
+      notesTitle: '六个子类：同名，不同“口音”',
+      patch: false,
+      code: VENDORS_CODE,
+      notes: [
+        '六个具体类都用 `public` 继承对应的抽象零件，并重写唯一的纯虚函数；函数名、参数、返回类型必须与基类一致，否则不算重写。',
+        '每个类只换一句输出：Intel 的 CPU 说“Intel的CPU开始计算了”，Lenovo 的 CPU 说“Lenovo的CPU开始计算了”。本事同名，口音不同。',
+        '`override` 是 C++11 引入的上下文关键字（重写说明符）：写上它，万一把签名写错，编译器会当场报错，是一份“重写保证书”。',
+        '想请第三个厂商加入？照这个样板再写三个类即可；`Computer` 与 `doWork()` 一行都不用改。'
+      ]
+    },
+    {
+      id: 'test',
+      no: '04',
+      label: '三台电脑',
+      file: '04_三台电脑.cpp',
+      notesTitle: 'test01()：一次装三台',
+      patch: false,
+      code: TEST_CODE,
+      notes: [
+        '第一台：三个基类指针分别 `new` 出 Intel 零件，再交给 `new Computer(cpu, vc, mem)`。最后 `delete computer1`，析构里再逐件归还零件。',
+        '第二台：`new Computer(new LenovoCPU, new LenovoVideoCard, new LenovoMemory)`，三个新对象直接作为实参传进去，省掉了临时指针。',
+        '第三台：联想 CPU、Intel 显卡、联想内存条。只换 `new` 后面的类型，同一个 `doWork()`，三行输出立刻变成混搭。',
+        '三台电脑都靠 `delete computerN` 收尾；`main()` 调用 `test01()`，演示结束，程序返回 0。'
+      ]
+    },
+    {
+      id: 'full',
+      no: '05',
+      label: '完整版',
+      file: '完整可运行版.cpp',
+      notesTitle: '整段带走：完整可运行版',
+      patch: true,
+      code: FULL_CODE,
+      notes: [
+        '这一段包含全部四个部分：抽象零件、Computer 整机、六家厂商、`test01()` 与 `main()`。复制到 `.cpp` 文件，用 `g++ -std=c++11` 编译即可运行。',
+        '预期输出共 12 行：9 行零件台词（3 台 × 3 句），外加三行“第 N 台电脑开始工作”的分隔标题：全 Intel、全 Lenovo、再一台 Lenovo → Intel → Lenovo 混搭。',
+        '对照装机台：你在上面选中的品牌，就对应这台电脑 `new` 进去的三个具体类。选 Lenovo CPU 时，`m_cpu->calculator()` 就进了第二张卡片的第二句输出。',
+        '读法建议：先找抽象类，再找 `doWork()` 里的三句调用，最后找 `delete`；其余代码都是按图纸“填空”。'
+      ]
+    }
+  ];
+
+  /* ---------- 小测题库：5 题，每题 4 个选项，每个选项都有独立解析 ---------- */
+  var QUIZ = [
+    {
+      q: '下面两行代码运行后，屏幕上会出现哪一句？',
+      code: 'CPU* m_cpu = new IntelCPU;\nm_cpu->calculator();',
+      answer: 0,
+      options: [
+        { t: 'Intel的CPU开始计算了', why: '对。`m_cpu` 指向的真实对象是 `IntelCPU`，而 `calculator()` 是虚函数，运行时找到 `IntelCPU::calculator()`，于是输出 Intel 这一句。' },
+        { t: 'Lenovo的CPU开始计算了', why: '`m_cpu` 明明指向 `new IntelCPU`，不是 Lenovo。要写成 `new LenovoCPU` 才会输出这一句——指针类型不变，结果跟着对象变。' },
+        { t: 'CPU的CPU开始计算了', why: '`CPU` 是抽象类，`calculator()` 只有声明没有实现，根本没有一句“CPU 的……”可以输出；真正干活的是子类。' },
+        { t: '程序编译失败：抽象类不能定义指针', why: '抽象类不能直接创建对象，但可以定义指向它的指针——`CPU*` 正是多态的标准写法。这两行能编译，也能运行。' }
+      ]
+    },
+    {
+      q: '明天新来了一个品牌 AMD，要让它也能装进这台电脑。下面哪种做法最符合多态的思路？',
+      answer: 0,
+      options: [
+        { t: '新建 AMDCPU、AMDVideoCard、AMDMemory 三个子类，继承对应抽象类并重写三个纯虚函数，装进 Computer 时换用新类', why: '对。新增厂商就是新增子类；原来的抽象类、`doWork()` 和析构函数都不用改，Computer 通过基类指针照样能调用它们。' },
+        { t: '在 doWork() 里加 if-else：是 Intel 就调 Intel 的函数，是 AMD 就调 AMD 的函数', why: '这样每来一个品牌都要改 `doWork()`，以后 `else if` 会排长队。多态要的恰恰是“调用代码不动，新品牌自己长出来”。' },
+        { t: '把零件指针改成 void*，调用前再强制转换成具体类型', why: '`void*` 丢掉了类型信息，编译器不知道它指向什么、有没有 `calculator()`；再强转回去又回到“必须提前知道品牌”，多态也就没了。' },
+        { t: '修改抽象类 CPU，在里面把 Intel 和 AMD 的计算都写成一个函数', why: '纯虚函数 `= 0` 本来就不提供实现；把各家逻辑塞回基类，既让基类越来越重，也失去了“子类各自实现”的意义。' }
+      ]
+    },
+    {
+      q: '关于纯虚函数 virtual void calculator() = 0; 和抽象类，下面哪种说法是对的？',
+      answer: 0,
+      options: [
+        { t: '含纯虚函数的类是抽象类，不能直接创建对象；具体实现由重写它的子类给出', why: '对。`= 0` 表示“这里只立规矩”；`CPU` 不能 `new`，但可以定义 `CPU*` 指针，指向实现了 `calculator()` 的子类。' },
+        { t: '“= 0”表示 calculator() 固定返回整数 0', why: '`= 0` 是纯虚函数的语法标记，不是“返回 0”。它把函数声明成“必须被子类重写”的接口；何况这里的返回值本来就是 `void`。' },
+        { t: '抽象类里的纯虚函数也要写完整函数体，否则程序编译不过', why: '纯虚函数故意不写函数体，由子类重写。真正会编译错误的是：直接创建抽象类的对象，或者子类没有把纯虚函数全部重写。' },
+        { t: '子类重写时可以随便换个函数名，比如 compute()，照样算重写', why: '重写要求函数名、参数列表、返回类型与基类一致。改名成 `compute()` 就变成一个全新的函数，通过 `CPU*` 调 `calculator()` 也找不到它。' }
+      ]
+    },
+    {
+      q: '第二台电脑里写的是 new Computer(new LenovoCPU, new LenovoVideoCard, new LenovoMemory)，之后执行 delete computer2; 会发生什么？',
+      answer: 0,
+      options: [
+        { t: '触发 ~Computer()：按 m_cpu → m_vc → m_mem 的顺序逐个 delete 并置空，三件零件回到堆区', why: '对。`delete computer2` 先调用整机的析构函数，析构里再逐个 `delete` 三个零件并把指针置为 `NULL`。三台电脑都靠这一句完成回收。' },
+        { t: '堆区的对象会由系统自动回收，所以 delete computer2 只回收整机，零件不用管', why: 'C++ 没有自动垃圾回收。`new` 出来的三件零件各自占着堆区的一块空间，必须有人 `delete`；课堂选择在 `~Computer()` 里统一清点。' },
+        { t: '析构函数会自动释放三件零件，~Computer() 里其实什么也不用写', why: '反了。`~Computer()` 才是发号施令的地方：必须在里面写 `delete m_cpu;` 等三句，零件才会被释放；不写就泄漏。' },
+        { t: '执行完 delete computer2 后，还需要在 test01() 里再把三个零件 delete 一次', why: '不用，而且绝对不能。`~Computer()` 已经把三件零件释放了；外面若再 `delete` 一次就是重复释放，属于未定义行为，常见后果是程序崩溃。' }
+      ]
+    },
+    {
+      q: '（进阶）如果把基类 ~CPU() 前面的 virtual 去掉，执行 CPU* p = new IntelCPU; delete p; 最可能发生什么？',
+      answer: 0,
+      options: [
+        { t: '只调用 CPU 的析构，IntelCPU 自己的析构不执行，派生类资源可能泄漏，属于未定义行为', why: '对。通过基类指针删除派生类对象时，基类析构必须是 `virtual`，才会按真实类型调用派生类析构；否则派生类那一半清理会被跳过。' },
+        { t: '一定编译报错：只有基类析构是 virtual 时，才允许用基类指针 delete 派生类对象', why: '编译器通常不会拦。`CPU*` 指向 `IntelCPU` 并用 `delete` 删除，语法上完全合法；坑在运行时清理不完整，所以更难发现。' },
+        { t: '能把 IntelCPU 正确释放，只是程序运行会慢一点，不影响结果', why: '这不是性能问题。如果派生类自己还 `new` 了资源、在析构里 `delete`，那份资源就再也没人回收；行为还是未定义的，不能依赖它“碰巧正常”。' },
+        { t: 'calculator() 将失去多态，输出变成 CPU 的默认内容', why: '虚析构影响的是销毁这一侧。`calculator()` 的多态由它自己的 `virtual` 决定，和析构函数无关——两类问题别混在一起。' }
+      ]
+    }
+  ];
+
+  return { codeTabs: CODE_TABS, quiz: QUIZ };
+})();
+</script>
+
+<script id="course-app">
+/* ============================================================
+   互动逻辑：滚动显现 / 导航 / 装机台 / 代码工作台 / 小测验
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var DATA = (typeof COURSE_DATA !== 'undefined' && COURSE_DATA) ? COURSE_DATA : { codeTabs: [], quiz: [] };
+  var doc = document;
+
+  function $(sel, ctx) { return (ctx || doc).querySelector(sel); }
+  function $$(sel, ctx) { return Array.prototype.slice.call((ctx || doc).querySelectorAll(sel)); }
+  function on(el, type, fn) { if (el) el.addEventListener(type, fn); }
+  function logError(err) { if (window.console && console.error) console.error('[互动课件]', err); }
+
+  var reduceMotion = false;
+  try {
+    reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  } catch (e) { reduceMotion = false; }
+
+  /* ============================================================
+     1 · 滚动显现
+     ============================================================ */
+  function initReveal() {
+    var items = $$('.reveal');
+    if (!items.length) return;
+    if (!('IntersectionObserver' in window)) {
+      items.forEach(function (el) { el.classList.add('is-in'); });
+      return;
+    }
+    try {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-in');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+      items.forEach(function (el) { io.observe(el); });
+      /* 兜底：若观察器迟迟不回调，至少让已在视口里的内容显现 */
+      setTimeout(function () {
+        items.forEach(function (el) {
+          if (el.classList.contains('is-in')) return;
+          var r = el.getBoundingClientRect();
+          var vh = window.innerHeight || doc.documentElement.clientHeight || 800;
+          if (r.top < vh && r.bottom > 0) el.classList.add('is-in');
+        });
+      }, 1400);
+    } catch (e) {
+      items.forEach(function (el) { el.classList.add('is-in'); });
+    }
+  }
+
+  /* ============================================================
+     2 · 顶部导航：阅读进度 / 吸顶阴影 / 当前章节高亮
+     ============================================================ */
+  function initHeader() {
+    var header = $('.site-header');
+    var bar = $('#progressBar');
+    var links = $$('.nav-link');
+    var sections = [];
+    links.forEach(function (a) {
+      var href = a.getAttribute('href') || '';
+      if (href.charAt(0) === '#') {
+        var sec = doc.getElementById(href.slice(1));
+        if (sec) sections.push(sec);
+      }
+    });
+    var ticking = false;
+
+    function update() {
+      ticking = false;
+      var y = window.pageYOffset || doc.documentElement.scrollTop || 0;
+      var dh = doc.documentElement;
+      var h = dh.scrollHeight - window.innerHeight;
+      var pct = h > 0 ? Math.min(100, Math.max(0, (y / h) * 100)) : 0;
+      if (bar) bar.style.width = pct.toFixed(2) + '%';
+      if (header) header.classList.toggle('is-scrolled', y > 12);
+
+      var current = '';
+      sections.forEach(function (sec) {
+        var top = sec.getBoundingClientRect().top + y;
+        if (top - 120 <= y) current = sec.id;
+      });
+      links.forEach(function (a) {
+        var active = a.getAttribute('href') === '#' + current;
+        a.classList.toggle('is-active', active);
+        if (active) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+    }
+
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 60); };
+      raf(update);
+    }
+
+    on(window, 'scroll', onScroll);
+    on(window, 'resize', onScroll);
+    update();
+  }
+
+  /* ============================================================
+     3 · 装机台：new → doWork() → delete
+     ============================================================ */
+  function initPlayground() {
+    var pgEl = $('#playground');
+    if (!pgEl) return;
+
+    var powerBtn = $('#powerBtn');
+    var powerMain = $('#powerMain');
+    var powerSub = $('#powerSub');
+    var powerStatus = $('#powerStatus');
+    var powerHint = $('#powerHint');
+    var terminal = $('#terminal');
+    var heapTrack = $('#heapTrack');
+    var heapEmpty = $('#heapEmpty');
+    var heapCount = $('#heapCount');
+    var cfgSummary = $('#cfgSummary');
+    var mixBtn = $('#mixBtn');
+    if (!powerBtn || !terminal || !heapTrack) return;
+
+    var parts = ['cpu', 'gpu', 'ram'];
+    var BRAND_LABEL = { intel: 'Intel', lenovo: 'Lenovo' };
+
+    /* 机器 = 三件零件 + 三句调用 + 三个品牌。地址为演示用虚构堆地址。 */
+    var META = {
+      cpu: {
+        base: 'CPU', ptr: 'm_cpu', method: 'calculator', addr: '0x60A0',
+        cls: { intel: 'IntelCPU', lenovo: 'LenovoCPU' },
+        out: { intel: 'Intel的CPU开始计算了', lenovo: 'Lenovo的CPU开始计算了' }
+      },
+      gpu: {
+        base: 'VideoCard', ptr: 'm_vc', method: 'display', addr: '0x60B4',
+        cls: { intel: 'IntelVideoCard', lenovo: 'LenovoVideoCard' },
+        out: { intel: 'Intel的显卡开始显示了', lenovo: 'Lenovo的显卡开始显示了' }
+      },
+      ram: {
+        base: 'Memory', ptr: 'm_mem', method: 'storage', addr: '0x60C8',
+        cls: { intel: 'IntelMemory', lenovo: 'LenovoMemory' },
+        out: { intel: 'Intel的内存条开始存储了', lenovo: 'Lenovo的内存条开始存储了' }
+      }
+    };
+
+    var pg = {
+      phase: 'off',                         /* off | booting | working | on | shutting */
+      brands: { cpu: 'intel', gpu: 'intel', ram: 'intel' },
+      run: 0                                /* 运行令牌：换品牌/重开时让旧流程自动作废 */
+    };
+    var scale = reduceMotion ? 0.05 : 1;
+
+    function wait(ms) {
+      return new Promise(function (resolve) {
+        setTimeout(resolve, Math.max(8, Math.round(ms * scale)));
+      });
+    }
+    function brandButtons() { return $$('.brand-switch button', pgEl); }
+    function slotFor(part) { return $('.slot[data-part="' + part + '"]', pgEl); }
+    function callFor(part) { return doc.getElementById('call-' + part); }
+
+    /* ---------- 文案与控件状态 ---------- */
+    function updatePowerUI() {
+      var c;
+      if (pg.phase === 'off') {
+        c = { mode: 'off', main: '开机', sub: 'new Computer(...)', status: '待机中', hint: '三个品牌已就位，按 POWER 看 doWork() 点名', busy: false };
+      } else if (pg.phase === 'booting') {
+        c = { mode: 'busy', main: '开机中…', sub: 'new 出三件零件', status: '构造中', hint: 'new 正在为三件零件分配堆区空间…', busy: true };
+      } else if (pg.phase === 'working') {
+        c = { mode: 'busy', main: '运行中…', sub: 'doWork()', status: '运行中', hint: 'doWork() 依次点名：m_cpu → m_vc → m_mem', busy: true };
+      } else if (pg.phase === 'on') {
+        c = { mode: 'on', main: '关机', sub: 'delete computer1', status: '运行完成', hint: '三件零件都在堆区，按 POWER 触发 ~Computer() 清理', busy: false };
+      } else {
+        c = { mode: 'busy', main: '关机中…', sub: '~Computer()', status: '析构中', hint: '~Computer() 逐个 delete，零件正在归还堆区…', busy: true };
+      }
+      powerBtn.dataset.mode = c.mode;
+      powerBtn.disabled = !!c.busy;
+      powerBtn.setAttribute('aria-busy', c.busy ? 'true' : 'false');
+      if (powerMain) powerMain.textContent = c.main;
+      if (powerSub) powerSub.textContent = c.sub;
+      if (powerStatus) powerStatus.textContent = c.status;
+      if (powerHint) powerHint.textContent = c.hint;
+      powerBtn.setAttribute('aria-label', pg.phase === 'on' ? '关机：delete computer1' : (pg.phase === 'off' ? '开机：new Computer' : c.main));
+    }
+
+    function syncControls() {
+      var locked = pg.phase !== 'off';
+      brandButtons().forEach(function (b) {
+        var part = b.getAttribute('data-part');
+        var brand = b.getAttribute('data-brand');
+        var selected = pg.brands[part] === brand;
+        b.disabled = locked;
+        b.classList.toggle('is-on', selected);
+        b.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      });
+      if (mixBtn) mixBtn.disabled = locked;
+    }
+
+    function configText() {
+      return parts.map(function (p) { return META[p].cls[pg.brands[p]]; }).join(' + ');
+    }
+
+    function renderConfig() {
+      parts.forEach(function (part) {
+        var m = META[part];
+        var cls = m.cls[pg.brands[part]];
+        var clsEl = doc.getElementById('cls-' + part);
+        if (clsEl) clsEl.textContent = cls;
+        var target = callFor(part);
+        if (target) {
+          var t = target.querySelector('.call-target');
+          if (t) t.textContent = m.base + '* ' + m.ptr + ' → ' + cls + '::' + m.method + '()';
+        }
+      });
+      if (cfgSummary) {
+        cfgSummary.textContent = BRAND_LABEL[pg.brands.cpu] + ' CPU · ' + BRAND_LABEL[pg.brands.gpu] + ' 显卡 · ' + BRAND_LABEL[pg.brands.ram] + ' 内存';
+      }
+    }
+
+    /* ---------- 终端 ---------- */
+    function addLog(kind, text) {
+      var line = doc.createElement('div');
+      line.className = 'log-line log-' + kind;
+      line.textContent = text;
+      terminal.appendChild(line);
+      while (terminal.children.length > 240) terminal.removeChild(terminal.firstChild);
+      terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    function setTerminalIdle(extra) {
+      terminal.innerHTML = '';
+      addLog('sys', '// 装机台待机中 · 先在三张插槽里挑好品牌，再按 POWER');
+      addLog('sys', '// 开机：new 出三件零件 → doWork() 依次点名 → 关机：~Computer() 逐件 delete');
+      addLog('sys', '// 当前配置：' + configText());
+      if (extra) addLog('sys', extra);
+    }
+
+    /* ---------- 呼叫行 & 插槽 ---------- */
+    function resetCalls() {
+      parts.forEach(function (part) {
+        var c = callFor(part);
+        if (c) {
+          c.classList.remove('is-active', 'is-done', 'is-freed');
+          var st = c.querySelector('.call-state-text');
+          if (st) st.textContent = '待机';
+          var v = c.querySelector('.call-voice');
+          if (v) v.textContent = '';
+        }
+        var s = slotFor(part);
+        if (s) s.classList.remove('is-active', 'is-done');
+      });
+    }
+
+    /* ---------- 堆区台账 ---------- */
+    function updateHeapCount() {
+      var live = heapTrack.querySelectorAll('.heap-chip:not(.is-free)').length;
+      var freed = heapTrack.querySelectorAll('.heap-chip.is-free').length;
+      if (heapCount) heapCount.textContent = '存活对象 ' + live + ' · 已释放 ' + freed;
+    }
+
+    function clearHeap() {
+      $$('.heap-chip', heapTrack).forEach(function (el) { el.parentNode.removeChild(el); });
+      if (heapEmpty) heapEmpty.hidden = false;
+      updateHeapCount();
+    }
+
+    function addHeapChip(part, cls) {
+      var chip = doc.createElement('span');
+      chip.className = 'heap-chip p-' + part + ' is-live';
+      chip.setAttribute('data-part', part);
+      chip.setAttribute('title', cls + ' 位于堆区 ' + META[part].addr);
+
+      var dot = doc.createElement('span');
+      dot.className = 'heap-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      var addr = doc.createElement('span');
+      addr.className = 'heap-addr';
+      addr.textContent = META[part].addr;
+      var name = doc.createElement('span');
+      name.className = 'heap-cls';
+      name.textContent = cls;
+      var state = doc.createElement('span');
+      state.className = 'heap-state';
+      state.textContent = 'new';
+
+      chip.appendChild(dot);
+      chip.appendChild(addr);
+      chip.appendChild(name);
+      chip.appendChild(state);
+      heapTrack.appendChild(chip);
+      if (heapEmpty) heapEmpty.hidden = true;
+      updateHeapCount();
+      return chip;
+    }
+
+    /* ---------- 重置到待机 ---------- */
+    function resetStage(extra) {
+      pg.run += 1;
+      pg.phase = 'off';
+      pgEl.dataset.phase = 'off';
+      resetCalls();
+      clearHeap();
+      renderConfig();
+      syncControls();
+      updatePowerUI();
+      setTerminalIdle(extra);
+    }
+
+    /* ---------- 开机：new 三件零件 → doWork() 依次点名 ---------- */
+    async function startBoot() {
+      if (pg.phase !== 'off') return;
+      pg.run += 1;
+      var run = pg.run;
+      pg.phase = 'booting';
+      pgEl.dataset.phase = 'booting';
+      resetCalls();
+      clearHeap();
+      renderConfig();
+      terminal.innerHTML = '';
+      syncControls();
+      updatePowerUI();
+
+      addLog('head', '── POWER ON · 开始构造 computer1 ──');
+      addLog('sys', '// 准备三件零件，再交给 Computer；本次配置：' + configText());
+      await wait(300);
+      if (run !== pg.run) return;
+
+      for (var i = 0; i < parts.length; i++) {
+        var part = parts[i];
+        var m = META[part];
+        var brand = pg.brands[part];
+        var cls = m.cls[brand];
+        addHeapChip(part, cls);
+        addLog('sys', '[堆区] new ' + cls + '()  →  ' + m.addr + '  存入 ' + m.ptr);
+        await wait(i === 1 ? 330 : 300);
+        if (run !== pg.run) return;
+      }
+
+      addLog('sys', '[构造] Computer* computer1 = new Computer(m_cpu, m_vc, m_mem);');
+      addLog('ok', '[构造] 整机就绪：三个基类指针已接住三件零件');
+      addLog('head', '── doWork() · 依次点名 ──');
+      await wait(400);
+      if (run !== pg.run) return;
+
+      pg.phase = 'working';
+      pgEl.dataset.phase = 'working';
+      updatePowerUI();
+
+      for (var j = 0; j < parts.length; j++) {
+        var p = parts[j];
+        var info = META[p];
+        var brandKey = pg.brands[p];
+        var concrete = info.cls[brandKey];
+        var call = callFor(p);
+        var slot = slotFor(p);
+
+        if (slot) { slot.classList.remove('is-done'); slot.classList.add('is-active'); }
+        if (call) {
+          call.classList.remove('is-freed', 'is-done');
+          call.classList.add('is-active');
+          var st = call.querySelector('.call-state-text');
+          if (st) st.textContent = '调用中';
+        }
+        await wait(520);
+        if (run !== pg.run) return;
+
+        var output = info.out[brandKey];
+        if (call) {
+          var voice = call.querySelector('.call-voice');
+          if (voice) voice.textContent = '“' + output + '”';
+          call.classList.remove('is-active');
+          call.classList.add('is-done');
+          var st2 = call.querySelector('.call-state-text');
+          if (st2) st2.textContent = '完成';
+        }
+        if (slot) { slot.classList.remove('is-active'); slot.classList.add('is-done'); }
+        addLog('out', output);
+        await wait(p === 'ram' ? 240 : 400);
+        if (run !== pg.run) return;
+      }
+
+      addLog('ok', '[完成] doWork() 3 / 3 —— 同一句调用，进了三件零件各自的实现');
+      addLog('sys', '// 三件零件仍在堆区。按 POWER（或执行 delete computer1）触发析构');
+      pg.phase = 'on';
+      pgEl.dataset.phase = 'on';
+      updatePowerUI();
+    }
+
+    /* ---------- 关机：delete computer1 → ~Computer() 逐件清理 ---------- */
+    async function startShutdown() {
+      if (pg.phase !== 'on') return;
+      pg.run += 1;
+      var run = pg.run;
+      pg.phase = 'shutting';
+      pgEl.dataset.phase = 'shutting';
+      updatePowerUI();
+
+      addLog('head', '── POWER OFF · delete computer1 ──');
+      addLog('sys', '[调用] delete computer1;  →  ~Computer() 开始执行');
+      await wait(360);
+      if (run !== pg.run) return;
+
+      for (var i = 0; i < parts.length; i++) {
+        var part = parts[i];
+        var m = META[part];
+        var cls = m.cls[pg.brands[part]];
+
+        var chip = heapTrack.querySelector('.heap-chip[data-part="' + part + '"]');
+        if (chip && !chip.classList.contains('is-free')) {
+          chip.classList.remove('is-live');
+          chip.classList.add('is-free');
+          var state = chip.querySelector('.heap-state');
+          if (state) state.textContent = '已 delete';
+        }
+        updateHeapCount();
+
+        addLog('free', '[析构] delete ' + m.ptr + ';  →  释放 ' + cls + '  @ ' + m.addr);
+
+        var call = callFor(part);
+        if (call) {
+          call.classList.remove('is-active', 'is-done');
+          call.classList.add('is-freed');
+          var st = call.querySelector('.call-state-text');
+          if (st) st.textContent = '已释放';
+        }
+        var slot = slotFor(part);
+        if (slot) slot.classList.remove('is-active', 'is-done');
+
+        await wait(400);
+        if (run !== pg.run) return;
+      }
+
+      addLog('sys', '[析构] m_cpu = NULL;  m_vc = NULL;  m_mem = NULL;');
+      addLog('ok', '[完成] 堆区零件 0 个存活 · 没有泄漏');
+      addLog('sys', '// 关机完成。换一个品牌，再按 POWER 试试。');
+      pg.phase = 'off';
+      pgEl.dataset.phase = 'off';
+      syncControls();
+      updatePowerUI();
+    }
+
+    function recover(err) {
+      logError(err);
+      if (pg.phase === 'booting' || pg.phase === 'working' || pg.phase === 'shutting') {
+        resetStage('// 刚才的流程被打断了，已回到待机；可以重新按 POWER。');
+      }
+    }
+
+    function runSafely(fn) {
+      try {
+        var r = fn();
+        if (r && typeof r.catch === 'function') r.catch(recover);
+      } catch (err) { recover(err); }
+    }
+
+    /* ---------- 交互绑定 ---------- */
+    on(powerBtn, 'click', function () {
+      if (pg.phase === 'off') runSafely(startBoot);
+      else if (pg.phase === 'on') runSafely(startShutdown);
+    });
+
+    brandButtons().forEach(function (b) {
+      on(b, 'click', function () {
+        if (pg.phase !== 'off') return;
+        var part = b.getAttribute('data-part');
+        var brand = b.getAttribute('data-brand');
+        if (!META[part] || !META[part].cls[brand]) return;
+        if (pg.brands[part] === brand) return;
+        pg.brands[part] = brand;
+        resetStage();
+      });
+    });
+
+    on(mixBtn, 'click', function () {
+      if (pg.phase !== 'off') return;
+      var next = null;
+      for (var attempt = 0; attempt < 24; attempt++) {
+        var cand = {};
+        parts.forEach(function (p) { cand[p] = Math.random() < 0.5 ? 'intel' : 'lenovo'; });
+        var same = parts.every(function (p) { return cand[p] === pg.brands[p]; });
+        if (!same) { next = cand; break; }
+      }
+      if (!next) {
+        next = { cpu: pg.brands.cpu === 'intel' ? 'lenovo' : 'intel', gpu: pg.brands.gpu, ram: pg.brands.ram };
+      }
+      pg.brands = next;
+      resetStage('// 已随机换好一套配置：' + configText());
+    });
+
+    resetStage();
+  }
+
+  /* ============================================================
+     4 · 代码工作台：自绘 C++ 语法高亮 + 分段 + 复制
+     ============================================================ */
+  function initCode() {
+    var tabsHost = $('#codeTabs');
+    var bodyEl = $('#codeBody');
+    var fileEl = $('#codeFile');
+    var notesTitle = $('#notesTitle');
+    var notesEl = $('#codeNotes');
+    var patchCard = $('#patchCard');
+    var copyBtn = $('#copyBtn');
+    var panel = $('#codePanel');
+    var scrollEl = $('#codeScroll');
+    if (!tabsHost || !bodyEl) return;
+
+    var tabs = DATA.codeTabs || [];
+    if (!tabs.length) return;
+
+    var KW = {};
+    ('alignas alignof and and_eq asm auto bitand bitor bool break case catch char char16_t char32_t class compl const constexpr const_cast continue decltype default delete do double dynamic_cast else enum explicit export extern false float for friend goto if inline int long mutable namespace new noexcept not not_eq operator or or_eq private protected public register reinterpret_cast return short signed sizeof static static_assert static_cast struct switch template this thread_local throw true try typedef typeid typename union unsigned using virtual void volatile wchar_t while xor xor_eq override final').split(' ').forEach(function (w) { if (w) KW[w] = true; });
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    /* 自绘高亮：逐行扫描，输出带 tok-* class 的 span，不用任何外部库 */
+    function highlightLine(line) {
+      if (/^\s*#/.test(line)) {
+        return '<span class="tok-pre">' + escapeHtml(line) + '</span>';
+      }
+      var out = '';
+      var plain = '';
+      var i = 0;
+      var n = line.length;
+      function flush() { if (plain) { out += escapeHtml(plain); plain = ''; } }
+
+      while (i < n) {
+        var ch = line.charAt(i);
+
+        /* 行内注释 */
+        if (ch === '/' && line.charAt(i + 1) === '/') {
+          flush();
+          out += '<span class="tok-com">' + escapeHtml(line.slice(i)) + '</span>';
+          i = n;
+          break;
+        }
+
+        /* 字符串字面量 */
+        if (ch === '"') {
+          var j = i + 1;
+          while (j < n) {
+            if (line.charAt(j) === '\\') { j += 2; continue; }
+            if (line.charAt(j) === '"') { j += 1; break; }
+            j += 1;
+          }
+          flush();
+          out += '<span class="tok-str">' + escapeHtml(line.slice(i, j)) + '</span>';
+          i = j;
+          continue;
+        }
+
+        /* 数字 */
+        if (ch >= '0' && ch <= '9') {
+          var nm = /^[0-9]+/.exec(line.slice(i));
+          flush();
+          out += '<span class="tok-num">' + nm[0] + '</span>';
+          i += nm[0].length;
+          continue;
+        }
+
+        /* 标识符 / 关键字 / 类型 / 函数名 */
+        if (/[A-Za-z_]/.test(ch)) {
+          var mm = /^[A-Za-z_][A-Za-z0-9_]*/.exec(line.slice(i));
+          var word = mm[0];
+          var after = line.slice(i + word.length);
+          flush();
+          var cls = '';
+          if (word === 'NULL' || word === 'nullptr') cls = 'tok-num';
+          else if (KW[word]) cls = 'tok-kw';
+          else if (word === 'cout' || word === 'endl' || word === 'std') cls = 'tok-ns';
+          else if (/^[A-Z]/.test(word) && /^\s*\(/.test(after)) cls = 'tok-fn';
+          else if (/^[A-Z]/.test(word)) cls = 'tok-type';
+          else if (/^\s*\(/.test(after)) cls = 'tok-fn';
+          if (cls) out += '<span class="' + cls + '">' + escapeHtml(word) + '</span>';
+          else out += escapeHtml(word);
+          i += word.length;
+          continue;
+        }
+
+        plain += ch;
+        i += 1;
+      }
+      flush();
+      return out;
+    }
+
+    function renderCodeRows(code) {
+      var lines = String(code == null ? '' : code).replace(/\r\n?/g, '\n').split('\n');
+      var width = Math.max(2, String(lines.length).length);
+      var html = '';
+      for (var k = 0; k < lines.length; k++) {
+        var num = String(k + 1);
+        while (num.length < width) num = '0' + num;
+        html += '<span class="code-row"><span class="ln" aria-hidden="true">' + num + '</span><span class="lc">' + (highlightLine(lines[k]) || ' ') + '</span></span>';
+      }
+      return html;
+    }
+
+    /* 把数据里的 `code` 反引号转成 <code>，其余保持纯文本转义 */
+    function inlineCode(text) {
+      return escapeHtml(text).replace(/`([^`]+)`/g, '<code>$1</code>');
+    }
+
+    var currentCode = '';
+    var copyTimer = null;
+
+    function resetCopyBtn() {
+      if (!copyBtn) return;
+      if (copyTimer) { clearTimeout(copyTimer); copyTimer = null; }
+      copyBtn.textContent = '复制本段';
+      copyBtn.classList.remove('is-copied');
+    }
+
+    function activateTab(id) {
+      var tab = null;
+      for (var t = 0; t < tabs.length; t++) { if (tabs[t].id === id) { tab = tabs[t]; break; } }
+      if (!tab) return;
+      currentCode = tab.code || '';
+      resetCopyBtn();
+      if (fileEl) fileEl.textContent = tab.file || (tab.label + '.cpp');
+      bodyEl.innerHTML = renderCodeRows(tab.code || '');
+      if (scrollEl) { scrollEl.scrollTop = 0; scrollEl.scrollLeft = 0; }
+      if (notesTitle) notesTitle.textContent = tab.notesTitle || '';
+      if (notesEl) notesEl.innerHTML = (tab.notes || []).map(function (n) { return '<li>' + inlineCode(n) + '</li>'; }).join('');
+      if (patchCard) patchCard.hidden = !tab.patch;
+      if (panel) panel.setAttribute('aria-labelledby', 'tab-' + tab.id);
+
+      $$('.code-tab', tabsHost).forEach(function (btn) {
+        var active = btn.getAttribute('data-tab') === tab.id;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        btn.tabIndex = active ? 0 : -1;
+      });
+    }
+
+    function copyCurrent() {
+      if (!currentCode) return;
+      function finish(ok) {
+        if (!copyBtn) return;
+        copyBtn.textContent = ok ? '已复制 ✓' : '复制失败，请手动选择';
+        copyBtn.classList.toggle('is-copied', !!ok);
+        if (copyTimer) clearTimeout(copyTimer);
+        copyTimer = setTimeout(resetCopyBtn, 1800);
+      }
+      function fallback() {
+        try {
+          var ta = doc.createElement('textarea');
+          ta.value = currentCode;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-1000px';
+          ta.style.left = '-1000px';
+          ta.style.opacity = '0';
+          doc.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          var ok = false;
+          try { ok = !!(doc.execCommand && doc.execCommand('copy')); } catch (e) { ok = false; }
+          doc.body.removeChild(ta);
+          finish(ok);
+        } catch (e) { finish(false); }
+      }
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(currentCode).then(function () { finish(true); }, fallback);
+        } else {
+          fallback();
+        }
+      } catch (e) { fallback(); }
+    }
+
+    tabsHost.innerHTML = '';
+    tabs.forEach(function (tab, idx) {
+      var btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = 'code-tab';
+      btn.id = 'tab-' + tab.id;
+      btn.setAttribute('data-tab', tab.id);
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-controls', 'codePanel');
+      btn.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
+      btn.tabIndex = idx === 0 ? 0 : -1;
+      btn.appendChild(doc.createTextNode(tab.label + ' '));
+      var small = doc.createElement('small');
+      small.textContent = tab.no || ('0' + (idx + 1));
+      btn.appendChild(small);
+      on(btn, 'click', function () { activateTab(tab.id); });
+      on(btn, 'keydown', function (ev) {
+        var key = ev.key;
+        var cur = -1;
+        for (var k = 0; k < tabs.length; k++) { if (tabs[k].id === tab.id) { cur = k; break; } }
+        var next = -1;
+        if (key === 'ArrowRight') next = (cur + 1) % tabs.length;
+        else if (key === 'ArrowLeft') next = (cur - 1 + tabs.length) % tabs.length;
+        else if (key === 'Home') next = 0;
+        else if (key === 'End') next = tabs.length - 1;
+        if (next < 0) return;
+        if (ev.preventDefault) ev.preventDefault();
+        var target = tabs[next];
+        activateTab(target.id);
+        var nb = tabsHost.querySelector('[data-tab="' + target.id + '"]');
+        if (nb && nb.focus) nb.focus();
+      });
+      tabsHost.appendChild(btn);
+    });
+
+    on(copyBtn, 'click', copyCurrent);
+    activateTab(tabs[0].id);
+  }
+
+  /* ============================================================
+     5 · 小测验：5 题，选对选错都有解析
+     ============================================================ */
+  function initQuiz() {
+    var listEl = $('#quizList');
+    if (!listEl) return;
+    var Q = DATA.quiz || [];
+    if (!Q.length) return;
+
+    var dotsEl = $('#quizDots');
+    var summaryEl = $('#quizSummary');
+    var resultEl = $('#quizResult');
+    var resultTitle = $('#quizResultTitle');
+    var resultText = $('#quizResultText');
+    var resetBtn = $('#quizReset');
+    var LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+    var answers = [];
+
+    function inlineCode(text) {
+      return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/`([^`]+)`/g, '<code>$1</code>');
+    }
+
+    function scoreNow() {
+      var score = 0;
+      for (var i = 0; i < Q.length; i++) { if (answers[i] !== undefined && answers[i] === Q[i].answer) score += 1; }
+      return score;
+    }
+
+    function updateSummary() {
+      var answered = 0;
+      var score = scoreNow();
+      for (var i = 0; i < Q.length; i++) { if (answers[i] !== undefined) answered += 1; }
+
+      if (summaryEl) summaryEl.textContent = '已答 ' + answered + ' / ' + Q.length + ' · 答对 ' + score;
+      if (dotsEl) {
+        $$('i', dotsEl).forEach(function (dot, idx) {
+          dot.classList.remove('is-ok', 'is-bad');
+          if (answers[idx] !== undefined) dot.classList.add(answers[idx] === Q[idx].answer ? 'is-ok' : 'is-bad');
+        });
+      }
+      if (resultEl) {
+        var done = answered === Q.length;
+        resultEl.hidden = !done;
+        if (done) {
+          if (score === Q.length) {
+            if (resultTitle) resultTitle.textContent = '满分收工，装机成功！';
+            if (resultText) resultText.textContent = '从纯虚函数到析构清场，你已经能自己讲清这台电脑的多态了。去装机台换一套混搭，再按一次开机庆祝一下。';
+          } else if (score >= 3) {
+            if (resultTitle) resultTitle.textContent = '已答完 ' + Q.length + ' 题，答对 ' + score + ' 题';
+            if (resultText) resultText.textContent = '大方向已经稳了。把错题的解析再读一遍，然后去装机台换一次品牌，亲手把 doWork() 再跑一遍，多态的感受会更具体。';
+          } else {
+            if (resultTitle) resultTitle.textContent = '已答完 ' + Q.length + ' 题，答对 ' + score + ' 题';
+            if (resultText) resultText.textContent = '别急，多态本来就是这一章最绕的地方。先回看“读代码”的第 1、2 段，再回装机台按一次开机，最后把错题重做一遍。';
+          }
+        }
+      }
+    }
+
+    function answer(qi, oi) {
+      if (answers[qi] !== undefined) return;
+      var q = Q[qi];
+      if (!q || !q.options || oi < 0 || oi >= q.options.length) return;
+      answers[qi] = oi;
+      var ok = oi === q.answer;
+      var item = listEl.querySelector('.quiz-item[data-q="' + qi + '"]');
+      if (item) {
+        $$('.quiz-opt', item).forEach(function (btn, j) {
+          btn.disabled = true;
+          var mark = btn.querySelector('.opt-mark');
+          if (j === q.answer) {
+            btn.classList.add('is-correct');
+            if (mark) mark.textContent = j === oi ? '✓ 你选对了' : '✓ 正确答案';
+          }
+          if (j === oi) {
+            btn.classList.add('is-chosen');
+            if (!ok) {
+              btn.classList.add('is-wrong');
+              if (mark) mark.textContent = '✗ 你的选择';
+            }
+          }
+        });
+        var fb = item.querySelector('.quiz-feedback');
+        if (fb) {
+          fb.hidden = false;
+          fb.className = 'quiz-feedback ' + (ok ? 'is-ok' : 'is-bad');
+          var html = '';
+          if (ok) {
+            html += '<strong>回答正确 · 选 ' + LETTERS[oi] + '</strong>';
+            html += '<p>' + inlineCode(q.options[oi].why) + '</p>';
+          } else {
+            html += '<strong>选错了，看看为什么 · 你选了 ' + LETTERS[oi] + '，正确答案是 ' + LETTERS[q.answer] + '</strong>';
+            html += '<p>你选的 ' + LETTERS[oi] + '：' + inlineCode(q.options[oi].why) + '</p>';
+            html += '<p>正确答案 ' + LETTERS[q.answer] + '：' + inlineCode(q.options[q.answer].why) + '</p>';
+          }
+          fb.innerHTML = html;
+        }
+      }
+      updateSummary();
+    }
+
+    function render() {
+      listEl.innerHTML = '';
+      Q.forEach(function (q, qi) {
+        var item = doc.createElement('article');
+        item.className = 'quiz-item';
+        item.setAttribute('data-q', String(qi));
+
+        var head = doc.createElement('div');
+        head.className = 'quiz-q';
+        var no = doc.createElement('span');
+        no.className = 'q-no';
+        no.textContent = 'Q' + (qi + 1);
+        var h3 = doc.createElement('h3');
+        h3.appendChild(doc.createTextNode(q.q));
+        if (q.code) {
+          h3.appendChild(doc.createElement('br'));
+          var codeEl = doc.createElement('span');
+          codeEl.className = 'quiz-code';
+          codeEl.textContent = q.code;
+          h3.appendChild(codeEl);
+        }
+        head.appendChild(no);
+        head.appendChild(h3);
+
+        var opts = doc.createElement('div');
+        opts.className = 'quiz-options';
+        (q.options || []).forEach(function (opt, oi) {
+          var btn = doc.createElement('button');
+          btn.type = 'button';
+          btn.className = 'quiz-opt';
+          btn.setAttribute('data-q', String(qi));
+          btn.setAttribute('data-o', String(oi));
+          var letter = doc.createElement('span');
+          letter.className = 'opt-letter';
+          letter.setAttribute('aria-hidden', 'true');
+          letter.textContent = LETTERS[oi] || String(oi + 1);
+          var txt = doc.createElement('span');
+          txt.className = 'opt-text';
+          txt.textContent = opt.t;
+          var mark = doc.createElement('span');
+          mark.className = 'opt-mark';
+          mark.setAttribute('aria-hidden', 'true');
+          btn.appendChild(letter);
+          btn.appendChild(txt);
+          btn.appendChild(mark);
+          on(btn, 'click', function () { answer(qi, oi); });
+          opts.appendChild(btn);
+        });
+
+        var fb = doc.createElement('div');
+        fb.className = 'quiz-feedback';
+        fb.id = 'feedback-' + qi;
+        fb.setAttribute('aria-live', 'polite');
+        fb.hidden = true;
+
+        item.appendChild(head);
+        item.appendChild(opts);
+        item.appendChild(fb);
+        listEl.appendChild(item);
+      });
+
+      if (dotsEl) {
+        dotsEl.innerHTML = '';
+        Q.forEach(function () {
+          var dot = doc.createElement('i');
+          dotsEl.appendChild(dot);
+        });
+      }
+      if (resultEl) resultEl.hidden = true;
+      updateSummary();
+    }
+
+    function resetQuiz() {
+      answers = [];
+      render();
+    }
+
+    render();
+    on(resetBtn, 'click', resetQuiz);
+  }
+
+  /* ============================================================
+     启动：各模块独立容错，一处出错不影响其它部分
+     ============================================================ */
+  try { initReveal(); } catch (e) { logError(e); }
+  try { initHeader(); } catch (e) { logError(e); }
+  try { initPlayground(); } catch (e) { logError(e); }
+  try { initCode(); } catch (e) { logError(e); }
+  try { initQuiz(); } catch (e) { logError(e); }
+})();
+</script>
+</body>
+</html>
+

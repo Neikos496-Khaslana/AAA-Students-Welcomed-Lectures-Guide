@@ -1,0 +1,3078 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="C++ 零基础互动课件：用「复印件、门牌号、外号」三个生活比喻，配合可步进的 swap 三种传法演示，看懂引用做函数参数为什么能修改实参、又为什么更简单。">
+<meta name="color-scheme" content="light">
+<title>给变量起个外号｜引用做函数参数 · C++ 互动课 08</title>
+<style>
+/* ============================================================
+   0. 设计变量 & 基础
+   ============================================================ */
+:root{
+  --paper:#f4efe2;
+  --paper-deep:#ece4d2;
+  --cream:#fbf7ec;
+  --white:#fffdf7;
+  --ink:#17231e;
+  --ink-2:#2e3d35;
+  --muted:#56655c;
+  --line:rgba(23,35,30,.14);
+  --line-strong:rgba(23,35,30,.27);
+  --teal:#0d6f61;
+  --teal-deep:#0d3d36;
+  --teal-ink:#082b25;
+  --mint:#d9e9df;
+  --mint-light:#eaf3e9;
+  --coral:#e75b3f;
+  --coral-bright:#ff8266;
+  --coral-deep:#a83b27;
+  --blush:#f8dfd4;
+  --yellow:#f2c64e;
+  --butter:#f8e9bd;
+  --sky:#b9dde0;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono","Cascadia Code","SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  --shadow-sm:4px 5px 0 var(--ink);
+  --shadow-md:7px 8px 0 var(--ink);
+  --header-h:68px;
+  --gutter:clamp(16px,4vw,24px);
+}
+[data-mode="value"]{
+  --mc:#8a5a00; --mc-bright:#f2c64e; --mc-soft:#faeab8; --mc-ink:#563700; --mc-wash:rgba(242,198,78,.14);
+}
+[data-mode="address"]{
+  --mc:#125f6e; --mc-bright:#8fd6dc; --mc-soft:#d6edf0; --mc-ink:#0b3a42; --mc-wash:rgba(143,214,220,.17);
+}
+[data-mode="reference"]{
+  --mc:#b5422a; --mc-bright:#ff8a6e; --mc-soft:#f9ded4; --mc-ink:#6b1e11; --mc-wash:rgba(255,138,110,.14);
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{
+  font-size:16px;
+  scroll-behavior:smooth;
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+}
+body{
+  margin:0;
+  min-width:320px;
+  background-color:var(--paper);
+  background-image:radial-gradient(rgba(23,35,30,.055) .6px,transparent .7px);
+  background-size:16px 16px;
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:16px;
+  line-height:1.78;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  overflow-x:clip;
+}
+h1,h2,h3,h4,p,figure,ul,ol{margin:0}
+ul,ol{padding:0}
+a{color:inherit}
+button{font:inherit;color:inherit}
+img,svg{max-width:100%}
+code,kbd,samp{font-family:var(--font-mono)}
+::selection{background:var(--yellow);color:var(--ink)}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:6px}
+[hidden]{display:none !important}
+
+.wrap{width:min(1160px,calc(100% - 2 * var(--gutter)));margin-inline:auto}
+.sr-only{position:absolute !important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip-link{
+  position:fixed;left:14px;top:10px;z-index:200;
+  background:var(--ink);color:var(--cream);padding:9px 15px;border-radius:9px;
+  font-size:13px;font-weight:700;text-decoration:none;
+  transform:translateY(-160%);transition:transform .18s ease;
+}
+.skip-link:focus{transform:none}
+
+/* 行内代码 */
+p code,li code,summary code,td code,.section-lede code,.quiz-question code,.feedback p code,.homework p code{
+  font-size:.86em;font-weight:600;
+  background:rgba(13,111,97,.09);color:#0a4a41;
+  padding:.1em .36em;border-radius:5px;
+  overflow-wrap:anywhere;
+}
+
+/* ============================================================
+   1. 顶部导航 & 阅读进度
+   ============================================================ */
+.site-header{
+  position:sticky;top:0;z-index:100;
+  background:rgba(244,239,226,.9);
+  -webkit-backdrop-filter:blur(12px) saturate(1.2);
+  backdrop-filter:blur(12px) saturate(1.2);
+  border-bottom:1px solid var(--line);
+}
+.header-row{display:flex;align-items:center;gap:16px;min-height:var(--header-h)}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;flex:0 0 auto;border-radius:10px}
+.brand-mark{
+  width:36px;height:36px;border-radius:50%;flex:0 0 auto;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--ink);color:var(--yellow);
+  font-family:var(--font-mono);font-size:21px;font-weight:700;line-height:1;
+  transform:rotate(-6deg);
+  box-shadow:2px 2px 0 var(--coral);
+}
+.brand-text{display:flex;flex-direction:column;line-height:1.25}
+.brand-text strong{font-size:14.5px;font-weight:800;letter-spacing:.01em;white-space:nowrap}
+.brand-text small{font-size:9.5px;font-weight:700;color:var(--muted);letter-spacing:.05em;margin-top:3px;white-space:nowrap}
+.main-nav{margin-left:auto;display:flex;align-items:center;gap:2px}
+.main-nav a{
+  display:inline-flex;align-items:baseline;gap:5px;
+  padding:7px 9px;border-radius:9px;
+  text-decoration:none;font-size:13px;font-weight:700;color:var(--ink-2);
+  white-space:nowrap;transition:background .18s ease,color .18s ease;
+}
+.main-nav a:hover{background:rgba(23,35,30,.06);color:var(--ink)}
+.main-nav a.is-active{background:var(--ink);color:var(--cream)}
+.main-nav a.is-active .nav-no{color:var(--yellow);opacity:.95}
+.nav-no{font-family:var(--font-mono);font-size:9px;font-weight:700;opacity:.55;line-height:1}
+.header-badge{
+  flex:0 0 auto;margin-left:2px;
+  font-size:10.5px;font-weight:700;letter-spacing:.04em;
+  border:1.5px solid var(--line-strong);border-radius:999px;
+  padding:4px 9px;color:var(--muted);white-space:nowrap;
+}
+.progress-track{position:absolute;left:0;right:0;bottom:-2px;height:3px;pointer-events:none}
+.progress-track i{display:block;width:0;height:100%;background:var(--coral);transition:width .12s linear}
+
+/* ============================================================
+   2. 首屏 Hero
+   ============================================================ */
+.hero{
+  position:relative;isolation:isolate;overflow:clip;
+  padding:clamp(40px,5.2vw,68px) 0 clamp(52px,6.4vw,88px);
+  scroll-margin-top:calc(var(--header-h) + 12px);
+}
+.hero::before{
+  content:"";position:absolute;z-index:-2;pointer-events:none;
+  width:680px;height:680px;right:-230px;top:-300px;border-radius:50%;
+  background:radial-gradient(circle at center,rgba(242,198,78,.42),rgba(242,198,78,.12) 45%,rgba(242,198,78,0) 68%);
+}
+.hero::after{
+  content:"&";position:absolute;z-index:-1;pointer-events:none;user-select:none;
+  right:clamp(-18px,-2vw,-6px);top:clamp(-84px,-6vw,-28px);
+  font-family:var(--font-mono);font-size:clamp(250px,39vw,560px);font-weight:800;line-height:1;
+  color:transparent;-webkit-text-stroke:1.5px rgba(23,35,30,.075);transform:rotate(6deg);
+}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(360px,.96fr);gap:clamp(28px,4.4vw,60px);align-items:center}
+.kicker{display:flex;flex-wrap:wrap;align-items:center;gap:8px 9px;font-size:12px;font-weight:800;letter-spacing:.02em}
+.kicker-no{background:var(--ink);color:var(--yellow);border-radius:7px;padding:4px 9px;line-height:1.35;letter-spacing:.04em;white-space:nowrap}
+.kicker-slash{color:var(--line-strong);font-family:var(--font-mono);font-weight:700}
+.kicker-name{color:var(--ink);white-space:nowrap}
+.kicker-en{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.16em;color:var(--muted);border-left:1px solid var(--line-strong);padding-left:10px;margin-left:2px}
+.hero h1{
+  margin-top:18px;
+  font-size:clamp(56px,7vw,95px);
+  line-height:1.05;
+  letter-spacing:-.045em;
+  font-weight:900;
+  color:var(--ink);
+}
+.hero h1 .hl{position:relative;z-index:0;display:inline-block;color:var(--coral-deep);padding:0 .04em}
+.hero h1 .hl::after{
+  content:"";position:absolute;z-index:-1;left:-5px;right:-7px;bottom:.075em;height:.34em;
+  background:var(--yellow);border-radius:4px;transform:rotate(-1.6deg);
+}
+.hero-sub{
+  margin-top:22px;
+  font-size:clamp(20px,2.15vw,27px);font-weight:800;line-height:1.62;letter-spacing:-.015em;color:var(--ink);
+}
+.mark{position:relative;z-index:0;display:inline-block;padding:0 4px;white-space:nowrap}
+.mark::after{content:"";position:absolute;z-index:-1;left:-2px;right:-2px;bottom:.08em;height:.42em;background:var(--yellow);border-radius:2px;transform:rotate(-1.2deg)}
+.hero-desc{margin-top:15px;max-width:520px;font-size:15px;line-height:1.9;color:var(--muted)}
+.hero-desc code{font-family:var(--font-mono);font-size:.86em;font-weight:600;background:rgba(13,111,97,.09);color:#0a4a41;padding:.1em .36em;border-radius:5px;white-space:nowrap}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px 12px;margin-top:26px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:48px;padding:11px 20px;border-radius:999px;
+  border:1.75px solid var(--ink);text-decoration:none;
+  font-size:14.5px;font-weight:800;line-height:1.4;white-space:nowrap;
+  transition:transform .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.btn:hover{transform:translate(-2px,-2px)}
+.btn-primary{background:var(--ink);color:var(--cream);box-shadow:4px 4px 0 var(--yellow)}
+.btn-primary:hover{box-shadow:6px 7px 0 var(--yellow)}
+.btn-ghost{background:var(--white);color:var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.btn-ghost:hover{background:var(--butter);box-shadow:6px 7px 0 var(--ink)}
+.btn span{font-family:var(--font-mono);font-weight:700;line-height:1}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px 13px;list-style:none;margin-top:26px;padding:0;font-size:12px;font-weight:700;color:var(--ink-2)}
+.hero-meta li{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.hero-meta li::before{content:"";width:5px;height:5px;border-radius:1px;background:var(--coral);transform:rotate(45deg);flex:0 0 auto}
+
+/* 首屏主视觉：别名登记卡 */
+.hero-art{position:relative;justify-self:end;width:100%;max-width:468px;padding:26px 0 34px}
+.alias-card{
+  position:relative;z-index:1;overflow:hidden;
+  padding:19px 20px 18px;border:2px solid #061713;border-radius:26px;
+  background:radial-gradient(circle at 86% 9%,rgba(242,198,78,.22),transparent 36%),linear-gradient(156deg,#123f37 0%,#0c2e28 58%,#0b332c 100%);
+  color:var(--cream);box-shadow:9px 10px 0 var(--yellow),0 26px 50px rgba(10,36,30,.22);
+  transform:rotate(-1.6deg);
+}
+.alias-card::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(251,247,236,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,247,236,.045) 1px,transparent 1px);
+  background-size:26px 26px;
+  -webkit-mask-image:radial-gradient(ellipse at 30% 30%,#000 10%,transparent 78%);
+  mask-image:radial-gradient(ellipse at 30% 30%,#000 10%,transparent 78%);
+}
+.alias-card>*{position:relative;z-index:1}
+.alias-card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:11px;border-bottom:1px dashed rgba(251,247,236,.24)}
+.alias-card-title{font-size:13px;font-weight:800;letter-spacing:.06em;color:var(--cream)}
+.alias-card-no{font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.13em;color:rgba(251,247,236,.52);white-space:nowrap}
+.alias-stage{padding:24px 4px 2px}
+.alias-tags{position:relative;z-index:2;display:flex;justify-content:center;align-items:flex-end;gap:14px;margin-bottom:-11px}
+.name-tag{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 11px 6px 8px;border:2px solid var(--ink);border-radius:10px 10px 10px 4px;
+  font-family:var(--font-mono);line-height:1.2;white-space:nowrap;
+  box-shadow:3px 3px 0 var(--ink);
+}
+.name-tag i{display:block;width:8px;height:8px;border-radius:50%;background:var(--paper);border:1.5px solid var(--ink);flex:0 0 auto}
+.name-tag b{font-size:19px;font-weight:800;line-height:1.1}
+.name-tag small{font-family:var(--font-body);font-size:10px;font-weight:800;letter-spacing:.02em;line-height:1.4}
+.name-tag-orig{background:var(--cream);color:var(--ink);transform:rotate(-4deg)}
+.name-tag-alias{background:var(--coral-bright);color:var(--ink);transform:rotate(3.5deg)}
+.name-tag-alias i{background:var(--butter)}
+.alias-value{
+  width:168px;margin:0 auto;padding:9px 14px 8px;text-align:center;
+  background:var(--yellow);color:var(--ink);border:2px solid var(--ink);border-radius:18px;
+  box-shadow:5px 6px 0 var(--ink);transform:rotate(.8deg);
+}
+.alias-value small{display:block;font-size:9.5px;font-weight:800;letter-spacing:.04em;line-height:1.5}
+.alias-value strong{display:block;font-family:var(--font-mono);font-size:clamp(52px,5vw,66px);font-weight:800;line-height:1.08;letter-spacing:-.04em}
+.alias-caption{margin-top:16px;text-align:center;font-size:11.5px;line-height:1.6;color:rgba(251,247,236,.68)}
+.alias-code{
+  margin-top:12px;padding:9px 10px;border:1px solid rgba(251,247,236,.16);border-radius:12px;
+  background:rgba(4,20,17,.5);text-align:center;
+  font-family:var(--font-mono);font-size:clamp(10px,1vw,12.5px);line-height:1.6;color:rgba(251,247,236,.86);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.alias-code .kw{color:var(--yellow)}
+.alias-code em{font-style:normal;font-weight:700;color:#ff9a82}
+.hero-sticker{
+  position:absolute;z-index:3;right:-6px;top:-6px;
+  padding:8px 12px;background:var(--butter);color:var(--ink);
+  border:2px solid var(--ink);border-radius:10px;
+  font-size:12.5px;font-weight:800;line-height:1.5;text-align:center;
+  box-shadow:4px 5px 0 var(--ink);transform:rotate(5.5deg);white-space:nowrap;
+}
+.hero-chip{
+  position:absolute;z-index:3;left:-14px;bottom:10px;
+  padding:6px 13px;background:var(--white);color:var(--ink);
+  border:2px solid var(--ink);border-radius:999px;
+  font-size:11.5px;font-weight:800;line-height:1.5;white-space:nowrap;
+  box-shadow:4px 4px 0 var(--ink);transform:rotate(-5deg);
+}
+.hero-seal{
+  position:absolute;z-index:3;right:16px;bottom:0;
+  width:62px;height:62px;border-radius:50%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border:2px solid var(--coral-deep);background:rgba(244,239,226,.78);color:var(--coral-deep);
+  font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.1em;line-height:1.25;
+  transform:rotate(10deg);
+}
+.hero-seal b{font-size:21px;font-weight:800;line-height:1.1;letter-spacing:0}
+
+/* ============================================================
+   3. 通用 section 版式
+   ============================================================ */
+.section{position:relative;padding:clamp(62px,7.4vw,100px) 0;scroll-margin-top:calc(var(--header-h) + 6px)}
+.band-deep{
+  background-color:var(--paper-deep);
+  background-image:repeating-linear-gradient(135deg,rgba(23,35,30,.025) 0 1px,transparent 1px 14px);
+  border-top:1px solid rgba(23,35,30,.09);border-bottom:1px solid rgba(23,35,30,.09);
+}
+.band-cream{background-color:var(--cream);border-top:1px solid rgba(23,35,30,.08);border-bottom:1px solid rgba(23,35,30,.08)}
+.section-head{max-width:800px;margin-bottom:clamp(26px,3.4vw,42px)}
+.eyebrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:12px;font-weight:800}
+.eyebrow-no{
+  display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:24px;padding:0 6px;
+  border-radius:7px;background:var(--ink);color:var(--yellow);
+  font-family:var(--font-mono);font-size:11px;font-weight:700;line-height:1;letter-spacing:.03em;
+}
+.eyebrow-label{color:var(--teal);letter-spacing:.1em;white-space:nowrap}
+.eyebrow-line{width:24px;height:1px;background:var(--line-strong)}
+.eyebrow-en{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.15em;color:var(--muted);opacity:.85}
+.section-title{
+  margin-top:14px;
+  font-size:clamp(29px,3.7vw,46px);line-height:1.32;font-weight:900;letter-spacing:-.03em;color:var(--ink);
+  text-wrap:balance;
+}
+.section-title .hl{position:relative;z-index:0;display:inline-block;white-space:nowrap;padding:0 .03em}
+.section-title .hl::after{content:"";position:absolute;z-index:-1;left:-3px;right:-4px;bottom:.075em;height:.34em;background:var(--yellow);border-radius:3px;transform:rotate(-1deg)}
+.section-lede{margin-top:15px;max-width:720px;font-size:clamp(15px,1.2vw,16.5px);line-height:1.92;color:var(--muted)}
+.section-lede strong{color:var(--ink);font-weight:800}
+.section-lede code{white-space:nowrap}
+
+/* ============================================================
+   4. 课前回顾条 & 三个生活比喻
+   ============================================================ */
+.recap{
+  display:flex;align-items:flex-start;gap:13px;
+  margin-bottom:22px;padding:13px 16px;
+  background:var(--butter);border:1.5px dashed var(--ink);border-radius:16px;
+  box-shadow:3px 3px 0 rgba(23,35,30,.12);
+}
+.recap-tag{flex:0 0 auto;margin-top:2px;padding:3px 9px;border-radius:7px;background:var(--ink);color:var(--yellow);font-size:11px;font-weight:800;letter-spacing:.04em;line-height:1.6;white-space:nowrap}
+.recap-body{display:flex;flex-direction:column;gap:3px;font-size:13.5px;line-height:1.78;color:var(--ink-2)}
+.recap-body b{color:var(--ink);font-weight:800}
+.recap-body em{font-style:normal;font-weight:800;color:var(--ink);background:var(--yellow);padding:0 4px;border-radius:3px}
+.recap-body code{font-size:.86em;font-weight:600;background:rgba(23,35,30,.08);color:var(--ink);padding:.08em .34em;border-radius:4px;white-space:nowrap}
+
+.analogy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+.analogy-card{
+  position:relative;display:flex;flex-direction:column;
+  padding:19px 19px 18px;border:1.75px solid var(--ink);border-radius:22px;
+  background:var(--white);box-shadow:var(--shadow-sm);
+  transition:transform .25s ease,box-shadow .25s ease;
+}
+.analogy-card:hover{transform:translate(-2px,-3px) rotate(-.3deg);box-shadow:6px 8px 0 var(--ink)}
+.analogy-card[data-mode="reference"]{
+  background:radial-gradient(circle at 92% 0%,rgba(255,138,110,.2),transparent 36%),linear-gradient(160deg,#12463d 0%,#0c302a 68%,#0a2a25 100%);
+  color:var(--cream);
+}
+.analogy-head{display:flex;align-items:flex-start;gap:9px;margin-bottom:13px}
+.analogy-letter{
+  flex:0 0 auto;width:34px;height:34px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--mc-soft);color:var(--mc-ink);border:1.75px solid var(--ink);
+  font-family:var(--font-mono);font-size:14px;font-weight:800;line-height:1;
+  transform:rotate(-4deg);box-shadow:2px 2px 0 var(--ink);
+}
+.analogy-headtext{display:flex;flex-direction:column;min-width:0}
+.analogy-mode{font-size:15px;font-weight:900;line-height:1.35;letter-spacing:.01em}
+.analogy-en{margin-top:1px;font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.11em;color:var(--mc);line-height:1.5;white-space:nowrap}
+.analogy-code-tag{
+  margin-left:auto;flex:0 0 auto;padding:3px 7px;border-radius:7px;
+  background:rgba(23,35,30,.07);border:1px solid var(--line-strong);color:var(--ink);
+  font-family:var(--font-mono);font-size:10.5px;font-weight:800;line-height:1.6;white-space:nowrap;
+}
+.analogy-visual{
+  min-height:154px;margin-bottom:14px;padding:15px 8px;
+  display:flex;align-items:center;justify-content:center;
+  border:1.5px dashed var(--line-strong);border-radius:16px;background:var(--paper);overflow:hidden;
+}
+.analogy-card[data-mode="reference"] .analogy-letter{background:var(--yellow);color:var(--ink);border-color:var(--cream);box-shadow:2px 2px 0 var(--coral)}
+.analogy-card[data-mode="reference"] .analogy-en{color:var(--mc-bright)}
+.analogy-card[data-mode="reference"] .analogy-code-tag{background:rgba(251,247,236,.1);border-color:rgba(251,247,236,.24);color:var(--yellow)}
+.analogy-card[data-mode="reference"] .analogy-visual{background:rgba(251,247,236,.055);border-color:rgba(251,247,236,.22)}
+.analogy-card[data-mode="reference"] h3{color:#fff8e9}
+.analogy-card[data-mode="reference"] p{color:rgba(251,247,236,.77)}
+.analogy-card[data-mode="reference"] .analogy-cpp{color:rgba(251,247,236,.82);border-top-color:rgba(251,247,236,.2)}
+.analogy-card[data-mode="reference"] .analogy-cpp .tag{background:var(--yellow);color:var(--ink)}
+.analogy-card[data-mode="reference"] .analogy-cpp strong{color:#fff8e9;background:linear-gradient(transparent 62%,rgba(231,91,63,.58) 62%)}
+.analogy-card[data-mode="reference"] .u-coral{background:linear-gradient(transparent 62%,rgba(255,138,110,.58) 62%);color:#fff8e9}
+.analogy-card[data-mode="reference"] .analogy-cpp code{background:rgba(251,247,236,.1);color:var(--yellow)}
+.analogy-card[data-mode="reference"] .analogy-foot{color:var(--mc-bright)}
+.analogy-card[data-mode="reference"] .scene-cap{color:rgba(251,247,236,.62)}
+.analogy-card[data-mode="reference"] .scene-arrow{color:rgba(251,247,236,.6)}
+.analogy-card h3{margin-top:2px;font-size:clamp(20px,1.85vw,25px);font-weight:900;line-height:1.42;letter-spacing:-.015em;color:var(--ink)}
+.u-yellow{background:linear-gradient(transparent 60%,var(--butter) 60%);padding:0 2px}
+.u-sky{background:linear-gradient(transparent 60%,var(--sky) 60%);padding:0 2px}
+.u-coral{background:linear-gradient(transparent 60%,#ffb39f 60%);padding:0 2px;color:#6b1e11}
+.analogy-card>p{margin-top:8px;font-size:13.2px;line-height:1.86;color:var(--muted)}
+.analogy-cpp{
+  margin-top:14px;padding-top:11px;border-top:1px dashed var(--line-strong);
+  font-size:12.3px;line-height:1.82;color:var(--ink-2);
+}
+.analogy-cpp .tag{
+  display:inline-block;margin-right:4px;padding:1px 6px;border-radius:5px;
+  background:var(--ink);color:var(--yellow);font-size:9.5px;font-weight:800;letter-spacing:.02em;line-height:1.65;
+  white-space:nowrap;vertical-align:1px;
+}
+.analogy-cpp strong{color:var(--ink);font-weight:800;background:linear-gradient(transparent 62%,var(--butter) 62%);padding:0 2px}
+.analogy-cpp code{font-size:.86em;font-weight:600;background:rgba(23,35,30,.07);color:var(--ink);padding:.08em .34em;border-radius:4px;white-space:nowrap}
+.analogy-foot{
+  display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:12px;
+  font-size:11.5px;font-weight:800;line-height:1.6;color:var(--mc);
+}
+.analogy-foot::before{content:"";flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* 三张卡里的生活场景小图 */
+.scene{display:flex;align-items:center;justify-content:center;gap:6px;width:100%}
+.scene-copy{gap:2px}
+.scene-arrow{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25;font-size:8.5px;font-weight:800;color:var(--muted);white-space:nowrap;padding:0 2px}
+.scene-arrow i{font-style:normal;font-family:var(--font-mono);font-size:17px;font-weight:700;line-height:1;color:var(--ink)}
+.paper{
+  position:relative;flex:0 0 auto;width:82px;padding:8px 5px 7px;
+  border:1.75px solid var(--ink);border-radius:9px 9px 12px 9px;
+  background:var(--cream);box-shadow:3px 3px 0 var(--ink);
+  text-align:center;line-height:1.25;
+}
+.paper span{display:block;font-size:8.5px;font-weight:800;color:var(--muted);white-space:nowrap}
+.paper b{display:block;margin:1px 0;font-family:var(--font-mono);font-size:27px;font-weight:800;line-height:1.15;letter-spacing:-.03em}
+.paper small{display:block;font-size:8px;font-weight:700;color:var(--muted);white-space:nowrap}
+.paper-copy{background:var(--butter);transform:rotate(1.8deg)}
+.paper-copy::before{
+  content:"副本";position:absolute;top:-10px;right:-8px;
+  padding:1px 5px;border:1.25px solid var(--ink);border-radius:5px;
+  background:var(--coral-bright);color:var(--ink);font-size:8px;font-weight:800;line-height:1.5;
+  transform:rotate(5deg);white-space:nowrap;
+}
+.slip{
+  position:relative;flex:0 0 auto;width:83px;padding:8px 5px 7px;
+  border:1.75px solid var(--ink);border-radius:6px;
+  background:var(--sky);box-shadow:3px 3px 0 var(--ink);
+  text-align:center;line-height:1.22;transform:rotate(-2.2deg);
+}
+.slip::before,.slip::after{content:"";position:absolute;top:50%;width:6px;height:11px;margin-top:-5.5px;border:1.5px solid var(--ink);border-radius:50%;background:var(--paper)}
+.slip::before{left:-4.5px}
+.slip::after{right:-4.5px}
+.slip span{display:block;font-size:8.5px;font-weight:800;color:var(--ink-2);letter-spacing:.03em}
+.slip b{display:block;margin:2px 0 1px;font-family:var(--font-mono);font-size:12.5px;font-weight:800;line-height:1.3;letter-spacing:-.02em}
+.slip small{display:block;font-size:8px;font-weight:700;color:var(--ink-2);white-space:nowrap}
+.house{
+  position:relative;z-index:0;flex:0 0 auto;width:82px;margin-top:12px;padding:12px 5px 8px;
+  border:1.75px solid var(--ink);border-radius:5px 5px 11px 11px;
+  background:var(--cream);box-shadow:3px 3px 0 var(--ink);
+  text-align:center;line-height:1.22;
+}
+.house::before{
+  content:"";position:absolute;z-index:-1;left:50%;top:-15px;width:27px;height:27px;
+  background:var(--coral);border:1.75px solid var(--ink);border-right-color:transparent;border-bottom-color:transparent;
+  border-radius:3px 0 0 0;transform:translateX(-50%) rotate(45deg);
+}
+.house span{display:block;font-size:8.5px;font-weight:800;color:var(--muted);white-space:nowrap}
+.house b{display:block;font-family:var(--font-mono);font-size:28px;font-weight:800;line-height:1.15;letter-spacing:-.03em}
+.scene-ref{flex-direction:column;gap:0;padding-top:11px}
+.ref-tags{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:-11px}
+.nameplate{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 6px;
+  border:1.75px solid var(--ink);border-radius:8px 8px 8px 3px;
+  box-shadow:2px 2px 0 var(--ink);line-height:1.25;white-space:nowrap;
+}
+.nameplate i{display:block;width:7px;height:7px;border-radius:50%;background:var(--paper);border:1.5px solid var(--ink);flex:0 0 auto}
+.nameplate b{font-family:var(--font-mono);font-size:16px;font-weight:800;line-height:1.1}
+.nameplate small{font-size:8.5px;font-weight:800;line-height:1.4}
+.nameplate-orig{background:var(--cream);color:var(--ink);transform:rotate(-4deg)}
+.nameplate-alias{background:var(--coral-bright);color:var(--ink);transform:rotate(3deg)}
+.ref-house{
+  width:92px;padding:11px 6px 8px;text-align:center;line-height:1.2;
+  background:var(--butter);border:1.75px solid var(--ink);border-radius:13px 13px 16px 16px;
+  box-shadow:4px 4px 0 var(--ink);
+}
+.ref-house small{display:block;font-size:8.5px;font-weight:800;color:var(--ink-2)}
+.ref-house b{display:block;font-family:var(--font-mono);font-size:31px;font-weight:800;line-height:1.12;letter-spacing:-.03em}
+.scene-cap{margin-top:9px;font-size:9px;font-weight:700;line-height:1.5;color:var(--muted);text-align:center;white-space:nowrap}
+
+.analogy-bottom{
+  display:flex;align-items:flex-start;gap:12px;margin-top:22px;padding:14px 17px;
+  background:var(--white);border:1.5px solid var(--ink);border-radius:16px;
+  box-shadow:4px 4px 0 var(--ink);font-size:13.5px;line-height:1.85;color:var(--ink-2);
+}
+.ab-label{flex:0 0 auto;margin-top:3px;padding:2px 8px;border-radius:7px;background:var(--coral);color:var(--white);font-size:10.5px;font-weight:800;letter-spacing:.03em;line-height:1.6;white-space:nowrap}
+.analogy-bottom strong{color:var(--ink);font-weight:800}
+.analogy-bottom b{font-weight:900;color:var(--coral-deep);white-space:nowrap}
+
+/* ============================================================
+   5. 三种 swap 写法
+   ============================================================ */
+.recipe{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;
+  margin-bottom:18px;padding:10px 15px;
+  background:var(--ink);color:var(--cream);border-radius:14px;box-shadow:4px 4px 0 var(--yellow);
+}
+.recipe-label{display:inline-flex;flex-direction:column;line-height:1.3;padding-right:12px;border-right:1px solid rgba(251,247,236,.2)}
+.recipe-kicker{font-size:11.5px;font-weight:800;letter-spacing:.04em;color:var(--butter);white-space:nowrap}
+.recipe-en{font-family:var(--font-mono);font-size:7.5px;font-weight:700;letter-spacing:.13em;color:rgba(251,247,236,.45);margin-top:2px}
+.recipe-step{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:12px;font-weight:700;line-height:1.6;color:var(--cream);white-space:nowrap}
+.recipe-step b{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:rgba(251,247,236,.13);color:var(--butter);font-family:var(--font-mono);font-size:9px;font-weight:800;line-height:1;flex:0 0 auto}
+.recipe-arrow{font-family:var(--font-mono);font-size:12px;color:rgba(251,247,236,.36);line-height:1}
+
+.write-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+.write-card{
+  min-width:0;display:flex;flex-direction:column;
+  padding:15px 15px 14px;background:var(--white);
+  border:1.75px solid var(--ink);border-radius:20px;box-shadow:5px 6px 0 var(--ink);
+}
+.write-head{display:flex;align-items:center;gap:8px;margin-bottom:11px}
+.write-index{
+  flex:0 0 auto;padding:2px 6px;border:1.5px solid var(--mc);border-radius:8px;
+  background:var(--mc-soft);color:var(--mc-ink);
+  font-family:var(--font-mono);font-size:10.5px;font-weight:800;line-height:1.5;
+}
+.write-title{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.write-title h3{font-size:16.5px;font-weight:900;letter-spacing:.01em;white-space:nowrap}
+.write-title p{margin-top:1px;font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.write-flag{
+  margin-left:auto;flex:0 0 auto;padding:1px 7px;border:1px solid var(--mc);border-radius:999px;
+  background:var(--mc-soft);color:var(--mc-ink);font-size:9.5px;font-weight:800;line-height:1.65;white-space:nowrap;
+}
+.write-note{
+  margin-top:auto;padding-top:10px;border-top:1px dashed var(--line-strong);
+  font-size:11.8px;line-height:1.82;color:var(--ink-2);
+}
+.write-note .note-key{
+  display:inline-block;margin-right:4px;padding:1px 5px;border-radius:4px;
+  background:var(--ink);color:var(--yellow);font-size:9px;font-weight:800;letter-spacing:.04em;line-height:1.6;
+  vertical-align:1px;white-space:nowrap;
+}
+.write-note code{font-size:.87em;font-weight:600;background:rgba(23,35,30,.07);color:var(--ink);padding:.07em .32em;border-radius:4px;white-space:nowrap}
+
+/* 符号易混提醒 */
+.symbol-guide{
+  margin-top:26px;padding:18px 19px 17px;
+  background:var(--white);border:1.5px solid var(--ink);border-radius:20px;box-shadow:4px 4px 0 var(--ink);
+}
+.symbol-head{display:flex;flex-wrap:wrap;align-items:center;gap:7px 11px;margin-bottom:13px}
+.eyebrow-mini{
+  flex:0 0 auto;padding:2px 8px;border-radius:999px;background:var(--mint);color:var(--teal-deep);
+  font-size:10px;font-weight:800;letter-spacing:.06em;line-height:1.65;white-space:nowrap;
+}
+.symbol-head h3{font-size:clamp(16px,1.55vw,18px);font-weight:900;line-height:1.55;letter-spacing:-.01em}
+.symbol-head h3 code{font-size:.88em;background:var(--butter);color:var(--ink);padding:.05em .36em;border-radius:5px}
+.symbol-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.symbol-card{
+  display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;
+  padding:11px 12px;background:var(--paper);border:1.5px dashed var(--line-strong);border-radius:12px;
+}
+.symbol-token{
+  max-width:100%;padding:1px 7px;border:1px solid rgba(23,35,30,.24);border-radius:6px;
+  background:var(--butter);color:var(--ink);
+  font-family:var(--font-mono);font-size:11.5px;font-weight:800;line-height:1.65;white-space:nowrap;
+}
+.symbol-card:nth-child(2) .symbol-token{background:var(--sky)}
+.symbol-card:nth-child(3) .symbol-token{background:var(--blush)}
+.symbol-where{font-size:10px;font-weight:800;letter-spacing:.04em;color:var(--muted);line-height:1.6;white-space:nowrap}
+.symbol-card p{font-size:12px;line-height:1.78;color:var(--ink-2)}
+.symbol-card p b{color:var(--ink);font-weight:800}
+.symbol-card p code{font-size:.86em;font-weight:600;background:rgba(23,35,30,.07);color:var(--ink);padding:.07em .32em;border-radius:4px;white-space:nowrap}
+.symbol-warn{
+  display:flex;align-items:flex-start;gap:8px;margin-top:12px;padding:9px 12px;
+  background:var(--blush);border:1.5px dashed var(--coral-deep);border-radius:11px;
+  font-size:12.3px;line-height:1.82;color:var(--ink-2);
+}
+.symbol-warn>span{
+  flex:0 0 auto;width:18px;height:18px;margin-top:2px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--coral-deep);color:var(--white);font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1;
+}
+.symbol-warn strong{color:var(--ink);font-weight:800}
+.symbol-warn code{font-size:.86em;font-weight:600;background:rgba(23,35,30,.08);color:var(--ink);padding:.07em .32em;border-radius:4px;white-space:nowrap}
+
+/* ============================================================
+   6. 代码块 & 自绘语法高亮
+   ============================================================ */
+.codeblock{
+  margin:0;padding:13px 0;overflow-x:auto;
+  background:#0b1a16;color:#ece5d4;
+  font-family:var(--font-mono);font-size:12px;line-height:1.8;
+  scrollbar-width:thin;scrollbar-color:rgba(251,247,236,.22) transparent;
+  -webkit-overflow-scrolling:touch;
+}
+.codeblock code{
+  display:block;width:max-content;min-width:100%;
+  padding:0;border:0;border-radius:0;background:none;
+  color:inherit;font-family:inherit;font-size:inherit;font-weight:400;line-height:inherit;white-space:normal;
+}
+.code-line{
+  display:block;width:max-content;min-width:100%;
+  padding:0 20px 0 16px;border-left:3px solid transparent;
+  white-space:pre;transition:background .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.codeblock.numbered{counter-reset:code-line}
+.codeblock.numbered .code-line{padding-left:0}
+.codeblock.numbered .code-line::before{
+  counter-increment:code-line;content:counter(code-line);
+  display:inline-block;width:40px;padding-right:12px;
+  text-align:right;color:rgba(234,227,211,.28);
+  font-size:10px;font-weight:600;user-select:none;
+}
+.write-code{margin:0 0 11px;padding:10px 0;border-radius:13px;font-size:11.5px;line-height:1.82;box-shadow:inset 0 0 0 1px rgba(251,247,236,.08)}
+.write-code .code-line.is-keyline{background:var(--mc-wash);box-shadow:inset 3px 0 0 var(--mc-bright)}
+.lab-code .code-line.is-key{background:rgba(242,198,78,.065);box-shadow:inset 3px 0 0 rgba(242,198,78,.42)}
+.lab-code .code-line.is-current{background:rgba(242,198,78,.16);border-left-color:var(--yellow);box-shadow:inset 3px 0 0 var(--yellow)}
+
+.tok-comment{color:#6f9488;font-style:italic}
+.tok-string{color:#f6d98a}
+.tok-preproc{color:#e9c66c}
+.tok-type{color:#8fd6c0}
+.tok-kw{color:#ff8c73}
+.tok-fn{color:#ffe6a3;font-weight:600}
+.tok-ns{color:#c9b7f2}
+.tok-num{color:#f2c64e}
+.tok-op{color:#ff9a7d;font-weight:700}
+.tok-punc{color:#b7c7bf}
+
+/* ============================================================
+   7. 慢动作实验室
+   ============================================================ */
+.lab-section{
+  position:relative;isolation:isolate;overflow:clip;color:var(--cream);
+  background:
+    radial-gradient(700px 420px at 88% 0%,rgba(242,198,78,.14),transparent 62%),
+    radial-gradient(620px 480px at 4% 92%,rgba(231,91,63,.12),transparent 64%),
+    linear-gradient(158deg,#0a2c26 0%,#113c34 52%,#0a2b25 100%);
+}
+.lab-section::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(rgba(251,247,236,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(251,247,236,.035) 1px,transparent 1px);
+  background-size:34px 34px;
+  -webkit-mask-image:linear-gradient(180deg,#000,transparent 86%);
+  mask-image:linear-gradient(180deg,#000,transparent 86%);
+}
+.lab-section .eyebrow-no{background:var(--yellow);color:var(--ink)}
+.lab-section .eyebrow-label{color:var(--yellow)}
+.lab-section .eyebrow-line{background:rgba(251,247,236,.24)}
+.lab-section .eyebrow-en{color:rgba(251,247,236,.5);opacity:1}
+.lab-section .section-title{color:#fff8e9}
+.lab-section .section-title .hl{color:#fff8e9}
+.lab-section .section-title .hl::after{background:var(--coral);opacity:.95;height:.3em}
+.lab-section .section-lede{color:rgba(251,247,236,.74)}
+.lab-section .section-lede strong{color:var(--yellow)}
+.lab-section .section-lede code{background:rgba(251,247,236,.11);color:var(--yellow)}
+
+.lab-shell{
+  background:#f7f1e4;color:var(--ink);overflow:hidden;
+  border:2px solid #041511;border-radius:24px;
+  box-shadow:10px 11px 0 var(--yellow),0 28px 60px rgba(0,0,0,.32);
+}
+.lab-chrome{
+  display:flex;align-items:center;gap:11px;min-height:42px;padding:0 17px;
+  background:#0a1915;color:var(--cream);border-bottom:2px solid #041511;
+}
+.chrome-dots{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto}
+.chrome-dots i{display:block;width:9px;height:9px;border-radius:50%;background:rgba(251,247,236,.22)}
+.chrome-dots i:nth-child(1){background:#ff7c65}
+.chrome-dots i:nth-child(2){background:var(--yellow)}
+.chrome-dots i:nth-child(3){background:#6fbfa8}
+.lab-file{
+  display:inline-flex;align-items:center;gap:7px;min-width:0;
+  font-family:var(--font-mono);font-size:11px;font-weight:600;color:rgba(251,247,236,.82);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.lab-file b{font-family:var(--font-mono);font-size:8.5px;font-weight:800;letter-spacing:.02em;color:var(--ink);background:var(--yellow);border-radius:3px;padding:1px 4px;line-height:1.5}
+.lab-chrome-note{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:700;letter-spacing:.03em;color:rgba(251,247,236,.58);white-space:nowrap}
+.lab-chrome-note i{display:block;width:6px;height:6px;border-radius:50%;background:var(--coral-bright);flex:0 0 auto}
+
+.lab-modebar{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;
+  padding:11px 13px;background:#f0e8d5;border-bottom:1.5px solid var(--ink);
+}
+.mode-btn{
+  position:relative;appearance:none;-webkit-appearance:none;
+  display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+  min-width:0;min-height:56px;padding:8px 11px 8px 13px;text-align:left;
+  border:1.5px solid transparent;border-radius:13px;background:transparent;color:var(--ink);
+  cursor:pointer;transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.mode-btn:hover{background:var(--mc-wash)}
+.mode-btn[aria-selected="true"]{
+  background:var(--white);border-color:var(--ink);box-shadow:3px 4px 0 var(--ink);
+  transform:translate(-1px,-1px);
+}
+.mode-btn[aria-selected="true"]::before{
+  content:"";position:absolute;left:0;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:var(--mc);
+}
+.mode-btn:focus-visible{outline-color:var(--coral-deep);outline-offset:2px}
+.mode-btn-top{display:flex;align-items:center;gap:7px;min-width:0;width:100%}
+.mode-btn-no{
+  flex:0 0 auto;padding:1px 5px;border-radius:5px;background:var(--mc-soft);color:var(--mc-ink);
+  font-family:var(--font-mono);font-size:9px;font-weight:800;line-height:1.55;
+}
+.mode-btn[aria-selected="true"] .mode-btn-no{background:var(--mc);color:var(--white)}
+.mode-btn-name{font-size:14.5px;font-weight:900;line-height:1.45;letter-spacing:.01em;white-space:nowrap}
+.mode-btn-sub{font-size:10.5px;font-weight:700;line-height:1.5;color:var(--muted);white-space:nowrap}
+.mode-btn[aria-selected="true"] .mode-btn-sub{color:var(--mc)}
+
+.lab-grid{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);align-items:stretch}
+.code-pane{
+  display:flex;flex-direction:column;min-width:0;
+  background:#0b1a16;color:#ece5d4;border-right:1.5px solid var(--ink);
+}
+.code-pane-head{
+  display:flex;align-items:center;justify-content:space-between;gap:9px;
+  padding:12px 18px 7px;
+  font-family:var(--font-mono);font-size:9.5px;font-weight:600;letter-spacing:.035em;line-height:1.6;color:rgba(234,227,211,.46);
+}
+.code-pane-head .active-file{color:var(--yellow);font-weight:700;white-space:nowrap}
+.code-pane-head>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lab-code{
+  flex:1;min-height:0;margin:0;padding:5px 0 12px;overflow-x:auto;
+  background:transparent;border-radius:0;
+  font-size:clamp(11px,1.02vw,12.5px);line-height:1.92;
+}
+.lab-code .code-line.is-current{background:rgba(242,198,78,.16);border-left-color:var(--yellow)}
+.code-pane-foot{
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px 15px;
+  padding:9px 18px 12px;border-top:1px dashed rgba(251,247,236,.14);
+  font-size:10.5px;font-weight:600;line-height:1.6;color:rgba(234,227,211,.55);
+}
+.code-pane-foot span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.legend-dot{display:inline-block;width:12px;height:8px;border-radius:2px;flex:0 0 auto}
+.legend-dot.is-current{background:rgba(242,198,78,.55);box-shadow:inset 2px 0 0 var(--yellow)}
+.legend-dot.is-key{background:rgba(242,198,78,.2)}
+
+.demo-pane{display:flex;flex-direction:column;gap:11px;min-width:0;padding:14px 16px 15px;background:#f7f1e4}
+.demo-callbar{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;min-height:26px;font-size:11.5px;font-weight:800;line-height:1.6;color:var(--ink-2)}
+.demo-dot{display:block;width:8px;height:8px;border-radius:50%;background:var(--mc);flex:0 0 auto}
+.demo-callbar code{
+  margin-left:auto;padding:2px 8px;border-radius:6px;
+  background:rgba(23,35,30,.07);color:var(--ink);
+  font-family:var(--font-mono);font-size:11px;font-weight:700;line-height:1.7;white-space:nowrap;
+}
+
+.stage{
+  display:flex;flex-direction:column;min-height:340px;padding:12px 13px 12px;
+  background:var(--white);border:1.5px solid var(--ink);border-radius:17px;
+  box-shadow:4px 4px 0 rgba(23,35,30,.11);
+}
+.frame{
+  border:1.5px solid var(--ink);border-radius:14px;padding:9px 11px 11px;background:var(--white);
+  transition:background .28s ease,border-color .28s ease;
+}
+.frame.main-frame{background:#fffdf7}
+.frame.callee-frame.is-active{background:#faf4e5;border-color:var(--ink)}
+.frame.callee-frame.is-idle{border:1.5px dashed var(--line-strong);background:transparent}
+.frame.callee-frame.is-returned{opacity:.62;border-style:dashed;background:transparent;transition:opacity .28s ease}
+.frame-head{display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:23px;margin-bottom:7px}
+.frame-title{
+  display:inline-flex;align-items:center;gap:6px;min-width:0;
+  font-family:var(--font-mono);font-size:10.5px;font-weight:700;line-height:1.5;color:var(--ink);letter-spacing:.01em;
+}
+.frame-title::before{content:"";flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--teal)}
+.callee-frame.is-idle .frame-title::before{background:var(--line-strong)}
+.frame-tag{
+  flex:0 0 auto;padding:1px 7px;border-radius:999px;background:rgba(23,35,30,.06);
+  font-size:9.5px;font-weight:700;line-height:1.65;color:var(--muted);white-space:nowrap;
+}
+.slot-row{display:flex;align-items:stretch;justify-content:center;flex-wrap:wrap;gap:9px;padding-top:11px}
+.slot-row.is-single{justify-content:center}
+.mem-box{
+  position:relative;flex:1 1 100px;min-width:92px;max-width:168px;min-height:90px;
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:8px 10px 8px;background:var(--white);
+  border:1.5px solid var(--ink);border-radius:12px;box-shadow:2.5px 3px 0 var(--ink);
+  transition:background .25s ease,border-color .25s ease,box-shadow .25s ease;
+}
+.mem-top{display:flex;align-items:center;flex-wrap:wrap;gap:3px 5px;min-width:0}
+.mem-name{font-family:var(--font-mono);font-size:13.5px;font-weight:800;line-height:1.25;color:var(--ink)}
+.mem-role{
+  padding:1px 5px;border-radius:999px;background:rgba(23,35,30,.08);color:var(--ink-2);
+  font-size:9px;font-weight:800;line-height:1.55;white-space:nowrap;letter-spacing:.01em;
+}
+.mem-val{
+  margin:3px 0 2px;font-family:var(--font-mono);font-weight:800;line-height:1.1;letter-spacing:-.03em;
+  font-size:clamp(26px,2.35vw,35px);color:var(--ink);
+}
+.mem-val.is-addr{font-size:clamp(17px,1.6vw,23px);letter-spacing:-.03em}
+.mem-val.is-empty{color:rgba(23,35,30,.24)}
+.mem-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 6px;min-height:15px}
+.mem-addr{font-family:var(--font-mono);font-size:8.5px;font-weight:600;line-height:1.6;color:var(--muted);white-space:nowrap}
+.mem-flag{
+  padding:1px 5px;border-radius:4px;background:var(--blush);color:var(--coral-deep);
+  font-size:9px;font-weight:800;line-height:1.55;white-space:nowrap;
+}
+.main-box.is-aliased{border-color:var(--coral-deep);border-width:2px;background:#fff7f2;box-shadow:3px 4px 0 var(--coral-deep)}
+.alias-tag{
+  position:absolute;z-index:2;top:-15px;right:8px;
+  padding:1px 8px;border:1.5px solid var(--ink);border-radius:999px;
+  background:var(--coral-bright);color:var(--ink);
+  font-size:9.5px;font-weight:800;line-height:1.65;white-space:nowrap;
+  box-shadow:2px 2px 0 var(--ink);transform:rotate(1.8deg);
+  animation:popIn .34s cubic-bezier(.2,.9,.3,1.1) both;
+}
+.copy-box{background:#fbf0c9}
+.copy-box .mem-role{background:var(--yellow);color:var(--ink)}
+.ptr-box{background:#d9eef1}
+.ptr-box .mem-role{background:#0f6575;color:var(--white)}
+.ptr-target{
+  align-self:flex-start;margin-top:2px;padding:1px 5px;border:1px solid rgba(15,101,117,.28);border-radius:6px;
+  background:rgba(255,253,247,.74);color:#0b4a55;
+  font-size:9.5px;font-weight:800;line-height:1.65;white-space:nowrap;
+}
+.temp-box{border-style:dashed;box-shadow:none;background:var(--white)}
+.temp-box .mem-role{background:var(--ink);color:var(--cream)}
+.ref-box{border-style:dashed;background:#fff1ea;box-shadow:none}
+.ref-box .mem-role{background:var(--coral-bright);color:var(--ink)}
+.ref-box .mem-val{color:#8a2f1d}
+.ref-box .ptr-target{border-color:rgba(138,47,29,.3);background:rgba(255,253,247,.8);color:#8a2f1d}
+.ref-box .mem-flag{background:rgba(231,91,63,.16);color:#8a2f1d}
+.mem-box.is-fresh{animation:bump .52s cubic-bezier(.2,.8,.2,1) both}
+.alias-hint{margin:9px 2px 0;text-align:center;font-size:10.5px;font-weight:600;line-height:1.65;color:var(--muted)}
+.frame-placeholder{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:88px;padding:10px 9px;text-align:left;
+  font-size:11.5px;font-weight:600;line-height:1.75;color:var(--muted);
+}
+.ph-icon{
+  flex:0 0 auto;width:26px;height:26px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:1.5px dashed var(--line-strong);background:rgba(255,253,247,.7);
+  font-family:var(--font-mono);font-size:13px;font-weight:700;line-height:1;color:var(--ink);
+}
+.frame-placeholder code{font-family:var(--font-mono);font-size:.92em;font-weight:700;background:rgba(23,35,30,.07);color:var(--ink);padding:.05em .3em;border-radius:4px;white-space:nowrap}
+.call-lane{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:42px;padding:6px 4px;text-align:center;
+  font-size:11px;font-weight:700;line-height:1.62;color:var(--muted);
+}
+.lane-icon{
+  flex:0 0 auto;width:22px;height:22px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--mc-soft);color:var(--mc-ink);
+  font-family:var(--font-mono);font-size:13px;font-weight:800;line-height:1;
+}
+.lane-text{min-width:0}
+.lane-text b{font-family:var(--font-mono);font-size:.94em;font-weight:800;color:var(--ink)}
+.lane-text code{font-family:var(--font-mono);font-size:.9em;font-weight:700;color:var(--ink);background:rgba(23,35,30,.07);padding:.04em .3em;border-radius:4px;white-space:nowrap}
+.stage-verdict{
+  display:flex;align-items:center;gap:9px;margin-top:5px;padding:7px 10px;
+  border:1.5px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink);
+  animation:verdictIn .36s ease both;
+}
+.stage-verdict.is-stay{background:var(--butter)}
+.stage-verdict.is-changed{background:#cdeadd}
+.verdict-icon{
+  flex:0 0 auto;width:24px;height:24px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:12px;font-weight:800;line-height:1;
+}
+.stage-verdict.is-changed .verdict-icon{background:var(--teal-deep);color:var(--cream)}
+.verdict-copy{display:flex;flex-direction:column;min-width:0;line-height:1.5}
+.verdict-copy b{font-size:12.5px;font-weight:900;color:var(--ink)}
+.verdict-copy small{font-family:var(--font-mono);font-size:10px;font-weight:600;color:var(--ink-2);line-height:1.6}
+
+.demo-explain{padding:1px 3px 0;min-height:108px}
+.step-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;margin-bottom:4px}
+.step-chip{
+  padding:2px 8px;border-radius:999px;background:var(--mint);color:var(--teal-deep);
+  font-family:var(--font-mono);font-size:9.5px;font-weight:800;letter-spacing:.05em;line-height:1.65;white-space:nowrap;
+}
+.step-kind{font-size:10.5px;font-weight:800;letter-spacing:.03em;color:var(--mc);line-height:1.6;white-space:nowrap}
+.demo-explain h3{font-size:clamp(16.5px,1.5vw,19.5px);font-weight:900;line-height:1.48;letter-spacing:-.01em;color:var(--ink)}
+.demo-explain p{margin-top:4px;font-size:12.5px;line-height:1.85;color:var(--ink-2)}
+.demo-explain p code{font-size:.86em;font-weight:600;background:rgba(23,35,30,.07);color:var(--ink);padding:.05em .32em;border-radius:4px;white-space:normal;overflow-wrap:anywhere}
+
+.demo-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:9px 10px;padding-top:3px}
+.control-btns{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ctl{
+  appearance:none;-webkit-appearance:none;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:40px;padding:7px 12px;border:1.5px solid var(--ink);border-radius:999px;
+  background:var(--white);color:var(--ink);font-family:var(--font-body);font-size:12px;font-weight:800;line-height:1.4;
+  cursor:pointer;white-space:nowrap;
+  transition:transform .16s ease,box-shadow .16s ease,background .16s ease,color .16s ease,opacity .16s ease;
+}
+.ctl:hover:not(:disabled){transform:translate(-1px,-2px)}
+.ctl:disabled{opacity:.36;cursor:not-allowed}
+.ctl:focus-visible{outline-color:var(--coral-deep)}
+.ctl-primary{background:var(--ink);color:var(--cream);box-shadow:3px 3px 0 var(--mc-bright)}
+.ctl-primary:hover:not(:disabled){box-shadow:4px 5px 0 var(--mc-bright)}
+.ctl-auto{background:var(--butter)}
+.ctl-auto[aria-pressed="true"]{background:var(--yellow)}
+.ctl-text{border-color:transparent;background:transparent;text-decoration:underline;text-underline-offset:4px;padding-inline:7px;color:var(--ink-2)}
+.ctl-text:hover:not(:disabled){background:rgba(23,35,30,.06)}
+.ctl .ctl-icon{font-family:var(--font-mono);font-size:11px;font-weight:700;line-height:1}
+.step-dots{display:flex;align-items:center;gap:5px}
+.step-dot{
+  appearance:none;-webkit-appearance:none;
+  width:25px;height:25px;padding:0;border:1.5px solid var(--line-strong);border-radius:50%;
+  background:transparent;color:var(--muted);
+  font-family:var(--font-mono);font-size:9px;font-weight:700;line-height:1;cursor:pointer;
+  transition:width .2s ease,background .2s ease,border-color .2s ease,color .2s ease;
+}
+.step-dot:hover{border-color:var(--ink);color:var(--ink)}
+.step-dot.is-done{background:var(--mc-soft);border-color:var(--mc);color:var(--mc-ink)}
+.step-dot[aria-current="step"]{width:33px;border-radius:999px;background:var(--ink);border-color:var(--ink);color:var(--cream)}
+.step-dot:focus-visible{outline-color:var(--coral-deep);outline-offset:2px}
+
+.lab-footnote{
+  display:flex;align-items:flex-start;gap:9px;margin-top:15px;padding:0 4px;
+  font-size:11.5px;line-height:1.85;color:rgba(251,247,236,.58);
+}
+.lab-footnote .fn-mark{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  margin-top:3px;padding:1px 6px;border-radius:5px;
+  background:rgba(251,247,236,.1);color:var(--yellow);
+  font-size:9px;font-weight:800;line-height:1.6;letter-spacing:.04em;white-space:nowrap;
+}
+.lab-footnote strong{color:rgba(251,247,236,.82);font-weight:700}
+
+@keyframes bump{
+  0%{transform:translateY(3px) scale(.97)}
+  55%{transform:translateY(-3px) scale(1.045) rotate(-1.2deg)}
+  100%{transform:none}
+}
+@keyframes popIn{
+  0%{opacity:0;transform:translateY(5px) scale(.86) rotate(1.8deg)}
+  100%{opacity:1;transform:translateY(0) scale(1) rotate(1.8deg)}
+}
+@keyframes verdictIn{
+  0%{opacity:0;transform:translateY(5px)}
+  100%{opacity:1;transform:translateY(0)}
+}
+
+/* ============================================================
+   8. 对照表 & 课堂小结
+   ============================================================ */
+.compare-scroll{
+  overflow-x:auto;background:var(--white);border:1.5px solid var(--ink);border-radius:18px;
+  box-shadow:5px 5px 0 var(--ink);
+  scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;-webkit-overflow-scrolling:touch;
+}
+.compare-scroll:focus-visible{outline-color:var(--coral-deep);outline-offset:4px}
+.compare-table{width:100%;min-width:760px;border-collapse:collapse;font-size:12.8px;line-height:1.82;text-align:left}
+.compare-table thead th{
+  padding:11px 14px 10px;background:var(--ink);color:var(--cream);
+  font-size:12px;font-weight:800;vertical-align:middle;line-height:1.6;
+}
+.compare-table thead th:first-child{width:112px;padding-left:17px;color:rgba(251,247,236,.52);font-weight:700;letter-spacing:.04em}
+.compare-table thead th:nth-child(2){box-shadow:inset 0 4px 0 var(--yellow)}
+.compare-table thead th:nth-child(3){box-shadow:inset 0 4px 0 #8fd6dc}
+.compare-table thead th:nth-child(4){box-shadow:inset 0 4px 0 var(--coral-bright)}
+.cmp-head{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.cmp-head small{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.06em;opacity:.6}
+.cmp-head span{font-size:13.5px;font-weight:900;letter-spacing:.02em}
+.compare-table tbody th{
+  padding:10px 12px 10px 17px;background:rgba(244,239,226,.65);color:var(--muted);
+  font-size:11.5px;font-weight:800;line-height:1.7;white-space:nowrap;vertical-align:top;
+  border-top:1px solid var(--line);
+}
+.compare-table tbody td{padding:10px 13px;border-top:1px solid var(--line);border-left:1px solid var(--line);vertical-align:top;color:var(--ink-2)}
+.compare-table tbody tr:nth-child(even) td{background:rgba(244,239,226,.3)}
+.compare-table tbody td b{font-weight:800;color:var(--ink)}
+.cmp-code{
+  display:inline-block;padding:1px 6px;border-radius:5px;
+  background:rgba(23,35,30,.065);color:var(--ink);
+  font-family:var(--font-mono);font-size:11px;font-weight:700;line-height:1.65;white-space:nowrap;
+}
+.cmp-note{font-size:11.8px;color:var(--muted);white-space:nowrap}
+.cmp-yes{display:inline-flex;align-items:center;gap:5px;color:var(--teal-deep);font-weight:800;white-space:nowrap}
+.cmp-no{display:inline-flex;align-items:center;gap:5px;color:var(--coral-deep);font-weight:800;white-space:nowrap}
+.cmp-verdict-icon{
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  width:17px;height:17px;border-radius:50%;font-family:var(--font-mono);font-size:9.5px;font-weight:800;line-height:1;
+}
+.cmp-yes .cmp-verdict-icon{background:var(--teal);color:var(--white)}
+.cmp-no .cmp-verdict-icon{background:var(--coral-deep);color:var(--white)}
+.cmp-verdict-note{display:block;margin-top:2px;font-size:11.8px;font-weight:600;color:var(--muted);white-space:normal}
+.cmp-alias{display:inline-block;padding:1px 8px;border-radius:6px;border:1px solid rgba(23,35,30,.24);font-weight:900;font-size:12px;line-height:1.7;white-space:nowrap}
+.alias-value-chip{background:var(--butter)}
+.alias-address-chip{background:var(--sky)}
+.alias-reference-chip{background:#ffc3b2}
+.compare-hint{display:none;margin-top:9px;text-align:center;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+
+.why-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.why-card{
+  position:relative;display:flex;flex-direction:column;gap:6px;
+  padding:16px 16px 15px;background:var(--white);border:1.5px solid var(--line-strong);border-radius:16px;
+}
+.why-mark{
+  display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;
+  width:28px;height:21px;border-radius:6px;background:var(--butter);color:var(--ink);
+  font-family:var(--font-mono);font-size:9.5px;font-weight:800;line-height:1;
+}
+.why-card h3{font-size:15px;font-weight:900;line-height:1.5;letter-spacing:.005em;color:var(--ink)}
+.why-card p{font-size:12.5px;line-height:1.85;color:var(--ink-2)}
+.why-card strong{color:var(--ink);font-weight:800}
+.why-card code{font-size:.87em;font-weight:600;background:rgba(23,35,30,.07);color:var(--ink);padding:.06em .32em;border-radius:4px;white-space:nowrap}
+
+.takeaways{
+  position:relative;overflow:hidden;margin-top:23px;padding:18px 20px 17px;
+  background:var(--ink);color:var(--cream);border-radius:20px;box-shadow:5px 5px 0 var(--yellow);
+}
+.takeaways::after{
+  content:"&";position:absolute;right:6px;bottom:-58px;z-index:0;pointer-events:none;user-select:none;
+  font-family:var(--font-mono);font-size:180px;font-weight:800;line-height:1;color:rgba(242,198,78,.08);transform:rotate(6deg);
+}
+.takeaways>*{position:relative;z-index:1}
+.takeaways-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 10px;margin-bottom:11px}
+.takeaways-kicker{font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.14em;color:var(--yellow)}
+.takeaways-head h3{font-size:17px;font-weight:900;letter-spacing:.01em;color:#fff8e9}
+.takeaways-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px 20px}
+.takeaways-list li{display:flex;align-items:flex-start;gap:9px;font-size:12.5px;line-height:1.82;color:rgba(251,247,236,.82)}
+.takeaways-list li>span{
+  flex:0 0 auto;width:23px;height:23px;margin-top:2px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--yellow);color:var(--ink);font-family:var(--font-mono);font-size:9px;font-weight:800;line-height:1;
+}
+.takeaways-list strong{color:#fff8e9;font-weight:800}
+.takeaways-list code{font-family:var(--font-mono);font-size:.86em;background:rgba(251,247,236,.1);color:var(--yellow);padding:.05em .32em;border-radius:4px;white-space:nowrap}
+
+/* ============================================================
+   9. 完整代码 & 实测输出
+   ============================================================ */
+.run-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(290px,.85fr);gap:20px;align-items:start}
+.run-code{
+  min-width:0;overflow:hidden;background:#0b1a16;
+  border:1.75px solid var(--ink);border-radius:20px;box-shadow:6px 7px 0 var(--ink);
+}
+.run-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-height:42px;padding:0 12px 0 16px;background:#173029;color:rgba(251,247,236,.7);
+  border-bottom:1px solid rgba(251,247,236,.1);
+  font-family:var(--font-mono);font-size:10.5px;font-weight:600;letter-spacing:.02em;
+}
+.run-bar .run-file{display:inline-flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.run-bar .run-file::before{content:"";flex:0 0 auto;width:8px;height:8px;border-radius:2px;background:var(--yellow);transform:rotate(45deg)}
+.copy-btn{
+  appearance:none;-webkit-appearance:none;flex:0 0 auto;
+  margin-left:auto;padding:4px 11px;border:1px solid rgba(251,247,236,.27);border-radius:999px;
+  background:rgba(251,247,236,.06);color:var(--butter);
+  font-family:var(--font-body);font-size:11px;font-weight:800;line-height:1.7;cursor:pointer;
+  transition:background .16s ease,color .16s ease,border-color .16s ease;
+}
+.copy-btn:hover{background:var(--yellow);color:var(--ink);border-color:var(--yellow)}
+.copy-btn:focus-visible{outline-color:var(--yellow)}
+.copy-btn.is-copied{background:var(--butter);color:var(--ink);border-color:var(--butter)}
+.full-code{padding:12px 0 15px;font-size:clamp(10.6px,1vw,12.2px);line-height:1.82;border-radius:0}
+.run-side{display:flex;flex-direction:column;gap:11px;min-width:0}
+.terminal{
+  overflow:hidden;background:#0b1a16;color:#ece5d4;
+  border:1.75px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--teal);
+}
+.terminal-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  padding:9px 13px;background:#173029;border-bottom:1px solid rgba(251,247,236,.1);
+  font-size:10.5px;font-weight:700;letter-spacing:.02em;color:rgba(251,247,236,.68);
+}
+.term-badge{font-family:var(--font-mono);font-size:8.5px;font-weight:700;color:var(--ink);background:var(--butter);border-radius:4px;padding:1px 6px;line-height:1.6;white-space:nowrap}
+.terminal-body{
+  margin:0;padding:11px 13px 13px;overflow-x:auto;white-space:pre;
+  font-family:var(--font-mono);font-size:clamp(10px,.93vw,11.6px);line-height:1.95;
+  scrollbar-width:thin;scrollbar-color:rgba(251,247,236,.22) transparent;
+}
+.terminal-body span{display:block;width:max-content;min-width:100%}
+.terminal-body .term-cmd{color:rgba(251,247,236,.46)}
+.terminal-body .term-cmd::before{content:"› ";color:var(--coral-bright)}
+.terminal-body .term-out{color:var(--butter)}
+.terminal-body .term-out.is-ok{color:#b8e6d3}
+.run-note{
+  display:flex;align-items:flex-start;gap:10px;padding:12px 13px;
+  background:var(--white);border:1.5px solid var(--ink);border-radius:15px;
+  box-shadow:3px 3px 0 var(--ink);
+}
+.run-note.is-tip{background:var(--butter)}
+.run-note-no{
+  flex:0 0 auto;width:25px;height:25px;margin-top:1px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:800;line-height:1;
+}
+.run-note h3{font-size:13.5px;font-weight:900;line-height:1.55;color:var(--ink)}
+.run-note p{margin-top:3px;font-size:12px;line-height:1.85;color:var(--ink-2)}
+.run-note p code{font-size:.86em;font-weight:600;background:rgba(23,35,30,.07);color:var(--ink);padding:.06em .3em;border-radius:4px;white-space:nowrap}
+.run-foot{margin-top:1px;padding:0 3px;font-size:11px;line-height:1.8;color:var(--muted)}
+
+/* ============================================================
+   10. 小测 & 课后一分钟
+   ============================================================ */
+.quiz-meter{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px 13px;
+  max-width:860px;margin-bottom:17px;padding:10px 15px;
+  background:var(--white);border:1.5px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink);
+}
+.meter-copy{display:flex;align-items:baseline;gap:6px;font-size:12px;font-weight:700;line-height:1.6;color:var(--muted);white-space:nowrap}
+.meter-copy strong{font-family:var(--font-mono);font-size:17px;font-weight:800;color:var(--ink);letter-spacing:-.02em}
+.meter-copy strong b{color:var(--coral-deep)}
+.meter-track{flex:1 1 110px;min-width:80px;height:9px;border-radius:999px;background:rgba(23,35,30,.1);border:1px solid rgba(23,35,30,.16);overflow:hidden}
+.meter-track i{display:block;width:0;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--yellow),var(--coral));transition:width .4s ease}
+.meter-once{font-size:11.5px;font-weight:700;line-height:1.6;color:var(--muted);white-space:nowrap}
+.meter-once b{font-family:var(--font-mono);font-size:12.5px;font-weight:800;color:var(--ink)}
+.meter-reset{
+  appearance:none;-webkit-appearance:none;flex:0 0 auto;
+  padding:4px 10px;border:1.5px solid var(--line-strong);border-radius:999px;background:transparent;
+  font-size:11px;font-weight:800;line-height:1.65;color:var(--ink-2);cursor:pointer;white-space:nowrap;
+  transition:background .16s ease,border-color .16s ease;
+}
+.meter-reset:hover{background:var(--butter);border-color:var(--ink)}
+.meter-reset:focus-visible{outline-color:var(--coral-deep)}
+
+.quiz-list{display:flex;flex-direction:column;gap:15px;max-width:860px;margin:0;padding:0;list-style:none}
+.quiz-card{
+  padding:17px 19px 16px;background:var(--white);
+  border:1.75px solid var(--ink);border-radius:20px;box-shadow:5px 5px 0 var(--ink);
+}
+.q-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-bottom:6px}
+.q-no{
+  display:inline-flex;align-items:center;justify-content:center;padding:2px 7px;border-radius:6px;
+  background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:800;line-height:1.55;
+}
+.q-tag{padding:2px 8px;border-radius:999px;background:var(--mint);color:var(--teal-deep);font-size:10px;font-weight:800;letter-spacing:.04em;line-height:1.6;white-space:nowrap}
+.quiz-question{font-size:clamp(16.5px,1.55vw,19px);font-weight:900;line-height:1.62;letter-spacing:-.01em;color:var(--ink)}
+.quiz-question code{font-size:.86em;font-weight:700;background:var(--butter);color:var(--ink);padding:.08em .36em;border-radius:5px;white-space:nowrap}
+.quiz-code{margin:9px 0 2px;padding:9px 0;border-radius:13px;font-size:11.5px;line-height:1.8;box-shadow:inset 0 0 0 1px rgba(251,247,236,.08)}
+.q-options{display:grid;gap:7px;margin-top:10px}
+.q-option{
+  appearance:none;-webkit-appearance:none;width:100%;min-height:44px;
+  display:flex;align-items:flex-start;gap:9px;padding:8px 10px;
+  text-align:left;background:var(--paper);color:var(--ink);
+  border:1.5px solid var(--line-strong);border-radius:12px;cursor:pointer;
+  transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease,opacity .2s ease;
+}
+.q-option:hover{background:var(--white);border-color:var(--ink)}
+.q-option:focus-visible{outline-color:var(--coral-deep);outline-offset:2px}
+.q-option[aria-disabled="true"]{cursor:default}
+.q-option[aria-disabled="true"]:hover{background:var(--paper);border-color:var(--line-strong)}
+.opt-key{
+  flex:0 0 auto;width:25px;height:25px;margin-top:1px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:1.5px solid var(--ink);background:var(--white);color:var(--ink);
+  font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1;
+}
+.opt-body{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
+.opt-body>code{
+  display:inline-block;align-self:flex-start;max-width:100%;padding:2px 7px;border-radius:6px;
+  background:rgba(23,35,30,.065);color:var(--ink);
+  font-family:var(--font-mono);font-size:11.5px;font-weight:600;line-height:1.7;
+  white-space:normal;overflow-wrap:anywhere;text-align:left;
+}
+.opt-body small{font-size:11.5px;font-weight:600;line-height:1.7;color:var(--muted)}
+.opt-body small code{font-family:var(--font-mono);font-size:.93em;background:rgba(23,35,30,.06);color:var(--ink);padding:.03em .3em;border-radius:4px;white-space:nowrap}
+.opt-text{font-size:13.2px;line-height:1.8;color:var(--ink);min-width:0}
+.opt-text code{font-size:.88em;font-weight:600;background:rgba(23,35,30,.07);color:var(--ink);padding:.06em .32em;border-radius:4px;white-space:nowrap}
+.opt-text b{font-weight:800}
+
+.q-option.is-wrong{background:#fdece6;border-color:var(--coral-deep);box-shadow:3px 3px 0 var(--coral-deep)}
+.q-option.is-wrong:hover{background:#fdece6;border-color:var(--coral-deep)}
+.q-option.is-wrong[aria-disabled="true"]:hover{background:#fdece6;border-color:var(--coral-deep)}
+.q-option.is-wrong .opt-key{background:var(--coral-deep);border-color:var(--coral-deep);color:var(--white)}
+.q-option.is-correct{background:#e2f0e7;border-color:var(--teal);box-shadow:3px 3px 0 var(--teal)}
+.q-option.is-correct:hover{background:#e2f0e7;border-color:var(--teal)}
+.q-option.is-correct[aria-disabled="true"]:hover{background:#e2f0e7;border-color:var(--teal)}
+.q-option.is-correct .opt-key{background:var(--teal);border-color:var(--teal);color:var(--white)}
+.q-option::after{
+  content:attr(data-mark);flex:0 0 auto;align-self:center;margin-left:auto;
+  padding:1px 7px;border-radius:999px;font-size:9.5px;font-weight:800;line-height:1.65;white-space:nowrap;
+}
+.q-option.is-wrong::after{background:var(--blush);color:var(--coral-deep)}
+.q-option.is-correct::after{background:var(--mint);color:var(--teal-deep)}
+.q-options.is-solved .q-option:not(.is-wrong):not(.is-correct){opacity:.52}
+.q-options.is-solved .q-option:not(.is-wrong):not(.is-correct):hover{background:var(--paper);border-color:var(--line-strong)}
+
+.feedback{
+  margin-top:9px;padding:9px 12px 10px;border:1.5px solid;border-radius:12px;
+  font-size:12.3px;line-height:1.85;color:var(--ink-2);animation:verdictIn .3s ease both;
+}
+.feedback.is-right{background:#e8f3ec;border-color:var(--teal)}
+.feedback.is-wrong{background:#fdf0eb;border-color:var(--coral-deep)}
+.feedback:focus-visible{outline-color:var(--coral-deep)}
+.fb-head{display:flex;align-items:center;gap:7px;margin-bottom:3px;font-size:12.5px;font-weight:900;color:var(--ink);line-height:1.6}
+.fb-icon{
+  flex:0 0 auto;width:20px;height:20px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-family:var(--font-mono);font-size:10.5px;font-weight:800;line-height:1;
+}
+.feedback.is-right .fb-icon{background:var(--teal);color:var(--white)}
+.feedback.is-wrong .fb-icon{background:var(--coral-deep);color:var(--white)}
+.feedback p{font-size:12.3px;line-height:1.88}
+.feedback strong{font-weight:800;color:var(--ink)}
+.feedback p code{font-size:.87em;font-weight:600;background:rgba(23,35,30,.07);color:var(--ink);padding:.05em .3em;border-radius:4px;white-space:normal;overflow-wrap:anywhere}
+.fb-take{margin-top:6px;padding-top:5px;border-top:1px dashed rgba(23,35,30,.2);font-weight:600}
+.fb-take span{
+  display:inline-block;margin-right:5px;padding:1px 5px;border-radius:4px;
+  background:var(--ink);color:var(--yellow);font-size:9px;font-weight:800;line-height:1.6;letter-spacing:.03em;vertical-align:1px;white-space:nowrap;
+}
+.quiz-final{
+  max-width:860px;margin-top:15px;padding:12px 16px;
+  background:var(--ink);color:var(--cream);border:1.5px solid var(--ink);border-radius:16px;
+  box-shadow:4px 4px 0 var(--yellow);font-size:13px;line-height:1.85;
+  animation:verdictIn .32s ease both;
+}
+.quiz-final b{color:var(--yellow);font-weight:900}
+#quizFinal[hidden]{display:none}
+
+.homework{
+  max-width:860px;margin-top:25px;padding:17px 19px 15px;
+  background:var(--butter);border:1.75px solid var(--ink);border-radius:20px;box-shadow:5px 5px 0 var(--ink);
+  background-image:repeating-linear-gradient(135deg,rgba(23,35,30,.03) 0 1px,transparent 1px 12px);
+}
+.hw-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;margin-bottom:6px}
+.hw-label{padding:2px 8px;border-radius:6px;background:var(--ink);color:var(--yellow);font-size:10.5px;font-weight:800;letter-spacing:.04em;line-height:1.65;white-space:nowrap}
+.hw-en{font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.13em;color:var(--muted)}
+.homework h3{font-size:clamp(16.5px,1.55vw,19.5px);font-weight:900;line-height:1.6;letter-spacing:-.005em;color:var(--ink)}
+.homework>p{margin-top:4px;font-size:13px;line-height:1.82;color:var(--ink-2)}
+.homework code{font-size:.88em;font-weight:600;background:rgba(23,35,30,.08);color:var(--ink);padding:.08em .34em;border-radius:4px;white-space:nowrap}
+.homework details{margin-top:11px;padding-top:10px;border-top:1px dashed rgba(23,35,30,.32)}
+.homework summary{
+  display:inline-flex;align-items:center;gap:7px;list-style:none;
+  font-size:12.5px;font-weight:800;line-height:1.7;color:var(--ink);cursor:pointer;user-select:none;
+}
+.homework summary::-webkit-details-marker{display:none}
+.homework summary::marker{content:""}
+.homework summary:focus-visible{outline-color:var(--coral-deep);outline-offset:3px}
+.sum-icon{
+  flex:0 0 auto;width:20px;height:20px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:1.5px solid var(--ink);background:var(--white);
+  font-family:var(--font-mono);font-size:14px;font-weight:700;line-height:1;
+  transition:background .18s ease,color .18s ease;
+}
+.sum-icon::before{content:"+"}
+details[open] .sum-icon{background:var(--ink);color:var(--yellow)}
+details[open] .sum-icon::before{content:"−"}
+.hw-answer{padding-top:8px;animation:verdictIn .28s ease both}
+.hw-answer p{font-size:12.8px;line-height:1.9;color:var(--ink-2)}
+.hw-answer strong{color:var(--ink);font-weight:800}
+
+/* ============================================================
+   11. 页脚 & 滚动出现
+   ============================================================ */
+.site-footer{
+  position:relative;isolation:isolate;overflow:hidden;
+  padding:38px 0 26px;background:var(--ink);color:rgba(251,247,236,.72);
+}
+.site-footer::before{
+  content:"&";position:absolute;z-index:-1;right:-16px;bottom:-104px;pointer-events:none;user-select:none;
+  font-family:var(--font-mono);font-size:380px;font-weight:800;line-height:1;color:rgba(242,198,78,.075);transform:rotate(6deg);
+}
+.footer-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 22px;padding-bottom:20px;border-bottom:1px solid rgba(251,247,236,.16)}
+.footer-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.footer-mark{
+  flex:0 0 auto;width:46px;height:46px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--yellow);color:var(--ink);font-family:var(--font-mono);font-size:26px;font-weight:800;line-height:1;
+  transform:rotate(-6deg);
+}
+.footer-brand strong{display:block;font-size:21px;font-weight:900;line-height:1.4;letter-spacing:.005em;color:#fff8e9}
+.footer-brand p{margin-top:2px;font-size:12px;line-height:1.7;color:rgba(251,247,236,.58)}
+.footer-badges{display:flex;flex-wrap:wrap;gap:6px}
+.footer-badges span{
+  padding:3px 9px;border:1px solid rgba(251,247,236,.22);border-radius:999px;
+  font-size:10.5px;font-weight:700;line-height:1.7;color:var(--butter);white-space:nowrap;
+}
+.footer-bottom{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;padding-top:14px}
+.footer-bottom p{font-size:11px;line-height:1.85;color:rgba(251,247,236,.47);max-width:760px}
+.to-top{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;
+  padding-bottom:1px;border-bottom:1px dashed rgba(242,198,78,.5);
+  color:var(--yellow);font-size:11.5px;font-weight:800;line-height:1.8;text-decoration:none;white-space:nowrap;
+  transition:color .16s ease,border-color .16s ease;
+}
+.to-top:hover{color:#fff8e9;border-bottom-color:#fff8e9}
+.to-top:focus-visible{outline-color:var(--yellow)}
+
+.reveal.is-in{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+.analogy-grid .reveal:nth-child(2),.write-grid .reveal:nth-child(2),.why-grid .reveal:nth-child(2){animation-delay:.07s}
+.analogy-grid .reveal:nth-child(3),.write-grid .reveal:nth-child(3),.why-grid .reveal:nth-child(3){animation-delay:.14s}
+@keyframes rise{
+  0%{opacity:0;transform:translateY(13px)}
+  100%{opacity:1;transform:none}
+}
+
+/* ============================================================
+   12. 响应式
+   ============================================================ */
+@media (max-width:1180px){
+  .header-badge{display:none}
+}
+@media (max-width:1020px){
+  .hero-art{max-width:438px}
+  .hero::after{right:-60px;opacity:.8}
+  .run-layout{grid-template-columns:minmax(0,1.08fr) minmax(268px,.92fr);gap:16px}
+}
+@media (max-width:960px){
+  .hero-grid{grid-template-columns:1fr;gap:30px}
+  .hero-copy{max-width:720px}
+  .hero-art{justify-self:center;max-width:478px}
+  .hero::after{font-size:430px;top:-66px;right:-50px}
+  .lab-grid{grid-template-columns:1fr}
+  .code-pane{border-right:none;border-bottom:1.5px solid var(--ink)}
+  .lab-code{flex:none;max-height:296px;overflow:auto}
+  .run-layout{grid-template-columns:1fr}
+  .run-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .terminal{grid-column:1/-1}
+  .run-foot{grid-column:1/-1}
+}
+@media (max-width:900px){
+  .analogy-grid{grid-template-columns:1fr;max-width:640px;margin-inline:auto}
+  .analogy-bottom{max-width:640px;margin-left:auto;margin-right:auto}
+  .write-grid{grid-template-columns:1fr;max-width:620px;margin-inline:auto}
+  .recipe{max-width:620px;margin-left:auto;margin-right:auto}
+  .symbol-guide{max-width:760px;margin-left:auto;margin-right:15px}
+  .takeaways-list{grid-template-columns:1fr;gap:9px}
+  .why-grid{grid-template-columns:1fr;gap:10px;max-width:760px}
+  .why-card{flex-direction:row;align-items:flex-start;gap:10px;padding:12px 14px}
+  .why-card .why-mark{flex:0 0 auto;margin-top:3px}
+  .why-card h3{flex:0 0 auto;font-size:14px;max-width:175px;line-height:1.65}
+  .why-card p{flex:1 1 0;min-width:0}
+  .quiz-meter,.quiz-list,.quiz-final,.homework{max-width:760px}
+}
+@media (max-width:820px){
+  .main-nav{display:none}
+  .header-row{min-height:60px}
+  .compare-hint{display:block}
+  .section-head{margin-bottom:24px}
+  .analogy-card:hover{transform:none;box-shadow:var(--shadow-sm)}
+}
+@media (max-width:760px){
+  .symbol-grid{grid-template-columns:1fr}
+  .symbol-token{white-space:normal;overflow-wrap:anywhere}
+  .symbol-head h3{font-size:16px}
+  .why-grid{grid-template-columns:1fr}
+  .why-card{flex-direction:column;gap:5px}
+  .why-card h3{max-width:none}
+  .run-side{display:flex;flex-direction:column}
+  .recap{flex-wrap:wrap;gap:8px}
+  .q-option::after{align-self:flex-start;margin-top:3px}
+  .quiz-card{padding:15px 14px 14px}
+  .q-options{gap:6px}
+}
+@media (max-width:600px){
+  :root{--header-h:60px}
+  .brand-mark{width:33px;height:33px;font-size:19px}
+  .brand-text strong{font-size:13.5px}
+  .brand-text small{font-size:9px}
+  .hero{padding-top:32px;padding-bottom:50px}
+  .hero-sticker{right:0;top:-6px;font-size:11.5px;padding:6px 10px}
+  .hero-chip{left:0;bottom:8px;font-size:10.5px;padding:5px 11px}
+  .hero-seal{right:4px;width:54px;height:54px;bottom:2px}
+  .hero-seal b{font-size:18px}
+  .hero::after{font-size:330px;right:-58px;top:-38px}
+  .hero h1{margin-top:15px}
+  .hero-sub{margin-top:16px}
+  .hero-actions{margin-top:21px;gap:9px}
+  .btn{min-height:46px;padding:10px 16px;font-size:13.5px}
+  .hero-meta{margin-top:20px;gap:7px 11px;font-size:11.5px}
+  .alias-card{padding:16px 15px 15px;border-radius:22px;box-shadow:7px 8px 0 var(--yellow)}
+  .alias-card-head{padding-bottom:9px}
+  .alias-stage{padding-top:22px}
+  .alias-value{width:152px}
+  .alias-tags{gap:10px}
+  .name-tag{padding:4px 9px 5px 7px}
+  .name-tag b{font-size:17px}
+  .name-tag small{font-size:9px}
+  .section{padding:56px 0}
+  .section-title{font-size:clamp(27px,7.2vw,35px)}
+  .section-lede{font-size:14.5px;line-height:1.85}
+  .recap{padding:11px 12px;gap:7px;margin-bottom:18px}
+  .recap-body{flex-basis:100%;font-size:12.8px}
+  .recap-tag{font-size:10.5px}
+  .analogy-card{padding:16px 15px 15px;border-radius:20px}
+  .analogy-visual{padding:13px 6px}
+  .analogy-head{gap:7px;margin-bottom:11px}
+  .analogy-letter{width:31px;height:31px;font-size:13px}
+  .analogy-mode{font-size:14px}
+  .analogy-en{font-size:8px;letter-spacing:.08em}
+  .analogy-card h3{font-size:21px}
+  .analogy-card>p{font-size:12.8px}
+  .analogy-bottom{flex-direction:column;gap:8px;padding:12px 14px;margin-top:18px;font-size:12.8px}
+  .analogy-bottom b{white-space:normal}
+  .write-card{padding:13px 12px 12px;border-radius:18px;box-shadow:4px 4px 0 var(--ink)}
+  .write-code{font-size:11.2px}
+  .write-title h3{font-size:15.5px}
+  .symbol-guide{padding:14px 12px 13px;margin:20px auto 0;max-width:100%}
+  .symbol-warn{font-size:11.8px}
+  .recipe{padding:9px 12px;gap:7px 11px;max-width:100%}
+  .recipe-arrow{display:none}
+  .recipe-step{font-size:11.5px}
+  .recipe-label{padding-right:10px}
+  .lab-shell{border-radius:18px;box-shadow:6px 7px 0 var(--yellow),0 20px 40px rgba(0,0,0,.3)}
+  .lab-chrome{padding:0 11px;gap:8px;min-height:38px}
+  .lab-chrome-note{font-size:9px}
+  .lab-file{font-size:10px}
+  .lab-modebar{padding:8px;gap:5px}
+  .mode-btn{padding:7px 7px 7px 10px;min-height:53px;border-radius:11px}
+  .mode-btn-name{font-size:13px}
+  .mode-btn-sub{font-size:9.5px}
+  .mode-btn-no{font-size:8.5px;padding:1px 4px}
+  .mode-btn-top{gap:5px}
+  .code-pane-head{padding:10px 13px 6px;font-size:9px}
+  .lab-code{max-height:262px;font-size:10.6px;line-height:1.86}
+  .codeblock.numbered .code-line::before{width:34px;padding-right:9px;font-size:9px}
+  .code-pane-foot{padding:8px 13px 10px;font-size:9.5px;gap:5px 11px}
+  .demo-pane{padding:11px 10px 12px;gap:9px}
+  .demo-callbar{font-size:11px;gap:4px 6px}
+  .demo-callbar code{font-size:10px;padding:1px 6px}
+  .stage{padding:10px 8px;min-height:0;border-radius:14px}
+  .frame{padding:8px 8px 9px;border-radius:12px}
+  .frame-head{margin-bottom:5px;gap:5px}
+  .frame-title{font-size:9.5px;gap:5px}
+  .frame-tag{font-size:8.5px;padding:1px 5px}
+  .slot-row{gap:7px;padding-top:10px}
+  .mem-box{padding:7px 8px;min-height:84px;min-width:86px;flex-basis:94px;border-radius:10px}
+  .mem-name{font-size:12.5px}
+  .mem-role{font-size:8.2px;padding:1px 4px}
+  .mem-val{font-size:clamp(25px,7.4vw,31px)}
+  .mem-val.is-addr{font-size:clamp(16px,4.8vw,20px)}
+  .mem-addr{font-size:8px}
+  .mem-flag{font-size:8.2px}
+  .alias-tag{font-size:8.5px;padding:1px 6px;top:-14px;right:5px}
+  .ptr-target{font-size:8.5px;padding:1px 4px}
+  .alias-hint{font-size:9.5px;margin-top:7px}
+  .frame-placeholder{min-height:76px;font-size:10.8px;padding:8px 4px;gap:6px}
+  .call-lane{font-size:10.2px;min-height:40px;padding:5px 2px;gap:6px}
+  .lane-icon{width:20px;height:20px;font-size:11px}
+  .stage-verdict{padding:7px 8px;gap:7px;align-items:flex-start}
+  .verdict-icon{width:21px;height:21px;font-size:10px;margin-top:1px}
+  .verdict-copy b{font-size:11.8px}
+  .verdict-copy small{font-size:9px;line-height:1.65}
+  .demo-explain{min-height:122px}
+  .demo-explain h3{font-size:16px}
+  .demo-explain p{font-size:12px;line-height:1.82}
+  .demo-controls{gap:8px;justify-content:flex-start}
+  .control-btns{gap:5px}
+  .ctl{min-height:38px;padding:6px 10px;font-size:11.5px}
+  .step-dots{gap:4px;flex-wrap:wrap}
+  .step-dot{width:24px;height:24px;font-size:8.5px}
+  .step-dot[aria-current="step"]{width:31px}
+  .lab-footnote{font-size:10.5px;margin-top:12px;gap:7px;padding:0 2px}
+  .quiz-meter{padding:9px 12px;gap:7px 10px}
+  .meter-reset{margin-left:0}
+  .quiz-card{border-radius:17px;box-shadow:4px 4px 0 var(--ink)}
+  .quiz-question{font-size:16px;line-height:1.65}
+  .q-option{padding:7px 8px;gap:8px}
+  .opt-key{width:23px;height:23px;font-size:10px}
+  .opt-body>code{font-size:10.6px}
+  .opt-text{font-size:12.5px}
+  .opt-body small{font-size:10.8px}
+  .feedback{padding:8px 10px 9px;font-size:11.8px}
+  .feedback p{font-size:11.8px}
+  .homework{padding:14px 13px 12px;border-radius:17px}
+  .homework h3{font-size:16px}
+  .homework>p{font-size:12.3px}
+  .run-bar{min-height:38px;padding:0 10px 0 12px;font-size:9.5px}
+  .full-code{font-size:10.4px;line-height:1.8;padding:10px 0 12px}
+  .terminal-body{font-size:9.8px;padding:9px 10px 11px}
+  .terminal-head{padding:8px 11px;font-size:9.5px}
+  .run-note{padding:10px 11px}
+  .takeaways{padding:15px 14px 14px;border-radius:17px}
+  .takeaways-head h3{font-size:15.5px}
+  .takeaways-list li{font-size:12px}
+  .site-footer{padding:30px 0 22px}
+  .footer-brand strong{font-size:18px}
+  .footer-mark{width:40px;height:40px;font-size:22px}
+  .footer-bottom p{font-size:10px}
+}
+@media (max-width:430px){
+  .hero-art{padding:24px 0 32px}
+  .hero-sticker{font-size:10.5px;padding:5px 8px}
+  .hero-chip{font-size:9.5px;padding:4px 9px;bottom:6px}
+  .hero-seal{width:46px;height:46px;right:2px;bottom:2px}
+  .hero-seal b{font-size:16px}
+  .hero-seal span{font-size:7.5px}
+  .alias-code{font-size:9.2px;padding:8px 8px}
+  .scene{gap:3px}
+  .scene-arrow{font-size:8px;padding:0 1px}
+  .scene-arrow i{font-size:15px}
+  .paper{width:78px;padding:7px 4px 6px}
+  .paper b{font-size:25px}
+  .paper span,.paper small{font-size:8px}
+  .slip{width:78px;padding:7px 4px 6px}
+  .slip b{font-size:11.5px}
+  .house{width:78px;padding:11px 4px 7px}
+  .house b{font-size:26px}
+  .ref-house{width:86px}
+  .name-tag b{font-size:16px}
+  .name-tag small{font-size:8.5px}
+  .nameplate{padding:3px 6px 4px 5px;gap:4px}
+  .nameplate b{font-size:15px}
+  .nameplate small{font-size:8px}
+  .analogy-code-tag{font-size:9.5px;padding:2px 5px}
+  .analogy-visual{padding:13px 3px}
+  .alias-card{padding:14px 13px 13px}
+  .alias-card-no{font-size:7.5px;letter-spacing:.08em}
+  .mode-btn{padding:7px 5px 7px 8px}
+  .mode-btn-name{font-size:12.5px}
+  .mode-btn-sub{font-size:9px}
+  .mode-btn-no{font-size:8px;padding:1px 3px}
+  .step-dots{display:none}
+  .lab-code{font-size:10px}
+  .full-code{font-size:9.8px}
+  .terminal-body{font-size:9.2px}
+  .write-flag{font-size:9px;padding:1px 5px}
+  .write-index{font-size:9.5px;padding:2px 5px}
+  .write-title h3{font-size:14.5px}
+  .write-title p{font-size:10px}
+  .q-tag{font-size:9.5px}
+  .q-option::after{font-size:9px;padding:1px 6px}
+  .meter-once{font-size:10.5px}
+  .meter-reset{font-size:10.5px;padding:3px 8px}
+  .footer-badges span{font-size:9.8px;padding:2px 8px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{
+    animation-duration:.001ms !important;
+    animation-delay:0ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.001ms !important;
+    scroll-behavior:auto !important;
+  }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">跳到正文</a>
+<header class="site-header" id="top">
+  <div class="wrap header-row">
+    <a class="brand" href="#top" aria-label="给变量起个外号 · 引用做函数参数 · 回到顶部">
+      <span class="brand-mark" aria-hidden="true">&amp;</span>
+      <span class="brand-text">
+        <strong>引用做函数参数</strong>
+        <small>C++ 入门 · 互动课 08</small>
+      </span>
+    </a>
+    <nav class="main-nav" aria-label="本课导航">
+      <a href="#analogies" data-nav="analogies"><span class="nav-no" aria-hidden="true">01</span>画面</a>
+      <a href="#write" data-nav="write"><span class="nav-no" aria-hidden="true">02</span>写法</a>
+      <a href="#lab" data-nav="lab"><span class="nav-no" aria-hidden="true">03</span>慢动作</a>
+      <a href="#compare" data-nav="compare"><span class="nav-no" aria-hidden="true">04</span>对照</a>
+      <a href="#fullcode" data-nav="fullcode"><span class="nav-no" aria-hidden="true">05</span>全码</a>
+      <a href="#quiz" data-nav="quiz"><span class="nav-no" aria-hidden="true">06</span>小测</a>
+    </nav>
+    <span class="header-badge">第 08 课 · 可离线</span>
+    <div class="progress-track" aria-hidden="true"><i id="progressBar"></i></div>
+  </div>
+</header>
+
+<main id="main-content">
+
+  <!-- ==================== HERO ==================== -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="kicker">
+          <span class="kicker-no">第 08 课</span>
+          <span class="kicker-slash" aria-hidden="true">/</span>
+          <span class="kicker-name">引用做函数参数</span>
+          <span class="kicker-en" lang="en">REFERENCE</span>
+        </p>
+        <h1 id="hero-title">给变量，<br>起个<span class="hl">外号</span>。</h1>
+        <p class="hero-sub">同一个变量，两个名字。<br>叫一声外号，改到的是<span class="mark">本尊</span>。</p>
+        <p class="hero-desc">不用 <code>int *</code>，也不用在函数里写 <code>*a</code>。把 <code>&amp;</code> 放进形参表，除了值传递和地址传递，你多了一条更轻的路。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#analogies">先看三个生活比喻 <span aria-hidden="true">↓</span></a>
+          <a class="btn btn-ghost" href="#lab">直达交换现场 <span aria-hidden="true">→</span></a>
+        </div>
+        <ul class="hero-meta" aria-label="本课内容">
+          <li>3 个生活比喻</li>
+          <li>3 种 swap 写法</li>
+          <li>6 步慢动作 · 可步进</li>
+          <li>4 道小测</li>
+        </ul>
+      </div>
+
+      <div class="hero-art" role="img" aria-label="别名登记卡：main 里的 a 和引用形参 a，是挂在同一个数值 10 上的两块名字牌。叫外号，来的也是本尊。">
+        <div class="alias-card" aria-hidden="true">
+          <div class="alias-card-head">
+            <span class="alias-card-title">别名登记卡</span>
+            <span class="alias-card-no">ALIAS CARD · NO.08</span>
+          </div>
+          <div class="alias-stage">
+            <div class="alias-tags">
+              <span class="name-tag name-tag-orig"><i></i><b>a</b><small>原名</small></span>
+              <span class="name-tag name-tag-alias"><i></i><b>a</b><small>形参 · 外号</small></span>
+            </div>
+            <div class="alias-value">
+              <small>main 的 a 里住着</small>
+              <strong>10</strong>
+            </div>
+            <p class="alias-caption">两块名字牌，挂在同一个格子上。</p>
+          </div>
+          <div class="alias-code"><span class="kw">void</span> mySwap03(<span class="kw">int</span> <em>&amp;a</em>, <span class="kw">int</span> <em>&amp;b</em>)</div>
+        </div>
+        <div class="hero-sticker" aria-hidden="true">叫外号，<br>来的也是本尊。</div>
+        <div class="hero-chip" aria-hidden="true">形参 a ≠ 新盒子</div>
+        <div class="hero-seal" aria-hidden="true"><span>REF</span><b>08</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 01 三个生活比喻 ==================== -->
+  <section class="section" id="analogies" aria-labelledby="analogies-title">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <p class="eyebrow">
+          <span class="eyebrow-no">01</span>
+          <span class="eyebrow-label">先有画面</span>
+          <span class="eyebrow-line" aria-hidden="true"></span>
+          <span class="eyebrow-en" lang="en">THREE PICTURES</span>
+        </p>
+        <h2 class="section-title" id="analogies-title">三种传法，<span class="hl">三种「给法」</span>。</h2>
+        <p class="section-lede">先别急着背语法。把传参想成把东西交给函数：你是递了一份复印件、一张写着门牌号的纸条，还是直接告诉它 —— 「那家伙的外号，也叫这个名字」？</p>
+      </header>
+
+      <div class="recap reveal">
+        <span class="recap-tag">课前 30 秒</span>
+        <div class="recap-body">
+          <p><b>学过：</b>值传递 → 形参改不到实参；地址传递 → 能改，但要和指针、<code>&amp;</code>、<code>*</code> 打交道。</p>
+          <p><b>今天：</b>引用传递 → 形参变成实参的<em>别名</em>，照样能改，写法更轻。</p>
+        </div>
+      </div>
+
+      <div class="analogy-grid">
+        <!-- 值传递 -->
+        <article class="analogy-card reveal" data-mode="value">
+          <div class="analogy-head">
+            <span class="analogy-letter" aria-hidden="true">A</span>
+            <div class="analogy-headtext">
+              <span class="analogy-mode">值传递</span>
+              <span class="analogy-en" lang="en">PASS BY VALUE</span>
+            </div>
+            <span class="analogy-code-tag">int a</span>
+          </div>
+          <div class="analogy-visual" role="img" aria-label="值传递图示：一份写着 10 的原件，被复印成一份写着 10 的副本交给函数；函数只改副本。">
+            <div class="scene scene-copy" aria-hidden="true">
+              <div class="paper">
+                <span>实参 a</span>
+                <b>10</b>
+                <small>你的原件</small>
+              </div>
+              <div class="scene-arrow"><span>复印</span><i>→</i></div>
+              <div class="paper paper-copy">
+                <span>形参 a</span>
+                <b>10</b>
+                <small>函数的新盒子</small>
+              </div>
+            </div>
+          </div>
+          <h3>递进去一份<span class="u-yellow">复印件</span></h3>
+          <p>你把资料复印一份交给同学。他在复印件上改得再起劲，你的原件也纹丝不动。</p>
+          <div class="analogy-cpp"><span class="tag">在 C++ 里</span>形参拿到的是值的<strong>副本</strong>；函数里怎么改，改的都是副本。</div>
+          <div class="analogy-foot">结果 · 交换了副本，实参不变</div>
+        </article>
+
+        <!-- 地址传递 -->
+        <article class="analogy-card reveal" data-mode="address">
+          <div class="analogy-head">
+            <span class="analogy-letter" aria-hidden="true">B</span>
+            <div class="analogy-headtext">
+              <span class="analogy-mode">地址传递</span>
+              <span class="analogy-en" lang="en">PASS BY POINTER</span>
+            </div>
+            <span class="analogy-code-tag">int *a</span>
+          </div>
+          <div class="analogy-visual" role="img" aria-label="地址传递图示：一张写着门牌号 0x1004 的纸条被交给函数，纸条来自变量 a 的地址；函数可以顺着门牌号找到并修改 main 里的 a。">
+            <div class="scene" aria-hidden="true">
+              <div class="slip">
+                <span>门牌号</span>
+                <b>0x1004</b>
+                <small>&amp;a 取地址</small>
+              </div>
+              <div class="scene-arrow"><span>递过去</span><i>→</i></div>
+              <div class="house">
+                <span>main 的 a</span>
+                <b>10</b>
+              </div>
+            </div>
+          </div>
+          <h3>递过去一张<span class="u-sky">门牌号</span></h3>
+          <p>你把家门牌号写在纸条上递过去。对方手里没有你家，但能按着号码找上门 —— 这一步，在代码里叫「解引用」。</p>
+          <div class="analogy-cpp"><span class="tag">在 C++ 里</span>形参是<strong>指针</strong>，接住地址；必须写 <code>*a</code> 才能找到并修改本体。</div>
+          <div class="analogy-foot">结果 · 实参真的被交换</div>
+        </article>
+
+        <!-- 引用传递 -->
+        <article class="analogy-card reveal" data-mode="reference">
+          <div class="analogy-head">
+            <span class="analogy-letter" aria-hidden="true">C</span>
+            <div class="analogy-headtext">
+              <span class="analogy-mode">引用传递</span>
+              <span class="analogy-en" lang="en">PASS BY REFERENCE</span>
+            </div>
+            <span class="analogy-code-tag">int &amp;a</span>
+          </div>
+          <div class="analogy-visual" role="img" aria-label="引用传递图示：main 的实参 a 和引用形参 a 是两块名字牌，挂在同一个数值 10 上；没有新建值盒子。">
+            <div class="scene scene-ref" aria-hidden="true">
+              <div class="ref-tags">
+                <span class="nameplate nameplate-orig"><i></i><b>a</b><small>实参</small></span>
+                <span class="nameplate nameplate-alias"><i></i><b>a</b><small>形参 · 外号</small></span>
+              </div>
+              <div class="ref-house">
+                <small>main 的 a</small>
+                <b>10</b>
+              </div>
+              <span class="scene-cap">两块名字牌，同一个盒子</span>
+            </div>
+          </div>
+          <h3>喊一声<span class="u-coral">外号</span>，来的就是本尊</h3>
+          <p>不用复印，也不用写门牌号。给变量起个外号；叫外号、改外号，动的都是同一个人。</p>
+          <div class="analogy-cpp"><span class="tag">在 C++ 里</span>形参就是实参的<strong>别名</strong>；函数里直接写 <code>a = b</code>，不需要 <code>*</code>。</div>
+          <div class="analogy-foot">结果 · 实参真的被交换，写法更轻</div>
+        </article>
+      </div>
+
+      <div class="analogy-bottom reveal">
+        <span class="ab-label">发现了吗</span>
+        <p>值传递多出两个<strong>副本</strong>，地址传递多出两个存门牌号的<strong>指针</strong>，引用传递一个值盒子都没多 —— 只是同一个盒子挂了两块名字牌。<b>引用，就是给变量起外号。</b></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 02 三种 swap 写法 ==================== -->
+  <section class="section band-deep" id="write" aria-labelledby="write-title">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <p class="eyebrow">
+          <span class="eyebrow-no">02</span>
+          <span class="eyebrow-label">先看写法</span>
+          <span class="eyebrow-line" aria-hidden="true"></span>
+          <span class="eyebrow-en" lang="en">THE THREE SWAPS</span>
+        </p>
+        <h2 class="section-title" id="write-title">同一道交换题，<span class="hl">三种写法</span>。</h2>
+        <p class="section-lede">目标完全一样：把 <code>main</code> 里的 <code>a = 10</code>、<code>b = 20</code> 交换过来。真正变的，只是「怎么把参数交进去」。先认准交换老三步 —— 三兄弟里有两位，连函数体都一字不差。</p>
+      </header>
+
+      <div class="recipe reveal" role="group" aria-label="交换老三步">
+        <span class="recipe-label">
+          <span class="recipe-kicker">交换老三步</span>
+          <span class="recipe-en" lang="en">THE RECIPE</span>
+        </span>
+        <span class="recipe-step"><b>1</b>int temp = a;</span>
+        <span class="recipe-arrow" aria-hidden="true">→</span>
+        <span class="recipe-step"><b>2</b>a = b;</span>
+        <span class="recipe-arrow" aria-hidden="true">→</span>
+        <span class="recipe-step"><b>3</b>b = temp;</span>
+      </div>
+
+      <div class="write-grid">
+        <article class="write-card reveal" data-mode="value">
+          <div class="write-head">
+            <span class="write-index" aria-hidden="true">01</span>
+            <div class="write-title">
+              <h3>值传递</h3>
+              <p>形参是副本</p>
+            </div>
+            <span class="write-flag">改不到实参</span>
+          </div>
+          <pre class="codeblock write-code" tabindex="0" role="region" aria-label="值传递写法：mySwap01 的代码"><code data-cpp>void mySwap01(int a, int b)
+{
+    int temp = a;
+    a = b;
+    b = temp;
+}
+
+// 调用：直接传变量名
+mySwap01(a, b);</code></pre>
+          <div class="write-note"><span class="note-key">关键</span>形参 <code>int a</code> 只是接住副本；函数里的交换，<code>main</code> 看不见。</div>
+        </article>
+
+        <article class="write-card reveal" data-mode="address">
+          <div class="write-head">
+            <span class="write-index" aria-hidden="true">02</span>
+            <div class="write-title">
+              <h3>地址传递</h3>
+              <p>形参是指针</p>
+            </div>
+            <span class="write-flag">改得到实参</span>
+          </div>
+          <pre class="codeblock write-code" tabindex="0" role="region" aria-label="地址传递写法：mySwap02 的代码"><code data-cpp>void mySwap02(int *a, int *b)
+{
+    int temp = *a;
+    *a = *b;
+    *b = temp;
+}
+
+// 调用：取地址传进去
+mySwap02(&amp;a, &amp;b);</code></pre>
+          <div class="write-note"><span class="note-key">关键</span>形参 <code>int *a</code> 接住地址；函数体要写 <code>*a</code> 解引用，调用时要写 <code>&amp;a</code>。</div>
+        </article>
+
+        <article class="write-card reveal" data-mode="reference">
+          <div class="write-head">
+            <span class="write-index" aria-hidden="true">03</span>
+            <div class="write-title">
+              <h3>引用传递</h3>
+              <p>形参是别名 · 更简洁</p>
+            </div>
+            <span class="write-flag">改得到实参</span>
+          </div>
+          <pre class="codeblock write-code" tabindex="0" role="region" aria-label="引用传递写法：mySwap03 的代码"><code data-cpp>void mySwap03(int &amp;a, int &amp;b)
+{
+    int temp = a;
+    a = b;
+    b = temp;
+}
+
+// 调用：直接传变量名
+mySwap03(a, b);</code></pre>
+          <div class="write-note"><span class="note-key">关键</span>形参 <code>int &amp;a</code> 是给实参起外号；函数体照旧写 <code>a</code>，调用直接传 <code>a</code>。</div>
+        </article>
+      </div>
+
+      <div class="symbol-guide reveal">
+        <div class="symbol-head">
+          <span class="eyebrow-mini">易混提醒</span>
+          <h3>三个位置，三种 <code>&amp;</code> / <code>*</code>，别串门</h3>
+        </div>
+        <div class="symbol-grid">
+          <div class="symbol-card">
+            <span class="symbol-token">int &amp;a</span>
+            <span class="symbol-where">形参表里</span>
+            <p><b>声明引用</b>：给 a 起个外号。这里的 <code>&amp;</code> 不是取地址。</p>
+          </div>
+          <div class="symbol-card">
+            <span class="symbol-token">mySwap02(&amp;a, &amp;b)</span>
+            <span class="symbol-where">调用实参前</span>
+            <p><b>取地址</b>：把 a、b 的门牌号交给函数。</p>
+          </div>
+          <div class="symbol-card">
+            <span class="symbol-token">*a = *b;</span>
+            <span class="symbol-where">函数体里</span>
+            <p><b>解引用</b>：顺着指针里的地址，找到本体再操作。</p>
+          </div>
+        </div>
+        <p class="symbol-warn">
+          <span aria-hidden="true">!</span>
+          <span>最容易写错：引用传递调用时<strong>不加 <code>&amp;</code></strong>（<code>mySwap03(a, b);</code>）；函数体里也<strong>不写 <code>*</code></strong>。它长得像值传递，只在形参表里多了一个 <code>&amp;</code>。</span>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 03 慢动作实验室 ==================== -->
+  <section class="section lab-section" id="lab" data-mode="value" aria-labelledby="lab-title">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <p class="eyebrow">
+          <span class="eyebrow-no">03</span>
+          <span class="eyebrow-label">动手实验</span>
+          <span class="eyebrow-line" aria-hidden="true"></span>
+          <span class="eyebrow-en" lang="en">SLOW-MOTION LAB</span>
+        </p>
+        <h2 class="section-title" id="lab-title">一键切换，<span class="hl">看清每一步</span>。</h2>
+        <p class="section-lede">还是同一个交换函数。先选一种「传法」，再按「下一步」：左边逐行执行，右边每个值盒子的来龙去脉都摊开给你看。想比较？随时换一种，再走一遍。</p>
+      </header>
+
+      <div class="lab-shell reveal" id="labShell">
+        <div class="lab-chrome">
+          <span class="chrome-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="lab-file"><b>LAB</b> swap_lab.cpp <span>· 交换实验室</span></span>
+          <span class="lab-chrome-note"><i aria-hidden="true"></i> 步进演示 · 共 6 步</span>
+        </div>
+
+        <div class="lab-modebar" role="tablist" aria-label="选择参数传递方式">
+          <button class="mode-btn" type="button" role="tab" id="modeTabValue" data-target="value" aria-selected="true" aria-controls="labPanel" tabindex="0">
+            <span class="mode-btn-top"><span class="mode-btn-no" aria-hidden="true">01</span><span class="mode-btn-name">值传递</span></span>
+            <span class="mode-btn-sub">int a · 自己复印一份</span>
+          </button>
+          <button class="mode-btn" type="button" role="tab" id="modeTabAddress" data-target="address" aria-selected="false" aria-controls="labPanel" tabindex="-1">
+            <span class="mode-btn-top"><span class="mode-btn-no" aria-hidden="true">02</span><span class="mode-btn-name">地址传递</span></span>
+            <span class="mode-btn-sub">int *a · 递上门牌号</span>
+          </button>
+          <button class="mode-btn" type="button" role="tab" id="modeTabReference" data-target="reference" aria-selected="false" aria-controls="labPanel" tabindex="-1">
+            <span class="mode-btn-top"><span class="mode-btn-no" aria-hidden="true">03</span><span class="mode-btn-name">引用传递</span></span>
+            <span class="mode-btn-sub">int &amp;a · 直接喊外号</span>
+          </button>
+        </div>
+
+        <div class="lab-grid" id="labPanel" role="tabpanel" aria-labelledby="modeTabValue">
+          <div class="code-pane">
+            <div class="code-pane-head">
+              <span><span class="active-file" id="labFile">swap01_value.cpp</span> · 跟着黄色高亮行看</span>
+              <span>LIVE · 单步</span>
+            </div>
+            <pre class="codeblock numbered lab-code" tabindex="0" role="region" aria-label="当前传递方式的代码，黄色高亮为正在执行的行"><code data-cpp id="labCode">void mySwap01(int a, int b)
+{
+    int temp = a;
+    a = b;
+    b = temp;
+}
+
+int main()
+{
+    int a = 10;
+    int b = 20;
+
+    mySwap01(a, b);
+
+    return 0;
+}</code></pre>
+            <div class="code-pane-foot">
+              <span><i class="legend-dot is-current" aria-hidden="true"></i>当前执行行</span>
+              <span><i class="legend-dot is-key" aria-hidden="true"></i>与交换有关的关键行</span>
+            </div>
+          </div>
+
+          <div class="demo-pane">
+            <div class="demo-callbar">
+              <span class="demo-dot" aria-hidden="true"></span>
+              <span id="demoModeText">值传递 · 形参是副本</span>
+              <code id="demoCallText">mySwap01(a, b);</code>
+            </div>
+
+            <div class="stage" id="stage" role="group" aria-label="交换过程的内存演示"></div>
+
+            <div class="demo-explain" id="demoExplain" aria-live="polite" aria-atomic="true">
+              <div class="step-meta">
+                <span class="step-chip" id="stepChip">STEP 0 / 5</span>
+                <span class="step-kind" id="stepKind">准备</span>
+              </div>
+              <h3 id="stepTitle">先看 main：a = 10，b = 20</h3>
+              <p id="stepText">我们想交换 main 里的 a 和 b。函数还没被调用，先记住这两个值住在 main 里。</p>
+            </div>
+
+            <div class="demo-controls">
+              <div class="control-btns">
+                <button class="ctl ctl-text" type="button" id="btnReset"><span class="ctl-icon" aria-hidden="true">↺</span>重来</button>
+                <button class="ctl" type="button" id="btnPrev"><span class="ctl-icon" aria-hidden="true">←</span>上一步</button>
+                <button class="ctl ctl-primary" type="button" id="btnNext">下一步<span class="ctl-icon" aria-hidden="true">→</span></button>
+                <button class="ctl ctl-auto" type="button" id="btnAuto" aria-pressed="false"><span class="ctl-icon" aria-hidden="true">▶</span><span id="autoLabel">自动演示</span></button>
+              </div>
+              <div class="step-dots" id="stepDots" role="group" aria-label="跳到某一步"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="lab-footnote">
+        <span class="fn-mark">NOTE</span>
+        <span><strong>关于地址：</strong>为了好认，图中把 <code>a</code> 的门牌号假设成 <code>0x1004</code>、<code>b</code> 是 <code>0x1008</code>；真实地址每次运行都可能不同。形参名与实参名相同只是巧合，请盯住每个函数框里的角色标签。</span>
+      </p>
+      <noscript>
+        <p class="lab-footnote"><span class="fn-mark">提示</span><span>本实验室需要启用 JavaScript 才能步进演示；左侧代码与下方对照表仍可阅读。</span></p>
+      </noscript>
+    </div>
+  </section>
+
+  <!-- ==================== 04 三种传递方式对比表 ==================== -->
+  <section class="section band-cream" id="compare" aria-labelledby="compare-title">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <p class="eyebrow">
+          <span class="eyebrow-no">04</span>
+          <span class="eyebrow-label">一表看清</span>
+          <span class="eyebrow-line" aria-hidden="true"></span>
+          <span class="eyebrow-en" lang="en">SIDE BY SIDE</span>
+        </p>
+        <h2 class="section-title" id="compare-title">三种传递，<span class="hl">一表分清</span>。</h2>
+        <p class="section-lede">比一比「函数拿到什么」「能不能改实参」「写起来多麻烦」「要不要拷贝」。结论先放这儿：<strong>能用引用，往往更清爽</strong> —— 但三种都得认得，考试和读别人的代码都会遇到。</p>
+      </header>
+
+      <div class="compare-scroll reveal" tabindex="0" role="region" aria-label="三种参数传递方式对比表，窄屏可横向滚动">
+        <table class="compare-table">
+          <caption class="sr-only">值传递、地址传递与引用传递的对比</caption>
+          <thead>
+            <tr>
+              <th scope="col">对比项</th>
+              <th scope="col"><span class="cmp-head"><span>值传递</span><small>BY VALUE</small></span></th>
+              <th scope="col"><span class="cmp-head"><span>地址传递</span><small>BY POINTER</small></span></th>
+              <th scope="col"><span class="cmp-head"><span>引用传递</span><small>BY REFERENCE</small></span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">函数拿到什么</th>
+              <td><b>一份副本</b><br><span class="cmp-note">新盒子，装着同样的值</span></td>
+              <td><b>一个指针</b><br><span class="cmp-note">新盒子，装着实参的地址</span></td>
+              <td><b>一个别名</b><br><span class="cmp-note">不新建值盒子，就是实参本人</span></td>
+            </tr>
+            <tr>
+              <th scope="row">能否改实参</th>
+              <td><span class="cmp-no"><span class="cmp-verdict-icon" aria-hidden="true">×</span>不能</span><span class="cmp-verdict-note">改的只是副本，实参不动</span></td>
+              <td><span class="cmp-yes"><span class="cmp-verdict-icon" aria-hidden="true">✓</span>能</span><span class="cmp-verdict-note">函数结束后，实参真的变了</span></td>
+              <td><span class="cmp-yes"><span class="cmp-verdict-icon" aria-hidden="true">✓</span>能</span><span class="cmp-verdict-note">函数结束后，实参真的变了</span></td>
+            </tr>
+            <tr>
+              <th scope="row">形参写法</th>
+              <td><code class="cmp-code">int a</code></td>
+              <td><code class="cmp-code">int *a</code></td>
+              <td><code class="cmp-code">int &amp;a</code></td>
+            </tr>
+            <tr>
+              <th scope="row">调用写法（实参 a、b）</th>
+              <td><code class="cmp-code">mySwap01(a, b)</code></td>
+              <td><code class="cmp-code">mySwap02(&amp;a, &amp;b)</code></td>
+              <td><code class="cmp-code">mySwap03(a, b)</code></td>
+            </tr>
+            <tr>
+              <th scope="row">函数体里怎么写</th>
+              <td><code class="cmp-code">a = b;</code> <span class="cmp-note">改副本</span></td>
+              <td><code class="cmp-code">*a = *b;</code> <span class="cmp-note">要解引用</span></td>
+              <td><code class="cmp-code">a = b;</code> <span class="cmp-note">直接改</span></td>
+            </tr>
+            <tr>
+              <th scope="row">额外开销</th>
+              <td><b>复制一份值</b><span class="cmp-verdict-note">值很大时（长字符串、大对象）不划算</span></td>
+              <td><b>一个指针</b><span class="cmp-verdict-note">通常 4 或 8 字节；一般不必拷贝实参本身</span></td>
+              <td><b>不需要拷贝</b><span class="cmp-verdict-note">通常底层也靠地址实现，但写法像普通变量</span></td>
+            </tr>
+            <tr>
+              <th scope="row">一句话记住</th>
+              <td><span class="cmp-alias alias-value-chip">复印件 · 改不到原件</span></td>
+              <td><span class="cmp-alias alias-address-chip">门牌号 · 顺着地址改</span></td>
+              <td><span class="cmp-alias alias-reference-chip">外号 · 叫它就是叫本尊</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="compare-hint">← 左右滑动，查看完整对照表 →</p>
+
+      <div class="why-grid">
+        <article class="why-card reveal">
+          <span class="why-mark" aria-hidden="true">WHY 01</span>
+          <h3>为什么引用能改实参？</h3>
+          <p>这就是<strong>形参修饰实参</strong>：形参和实参是<strong>同一块内存</strong>的两个名字。函数里对 <code>a</code> 的读写，就是直接对实参的读写，中间没有副本。</p>
+        </article>
+        <article class="why-card reveal">
+          <span class="why-mark" aria-hidden="true">WHY 02</span>
+          <h3>为什么引用不用写 <code>*</code>？</h3>
+          <p>引用在绑定那一刻就认准了目标，之后 <code>a</code> 就当作实参本人来用，<strong>不需要解引用</strong>。解引用这件事由编译器代劳 —— 不是没有指针，而是不用你亲手写。</p>
+        </article>
+        <article class="why-card reveal">
+          <span class="why-mark" aria-hidden="true">WHY 03</span>
+          <h3>为什么说引用更简洁？</h3>
+          <p>它同时拥有<strong>地址传递的效力</strong>（能改实参、<strong>避免拷贝</strong>）和<strong>值传递的写法</strong>（调用不写 <code>&amp;</code>、函数体不写 <code>*</code>）。普通变量的交换、修改，引用往往最顺手。</p>
+        </article>
+      </div>
+
+      <div class="takeaways reveal">
+        <div class="takeaways-head">
+          <span class="takeaways-kicker">TAKEAWAYS</span>
+          <h3>下课前，把这 6 句话带走</h3>
+        </div>
+        <ol class="takeaways-list">
+          <li><span>01</span><div>引用是给已存在的变量<strong>起外号</strong>；形参写 <code>int &amp;a</code>，调用时直接传 <code>a</code>。</div></li>
+          <li><span>02</span><div>引用传递：<strong>形参修饰实参</strong> —— 形参是实参的<strong>别名</strong>，函数里改形参就是改实参，而且<strong>避免拷贝</strong>。</div></li>
+          <li><span>03</span><div>引用传递调用时<strong>不写 <code>&amp;</code></strong>，函数体里<strong>不需要解引用</strong>、不写 <code>*</code> —— 只在形参表多一个 <code>&amp;</code>。</div></li>
+          <li><span>04</span><div>地址传递要传 <code>&amp;a</code>、用 <code>*a</code> 解引用；能改实参，但写起来最绕。</div></li>
+          <li><span>05</span><div>值传递只是复制一份<strong>副本</strong>，函数里怎么改都传不回去。</div></li>
+          <li><span>06</span><div>形参 <code>int &amp;a</code> 里的 <code>&amp;</code> 是<strong>引用声明</strong>，不是取地址，别和调用时的 <code>&amp;a</code> 混了。</div></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 05 完整可运行代码 + 实测输出 ==================== -->
+  <section class="section" id="fullcode" aria-labelledby="fullcode-title">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <p class="eyebrow">
+          <span class="eyebrow-no">05</span>
+          <span class="eyebrow-label">完整代码</span>
+          <span class="eyebrow-line" aria-hidden="true"></span>
+          <span class="eyebrow-en" lang="en">RUN IT YOURSELF</span>
+        </p>
+        <h2 class="section-title" id="fullcode-title">三种写法，<span class="hl">放进一个 main</span>。</h2>
+        <p class="section-lede">把三位主角放进同一份完整代码，各自交换一次、打印结果。每次交换前把 a、b 复位成 10、20，是为了让三种写法互不干扰。复制下来，交给你的编译器跑一跑。</p>
+      </header>
+
+      <div class="run-layout">
+        <div class="run-code reveal">
+          <div class="run-bar">
+            <span class="run-file">swap_full.cpp</span>
+            <button class="copy-btn" type="button" id="copyCodeBtn"><span aria-hidden="true">⧉</span> <span id="copyCodeLabel">复制代码</span></button>
+          </div>
+          <pre class="codeblock numbered full-code" tabindex="0" role="region" aria-label="完整可运行代码：值传递、地址传递、引用传递三种 swap 写法"><code data-cpp id="fullCode">#include &lt;iostream&gt;
+using namespace std;
+
+// 1. 值传递：形参是实参的副本
+void mySwap01(int a, int b)
+{
+    int temp = a;
+    a = b;
+    b = temp;
+}
+
+// 2. 地址传递：形参是指针，接收地址
+void mySwap02(int *a, int *b)
+{
+    int temp = *a;
+    *a = *b;
+    *b = temp;
+}
+
+// 3. 引用传递：形参是实参的别名
+void mySwap03(int &amp;a, int &amp;b)
+{
+    int temp = a;
+    a = b;
+    b = temp;
+}
+
+int main()
+{
+    int a = 10;
+    int b = 20;
+
+    mySwap01(a, b);
+    cout &lt;&lt; "mySwap01 之后：a = " &lt;&lt; a &lt;&lt; ", b = " &lt;&lt; b &lt;&lt; endl;
+
+    // 复位，方便单独观察下一种写法
+    a = 10;
+    b = 20;
+    mySwap02(&amp;a, &amp;b);
+    cout &lt;&lt; "mySwap02 之后：a = " &lt;&lt; a &lt;&lt; ", b = " &lt;&lt; b &lt;&lt; endl;
+
+    a = 10;
+    b = 20;
+    mySwap03(a, b);
+    cout &lt;&lt; "mySwap03 之后：a = " &lt;&lt; a &lt;&lt; ", b = " &lt;&lt; b &lt;&lt; endl;
+
+    return 0;
+}</code></pre>
+        </div>
+
+        <aside class="run-side">
+          <div class="terminal reveal" role="group" aria-label="g++ 实际运行输出">
+            <div class="terminal-head">
+              <span><span class="term-badge">TERMINAL</span> &nbsp;终端 · 真实运行结果</span>
+              <span>g++ · -std=c++17</span>
+            </div>
+            <div class="terminal-body">
+              <span class="term-cmd">g++ -std=c++17 swap_full.cpp -o swap_full</span>
+              <span class="term-cmd">./swap_full</span>
+              <span class="term-out">mySwap01 之后：a = 10, b = 20</span>
+              <span class="term-out is-ok">mySwap02 之后：a = 20, b = 10</span>
+              <span class="term-out is-ok">mySwap03 之后：a = 20, b = 10</span>
+            </div>
+          </div>
+
+          <div class="run-note is-tip reveal">
+            <span class="run-note-no" aria-hidden="true">读</span>
+            <div>
+              <h3>读输出：只差在第一次</h3>
+              <p>值传递调用后还是 <code>10</code>、<code>20</code>；地址传递和引用传递都换成了 <code>20</code>、<code>10</code>。后两行一样，是因为它们改的都是 <code>main</code> 里的真身。</p>
+            </div>
+          </div>
+
+          <div class="run-note reveal">
+            <span class="run-note-no" aria-hidden="true">验</span>
+            <div>
+              <h3>已实际编译运行</h3>
+              <p>以上输出来自真实的 <b>g++</b> 编译运行，不是手写模拟结果。演示图里的 <code>0x1004</code> 只是假设的门牌号，真实地址每次运行都会有变化。</p>
+            </div>
+          </div>
+
+          <p class="run-foot">// 小贴士：如果手边没有 <code>g++</code>，把代码贴进任何在线 C++ 编译器，或 Dev-C++ / Visual Studio 新建控制台项目，也能看到同样结果。</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 06 小测 ==================== -->
+  <section class="section band-cream" id="quiz" aria-labelledby="quiz-title">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <p class="eyebrow">
+          <span class="eyebrow-no">06</span>
+          <span class="eyebrow-label">小试身手</span>
+          <span class="eyebrow-line" aria-hidden="true"></span>
+          <span class="eyebrow-en" lang="en">QUICK QUIZ</span>
+        </p>
+        <h2 class="section-title" id="quiz-title">四道小题，<span class="hl">检验一下</span>。</h2>
+        <p class="section-lede">选错不要紧：每一次选择都会告诉你为什么。答错还可以再选，计分只看最终有没有答对，以及你是不是一次就选对。</p>
+      </header>
+
+      <div class="quiz-meter reveal" id="quizMeter">
+        <span class="meter-copy"><span>已答对</span><strong><b id="scoreCorrect">0</b> / 4</strong></span>
+        <span class="meter-track" id="scoreTrack" role="progressbar" aria-label="已答对题数" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0"><i id="scoreBar"></i></span>
+        <span class="meter-once">一次答对 <b id="scoreOnce">0</b> / 4</span>
+        <button class="meter-reset" type="button" id="quizReset">重新做</button>
+      </div>
+
+      <ol class="quiz-list" id="quizList">
+        <!-- Q1 -->
+        <li class="quiz-card reveal" data-q="1" data-answer="B">
+          <div class="q-head">
+            <span class="q-no">Q1</span>
+            <span class="q-tag">概念判断</span>
+          </div>
+          <h3 class="quiz-question" id="q1-question">想让函数把实参 <code>x</code> 从 10 改成 100，而且函数体里能像普通变量一样写 <code>a = 100;</code> —— 下面哪种写法能做到？</h3>
+          <div class="q-options" role="group" aria-labelledby="q1-question">
+            <button class="q-option" type="button" data-opt="A" data-mark=""><span class="opt-key">A</span><span class="opt-text"><code>void f(int a)</code>，调用 <code>f(x);</code></span></button>
+            <button class="q-option" type="button" data-opt="B" data-mark=""><span class="opt-key">B</span><span class="opt-text"><code>void f(int &amp;a)</code>，调用 <code>f(x);</code></span></button>
+            <button class="q-option" type="button" data-opt="C" data-mark=""><span class="opt-key">C</span><span class="opt-text"><code>void f(int *a)</code>，调用 <code>f(x);</code></span></button>
+            <button class="q-option" type="button" data-opt="D" data-mark=""><span class="opt-key">D</span><span class="opt-text"><code>void f(int *a)</code>，调用 <code>f(&amp;x);</code></span></button>
+          </div>
+        </li>
+
+        <!-- Q2 -->
+        <li class="quiz-card reveal" data-q="2" data-answer="B">
+          <div class="q-head">
+            <span class="q-no">Q2</span>
+            <span class="q-tag">引用本质</span>
+          </div>
+          <h3 class="quiz-question" id="q2-question">关于引用形参 <code>void f(int &amp;a)</code>，下列说法正确的是？</h3>
+          <div class="q-options" role="group" aria-labelledby="q2-question">
+            <button class="q-option" type="button" data-opt="A" data-mark=""><span class="opt-key">A</span><span class="opt-text">调用时必须写成 <code>f(&amp;x);</code>，把 x 的地址传进去</span></button>
+            <button class="q-option" type="button" data-opt="B" data-mark=""><span class="opt-key">B</span><span class="opt-text">形参 <code>a</code> 是实参 <code>x</code> 的别名，不会为它新建一个存值的副本</span></button>
+            <button class="q-option" type="button" data-opt="C" data-mark=""><span class="opt-key">C</span><span class="opt-text">形参 <code>a</code> 是实参 <code>x</code> 的副本，只是名字恰好也叫 <code>a</code></span></button>
+            <button class="q-option" type="button" data-opt="D" data-mark=""><span class="opt-key">D</span><span class="opt-text">引用传递虽然能改实参，但函数体里必须写 <code>*a</code> 才能访问 <code>x</code></span></button>
+          </div>
+        </li>
+
+        <!-- Q3 -->
+        <li class="quiz-card reveal" data-q="3" data-answer="B">
+          <div class="q-head">
+            <span class="q-no">Q3</span>
+            <span class="q-tag">读代码 · 想结果</span>
+          </div>
+          <h3 class="quiz-question" id="q3-question">下面代码运行后，输出是什么？</h3>
+          <pre class="codeblock quiz-code" tabindex="0" role="region" aria-label="第三题代码：addOne 的形参是 int 的引用"><code data-cpp>#include &lt;iostream&gt;
+using namespace std;
+
+void addOne(int &amp;x)
+{
+    x = x + 1;
+}
+
+int main()
+{
+    int a = 7;
+    addOne(a);
+    cout &lt;&lt; a &lt;&lt; endl;
+    return 0;
+}</code></pre>
+          <div class="q-options" role="group" aria-labelledby="q3-question">
+            <button class="q-option" type="button" data-opt="A" data-mark=""><span class="opt-key">A</span><span class="opt-text"><code>6</code></span></button>
+            <button class="q-option" type="button" data-opt="B" data-mark=""><span class="opt-key">B</span><span class="opt-text"><code>8</code></span></button>
+            <button class="q-option" type="button" data-opt="C" data-mark=""><span class="opt-key">C</span><span class="opt-text"><code>7</code></span></button>
+            <button class="q-option" type="button" data-opt="D" data-mark=""><span class="opt-key">D</span><span class="opt-text">编译错误，引用必须先初始化</span></button>
+          </div>
+        </li>
+
+        <!-- Q4 -->
+        <li class="quiz-card reveal" data-q="4" data-answer="B">
+          <div class="q-head">
+            <span class="q-no">Q4</span>
+            <span class="q-tag">查错 · 改调用</span>
+          </div>
+          <h3 class="quiz-question" id="q4-question">小明把 swap 改成了引用传递，却编译不过。只改一处，怎么改才能让它真正交换 <code>main</code> 里的 <code>a</code>、<code>b</code>？</h3>
+          <pre class="codeblock quiz-code" tabindex="0" role="region" aria-label="第四题代码：mySwap03 形参是引用，但调用时写了取地址"><code data-cpp>void mySwap03(int &amp;a, int &amp;b)
+{
+    int temp = a;
+    a = b;
+    b = temp;
+}
+
+int main()
+{
+    int a = 10;
+    int b = 20;
+    mySwap03(&amp;a, &amp;b);   // 调用处
+    return 0;
+}</code></pre>
+          <div class="q-options" role="group" aria-labelledby="q4-question">
+            <button class="q-option" type="button" data-opt="A" data-mark=""><span class="opt-key">A</span><span class="opt-text">把形参改成 <code>int *a, int *b</code></span></button>
+            <button class="q-option" type="button" data-opt="B" data-mark=""><span class="opt-key">B</span><span class="opt-text">把调用改成 <code>mySwap03(a, b);</code></span></button>
+            <button class="q-option" type="button" data-opt="C" data-mark=""><span class="opt-key">C</span><span class="opt-text">把函数体里的 <code>a = b;</code> 改成 <code>*a = *b;</code></span></button>
+            <button class="q-option" type="button" data-opt="D" data-mark=""><span class="opt-key">D</span><span class="opt-text">把调用改成 <code>mySwap03(*a, *b);</code></span></button>
+          </div>
+        </li>
+      </ol>
+
+      <p class="quiz-final" id="quizFinal" role="status" aria-live="polite" hidden></p>
+
+      <aside class="homework reveal" aria-labelledby="hw-title">
+        <div class="hw-top">
+          <span class="hw-label">课后 1 分钟</span>
+          <span class="hw-en" lang="en">ONE MORE THING</span>
+        </div>
+        <h3 id="hw-title">不用编译，先在脑子里跑一遍</h3>
+        <p>把 <code>mySwap03</code> 的形参表换成 <code>int a, int b</code>（去掉两个 <code>&amp;</code>），其余一字不改。此时 <code>main</code> 里的 <code>a</code>、<code>b</code> 最后会是多少？为什么？</p>
+        <details>
+          <summary><span class="sum-icon" aria-hidden="true"></span>对答案 &amp; 看解析</summary>
+          <div class="hw-answer">
+            <p><strong>还是 10 和 20，交换不了。</strong>去掉 <code>&amp;</code> 之后，<code>mySwap03</code> 就变成了值传递：形参 <code>a</code>、<code>b</code> 是两个副本，函数里把副本换了个遍，也碰不到 <code>main</code> 里的真身。调用处 <code>mySwap03(a, b);</code> 一个字都不用改，结果却从「交换成功」变成「纹丝不动」—— 区别全在形参表那两个小小的 <code>&amp;</code> 上。</p>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer" role="contentinfo">
+  <div class="wrap footer-top">
+    <div class="footer-brand">
+      <span class="footer-mark" aria-hidden="true">&amp;</span>
+      <div>
+        <strong>C++ 从 0 到 1 · 互动课 08</strong>
+        <p>引用做函数参数 —— 给变量起个外号，改它，就是改本尊。</p>
+      </div>
+    </div>
+    <div class="footer-badges">
+      <span>单文件 · 离线可开</span>
+      <span>零基础友好</span>
+      <span>个人学习整理</span>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <p>本页面为个人学习整理，依据课程转写稿与课堂讲解编写；示例代码、示意图与类比仅供学习交流，与任何官方机构无关。演示里的地址 <code>0x1004</code> / <code>0x1008</code> 为假设值。</p>
+    <a class="to-top" href="#top">回到顶部 <span aria-hidden="true">↑</span></a>
+  </div>
+</footer>
+<script>
+(function () {
+  'use strict';
+
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+
+  /* ============================================================
+     1. C++ 语法高亮（自己写的逐行 tokenizer，自绘 span）
+     ============================================================ */
+  var KW = new Set(['using', 'namespace', 'return', 'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'default', 'break', 'continue', 'new', 'delete', 'try', 'catch', 'throw', 'this', 'true', 'false', 'nullptr', 'const', 'static', 'sizeof', 'class', 'struct', 'public', 'private', 'protected', 'template', 'typename', 'operator', 'virtual', 'inline', 'friend']);
+  var TYPES = new Set(['void', 'int', 'char', 'bool', 'float', 'double', 'long', 'short', 'unsigned', 'signed', 'auto', 'size_t', 'string', 'vector', 'wchar_t']);
+  var NSNAMES = new Set(['std', 'cout', 'cin', 'cerr', 'clog', 'endl']);
+  var TOKEN_RE = /\/\/.*$|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b0[xX][0-9A-Fa-f]+\b|\b\d+(?:\.\d+)?\b|[A-Za-z_][A-Za-z0-9_]*|::|[+\-*/%=<>!&|^~?:]+|[{}()\[\];,.]|\s+|[\s\S]/g;
+
+  function escHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function tokenizeRest(line) {
+    var out = '';
+    var m;
+    TOKEN_RE.lastIndex = 0;
+    while ((m = TOKEN_RE.exec(line)) !== null) {
+      var t = m[0];
+      if (!t) { TOKEN_RE.lastIndex += 1; continue; }
+      var c0 = t.charAt(0);
+      var cls = '';
+      if (t.indexOf('//') === 0) {
+        cls = 'tok-comment';
+      } else if (c0 === '"' || c0 === "'") {
+        cls = 'tok-string';
+      } else if (/^\d/.test(t)) {
+        cls = 'tok-num';
+      } else if (/^[A-Za-z_]/.test(t)) {
+        var rest = line.slice(m.index + t.length);
+        if (KW.has(t)) cls = 'tok-kw';
+        else if (TYPES.has(t)) cls = 'tok-type';
+        else if (NSNAMES.has(t)) cls = 'tok-ns';
+        else if (/^\s*\(/.test(rest)) cls = 'tok-fn';
+      } else if (/^::/.test(t)) {
+        cls = 'tok-punc';
+      } else if (/^[{}()\[\];,.]$/.test(t)) {
+        cls = 'tok-punc';
+      } else if (/^[+\-*/%=<>!&|^~?:]+$/.test(t)) {
+        cls = 'tok-op';
+      }
+      out += cls ? '<span class="' + cls + '">' + escHtml(t) + '</span>' : escHtml(t);
+    }
+    return out;
+  }
+
+  function tokenizeLine(line) {
+    if (/^\s*#/.test(line)) {
+      var m = line.match(/^(\s*)(#[A-Za-z]+)(\s*)([\s\S]*)$/);
+      if (m) {
+        var out = escHtml(m[1]) + '<span class="tok-preproc">' + escHtml(m[2]) + '</span>' + escHtml(m[3]);
+        var rest = m[4];
+        var tm = rest.match(/^(\s*)(<[^>]+>|"[^"]*")(\s*)([\s\S]*)$/);
+        if (tm) {
+          out += escHtml(tm[1]) + '<span class="tok-string">' + escHtml(tm[2]) + '</span>' + escHtml(tm[3]) + tokenizeRest(tm[4]);
+        } else {
+          out += tokenizeRest(rest);
+        }
+        return out;
+      }
+    }
+    return tokenizeRest(line);
+  }
+
+  /* 把源码渲染成一行行 span；classFor(i) 可返回额外类名（is-current / is-key 等） */
+  function renderCpp(source, classFor) {
+    return source.split('\n').map(function (line, i) {
+      var cls = classFor ? classFor(i) : '';
+      var html = tokenizeLine(line);
+      if (!html) html = ' ';
+      return '<span class="code-line' + (cls ? ' ' + cls : '') + '">' + html + '</span>';
+    }).join('');
+  }
+
+  var rawCodes = new Map();
+  $$('code[data-cpp]').forEach(function (codeEl) {
+    var raw = codeEl.textContent.replace(/\r\n?/g, '\n');
+    rawCodes.set(codeEl, raw);
+    codeEl.innerHTML = renderCpp(raw);
+  });
+
+  /* 三张写法卡：函数签名行与调用行标为关键行 */
+  $$('.write-code code').forEach(function (codeEl) {
+    var lines = $$('.code-line', codeEl);
+    if (!lines.length) return;
+    lines[0].classList.add('is-keyline');
+    lines[lines.length - 1].classList.add('is-keyline');
+  });
+
+  var fullCodeEl = $('#fullCode');
+  var FULL_CODE = fullCodeEl ? (rawCodes.get(fullCodeEl) || fullCodeEl.textContent) : '';
+
+  /* ============================================================
+     2. 慢动作实验室：三种传递方式 × 6 步
+     ============================================================ */
+  var ADDR = { a: '0x1004', b: '0x1008' };
+  var STEP_MAX = 5;
+  var KEY_LINES = new Set([0, 2, 3, 4, 12]);
+
+  /* 每种模式下，第 step 步里刚发生变化、需要"弹一下"的盒子 key */
+  var FRESH = {
+    value: [['a', 'b'], ['pa', 'pb'], [], ['temp'], ['pa', 'pb'], ['a', 'b']],
+    address: [['a', 'b'], ['a', 'b', 'pa', 'pb'], [], ['temp'], ['a', 'b'], []],
+    reference: [['a', 'b'], ['a', 'b', 'pa', 'pb'], [], ['temp'], ['a', 'b'], []]
+  };
+
+  /* 当前执行到哪几行（代码块内从 0 开始计数） */
+  var CURRENT = {
+    value: [[9, 10], [12], [0], [2], [3, 4], [15]],
+    address: [[9, 10], [12], [0], [2], [3, 4], [15]],
+    reference: [[9, 10], [12], [0], [2], [3, 4], [15]]
+  };
+
+  var MODES = {
+    value: {
+      tabId: 'modeTabValue',
+      file: 'swap01_value.cpp',
+      fn: 'mySwap01',
+      modeText: '值传递 · 形参是副本',
+      callText: 'mySwap01(a, b);',
+      calleeTag: '函数现场 · 两个副本',
+      ph: '还没调用：<code>mySwap01</code> 在等邀请',
+      code: [
+        'void mySwap01(int a, int b)',
+        '{',
+        '    int temp = a;',
+        '    a = b;',
+        '    b = temp;',
+        '}',
+        '',
+        'int main()',
+        '{',
+        '    int a = 10;',
+        '    int b = 20;',
+        '',
+        '    mySwap01(a, b);',
+        '',
+        '    return 0;',
+        '}'
+      ],
+      steps: [
+        { kind: '准备', title: '先看 main：a = 10，b = 20', text: '我们想交换 <code>main</code> 里的 a 和 b。函数还没被调用，先记住这两个值住在 <code>main</code> 里。' },
+        { kind: '传参', title: '把值复制一份，交给形参', text: '调用 <code>mySwap01(a, b);</code>：实参 a、b 的值被复制，分别塞进形参 <code>int a</code>、<code>int b</code>。函数里多了两个新盒子。' },
+        { kind: '进入函数', title: '形参是副本，不是本尊', text: '看右边：<code>main</code> 的 a、b 与函数的 a、b 是两套独立的盒子。它们现在恰好都是 10，但没有任何联系。' },
+        { kind: '执行', title: 'temp 收下 a 的值 10', text: '执行 <code>int temp = a;</code>：在函数自己的栈上新建 temp，把副本 a 的值 10 抄进去。' },
+        { kind: '执行', title: '交换成功了 —— 在副本之间', text: '执行 <code>a = b;</code> 再执行 <code>b = temp;</code>：函数的两个副本变成 20 和 10。但请注意，<code>main</code> 里的 a、b 一点没动。' },
+        { kind: '返回', title: '回到 main：a 还是 10，b 还是 20', text: '函数结束，副本 a、b 和 temp 被销毁。值传递改不到实参 —— 形参只是实参的副本。' }
+      ]
+    },
+
+    address: {
+      tabId: 'modeTabAddress',
+      file: 'swap02_address.cpp',
+      fn: 'mySwap02',
+      modeText: '地址传递 · 形参是指针',
+      callText: 'mySwap02(&a, &b);',
+      calleeTag: '函数现场 · 两个指针',
+      ph: '还没调用：<code>mySwap02</code> 在等邀请',
+      code: [
+        'void mySwap02(int *a, int *b)',
+        '{',
+        '    int temp = *a;',
+        '    *a = *b;',
+        '    *b = temp;',
+        '}',
+        '',
+        'int main()',
+        '{',
+        '    int a = 10;',
+        '    int b = 20;',
+        '',
+        '    mySwap02(&a, &b);',
+        '',
+        '    return 0;',
+        '}'
+      ],
+      steps: [
+        { kind: '准备', title: '先看 main：a = 10，b = 20', text: '这次我们想通过指针改到 <code>main</code> 里的变量。先记住：a 住在 <code>0x1004</code>，b 住在 <code>0x1008</code>（只是方便观察的假设门牌号）。' },
+        { kind: '传参', title: '取地址：把门牌号交进去', text: '调用 <code>mySwap02(&amp;a, &amp;b);</code>：<code>&amp;a</code> 取出 a 的地址，<code>&amp;b</code> 取出 b 的地址。形参 <code>int *a</code>、<code>int *b</code> 是两个新指针，各存一个门牌号。' },
+        { kind: '进入函数', title: '指针不是本尊，但它知道本尊在哪', text: '<code>main</code> 的 a、b 是值盒子；函数的两个形参是指针盒子，里面装的是 a、b 的地址。想动本尊，得先顺着地址找到它。' },
+        { kind: '执行', title: 'temp = *a：先解引用，再抄值', text: '执行 <code>int temp = *a;</code>：<code>*a</code> 的意思是「顺着指针 a 里的地址找到的值」，也就是 <code>main</code> 的 a 的值 10。temp 是函数里的临时变量。' },
+        { kind: '执行', title: '解引用后赋值：改的就是 main 的 a、b', text: '执行 <code>*a = *b;</code>：把 <code>main</code> 的 b 的值 20 写进 <code>main</code> 的 a；再执行 <code>*b = temp;</code>，把 temp 的 10 写进 <code>main</code> 的 b。看，实参变成 20 和 10 了。' },
+        { kind: '返回', title: '指针失效，但值已经留在 main 里', text: '函数结束，指针形参和 temp 被销毁；<code>main</code> 的 a、b 已经是 20 和 10。地址传递能改实参，只是每次都要和 <code>&amp;</code>、<code>*</code> 打交道。' }
+      ]
+    },
+
+    reference: {
+      tabId: 'modeTabReference',
+      file: 'swap03_reference.cpp',
+      fn: 'mySwap03',
+      modeText: '引用传递 · 形参是别名',
+      callText: 'mySwap03(a, b);',
+      calleeTag: '函数现场 · 两个外号',
+      ph: '还没调用：<code>mySwap03</code> 在等邀请',
+      code: [
+        'void mySwap03(int &a, int &b)',
+        '{',
+        '    int temp = a;',
+        '    a = b;',
+        '    b = temp;',
+        '}',
+        '',
+        'int main()',
+        '{',
+        '    int a = 10;',
+        '    int b = 20;',
+        '',
+        '    mySwap03(a, b);',
+        '',
+        '    return 0;',
+        '}'
+      ],
+      steps: [
+        { kind: '准备', title: '先看 main：a = 10，b = 20', text: '还是那两个变量、还是那道交换题。这回不复制值，也不取地址 —— 只给它们起两个外号。' },
+        { kind: '传参', title: '起外号：形参 a 就是实参 a 的别名', text: '调用 <code>mySwap03(a, b);</code>：形参表里的 <code>int &amp;a</code> 表示「a 是某个已存在变量的引用」。这里它绑定到实参 a，形参 b 绑定到实参 b。' },
+        { kind: '进入函数', title: '没有新值盒子，只是同一个盒子多了两块名牌', text: '仔细看：函数的 a、b 不是副本，也不是存地址的指针 —— 它们和 <code>main</code> 的 a、b 是同一块内存的两个名字。叫外号，等于叫本尊。' },
+        { kind: '执行', title: 'temp 收下「外号 a」的值，也就是 10', text: '执行 <code>int temp = a;</code>。这里的 <code>a</code> 就是 <code>main</code> 的 a，写起来和普通变量一模一样，完全不用写 <code>*</code>。temp 是函数里唯一新建的普通变量。' },
+        { kind: '执行', title: '改外号 = 改本尊', text: '执行 <code>a = b;</code>：<code>main</code> 的 a 变成 20；再执行 <code>b = temp;</code>：<code>main</code> 的 b 变成 10。全程只用了 <code>a</code>、<code>b</code>，没有 <code>*</code>，也没有 <code>&amp;</code>。' },
+        { kind: '返回', title: '外号失效，但 a、b 已经交换好了', text: '函数结束，引用形参 a、b 和 temp 一起销毁；<code>main</code> 的 a、b 保留 20 和 10。引用传递既能改实参，写法又像值传递一样简单。' }
+      ]
+    }
+  };
+
+  var lab = { mode: 'value', step: 0, timer: null };
+  var labSection = $('#lab');
+  var labPanel = $('#labPanel');
+  var labFileEl = $('#labFile');
+  var labCodeEl = $('#labCode');
+  var stageEl = $('#stage');
+  var demoModeTextEl = $('#demoModeText');
+  var demoCallTextEl = $('#demoCallText');
+  var stepChipEl = $('#stepChip');
+  var stepKindEl = $('#stepKind');
+  var stepTitleEl = $('#stepTitle');
+  var stepTextEl = $('#stepText');
+  var btnPrev = $('#btnPrev');
+  var btnNext = $('#btnNext');
+  var btnReset = $('#btnReset');
+  var btnAuto = $('#btnAuto');
+  var autoLabel = $('#autoLabel');
+  var stepDotsEl = $('#stepDots');
+  var modeBarEl = $('.lab-modebar');
+  var modeBtns = $$('.mode-btn', modeBarEl);
+
+  function boxHTML(o) {
+    return '<div class="mem-box ' + (o.cls || '') + (o.fresh ? ' is-fresh' : '') + '">' +
+      (o.tag ? '<span class="alias-tag">' + o.tag + '</span>' : '') +
+      '<div class="mem-top"><span class="mem-name">' + o.name + '</span><span class="mem-role">' + o.role + '</span></div>' +
+      '<div class="mem-val' + (o.isAddr ? ' is-addr' : '') + '">' + o.val + '</div>' +
+      (o.target ? '<div class="ptr-target">' + o.target + '</div>' : '') +
+      '<div class="mem-foot">' + (o.addr ? '<span class="mem-addr">' + o.addr + '</span>' : '') + (o.flag ? '<span class="mem-flag">' + o.flag + '</span>' : '') + '</div>' +
+      '</div>';
+  }
+
+  function tempBoxHTML(fresh) {
+    return boxHTML({ name: 'temp', role: '临时变量', val: '10', cls: 'temp-box', fresh: fresh });
+  }
+
+  function getLane(mode, step) {
+    var m = MODES[mode];
+    if (step === 0) {
+      return { icon: '·', text: '待命：<code>main</code> 里有两个变量，函数还没被调用' };
+    }
+    if (step === 1) {
+      if (mode === 'address') return { icon: '→', text: '调用 <code>mySwap02(&amp;a, &amp;b)</code>：先取地址，再把门牌号交进去' };
+      if (mode === 'reference') return { icon: '→', text: '调用 <code>mySwap03(a, b)</code>：直接传变量名，不写 <code>&amp;</code>' };
+      return { icon: '→', text: '调用 <code>mySwap01(a, b)</code>：把实参的值复制给形参' };
+    }
+    if (step === 2) {
+      if (mode === 'value') return { icon: '→', text: '值传递：<code>int a</code> 接住的是副本，函数里多了两个新盒子' };
+      if (mode === 'address') return { icon: '→', text: '地址传递：<code>int *a</code> 接住的是地址，顺着地址才能找到本体' };
+      return { icon: '→', text: '引用传递：<code>int &amp;a</code> 绑定成外号，没有新建值盒子' };
+    }
+    if (step === 3) {
+      return { icon: '→', text: '进入 <code>' + m.fn + '()</code> 的函数体：先把 a 的值收进 temp' };
+    }
+    if (step === 4) {
+      return { icon: '→', text: '继续执行：完成交换，注意看 <code>main</code> 里 a、b 的变化' };
+    }
+    if (mode === 'value') return { icon: '←', text: '返回 <code>main</code>：副本 a、b 和 temp 被销毁，实参没变' };
+    if (mode === 'address') return { icon: '←', text: '返回 <code>main</code>：指针失效，但交换结果已经写进实参' };
+    return { icon: '←', text: '返回 <code>main</code>：外号失效，但交换结果已经写进实参' };
+  }
+
+  function getVerdict(mode, step) {
+    if (step === 0) return null;
+    if (mode === 'value') {
+      if (step <= 3) return { cls: 'is-stay', icon: '=', title: '实参暂时没变', sub: 'main: a = 10, b = 20' };
+      if (step === 4) return { cls: 'is-stay', icon: '×', title: '只交换了副本', sub: 'main: a = 10, b = 20' };
+      return { cls: 'is-stay', icon: '=', title: '实参纹丝不动', sub: 'main: a = 10, b = 20 · 副本已销毁' };
+    }
+    if (step <= 3) return { cls: 'is-stay', icon: '=', title: '实参暂时没变', sub: 'main: a = 10, b = 20' };
+    return { cls: 'is-changed', icon: '✓', title: '实参真的交换了', sub: step === 4 ? 'main: a = 20, b = 10' : 'main: a = 20, b = 10 · 结果已留住' };
+  }
+
+  function mainHint(mode, step) {
+    if (step === 0) return '';
+    if (mode === 'value') {
+      return step === 5 ? '副本已销毁；main 的 a、b 从头到尾没被碰过。' : 'main 的 a、b 和函数的副本是两套盒子，互不影响。';
+    }
+    if (mode === 'address') {
+      return step === 5 ? '指针已销毁，但交换结果已经留在 main 的 a、b 上。' : '指针里存的是地址；顺着地址解引用，才能改到 main 的 a、b。';
+    }
+    return step === 5 ? '引用绑定结束，外号失效；值已经实打实交换在 main 里。' : '函数里的 a、b 不是新盒子，只是 main 里 a、b 的外号：改外号 = 改本体。';
+  }
+
+  function stageHTML(mode, step) {
+    var m = MODES[mode];
+    var fresh = new Set(FRESH[mode][step] || []);
+    var aliased = mode === 'reference' && step >= 1 && step <= 4;
+    var swapped = mode !== 'value' && step >= 4;
+    var aVal = swapped ? 20 : 10;
+    var bVal = swapped ? 10 : 20;
+    var mainFlag = swapped ? '已交换' : (mode === 'value' && step >= 4 ? '没被改到' : '');
+    var html = '';
+
+    /* ---- main 框 ---- */
+    html += '<div class="frame main-frame">' +
+      '<div class="frame-head"><span class="frame-title">main()</span><span class="frame-tag">调用现场</span></div>' +
+      '<div class="slot-row">' +
+      boxHTML({ name: 'a', role: '实参', val: String(aVal), addr: ADDR.a, flag: mainFlag, cls: 'main-box' + (aliased ? ' is-aliased' : ''), tag: aliased ? 'a 的外号' : '', fresh: fresh.has('a') }) +
+      boxHTML({ name: 'b', role: '实参', val: String(bVal), addr: ADDR.b, flag: mainFlag, cls: 'main-box' + (aliased ? ' is-aliased' : ''), tag: aliased ? 'b 的外号' : '', fresh: fresh.has('b') }) +
+      '</div>' +
+      (mainHint(mode, step) ? '<p class="alias-hint">' + mainHint(mode, step) + '</p>' : '') +
+      '</div>';
+
+    /* ---- 调用通道 ---- */
+    var lane = getLane(mode, step);
+    html += '<div class="call-lane"><span class="lane-icon" aria-hidden="true">' + lane.icon + '</span><span class="lane-text">' + lane.text + '</span></div>';
+
+    /* ---- 函数框 ---- */
+    var cCls = step === 0 ? 'callee-frame is-idle' : (step === 5 ? 'callee-frame is-returned' : 'callee-frame is-active');
+    var cTag = step === 0 ? '未调用' : (step === 5 ? '函数结束 · 局部销毁' : m.calleeTag);
+    html += '<div class="frame ' + cCls + '">' +
+      '<div class="frame-head"><span class="frame-title">' + m.fn + '()</span><span class="frame-tag">' + cTag + '</span></div>';
+
+    if (step === 0) {
+      html += '<div class="frame-placeholder"><span class="ph-icon" aria-hidden="true">…</span><span class="ph-text">' + m.ph + '</span></div>';
+    } else {
+      var boxes = '';
+      if (mode === 'value') {
+        var pa = step >= 4 ? 20 : 10;
+        var pb = step >= 4 ? 10 : 20;
+        boxes += boxHTML({ name: 'a', role: '形参', val: String(pa), flag: '副本', cls: 'copy-box', fresh: fresh.has('pa') });
+        boxes += boxHTML({ name: 'b', role: '形参', val: String(pb), flag: '副本', cls: 'copy-box', fresh: fresh.has('pb') });
+        if (step >= 3) boxes += tempBoxHTML(fresh.has('temp'));
+      } else if (mode === 'address') {
+        boxes += boxHTML({ name: 'a', role: '形参', val: ADDR.a, isAddr: true, target: '→ main 的 a', flag: '指针', cls: 'ptr-box', fresh: fresh.has('pa') });
+        boxes += boxHTML({ name: 'b', role: '形参', val: ADDR.b, isAddr: true, target: '→ main 的 b', flag: '指针', cls: 'ptr-box', fresh: fresh.has('pb') });
+        if (step >= 3) boxes += tempBoxHTML(fresh.has('temp'));
+      } else {
+        boxes += boxHTML({ name: 'a', role: '引用 · 别名', val: '实参 a', isAddr: true, target: '↗ 同一块内存', addr: ADDR.a, flag: '外号', cls: 'ref-box', fresh: fresh.has('pa') });
+        boxes += boxHTML({ name: 'b', role: '引用 · 别名', val: '实参 b', isAddr: true, target: '↗ 同一块内存', addr: ADDR.b, flag: '外号', cls: 'ref-box', fresh: fresh.has('pb') });
+        if (step >= 3) boxes += tempBoxHTML(fresh.has('temp'));
+      }
+      html += '<div class="slot-row">' + boxes + '</div>';
+    }
+    html += '</div>';
+
+    /* ---- 结论条 ---- */
+    var v = getVerdict(mode, step);
+    if (v) {
+      html += '<div class="stage-verdict ' + v.cls + '">' +
+        '<span class="verdict-icon" aria-hidden="true">' + v.icon + '</span>' +
+        '<span class="verdict-copy"><b>' + v.title + '</b><small>' + v.sub + '</small></span>' +
+        '</div>';
+    }
+    return html;
+  }
+
+  function renderDots() {
+    var html = '';
+    for (var i = 0; i <= STEP_MAX; i++) {
+      html += '<button class="step-dot' + (i < lab.step ? ' is-done' : '') + '" type="button" data-step="' + i + '"' +
+        (i === lab.step ? ' aria-current="step"' : '') + ' aria-label="跳到第 ' + (i + 1) + ' 步">' + (i + 1) + '</button>';
+    }
+    stepDotsEl.innerHTML = html;
+  }
+
+  function renderStep() {
+    var mode = lab.mode;
+    var step = lab.step;
+    var m = MODES[mode];
+    var st = m.steps[step];
+    var current = CURRENT[mode][step] || [];
+
+    labCodeEl.innerHTML = renderCpp(m.code.join('\n'), function (i) {
+      if (current.indexOf(i) !== -1) return 'is-current';
+      if (KEY_LINES.has(i)) return 'is-key';
+      return '';
+    });
+
+    stageEl.innerHTML = stageHTML(mode, step);
+    stepChipEl.textContent = 'STEP ' + step + ' / ' + STEP_MAX;
+    stepKindEl.textContent = st.kind;
+    stepTitleEl.textContent = st.title;
+    stepTextEl.innerHTML = st.text;
+    btnPrev.disabled = step === 0;
+    btnNext.disabled = step === STEP_MAX;
+    renderDots();
+    labSection.setAttribute('data-step', String(step));
+  }
+
+  function setAutoUI(on) {
+    btnAuto.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var icon = btnAuto.querySelector('.ctl-icon');
+    if (icon) icon.textContent = on ? '❚❚' : '▶';
+    autoLabel.textContent = on ? '暂停演示' : '自动演示';
+  }
+
+  function stopAuto() {
+    if (lab.timer !== null) {
+      window.clearInterval(lab.timer);
+      lab.timer = null;
+    }
+    setAutoUI(false);
+  }
+
+  function startAuto() {
+    if (lab.timer !== null) return;
+    if (lab.step === STEP_MAX) {
+      lab.step = 0;
+      renderStep();
+    }
+    setAutoUI(true);
+    lab.timer = window.setInterval(function () {
+      if (lab.step >= STEP_MAX) { stopAuto(); return; }
+      lab.step += 1;
+      renderStep();
+      if (lab.step >= STEP_MAX) stopAuto();
+    }, 2100);
+  }
+
+  function setMode(mode) {
+    if (!MODES[mode]) return;
+    stopAuto();
+    lab.mode = mode;
+    lab.step = 0;
+    labSection.setAttribute('data-mode', mode);
+    var m = MODES[mode];
+    modeBtns.forEach(function (btn) {
+      var on = btn.getAttribute('data-target') === mode;
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      btn.tabIndex = on ? 0 : -1;
+    });
+    labPanel.setAttribute('aria-labelledby', m.tabId);
+    labFileEl.textContent = m.file;
+    demoModeTextEl.textContent = m.modeText;
+    demoCallTextEl.textContent = m.callText;
+    renderStep();
+  }
+
+  modeBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      setMode(btn.getAttribute('data-target'));
+    });
+  });
+
+  modeBarEl.addEventListener('keydown', function (e) {
+    var order = ['value', 'address', 'reference'];
+    var i = order.indexOf(lab.mode);
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') i = (i + 1) % order.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') i = (i - 1 + order.length) % order.length;
+    else if (e.key === 'Home') i = 0;
+    else if (e.key === 'End') i = order.length - 1;
+    else return;
+    e.preventDefault();
+    var next = order[i];
+    setMode(next);
+    var target = $('#' + MODES[next].tabId);
+    if (target) target.focus();
+  });
+
+  btnNext.addEventListener('click', function () {
+    stopAuto();
+    if (lab.step < STEP_MAX) {
+      lab.step += 1;
+      renderStep();
+    }
+  });
+
+  btnPrev.addEventListener('click', function () {
+    stopAuto();
+    if (lab.step > 0) {
+      lab.step -= 1;
+      renderStep();
+    }
+  });
+
+  btnReset.addEventListener('click', function () {
+    stopAuto();
+    lab.step = 0;
+    renderStep();
+  });
+
+  btnAuto.addEventListener('click', function () {
+    if (lab.timer !== null) stopAuto();
+    else startAuto();
+  });
+
+  stepDotsEl.addEventListener('click', function (e) {
+    var target = e.target && e.target.closest ? e.target.closest('.step-dot') : null;
+    if (!target) return;
+    stopAuto();
+    var s = parseInt(target.getAttribute('data-step'), 10);
+    if (!isNaN(s) && s >= 0 && s <= STEP_MAX) {
+      lab.step = s;
+      renderStep();
+    }
+  });
+
+  setMode('value');
+
+  /* ============================================================
+     3. 小测：可重选，答对才锁定；统计最终答对数与一次答对
+     ============================================================ */
+  var QUIZ = {
+    '1': {
+      options: {
+        A: '这是值传递：形参 <code>int a</code> 只是 x 的副本。函数里把 a 改成 100，回到 main 后 x 还是 10。',
+        B: '这是引用传递：形参 <code>int &amp;a</code> 是 x 的别名，调用直接写 <code>f(x);</code>；函数体里 <code>a = 100;</code> 改的就是 x 本体，之后 x 变成 100。',
+        C: '形参 <code>int *a</code> 需要的是地址；调用 <code>f(x);</code> 把 int 型的 x 传给 <code>int*</code>，类型不匹配，编译不过。',
+        D: '它确实能改到 x，但函数体里必须写 <code>*a = 100;</code> 来解引用，不能像普通变量那样直接写 <code>a = 100;</code>。'
+      },
+      take: '引用传递：形参表写 <code>&amp;</code>，调用不写 <code>&amp;</code>，函数体不写 <code>*</code>。'
+    },
+    '2': {
+      options: {
+        A: '调用 <code>f(&amp;x);</code> 是地址传递的写法。引用传递直接写 <code>f(x);</code>，<code>&amp;</code> 只出现在形参表里。',
+        B: '引用就是给已存在的变量起外号：形参 a 和实参 x 指向同一块内存，读写 a 就是读写 x，也没有复制出一份值。',
+        C: '复制副本是值传递。引用形参不新建存值的盒子，a 只是 x 的另一个名字。',
+        D: '<code>*a</code> 是指针的解引用写法。引用形参在函数体里直接写 <code>a</code>，解引用由编译器代劳。'
+      },
+      take: '引用 = 别名：调用像值传递，效力像地址传递，只在声明处多个 <code>&amp;</code>。'
+    },
+    '3': {
+      options: {
+        A: '如果函数里做的是让 a 减 1，结果才是 6；这里执行的是 <code>x = x + 1;</code>，给 a 加了 1。',
+        B: '<code>x</code> 是 a 的别名，<code>x = x + 1;</code> 就是 <code>a = a + 1;</code>。a 初始为 7，加 1 后输出 8。',
+        C: '输出 7 是值传递的结果：若形参写成 <code>int x</code>（没有 <code>&amp;</code>），函数改的是副本，a 才会保持 7。',
+        D: '引用形参在调用时由实参 a 完成绑定，<code>addOne(a);</code> 已经做了这件事，代码能正常编译运行。'
+      },
+      take: '看到 <code>int &amp;x</code>，就把 x 当实参本人；改 x 就是改实参。'
+    },
+    '4': {
+      options: {
+        A: '只把形参改成 <code>int *a, int *b</code>，函数体里的 a、b 就变成指针，还要跟着改；而且这已经变成地址传递了。',
+        B: '问题出在调用：引用传递直接传变量名，改成 <code>mySwap03(a, b);</code> 后，形参 a、b 成为实参的别名，函数体把 10 和 20 交换，实参变成 20 和 10。',
+        C: 'a、b 是引用不是指针，不能写 <code>*a</code>、<code>*b</code>；加上 <code>*</code> 会编译不过。引用形参就当普通变量用。',
+        D: 'main 里的 a、b 是普通 int，不是指针，不能解引用 <code>*a</code>、<code>*b</code>；也不用解引用，直接传 a、b。'
+      },
+      take: '引用传递三处口诀：形参写 <code>&amp;</code>，调用直接传名，函数体照常写变量。'
+    }
+  };
+
+  var quizList = $('#quizList');
+  var quizFinal = $('#quizFinal');
+  var scoreCorrect = $('#scoreCorrect');
+  var scoreOnce = $('#scoreOnce');
+  var scoreBar = $('#scoreBar');
+  var scoreTrack = $('#scoreTrack');
+  var quizResetBtn = $('#quizReset');
+  var qState = {};
+
+  function getQState(q) {
+    if (!qState[q]) qState[q] = { solved: false, hadWrong: false };
+    return qState[q];
+  }
+
+  function showFeedback(card, kind, opt, data) {
+    var old = card.querySelector('.feedback');
+    if (old) old.remove();
+    var fb = document.createElement('div');
+    fb.className = 'feedback ' + (kind === 'right' ? 'is-right' : 'is-wrong');
+    fb.setAttribute('role', 'status');
+    fb.setAttribute('tabindex', '-1');
+    var head = kind === 'right' ? '答对了！' : '这题还差一点 · 你选了 ' + opt;
+    var icon = kind === 'right' ? '✓' : '×';
+    var retry = kind === 'wrong' ? '<p>别灰心，再读一遍题干，换一个选项试试。</p>' : '';
+    fb.innerHTML = '<div class="fb-head"><span class="fb-icon" aria-hidden="true">' + icon + '</span>' + head + '</div>' +
+      '<p>' + data.options[opt] + '</p>' + retry +
+      '<p class="fb-take"><span>记住</span>' + data.take + '</p>';
+    card.appendChild(fb);
+    try { fb.focus({ preventScroll: true }); } catch (err) { try { fb.focus(); } catch (err2) {} }
+  }
+
+  function updateQuizMeter() {
+    var cards = $$('.quiz-card', quizList);
+    var solved = 0;
+    var once = 0;
+    cards.forEach(function (card) {
+      var s = qState[card.getAttribute('data-q')];
+      if (s && s.solved) {
+        solved += 1;
+        if (!s.hadWrong) once += 1;
+      }
+    });
+    scoreCorrect.textContent = String(solved);
+    scoreOnce.textContent = String(once);
+    scoreBar.style.width = (cards.length ? (solved / cards.length * 100) : 0) + '%';
+    scoreTrack.setAttribute('aria-valuenow', String(solved));
+    if (solved === cards.length) {
+      var msg;
+      if (once === cards.length) {
+        msg = '<b>' + cards.length + ' 题全部通关，而且一次全对！</b> 三种传递方式，你已经分得清了。';
+      } else if (once >= 2) {
+        msg = '<b>' + cards.length + ' 题全部通关！</b> 其中一次答对 ' + once + ' 题。回头再读一遍错题里的「记住」，然后去试试上面的课后小练习。';
+      } else {
+        msg = '<b>' + cards.length + ' 题全部通关！</b> 其中一次答对 ' + once + ' 题。别急着关页面：回到慢动作实验室换一种传法再走一遍，细节会突然对上号。';
+      }
+      quizFinal.innerHTML = msg;
+      quizFinal.hidden = false;
+    } else {
+      quizFinal.hidden = true;
+      quizFinal.innerHTML = '';
+    }
+  }
+
+  function resetQuiz() {
+    $$('.quiz-card', quizList).forEach(function (card) {
+      $$('.q-option', card).forEach(function (o) {
+        o.classList.remove('is-wrong', 'is-correct');
+        o.removeAttribute('aria-disabled');
+        o.setAttribute('data-mark', '');
+      });
+      var opts = card.querySelector('.q-options');
+      if (opts) opts.classList.remove('is-solved');
+      card.classList.remove('is-solved');
+      var fb = card.querySelector('.feedback');
+      if (fb) fb.remove();
+      var q = card.getAttribute('data-q');
+      if (qState[q]) delete qState[q];
+    });
+    quizFinal.hidden = true;
+    quizFinal.innerHTML = '';
+    updateQuizMeter();
+  }
+
+  quizList.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('.q-option') : null;
+    if (!btn) return;
+    var card = btn.closest('.quiz-card');
+    if (!card || card.classList.contains('is-solved')) return;
+    if (btn.getAttribute('aria-disabled') === 'true') return;
+    var q = card.getAttribute('data-q');
+    var answer = card.getAttribute('data-answer');
+    var opt = btn.getAttribute('data-opt');
+    var data = QUIZ[q];
+    if (!data) return;
+    var state = getQState(q);
+
+    if (opt === answer) {
+      state.solved = true;
+      card.classList.add('is-solved');
+      btn.classList.add('is-correct');
+      btn.setAttribute('data-mark', '答对了 ✓');
+      var opts = card.querySelector('.q-options');
+      opts.classList.add('is-solved');
+      $$('.q-option', opts).forEach(function (o) {
+        o.setAttribute('aria-disabled', 'true');
+        if (o !== btn && o.classList.contains('is-wrong')) o.setAttribute('data-mark', '你选过');
+      });
+      showFeedback(card, 'right', opt, data);
+    } else {
+      state.hadWrong = true;
+      btn.classList.add('is-wrong');
+      btn.setAttribute('data-mark', '再想想');
+      btn.setAttribute('aria-disabled', 'true');
+      showFeedback(card, 'wrong', opt, data);
+    }
+    updateQuizMeter();
+  });
+
+  quizResetBtn.addEventListener('click', resetQuiz);
+  updateQuizMeter();
+
+  /* ============================================================
+     4. 复制完整代码
+     ============================================================ */
+  var copyBtn = $('#copyCodeBtn');
+  var copyLabel = $('#copyCodeLabel');
+  var copyTimer = null;
+
+  function copyFallback(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  copyBtn.addEventListener('click', function () {
+    var done = function (ok) {
+      if (ok) {
+        copyLabel.textContent = '已复制，去粘贴';
+        copyBtn.classList.add('is-copied');
+      } else {
+        copyLabel.textContent = '复制失败，请手动选择';
+        copyBtn.classList.remove('is-copied');
+      }
+      if (copyTimer) window.clearTimeout(copyTimer);
+      copyTimer = window.setTimeout(function () {
+        copyLabel.textContent = '复制代码';
+        copyBtn.classList.remove('is-copied');
+      }, 2400);
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(FULL_CODE).then(function () { done(true); }, function () { done(copyFallback(FULL_CODE)); });
+    } else {
+      done(copyFallback(FULL_CODE));
+    }
+  });
+
+  /* ============================================================
+     5. 滚动出现、导航高亮、阅读进度
+     ============================================================ */
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var revealEls = $$('.reveal');
+  if ('IntersectionObserver' in window && !reduceMotion) {
+    var io = new IntersectionObserver(function (entries, obs) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          en.target.classList.add('is-in');
+          obs.unobserve(en.target);
+        }
+      });
+    }, { threshold: 0.06, rootMargin: '0px 0px -4% 0px' });
+    revealEls.forEach(function (el) { io.observe(el); });
+  } else {
+    revealEls.forEach(function (el) { el.classList.add('is-in'); });
+  }
+
+  var progressBar = $('#progressBar');
+  var navLinks = $$('.main-nav a[data-nav]');
+  var navSections = navLinks.map(function (a) { return document.getElementById(a.getAttribute('data-nav')); }).filter(Boolean);
+
+  function onScroll() {
+    var doc = document.documentElement;
+    var scrollTop = window.pageYOffset || doc.scrollTop || 0;
+    var max = Math.max(1, doc.scrollHeight - window.innerHeight);
+    if (progressBar) progressBar.style.width = Math.min(100, Math.max(0, scrollTop / max * 100)) + '%';
+    var marker = scrollTop + window.innerHeight * 0.32 + 70;
+    var current = '';
+    navSections.forEach(function (sec) {
+      if (sec.offsetTop <= marker) current = sec.id;
+    });
+    if (scrollTop + window.innerHeight >= doc.scrollHeight - 4 && navSections.length) {
+      current = navSections[navSections.length - 1].id;
+    }
+    navLinks.forEach(function (a) {
+      var on = a.getAttribute('data-nav') === current;
+      a.classList.toggle('is-active', on);
+      if (on) a.setAttribute('aria-current', 'location');
+      else a.removeAttribute('aria-current');
+    });
+  }
+
+  var scrollTicking = false;
+  window.addEventListener('scroll', function () {
+    if (scrollTicking) return;
+    scrollTicking = true;
+    window.requestAnimationFrame(function () {
+      scrollTicking = false;
+      onScroll();
+    });
+  }, { passive: true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,2284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>delete 一声，谁还没走？｜虚析构与纯虚析构 · C++ 互动课</title>
+<meta name="description" content="给 C++ 初学者的虚析构与纯虚析构互动课件：从父类指针 delete 子类对象的内存泄漏现场出发，用析构开关实验、生活比喻、语法对照和 5 道小测，一次弄懂 virtual ~Animal() 与纯虚析构。">
+<style>
+/* ============================================================
+   01 · 设计变量与基础
+   ============================================================ */
+:root{
+  --paper:#f3eddc; --paper-deep:#ebe2cd; --cream:#fcf8ec; --white:#fffdf7;
+  --ink:#17231e; --ink-2:#2c3b34; --muted:#58675e;
+  --line:rgba(23,35,30,.14); --line-strong:rgba(23,35,30,.28);
+  --teal:#0d6c5d; --teal-deep:#0b3d35; --mint:#d9e9df; --mint-2:#e9f2e8;
+  --coral:#e85b3d; --coral-deep:#a63a25; --blush:#f8dfd4;
+  --yellow:#f2c64e; --butter:#f8e9be; --butter-2:#fbf1d5;
+  --sky:#bcdde1; --sky-2:#dff0f0;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"JetBrains Mono","Cascadia Code","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --shadow-sm:4px 5px 0 var(--ink); --shadow-md:7px 8px 0 var(--ink);
+  --header-h:66px; --maxw:1160px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 20px);-webkit-text-size-adjust:100%;}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:clip;}
+h1,h2,h3,h4,p,blockquote,figure,ol,ul,pre{margin:0;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+a{color:inherit;}
+button{font:inherit;color:inherit;}
+svg{display:block;max-width:100%;}
+pre,code,kbd{font-family:var(--font-mono);}
+code{font-size:.88em;background:rgba(13,108,93,.1);color:#0a463e;padding:.08em .36em;border-radius:5px;white-space:nowrap;}
+p code,li code,.section-lede code,.analogy-body code,.faq-card p code,.q-prompt code,.option .opt-text code{white-space:normal;overflow-wrap:anywhere;}
+[hidden]{display:none !important;}
+::selection{background:var(--coral);color:var(--white);}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:8px;}
+.sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.wrap{width:min(var(--maxw),calc(100% - 48px));margin-inline:auto;}
+.skip-link{position:fixed;left:14px;top:-80px;z-index:1000;background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+
+/* ============================================================
+   02 · 阅读进度 / 顶部导航
+   ============================================================ */
+.scroll-progress{position:fixed;inset:0 0 auto 0;height:3px;background:rgba(23,35,30,.08);z-index:600;pointer-events:none;}
+#progressBar{display:block;width:0;height:100%;border-radius:0 4px 4px 0;background:linear-gradient(90deg,var(--coral),var(--yellow));transition:width .08s linear;}
+.site-header{position:sticky;top:0;z-index:400;background:rgba(243,237,220,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);}
+.nav-shell{width:min(1220px,calc(100% - 40px));min-height:var(--header-h);margin-inline:auto;display:flex;align-items:center;gap:20px;}
+.brand{display:inline-flex;align-items:center;gap:11px;flex-shrink:0;text-decoration:none;color:var(--ink);}
+.brand-mark{width:36px;height:36px;flex-shrink:0;display:inline-grid;place-items:center;padding-bottom:7px;border:1.5px solid var(--ink);border-radius:11px;background:var(--teal-deep);color:var(--yellow);font-family:var(--font-mono);font-size:26px;font-weight:800;line-height:1;box-shadow:2px 2px 0 var(--ink);transform:rotate(-4deg);}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;}
+.brand-text strong{font-size:15px;font-weight:800;letter-spacing:.07em;white-space:nowrap;}
+.brand-text small{margin-top:3px;font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.13em;color:var(--muted);}
+.chapter-nav{margin-left:auto;display:flex;align-items:center;gap:1px;}
+.nav-link{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:999px;text-decoration:none;color:var(--ink-2);font-size:13px;font-weight:600;white-space:nowrap;transition:background .2s,color .2s;}
+.nav-link:hover{background:rgba(23,35,30,.07);}
+.nav-num{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.02em;opacity:.5;}
+.nav-link.is-active{background:var(--ink);color:var(--cream);}
+.nav-link.is-active .nav-num{color:var(--yellow);opacity:1;}
+.header-tag{display:inline-flex;align-items:center;flex-shrink:0;padding:6px 10px;border:1px solid var(--line-strong);border-radius:999px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--muted);white-space:nowrap;}
+
+/* ============================================================
+   03 · 首屏 HERO
+   ============================================================ */
+.hero{position:relative;padding:clamp(42px,6vw,76px) 0 clamp(60px,7vw,94px);overflow:clip;}
+.hero::before{content:"delete";position:absolute;left:-.06em;bottom:-.18em;z-index:0;font-family:var(--font-mono);font-size:clamp(120px,22vw,300px);font-weight:800;line-height:1;letter-spacing:-.08em;color:transparent;-webkit-text-stroke:1px rgba(23,35,30,.07);pointer-events:none;user-select:none;white-space:nowrap;}
+.hero::after{content:"";position:absolute;width:640px;height:640px;right:-230px;top:-250px;border-radius:50%;background:radial-gradient(circle,rgba(242,198,78,.36),rgba(242,198,78,0) 66%);pointer-events:none;z-index:0;}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(360px,.95fr);align-items:center;gap:clamp(26px,4.5vw,58px);}
+.hero-copy{min-width:0;}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:7px 8px;padding:7px 13px 7px 11px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(252,248,236,.8);font-size:12.5px;font-weight:700;letter-spacing:.03em;color:var(--teal-deep);}
+.kicker-pip{display:block;width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(232,91,61,.14);}
+.kicker-sep{color:var(--line-strong);font-weight:400;}
+.kicker-mono{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+.hero-title{margin-top:20px;font-weight:900;letter-spacing:-.045em;line-height:1.02;}
+.h1-pre{display:block;font-size:clamp(28px,4.2vw,52px);font-weight:800;letter-spacing:-.03em;line-height:1.25;color:var(--ink-2);}
+.h1-code{font-family:var(--font-mono);font-weight:800;letter-spacing:-.055em;color:var(--teal);font-size:.94em;}
+.h1-main{display:block;margin-top:2px;font-size:clamp(52px,8.6vw,112px);font-weight:900;line-height:1.06;letter-spacing:-.055em;white-space:nowrap;}
+.h1-mark{position:relative;display:inline-block;z-index:0;color:var(--coral-deep);}
+.h1-mark::after{content:"";position:absolute;z-index:-1;left:-3px;right:-5px;bottom:.06em;height:.32em;border-radius:3px;background:var(--yellow);transform:rotate(-1.4deg);}
+.hero-subtitle{margin-top:18px;font-size:clamp(17px,1.65vw,21px);font-weight:850;line-height:1.55;letter-spacing:.005em;color:var(--ink);}
+.hero-subtitle .amp{font-family:var(--font-mono);color:var(--coral-deep);}
+.hero-subtitle .sub-dot{color:var(--coral);padding:0 3px;}
+.hero-lead{margin-top:15px;max-width:550px;font-size:clamp(15.5px,1.34vw,17.5px);font-weight:500;line-height:1.9;color:var(--ink-2);}
+.hero-desc{margin-top:8px;max-width:510px;font-size:13px;line-height:1.85;color:var(--muted);}
+.hero-actions{margin-top:24px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 21px;border:1.5px solid var(--ink);border-radius:999px;font-size:14.5px;font-weight:800;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background .2s,color .2s;background:transparent;}
+.btn-primary{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--coral);}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral);}
+.btn .arrow{display:inline-block;transition:transform .2s;}
+.btn-primary:hover .arrow{transform:translateX(3px);}
+.btn-quiet{display:inline-flex;align-items:center;gap:7px;min-height:48px;padding:9px 5px;border:none;border-bottom:1.5px solid var(--ink);border-radius:0;text-decoration:none;font-size:14.5px;font-weight:800;color:var(--ink);transition:color .2s,border-color .2s;background:transparent;}
+.btn-quiet:hover{color:var(--coral-deep);border-color:var(--coral);}
+.hero-meta{margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.hero-meta span{display:inline-flex;align-items:center;}
+.hero-meta span + span::before{content:"✦";margin:0 9px;font-size:8px;color:var(--coral);}
+.hero-art{position:relative;justify-self:end;width:100%;max-width:510px;min-width:0;padding:12px 10px 20px 0;}
+.art-sun{position:absolute;width:370px;height:370px;right:-86px;top:-80px;border-radius:50%;background:radial-gradient(circle,rgba(242,198,78,.55),rgba(242,198,78,0) 68%);z-index:0;pointer-events:none;}
+.receipt{position:relative;z-index:1;background:var(--white);border:1.5px solid var(--ink);border-radius:20px;padding:22px 24px 19px;box-shadow:8px 9px 0 var(--ink),0 22px 44px rgba(10,36,30,.14);transform:rotate(-1.2deg);}
+.receipt::before{content:"";position:absolute;inset:8px;border:1px dashed rgba(23,35,30,.18);border-radius:13px;pointer-events:none;}
+.receipt > *{position:relative;z-index:1;}
+.receipt-head{display:flex;justify-content:space-between;gap:10px;align-items:center;padding-bottom:10px;border-bottom:1.5px dashed var(--line-strong);font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--muted);}
+.receipt-no{color:var(--coral-deep);}
+.receipt-title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:13px;}
+.receipt-title span{font-size:20px;font-weight:900;letter-spacing:-.01em;}
+.receipt-title em{font-style:normal;font-family:var(--font-mono);font-size:10px;font-weight:700;color:var(--coral-deep);background:var(--blush);border:1px solid rgba(166,58,37,.25);padding:3px 7px;border-radius:999px;white-space:nowrap;}
+.receipt-code{margin:12px 0 0;padding:11px 13px;border-radius:11px;background:#0e211c;color:#efe8d8;font-family:var(--font-mono);font-size:12px;line-height:1.75;overflow-x:auto;white-space:pre;}
+.rc-key{color:#ff9f82;} .rc-type{color:#f2c64e;} .rc-str{color:#b8e28b;}
+.receipt-rows{list-style:none;margin:13px 0 0;padding:0;display:flex;flex-direction:column;gap:7px;}
+.receipt-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line-strong);border-radius:11px;background:#faf6e9;}
+.receipt-row.is-ok{background:var(--mint-2);border-color:rgba(13,108,93,.3);}
+.receipt-row.is-bad{background:var(--blush);border-color:rgba(166,58,37,.36);}
+.r-dot{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:var(--teal);}
+.receipt-row.is-bad .r-dot{background:var(--coral);box-shadow:0 0 0 4px rgba(232,91,61,.15);}
+.r-text{display:flex;flex-direction:column;line-height:1.35;min-width:0;}
+.r-text b{font-size:12.5px;font-weight:800;}
+.r-text small{font-size:10.5px;color:var(--muted);}
+.r-stamp{margin-left:auto;flex:0 0 auto;font-size:10.5px;font-weight:800;letter-spacing:.06em;padding:2px 7px;border-radius:6px;border:1.2px solid currentColor;transform:rotate(-3deg);white-space:nowrap;}
+.receipt-row.is-ok .r-stamp{color:var(--teal);}
+.receipt-row.is-bad .r-stamp{color:var(--coral-deep);}
+.receipt-foot{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:13px;padding-top:11px;border-top:1.5px dashed var(--line-strong);font-size:11.5px;font-weight:700;color:var(--coral-deep);}
+.receipt-leak{font-family:var(--font-mono);background:var(--coral-deep);color:var(--cream);padding:2px 8px;border-radius:5px;font-size:10.5px;letter-spacing:.03em;}
+.art-note{position:absolute;z-index:2;right:-16px;bottom:-28px;max-width:228px;margin:0;padding:10px 15px;background:var(--yellow);border:1.5px solid var(--ink);border-radius:4px 12px 12px 12px;box-shadow:3px 4px 0 var(--ink);font-size:12.5px;font-weight:800;line-height:1.6;transform:rotate(2.4deg);}
+
+/* ============================================================
+   04 · 通用 SECTION 与按钮
+   ============================================================ */
+.section{position:relative;padding:clamp(64px,8vw,104px) 0;}
+.section-head{max-width:790px;margin-bottom:clamp(28px,4vw,44px);}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.09em;color:var(--teal);}
+.eyebrow-no{display:inline-flex;align-items:center;justify-content:center;min-width:30px;padding:3px 7px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.05em;line-height:1.5;}
+.eyebrow-label{padding-top:1px;}
+.section-title{margin-top:15px;font-size:clamp(30px,4vw,48px);font-weight:850;line-height:1.28;letter-spacing:-.022em;}
+.section-title code{font-size:.85em;letter-spacing:-.03em;background:rgba(13,108,93,.1);padding:.04em .26em;border-radius:7px;}
+.hl{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.hl::after{content:"";position:absolute;z-index:-1;left:-3px;right:-4px;bottom:.06em;height:.36em;border-radius:2px;background:var(--yellow);transform:rotate(-1.1deg);}
+.section-lede{margin-top:16px;max-width:710px;font-size:clamp(15.5px,1.3vw,17px);line-height:1.9;color:var(--muted);}
+.section-lede strong{color:var(--ink);font-weight:700;}
+
+/* ============================================================
+   05 · 事故现场
+   ============================================================ */
+.scene-grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:24px;align-items:start;}
+.case-file{position:relative;background:var(--white);border:1.5px solid var(--ink);border-radius:22px;box-shadow:var(--shadow-sm);padding:30px 28px 24px;min-width:0;}
+.case-file::before{content:"CASE FILE · 0058";position:absolute;top:-12px;left:24px;padding:3px 10px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.12em;border-radius:5px;transform:rotate(-1.5deg);}
+.case-step{padding:15px 0;border-bottom:1px dashed var(--line-strong);}
+.case-step:first-of-type{padding-top:4px;}
+.case-step:last-of-type{border-bottom:none;padding-bottom:4px;}
+.case-step h3{display:flex;align-items:flex-start;gap:9px;font-size:17px;font-weight:850;line-height:1.5;letter-spacing:-.005em;}
+.step-no{flex:0 0 auto;display:inline-grid;place-items:center;width:23px;height:23px;margin-top:2px;border-radius:7px;background:var(--butter);border:1.2px solid var(--ink);font-family:var(--font-mono);font-size:11px;font-weight:700;}
+.case-step p{margin-top:7px;font-size:14.5px;line-height:1.85;color:var(--ink-2);}
+.case-step p + p{margin-top:5px;}
+.pair-box{margin-top:11px;padding:9px 12px;border-radius:12px;background:#f4eedf;border:1px dashed var(--line-strong);display:flex;flex-direction:column;gap:6px;}
+.pair-line{display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;font-family:var(--font-mono);font-size:12px;}
+.pair-when{flex:0 0 auto;font-family:var(--font-body);font-size:10.5px;font-weight:800;letter-spacing:.03em;color:var(--muted);}
+.pair-line code{background:rgba(13,108,93,.1);padding:2px 6px;border-radius:5px;font-size:11.5px;white-space:normal;overflow-wrap:anywhere;}
+.pair-tag{margin-left:auto;font-family:var(--font-body);font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--butter);color:#6a4f13;white-space:nowrap;}
+.conclusion-card{display:flex;gap:11px;align-items:flex-start;margin-top:14px;padding:14px 15px;border:1.5px solid var(--coral-deep);border-radius:14px;background:var(--blush);color:#5f2216;font-size:14px;line-height:1.8;}
+.conclusion-icon{flex:0 0 auto;display:inline-grid;place-items:center;width:25px;height:25px;margin-top:1px;border-radius:50%;background:var(--coral-deep);color:var(--cream);font-family:var(--font-mono);font-size:13px;font-weight:800;}
+.conclusion-card strong{font-weight:850;}
+.conclusion-card code{background:rgba(255,253,247,.55);color:#5f2216;}
+.scene-side{display:flex;flex-direction:column;gap:13px;min-width:0;}
+.term-card{background:#0c1a16;color:#eae3d3;border:1.5px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:6px 7px 0 var(--yellow);}
+.term-head{display:flex;align-items:center;gap:9px;padding:11px 15px;background:#14261f;border-bottom:1px solid rgba(234,227,211,.12);}
+.window-dots{display:flex;gap:5px;flex:0 0 auto;}
+.window-dots i{display:block;width:9px;height:9px;border-radius:50%;background:var(--coral);}
+.window-dots i:nth-child(2){background:var(--yellow);}
+.window-dots i:nth-child(3){background:#78b59f;}
+.term-head-label{margin-left:4px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.04em;color:rgba(234,227,211,.64);}
+.term-head-file{margin-left:auto;font-family:var(--font-mono);font-size:10px;color:rgba(234,227,211,.4);white-space:nowrap;}
+.term-body{margin:0;padding:15px 18px 12px;font-family:var(--font-mono);font-size:12.5px;line-height:1.95;color:#eae3d3;overflow-x:auto;white-space:pre;}
+.term-cmd{display:block;color:rgba(234,227,211,.42);}
+.term-line{display:block;white-space:pre;}
+.term-line--missing{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;margin-top:4px;padding:3px 9px;border-radius:6px;background:rgba(232,91,61,.2);border:1px dashed rgba(255,160,140,.55);width:fit-content;max-width:100%;}
+.term-del{font-family:var(--font-mono);font-size:12px;color:#ffb3a2;text-decoration:line-through;text-decoration-thickness:1px;}
+.term-missing-note{font-family:var(--font-body);font-size:11px;font-weight:700;color:#ffcdbf;white-space:normal;}
+.term-foot{display:flex;align-items:center;gap:8px;padding:10px 15px;border-top:1px dashed rgba(234,227,211,.16);font-size:11.5px;line-height:1.7;color:rgba(234,227,211,.66);}
+.term-foot b{color:var(--yellow);font-weight:700;}
+.scene-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.fact-chip{padding:9px 11px;border:1.5px solid var(--ink);border-radius:12px;background:var(--white);box-shadow:2px 3px 0 var(--ink);min-width:0;}
+.fact-chip small{display:block;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+.fact-chip strong{display:block;margin-top:2px;font-size:12px;font-weight:800;line-height:1.5;}
+.fact-chip--bad{background:var(--blush);}
+.fact-chip--good{background:var(--mint-2);}
+
+/* ============================================================
+   06 · 原理
+   ============================================================ */
+.why{background:linear-gradient(180deg,rgba(252,249,241,.92),rgba(246,240,226,.92));border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.mech-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch;}
+.mech-card{position:relative;padding:27px 26px 24px;border:1.5px solid var(--ink);border-radius:22px;background:var(--white);box-shadow:var(--shadow-sm);overflow:hidden;min-width:0;}
+.mech-card::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:var(--coral);}
+.mech-card--dynamic{background:linear-gradient(180deg,#eef6ef,#fbfdf6);}
+.mech-card--dynamic::before{background:var(--teal);}
+.mech-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.mech-tag{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:800;letter-spacing:.05em;color:var(--coral-deep);}
+.mech-card--dynamic .mech-tag{color:#0a574b;}
+.mech-tag::before{content:"";display:block;width:8px;height:8px;border-radius:50%;background:currentColor;}
+.mech-badge{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;padding:3px 7px;border-radius:5px;background:rgba(23,35,30,.07);color:var(--muted);white-space:nowrap;}
+.mech-title{margin-top:13px;font-size:clamp(22px,2.3vw,29px);font-weight:850;line-height:1.4;letter-spacing:-.012em;}
+.mech-flow{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:15px;padding:11px 12px;border-radius:13px;background:rgba(23,35,30,.04);border:1px dashed var(--line-strong);}
+.flow-pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:8px;font-family:var(--font-mono);font-size:11.5px;font-weight:700;line-height:1.5;white-space:nowrap;}
+.flow-pill--ptr{background:var(--ink);color:var(--cream);}
+.flow-pill--bad{background:var(--blush);color:var(--coral-deep);border:1px solid rgba(166,58,37,.35);}
+.flow-pill--good{background:var(--teal);color:var(--cream);}
+.flow-pill--base{background:var(--butter);color:#5c4311;border:1px solid rgba(23,35,30,.25);}
+.flow-arrow{font-family:var(--font-mono);font-size:14px;color:var(--muted);}
+.flow-stop{font-size:10px;font-weight:800;color:var(--coral-deep);padding:1px 6px;border:1px solid var(--coral-deep);border-radius:5px;transform:rotate(-5deg);}
+.mech-body{margin-top:14px;font-size:14.5px;line-height:1.85;color:var(--ink-2);}
+.mech-result{display:flex;gap:8px;align-items:flex-start;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line-strong);font-size:12.5px;font-weight:700;line-height:1.65;}
+.mech-result .mark{flex:0 0 auto;font-family:var(--font-mono);font-weight:800;}
+.mech-result--bad{color:var(--coral-deep);}
+.mech-result--good{color:#0a574b;}
+.lifecycle{margin-top:22px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.life-row{display:flex;flex-direction:column;gap:8px;padding:16px 18px;border:1.5px solid var(--ink);border-radius:18px;background:var(--cream);box-shadow:2px 3px 0 rgba(23,35,30,.15);min-width:0;}
+.life-row--die{background:var(--butter-2);}
+.life-label{display:flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted);}
+.life-label::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--teal);}
+.life-row--die .life-label::before{background:var(--coral);}
+.life-track{display:flex;flex-wrap:wrap;align-items:center;gap:7px;}
+.life-node{display:inline-flex;padding:4px 10px;border-radius:9px;font-family:var(--font-mono);font-size:12.5px;font-weight:700;background:var(--mint);color:#0b453d;border:1.5px solid var(--ink);white-space:nowrap;}
+.life-row--die .life-node{background:var(--white);}
+.life-node--hot{background:var(--yellow)!important;color:#4b3608;}
+.life-node--base{background:var(--mint)!important;}
+.life-arrow{font-family:var(--font-mono);font-size:13px;color:var(--muted);}
+.life-note{font-size:12px;line-height:1.7;color:var(--muted);}
+.key-rule{position:relative;margin-top:22px;padding:21px 24px;border:2px solid var(--ink);border-radius:18px;background:var(--yellow);box-shadow:var(--shadow-sm);font-size:clamp(17px,1.8vw,21px);font-weight:800;line-height:1.72;letter-spacing:-.01em;}
+.key-rule small{display:block;margin-bottom:4px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.12em;color:#5f470d;}
+.key-rule em{font-style:normal;background:var(--ink);color:var(--cream);padding:1px 7px;border-radius:6px;white-space:nowrap;}
+.rigor-note{display:flex;gap:9px;margin-top:13px;font-size:12px;line-height:1.8;color:var(--muted);}
+.rigor-note::before{content:"注";flex:0 0 auto;display:inline-grid;place-items:center;width:19px;height:19px;margin-top:2px;border:1px solid var(--line-strong);border-radius:5px;font-size:10px;font-weight:800;color:var(--muted);}
+/* ============================================================
+   07 · 析构开关实验室（深色区）
+   ============================================================ */
+.lab-section{position:relative;overflow:clip;color:var(--cream);background:radial-gradient(circle at 82% 7%,rgba(242,198,78,.14),transparent 27%),radial-gradient(circle at 6% 94%,rgba(232,91,61,.14),transparent 27%),linear-gradient(160deg,#0b2b25 0%,#103a32 56%,#0b2d27 100%);}
+.lab-section::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,247,236,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(251,247,236,.04) 1px,transparent 1px);background-size:46px 46px;-webkit-mask-image:radial-gradient(ellipse at 67% 24%,#000 8%,transparent 74%);mask-image:radial-gradient(ellipse at 67% 24%,#000 8%,transparent 74%);}
+.lab-section .wrap{position:relative;z-index:1;}
+.lab-section .section-head{margin-bottom:30px;}
+.lab-section .eyebrow{color:var(--yellow);}
+.lab-section .eyebrow-no{background:var(--yellow);color:var(--ink);}
+.lab-section .section-title{color:#fff8e9;}
+.lab-section .section-title code{background:rgba(251,247,236,.11);color:var(--yellow);}
+.lab-section .hl{color:#fff8e9;}
+.lab-section .hl::after{background:var(--coral);height:.3em;opacity:.95;}
+.lab-section .section-lede{color:rgba(251,247,236,.74);}
+.lab-section .section-lede strong{color:var(--yellow);}
+.lab-section .section-lede code{background:rgba(251,247,236,.12);color:var(--yellow);}
+.lab-shell{position:relative;border:2px solid #051512;border-radius:24px;background:var(--cream);color:var(--ink);box-shadow:9px 10px 0 var(--yellow),0 30px 70px rgba(0,0,0,.32);overflow:hidden;}
+.lab-chrome{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 18px;background:#0c1a16;color:var(--cream);border-bottom:2px solid #051512;}
+.lab-file{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:11.5px;font-weight:600;letter-spacing:.03em;color:rgba(251,247,236,.88);white-space:nowrap;}
+.lab-file::before{content:"CPP";font-size:8px;letter-spacing:.06em;color:var(--yellow);padding:1px 4px;border:1px solid rgba(242,198,78,.32);border-radius:4px;background:rgba(242,198,78,.12);}
+.lab-run-tag{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:11px;color:rgba(251,247,236,.6);white-space:nowrap;}
+.lab-run-tag i{display:block;width:6px;height:6px;border-radius:50%;background:#7fc4a3;box-shadow:0 0 0 4px rgba(127,196,163,.13);}
+.mode-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 14px;background:#efe7d4;border-bottom:1.5px solid var(--ink);}
+.mode-btn{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:7px 12px;border:1.5px solid transparent;border-radius:12px;background:transparent;cursor:pointer;transition:background .2s,border-color .2s,transform .2s,box-shadow .2s;}
+.mode-btn:hover{background:rgba(255,253,247,.75);border-color:var(--line-strong);}
+.mode-btn.is-active{background:var(--ink);color:var(--cream);border-color:var(--ink);box-shadow:3px 4px 0 var(--coral);}
+.mode-idx{font-family:var(--font-mono);font-size:10px;font-weight:700;color:var(--muted);}
+.mode-btn.is-active .mode-idx{color:var(--yellow);}
+.mode-text{display:flex;flex-direction:column;align-items:flex-start;line-height:1.25;}
+.mode-name{font-size:13.5px;font-weight:800;letter-spacing:.01em;white-space:nowrap;}
+.mode-sub{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.03em;white-space:nowrap;}
+.mode-btn.is-active .mode-sub{color:rgba(251,247,236,.66);}
+.mode-note{display:flex;align-items:flex-start;gap:8px;margin:0;padding:10px 18px;background:#17231e;color:rgba(251,247,236,.85);font-size:12.5px;line-height:1.7;}
+.mode-note::before{content:"▸";flex:0 0 auto;color:var(--yellow);font-family:var(--font-mono);font-size:11px;line-height:1.9;}
+.mode-note strong{color:var(--yellow);font-weight:700;}
+.lab-grid{display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);height:760px;background:var(--cream);}
+
+/* 左侧源码窗 */
+.code-pane{display:flex;flex-direction:column;min-width:0;min-height:0;background:#0c1a16;color:#eae3d3;border-right:1.5px solid var(--ink);}
+.code-pane-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto;padding:13px 20px 9px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.04em;color:rgba(234,227,211,.48);}
+.active-file{color:var(--yellow);font-weight:600;white-space:nowrap;}
+.code{position:relative;flex:1;min-height:0;overflow:auto;padding:8px 0 18px;font-family:var(--font-mono);font-size:12.5px;line-height:1.78;scrollbar-width:thin;scrollbar-color:rgba(251,247,236,.22) transparent;tab-size:4;}
+.code::-webkit-scrollbar{width:9px;height:9px;}
+.code::-webkit-scrollbar-thumb{background:rgba(251,247,236,.2);border-radius:9px;}
+.code-line{display:flex;align-items:baseline;width:max-content;min-width:100%;padding:1px 22px 1px 0;border-left:3px solid transparent;white-space:pre;transition:background .25s ease,border-color .25s ease;}
+.code-line .ln{flex:0 0 42px;width:42px;padding-right:12px;text-align:right;font-size:10.5px;color:rgba(234,227,211,.26);user-select:none;flex-shrink:0;transition:color .25s ease;}
+.code-line .lc{display:inline-block;padding-right:12px;}
+.code-line.is-active{background:rgba(242,198,78,.13);border-left-color:var(--yellow);}
+.code-line.is-active .ln{color:var(--yellow);}
+.code-line.is-missed{background:rgba(232,91,61,.17);border-left-color:var(--coral);}
+.code-line.is-missed .ln{color:#ff9f83;}
+.tok-kw{color:#ff9b7d;font-weight:600;}
+.tok-type{color:#f2ce74;}
+.tok-fn{color:#8fd6c1;}
+.tok-str{color:#b9e38c;}
+.tok-com{color:#8ea196;font-style:italic;}
+.tok-num{color:#ffc16f;}
+.tok-pre{color:#f0a58f;}
+.tok-op{color:#aebdb2;}
+.tok-const{color:#9ad0e0;}
+
+/* 右侧内存现场 */
+.stage-pane{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;padding:16px 18px 14px;background:var(--cream);overflow:hidden;}
+.stage-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex:0 0 auto;}
+.stage-status{margin:0;font-size:12.5px;font-weight:700;line-height:1.6;color:var(--ink-2);}
+.stage-status[data-tone="run"]{color:#76520a;}
+.stage-status[data-tone="good"]{color:#075348;}
+.stage-status[data-tone="bad"]{color:var(--coral-deep);}
+.leak-meter{flex:0 0 auto;font-family:var(--font-mono);font-size:10.5px;font-weight:700;padding:4px 8px;border-radius:999px;background:rgba(13,108,93,.1);color:#0a5548;border:1px solid rgba(13,108,93,.22);white-space:nowrap;transition:background .25s,color .25s,border-color .25s;}
+.leak-meter.is-alert{background:var(--coral-deep);color:var(--cream);border-color:var(--coral-deep);}
+.leak-meter.is-safe{background:var(--teal);color:var(--cream);border-color:var(--teal);}
+.stage{position:relative;flex:0 0 auto;padding:13px 14px;border:1.5px solid var(--line-strong);border-radius:16px;background-color:#faf6ea;background-image:radial-gradient(rgba(23,35,30,.09) 1px,transparent 1px);background-size:15px 15px;overflow:hidden;}
+.ptr-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;padding-right:88px;font-family:var(--font-mono);font-size:11px;}
+.zone-tag{display:inline-flex;align-items:center;padding:2px 6px;border-radius:5px;background:var(--ink);color:var(--yellow);font-family:var(--font-body);font-size:9.5px;font-weight:700;letter-spacing:.08em;white-space:nowrap;}
+.zone-tag--heap{background:var(--teal);color:var(--cream);}
+.ptr-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border:1.3px solid var(--ink);border-radius:7px;background:var(--white);font-size:11.5px;transition:opacity .25s,border-color .25s,background .25s;}
+.ptr-chip b{font-weight:800;}
+.ptr-chip.is-dead{opacity:.56;border-style:dashed;text-decoration:line-through;text-decoration-thickness:1px;background:rgba(255,253,247,.5);}
+.ptr-arrow{color:var(--muted);font-size:13px;}
+.ptr-note{margin-left:auto;font-family:var(--font-body);font-size:10.5px;color:var(--muted);white-space:nowrap;}
+.object-card{position:relative;margin-top:10px;padding:9px 9px 11px;border:1.4px solid var(--ink);border-radius:14px;background:rgba(255,253,247,.78);transition:border-color .3s,background .3s,opacity .3s;}
+.object-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 2px 8px;font-family:var(--font-mono);font-size:10.5px;color:var(--muted);}
+.object-cells{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+.mem-cell{position:relative;min-width:0;padding:10px 10px 11px;border:1.5px solid var(--ink);border-radius:11px;transition:background .35s ease,border-color .35s ease,opacity .35s ease,transform .25s ease,box-shadow .3s ease;overflow:hidden;}
+.cell--animal{background:var(--butter);}
+.cell--cat{background:var(--mint);}
+.cell-head{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:5px;}
+.cell-role{font-size:9.5px;font-weight:700;letter-spacing:.04em;color:var(--muted);}
+.cell-state{flex:0 0 auto;font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:999px;background:rgba(255,253,247,.65);border:1px solid rgba(23,35,30,.14);color:var(--ink-2);white-space:nowrap;transition:background .25s,color .25s,border-color .25s;}
+.cell-title{display:block;font-size:13px;font-weight:850;line-height:1.35;letter-spacing:-.01em;}
+.cell-code{display:flex;flex-direction:column;gap:2px;margin-top:5px;}
+.cell-code code{font-family:var(--font-mono);font-size:9.5px;line-height:1.5;background:rgba(255,253,247,.55);border-radius:4px;padding:1px 4px;white-space:normal;overflow-wrap:anywhere;color:var(--ink-2);}
+.mem-cell.is-hitting{background:#ffe08a;border-color:var(--ink);box-shadow:0 0 0 4px rgba(242,198,78,.35);animation:cellHit .42s ease both;}
+.cell--cat.is-hitting{background:#b6e3cd;}
+.mem-cell.is-freed{background:#e6e2d5;border-color:rgba(23,35,30,.4);border-style:dashed;opacity:.76;animation:none;}
+.mem-cell.is-freed .cell-title{text-decoration:line-through;text-decoration-thickness:1px;color:var(--muted);}
+.mem-cell.is-freed .cell-state{background:var(--teal);border-color:var(--teal);color:var(--cream);}
+.mem-cell.is-leaking{background:repeating-linear-gradient(135deg,#f7cdc0 0 7px,#f1bda9 7px 14px);border-color:var(--coral-deep);animation:leakPulse 2.4s ease-in-out infinite;}
+.mem-cell.is-leaking .cell-state{background:var(--coral-deep);border-color:var(--coral-deep);color:var(--cream);}
+.mem-cell.is-leaking .cell-title{color:#5f2216;}
+.mem-cell.is-shaking{animation:shake .4s ease 2;}
+.object-card.is-cleared{border-style:dashed;background:rgba(255,253,247,.35);}
+.object-card.has-leak{border-color:var(--coral-deep);}
+.name-link{display:flex;align-items:center;justify-content:center;gap:6px;height:25px;font-family:var(--font-mono);font-size:9.5px;color:var(--muted);}
+.name-link-arrow{font-size:11px;line-height:1;color:var(--coral-deep);}
+.name-box{position:relative;width:min(100%,360px);margin:0 auto;padding:8px 12px 9px;border:1.5px solid var(--ink);border-radius:12px;background:var(--sky-2);transition:background .35s ease,border-color .35s ease,opacity .35s ease;}
+.name-head{display:flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:9.5px;color:var(--muted);}
+.heap-tag{display:inline-flex;align-items:center;padding:1px 5px;border-radius:4px;background:var(--teal);color:var(--cream);font-family:var(--font-body);font-size:8.5px;font-weight:700;letter-spacing:.06em;}
+.name-value{display:block;margin-top:1px;font-size:18px;font-weight:900;letter-spacing:.02em;line-height:1.4;}
+.name-state{display:block;font-size:10px;font-weight:700;line-height:1.5;color:var(--muted);}
+.name-box.is-freed{background:#e6e2d5;border-style:dashed;border-color:rgba(23,35,30,.4);opacity:.78;}
+.name-box.is-freed .name-value{text-decoration:line-through;color:var(--muted);}
+.name-box.is-freed .name-state{color:#0a574b;}
+.name-box.is-leaking{background:repeating-linear-gradient(135deg,#f7cdc0 0 7px,#f1bda9 7px 14px);border-color:var(--coral-deep);animation:leakPulse 2.4s ease-in-out infinite;}
+.name-box.is-leaking .name-state{color:#7b2515;}
+.name-box.is-shaking{animation:shake .4s ease 2;}
+.stage-stamp{position:absolute;top:8px;right:8px;z-index:4;padding:4px 9px;border:2.5px double currentColor;border-radius:8px;background:rgba(252,248,236,.94);font-size:12.5px;font-weight:900;letter-spacing:.04em;line-height:1.35;transform:rotate(-6deg);pointer-events:none;box-shadow:2px 2px 0 rgba(23,35,30,.18);}
+.stage-stamp[data-kind="bad"]{color:var(--coral-deep);}
+.stage-stamp[data-kind="good"]{color:#075348;}
+.stage-stamp[data-kind="warn"]{color:#76520a;}
+
+/* 控件与日志 */
+.lab-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;flex:0 0 auto;}
+.btn-lab{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:8px 16px;border:1.5px solid var(--ink);border-radius:999px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;transition:transform .2s,box-shadow .2s,background .2s,opacity .2s;}
+.btn-lab--primary{background:var(--ink);color:var(--cream);box-shadow:3px 4px 0 var(--coral);}
+.btn-lab--primary:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:4px 5px 0 var(--coral);}
+.btn-lab--ghost{background:transparent;color:var(--ink);}
+.btn-lab--ghost:hover{background:rgba(23,35,30,.06);}
+.btn-lab:disabled{opacity:.56;cursor:not-allowed;box-shadow:none;transform:none;}
+.btn-lab.is-prompt{background:var(--yellow);animation:promptPulse 1.5s ease-in-out infinite;}
+.btn-ico{font-family:var(--font-mono);font-size:13px;line-height:1;}
+.control-hint{margin-left:2px;font-size:11px;line-height:1.55;color:var(--muted);}
+.pure-row{display:flex;align-items:center;gap:10px;flex:0 0 auto;padding:8px 10px;border:1.5px dashed var(--coral-deep);border-radius:12px;background:var(--blush);}
+.pure-row.is-on{border-color:rgba(13,108,93,.45);background:var(--mint-2);}
+.switch{position:relative;flex:0 0 auto;width:44px;height:26px;padding:0;border:1.5px solid var(--ink);border-radius:999px;background:#fffdf7;cursor:pointer;transition:background .2s;}
+.switch-knob{position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--ink);transition:transform .22s cubic-bezier(.2,.8,.2,1),background .2s;}
+.switch[aria-checked="true"]{background:var(--teal);}
+.switch[aria-checked="true"] .switch-knob{transform:translateX(18px);background:var(--yellow);border:1px solid var(--ink);}
+.pure-copy{display:flex;flex-direction:column;gap:1px;min-width:0;line-height:1.45;}
+.pure-copy strong{font-size:11.5px;font-weight:800;}
+.pure-copy strong code{font-size:10.5px;background:rgba(255,253,247,.65);padding:1px 4px;border-radius:4px;white-space:normal;overflow-wrap:anywhere;}
+.pure-copy span{font-size:10.5px;color:var(--muted);}
+.pure-row.is-on .pure-copy span{color:#075348;}
+.log-wrap{display:flex;flex-direction:column;flex:1;min-height:0;border:1.5px solid var(--ink);border-radius:12px;background:#0c1a16;overflow:hidden;}
+.log-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:0 0 auto;padding:6px 12px;background:#14261f;color:rgba(234,227,211,.56);font-family:var(--font-mono);font-size:9.5px;letter-spacing:.05em;}
+.lab-log{flex:1;min-height:0;overflow:auto;padding:7px 12px 9px;font-family:var(--font-mono);font-size:11px;line-height:1.72;color:#eae3d3;scrollbar-width:thin;}
+.log-line{display:flex;align-items:flex-start;gap:7px;white-space:pre-wrap;overflow-wrap:anywhere;}
+.log-bullet{flex:0 0 auto;font-family:var(--font-mono);color:rgba(234,227,211,.4);}
+.log-line--out .log-text{color:#f1ebdc;}
+.log-line--hint .log-text{color:rgba(234,227,211,.48);font-style:italic;}
+.log-line--info .log-bullet{color:#8fd6c1;} .log-line--info .log-text{color:#b9d5cb;}
+.log-line--good .log-bullet{color:#9fe3c7;} .log-line--good .log-text{color:#bdecd8;}
+.log-line--bad .log-bullet{color:#ff967f;} .log-line--bad .log-text{color:#ffb3a2;}
+.log-line--err{background:rgba(232,91,61,.14);border-radius:6px;padding:1px 5px;margin-inline:-5px;}
+.log-line--err .log-bullet{color:#ff9b83;} .log-line--err .log-text{color:#ffc1b2;}
+.log-line--warn .log-bullet{color:var(--yellow);} .log-line--warn .log-text{color:#f2da9b;}
+.lab-legend{list-style:none;display:flex;flex-wrap:wrap;gap:8px 22px;margin:18px 0 0;padding:0;}
+.lab-legend li{display:flex;align-items:center;gap:8px;font-size:11.5px;line-height:1.5;color:rgba(251,247,236,.78);}
+.legend-dot{flex:0 0 auto;width:11px;height:11px;border-radius:3px;border:1.3px solid rgba(251,247,236,.7);}
+.legend-dot--animal{background:var(--butter);}
+.legend-dot--cat{background:var(--mint);}
+.legend-dot--name{background:var(--sky);}
+.lab-legend b{color:var(--cream);font-weight:700;margin-right:4px;}
+.lab-foot{margin:10px 0 0;max-width:900px;font-size:11px;line-height:1.75;color:rgba(251,247,236,.48);}
+
+/* ============================================================
+   08 · 生活比喻
+   ============================================================ */
+.analogies{position:relative;overflow:clip;background:linear-gradient(180deg,#f4e4b9 0%,#f8eccb 48%,#f3e3bb 100%);border-top:1px solid rgba(23,35,30,.12);border-bottom:1px solid rgba(23,35,30,.12);}
+.analogies::before{content:"";position:absolute;left:-120px;bottom:-180px;width:440px;height:440px;border-radius:50%;border:1.5px dashed rgba(23,35,30,.15);pointer-events:none;}
+.analogies::after{content:"?";position:absolute;right:2%;top:10px;font-family:var(--font-mono);font-size:clamp(180px,26vw,360px);font-weight:800;line-height:1;color:transparent;-webkit-text-stroke:1px rgba(23,35,30,.07);pointer-events:none;user-select:none;}
+.analogies .wrap{position:relative;z-index:1;}
+.analogy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:stretch;margin-top:8px;}
+.analogy-card{--acc-bg:var(--blush);--acc-ink:var(--coral-deep);position:relative;display:flex;flex-direction:column;min-width:0;padding:27px 24px 21px;border:1.5px solid var(--ink);border-radius:20px;background:var(--white);box-shadow:6px 7px 0 var(--ink);}
+.analogy-card:nth-child(1){transform:rotate(-.7deg);}
+.analogy-card:nth-child(2){--acc-bg:var(--mint);--acc-ink:#0a5146;transform:rotate(.45deg);}
+.analogy-card:nth-child(3){--acc-bg:var(--butter);--acc-ink:#644a12;transform:rotate(-.35deg);}
+.analogy-card::before{content:"";position:absolute;top:-11px;left:50%;width:78px;height:21px;transform:translateX(-50%) rotate(-3deg);background:rgba(242,198,78,.9);border-left:1px dashed rgba(23,35,30,.25);border-right:1px dashed rgba(23,35,30,.25);box-shadow:0 1px 0 rgba(23,35,30,.15);}
+.analogy-top{display:flex;align-items:center;gap:10px;margin-bottom:13px;}
+.analogy-icon{width:52px;height:52px;flex:0 0 auto;padding:8px;border-radius:15px;background:var(--acc-bg);color:var(--acc-ink);border:1.2px solid rgba(23,35,30,.25);}
+.analogy-icon svg{width:100%;height:100%;}
+.analogy-no{font-family:var(--font-mono);font-size:11px;font-weight:800;color:var(--cream);background:var(--ink);padding:3px 8px;border-radius:6px;letter-spacing:.04em;}
+.analogy-scene{font-size:11px;font-weight:800;letter-spacing:.07em;color:var(--acc-ink);}
+.analogy-title{font-size:clamp(21px,2vw,26px);font-weight:850;line-height:1.42;letter-spacing:-.01em;}
+.u-mark{background:linear-gradient(transparent 62%,var(--yellow) 62%);padding:0 2px;}
+.analogy-body{flex:1;margin-top:11px;font-size:14px;line-height:1.9;color:var(--ink-2);}
+.analogy-body p + p{margin-top:9px;}
+.analogy-map{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:16px;padding-top:13px;border-top:1.5px dashed var(--line-strong);font-size:11px;line-height:1.65;color:var(--muted);}
+.analogy-map-label{width:100%;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--acc-ink);}
+.analogy-map code{font-size:10.5px;background:var(--ink);color:var(--yellow);padding:2px 6px;border-radius:5px;white-space:normal;overflow-wrap:anywhere;}
+.analogy-recap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:26px;padding:13px 17px;border:1.5px solid var(--ink);border-radius:16px;background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 rgba(23,35,30,.2);}
+.recap-label{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--yellow);white-space:nowrap;margin-right:2px;}
+.recap-item{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:12px;line-height:1.6;color:rgba(251,247,236,.9);}
+.recap-item code{font-size:10.5px;background:rgba(251,247,236,.1);padding:2px 6px;border-radius:5px;color:var(--yellow);white-space:normal;overflow-wrap:anywhere;}
+.recap-sep{color:rgba(251,247,236,.3);font-family:var(--font-mono);}
+
+/* ============================================================
+   09 · 语法与对照
+   ============================================================ */
+.syntax-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch;}
+.syntax-card{display:flex;flex-direction:column;min-width:0;padding:24px;border:1.5px solid var(--ink);border-radius:22px;background:var(--white);box-shadow:var(--shadow-sm);}
+.syntax-card--pure{background:var(--butter-2);}
+.syntax-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:7px;}
+.syntax-tag{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+.syntax-tag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--teal);}
+.syntax-card--pure .syntax-tag::before{background:var(--coral);}
+.syntax-pill{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.05em;padding:3px 7px;border-radius:5px;background:rgba(23,35,30,.07);color:var(--muted);white-space:nowrap;}
+.syntax-title{font-size:clamp(20px,2vw,26px);font-weight:850;line-height:1.45;letter-spacing:-.012em;}
+.syntax-code{margin:14px 0 0;padding:14px 15px;border-radius:13px;background:#0c1a16;color:#eae3d3;overflow-x:auto;font-family:var(--font-mono);font-size:12px;line-height:1.85;white-space:pre;scrollbar-width:thin;flex:0 0 auto;}
+.syntax-list{list-style:none;display:flex;flex-direction:column;gap:7px;margin:15px 0 0;padding:0;}
+.syntax-list li{position:relative;padding-left:22px;font-size:13.5px;line-height:1.75;color:var(--ink-2);}
+.syntax-list li::before{content:"✓";position:absolute;left:0;top:1px;font-family:var(--font-mono);font-size:11px;font-weight:800;color:var(--teal);}
+.syntax-list li.is-warn::before{content:"!";color:var(--coral-deep);}
+.syntax-list strong{font-weight:800;color:var(--ink);}
+.why-pure{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:18px 28px;align-items:center;margin-top:22px;padding:23px 25px;border:1.5px solid var(--ink);border-radius:20px;background:var(--mint-2);box-shadow:var(--shadow-sm);}
+.why-pure h3{font-size:clamp(20px,2.1vw,26px);font-weight:850;line-height:1.42;}
+.why-pure p{margin-top:7px;font-size:13.5px;line-height:1.85;color:var(--ink-2);}
+.why-steps{display:flex;flex-direction:column;gap:8px;min-width:0;}
+.why-step{display:flex;align-items:center;flex-wrap:wrap;gap:7px 9px;padding:9px 11px;border:1.5px solid var(--ink);border-radius:11px;background:var(--white);font-family:var(--font-mono);font-size:11.5px;line-height:1.6;}
+.why-step-no{flex:0 0 auto;display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:700;}
+.why-step-ok{margin-left:auto;flex:0 0 auto;font-family:var(--font-body);font-size:11px;font-weight:800;color:#075348;}
+.why-step--bad{background:var(--blush);border-color:var(--coral-deep);}
+.why-step--bad .why-step-no{background:var(--coral-deep);color:var(--cream);}
+.why-step--bad .why-step-ok{color:var(--coral-deep);}
+.compare-block{margin-top:30px;}
+.compare-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:12px;}
+.compare-head h3{font-size:clamp(22px,2.4vw,29px);font-weight:850;line-height:1.4;}
+.compare-head span{font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;color:var(--muted);}
+.table-wrap{overflow-x:auto;border:1.5px solid var(--ink);border-radius:18px;background:var(--white);box-shadow:var(--shadow-sm);-webkit-overflow-scrolling:touch;}
+.compare-table{width:100%;min-width:780px;border-collapse:collapse;font-size:13.5px;line-height:1.7;}
+.compare-table th,.compare-table td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line-strong);border-right:1px solid var(--line);}
+.compare-table thead th{padding:12px 16px;background:var(--ink);color:var(--cream);font-size:13px;font-weight:800;letter-spacing:.02em;border-color:rgba(251,247,236,.16);}
+.compare-table thead th:first-child{background:#22342c;color:rgba(251,247,236,.72);}
+.compare-table thead th:nth-child(2){color:var(--yellow);}
+.compare-table thead th:nth-child(3){color:#c4e4dc;}
+.compare-table tbody th{width:19%;font-weight:800;background:#f4eedf;color:var(--ink);white-space:nowrap;}
+.compare-table td{color:var(--ink-2);}
+.compare-table tbody tr:last-child th,.compare-table tbody tr:last-child td{border-bottom:none;}
+.compare-table td:last-child,.compare-table th:last-child{border-right:none;}
+.compare-table tbody tr:nth-child(even) td{background:#fcf9f0;}
+.compare-table code{font-size:.88em;white-space:normal;overflow-wrap:anywhere;}
+.cell-good{color:#075348;font-weight:700;}
+.cell-warn{color:var(--coral-deep);font-weight:700;}
+.takeaways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px;}
+.takeaway{display:flex;gap:11px;align-items:flex-start;min-width:0;padding:16px 16px;border:1.5px solid var(--ink);border-radius:16px;background:var(--cream);}
+.takeaway:nth-child(2){background:var(--butter-2);}
+.takeaway-no{flex:0 0 auto;font-family:var(--font-mono);font-size:11px;font-weight:800;color:var(--coral-deep);padding-top:3px;letter-spacing:.03em;}
+.takeaway h4{font-size:14px;font-weight:850;line-height:1.55;}
+.takeaway p{margin-top:4px;font-size:12.5px;line-height:1.75;color:var(--muted);}
+.faq-card{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);gap:14px 26px;align-items:start;margin-top:22px;padding:23px 25px;border:1.5px dashed var(--line-strong);border-radius:20px;background:var(--mint-2);}
+.faq-label{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--teal);}
+.faq-card h3{margin-top:6px;font-size:clamp(19px,2vw,24px);font-weight:850;line-height:1.45;}
+.faq-card p{font-size:13.5px;line-height:1.85;color:var(--ink-2);}
+.faq-card p + p{margin-top:8px;}
+
+/* ============================================================
+   10 · 完整代码库
+   ============================================================ */
+.vault{background:var(--paper);}
+.vault-shell{position:relative;border:1.5px solid var(--ink);border-radius:22px;background:#0c1a16;color:#eae3d3;box-shadow:var(--shadow-md);overflow:hidden;}
+.vault-top{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding:12px 16px;background:#14261f;border-bottom:1px solid rgba(234,227,211,.12);}
+.vault-tabs{display:flex;flex-wrap:wrap;gap:6px;}
+.vault-tab{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border:1px solid rgba(234,227,211,.2);border-radius:10px;background:transparent;color:rgba(234,227,211,.78);cursor:pointer;font-size:12.5px;font-weight:700;line-height:1.5;transition:background .2s,color .2s,border-color .2s;}
+.vault-tab:hover{background:rgba(234,227,211,.07);color:var(--cream);}
+.vault-tab[aria-selected="true"]{background:var(--butter);color:var(--ink);border-color:var(--butter);}
+.vault-tab-no{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.05em;opacity:.65;}
+.vault-tab-dot{width:6px;height:6px;border-radius:50%;background:#79c5ae;}
+.vault-tab--bad .vault-tab-dot{background:var(--coral);}
+.vault-tab--pure .vault-tab-dot{background:var(--yellow);}
+.vault-tab[aria-selected="true"] .vault-tab-dot{box-shadow:0 0 0 2px rgba(23,35,30,.18);}
+.copy-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid rgba(234,227,211,.3);border-radius:999px;background:transparent;color:var(--cream);cursor:pointer;font-size:11.5px;font-weight:700;line-height:1.5;white-space:nowrap;transition:background .2s,border-color .2s,color .2s;}
+.copy-btn:hover{background:rgba(234,227,211,.09);}
+.copy-btn.is-copied{background:var(--yellow);color:var(--ink);border-color:var(--yellow);}
+.vault-panes{display:grid;grid-template-columns:minmax(0,1.36fr) minmax(0,.84fr);}
+.vault-code-pane{min-width:0;border-right:1px solid rgba(234,227,211,.12);background:#0c1a16;}
+.vault-code{max-height:650px;overflow:auto;padding:13px 0 18px;background:#0c1a16;color:#eae3d3;font-family:var(--font-mono);font-size:12px;line-height:1.78;scrollbar-width:thin;scrollbar-color:rgba(234,227,211,.22) transparent;}
+.vault-code .code-line{padding-right:18px;white-space:pre;}
+.vault-code .code-line:hover{background:rgba(234,227,211,.045);}
+.vault-code::-webkit-scrollbar{width:9px;height:9px;}
+.vault-code::-webkit-scrollbar-thumb{background:rgba(234,227,211,.2);border-radius:8px;}
+.vault-side{display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:21px 21px 22px;background:#10221c;}
+.vault-kicker{display:inline-flex;align-items:center;gap:7px;padding:3px 9px;border-radius:999px;border:1px solid rgba(242,198,78,.35);background:rgba(242,198,78,.1);font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--yellow);}
+.vault-side h3{margin-top:11px;font-size:clamp(20px,2vw,25px);font-weight:850;line-height:1.45;color:#fff8e9;letter-spacing:-.01em;}
+.vault-side > p{margin-top:8px;font-size:13px;line-height:1.85;color:rgba(234,227,211,.72);}
+.vault-side > p code{background:rgba(234,227,211,.1);color:var(--yellow);}
+.vault-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+.vault-chip{font-family:var(--font-mono);font-size:9.5px;font-weight:600;padding:3px 8px;border-radius:6px;background:rgba(234,227,211,.08);color:rgba(234,227,211,.7);white-space:nowrap;}
+.vault-out-head{display:flex;justify-content:space-between;gap:10px;width:100%;margin-top:18px;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.07em;color:rgba(234,227,211,.5);}
+.vault-output{width:100%;margin-top:6px;padding:11px 12px;border-radius:11px;background:#07130f;border:1px solid rgba(234,227,211,.12);font-family:var(--font-mono);font-size:11px;line-height:1.9;color:#cfe7db;white-space:pre;overflow-x:auto;}
+.vault-output .out-cmd{color:rgba(234,227,211,.34);}
+.vault-output .out-bad{color:#ffad99;}
+.vault-output .out-good{color:#a4e7cd;}
+.vault-output .out-key{color:var(--yellow);}
+.vault-note{width:100%;margin-top:12px;font-size:11.5px;line-height:1.78;color:rgba(234,227,211,.6);}
+.vault-note strong{color:var(--yellow);font-weight:700;}
+.vault-note code{background:rgba(234,227,211,.1);color:var(--yellow);font-size:10.5px;}
+.vault-hint{display:flex;align-items:flex-start;gap:8px;margin-top:16px;font-size:11.5px;line-height:1.8;color:var(--muted);}
+.vault-hint::before{content:"tip";flex:0 0 auto;margin-top:2px;padding:1px 5px;border-radius:4px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;}
+
+/* ============================================================
+   11 · 随堂小测
+   ============================================================ */
+.quiz{background:linear-gradient(180deg,var(--paper) 0%,#eee5d0 100%);border-top:1px solid var(--line);}
+.quiz-shell{border:1.5px solid var(--ink);border-radius:22px;background:var(--white);box-shadow:var(--shadow-sm);overflow:hidden;}
+.quiz-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding:14px 22px;background:var(--ink);color:var(--cream);}
+.quiz-top-copy{display:flex;align-items:center;gap:9px;min-width:0;font-size:12.5px;line-height:1.65;color:rgba(251,247,236,.82);}
+.quiz-top-copy b{flex:0 0 auto;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--ink);background:var(--yellow);padding:2px 7px;border-radius:5px;white-space:nowrap;}
+.quiz-score{display:flex;align-items:center;gap:9px;font-family:var(--font-mono);font-size:10px;color:rgba(251,247,236,.62);white-space:nowrap;}
+.quiz-score b{font-size:16px;font-weight:800;letter-spacing:.02em;color:var(--yellow);}
+.quiz-progress{width:92px;height:7px;border-radius:999px;background:rgba(251,247,236,.16);overflow:hidden;}
+.quiz-progress i{display:block;width:0;height:100%;border-radius:inherit;background:var(--yellow);transition:width .45s cubic-bezier(.2,.8,.2,1);}
+.quiz-list{list-style:none;margin:0;padding:0;}
+.quiz-item{padding:23px 24px 21px;border-bottom:1px dashed var(--line-strong);}
+.quiz-item:last-child{border-bottom:none;}
+.q-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:9px;}
+.q-no{font-family:var(--font-mono);font-size:10.5px;font-weight:800;letter-spacing:.04em;color:var(--cream);background:var(--ink);border-radius:6px;padding:3px 7px;line-height:1.5;}
+.q-tag{font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+.q-status{margin-left:auto;display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border:1px solid var(--line-strong);border-radius:999px;font-size:10.5px;font-weight:700;line-height:1.6;color:var(--muted);white-space:nowrap;transition:background .2s,border-color .2s,color .2s;}
+.q-status[data-state="correct"]{background:var(--mint-2);border-color:rgba(13,108,93,.38);color:#075348;}
+.q-status[data-state="wrong"]{background:var(--blush);border-color:rgba(166,58,37,.4);color:var(--coral-deep);}
+.q-prompt{font-size:clamp(15.5px,1.45vw,17px);font-weight:800;line-height:1.78;letter-spacing:-.005em;}
+.q-prompt code{font-size:.9em;}
+.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:13px;}
+.option{position:relative;display:flex;align-items:flex-start;gap:10px;width:100%;min-width:0;padding:11px 38px 11px 12px;border:1.5px solid var(--line-strong);border-radius:13px;background:var(--cream);cursor:pointer;text-align:left;font-size:13.5px;line-height:1.7;color:var(--ink);transition:border-color .2s,background .2s,transform .2s,box-shadow .2s,opacity .2s;}
+.option:hover:not(:disabled){border-color:var(--ink);background:var(--white);transform:translateY(-1px);box-shadow:2px 3px 0 rgba(23,35,30,.14);}
+.option:disabled{cursor:default;}
+.opt-key{flex:0 0 auto;display:inline-grid;place-items:center;width:25px;height:25px;margin-top:1px;border:1.2px solid var(--ink);border-radius:8px;background:var(--butter);font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1;transition:background .2s,color .2s,border-color .2s;}
+.opt-text{min-width:0;overflow-wrap:anywhere;}
+.opt-text code{font-size:.88em;}
+.opt-mark{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:none;font-family:var(--font-mono);font-size:13px;font-weight:800;line-height:1;}
+.option.is-wrong{background:var(--blush);border-color:var(--coral-deep);}
+.option.is-wrong .opt-key{background:var(--coral-deep);border-color:var(--coral-deep);color:var(--cream);}
+.option.is-wrong .opt-mark{display:block;color:var(--coral-deep);}
+.option.is-correct{background:var(--mint-2);border-color:var(--teal);}
+.option.is-correct .opt-key{background:var(--teal);border-color:var(--teal);color:var(--cream);}
+.option.is-correct .opt-mark{display:block;color:#075348;}
+.option.is-correct:hover{transform:none;box-shadow:none;}
+.option.is-dim{opacity:.5;}
+.option.is-tried{opacity:.78;}
+.option.is-tried .opt-mark{display:block;opacity:.5;color:var(--coral-deep);}
+.feedback{margin-top:12px;padding:12px 14px;border:1.5px solid;border-radius:13px;font-size:13px;line-height:1.82;}
+.feedback.is-correct{background:var(--mint-2);border-color:rgba(13,108,93,.42);color:#0a4038;}
+.feedback.is-wrong{background:var(--blush);border-color:rgba(166,58,37,.42);color:#5f2216;}
+.fb-head{display:flex;align-items:center;gap:7px;margin-bottom:3px;font-size:13.5px;font-weight:850;}
+.fb-symbol{flex:0 0 auto;font-family:var(--font-mono);font-weight:800;}
+.fb-body{overflow-wrap:anywhere;}
+.fb-body code{font-size:.88em;}
+.quiz-recap{display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin-top:18px;padding:17px 20px;border:2px solid var(--ink);border-radius:18px;background:var(--yellow);box-shadow:var(--shadow-sm);}
+.quiz-recap-stamp{flex:0 0 auto;font-family:var(--font-mono);font-size:11px;font-weight:800;letter-spacing:.08em;padding:5px 10px;border:2px double var(--ink);border-radius:8px;transform:rotate(-3deg);background:rgba(255,253,247,.42);}
+.quiz-recap h3{font-size:18px;font-weight:850;line-height:1.45;}
+.quiz-recap p{margin-top:2px;font-size:12.5px;line-height:1.75;color:#3d2c09;}
+.quiz-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:20px;}
+
+/* ============================================================
+   12 · 页脚
+   ============================================================ */
+.site-footer{position:relative;background:radial-gradient(circle at 88% 0%,rgba(242,198,78,.12),transparent 34%),#0b2b25;color:rgba(251,247,236,.78);overflow:clip;}
+.site-footer::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,247,236,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(251,247,236,.035) 1px,transparent 1px);background-size:46px 46px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 88%);mask-image:linear-gradient(180deg,#000,transparent 88%);}
+.footer-main{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.72fr) minmax(0,1.18fr);gap:28px 40px;padding:48px 0 32px;}
+.footer-brand .brand{color:var(--cream);}
+.footer-brand .brand-text small{color:rgba(251,247,236,.5);}
+.footer-tagline{margin-top:15px;max-width:330px;font-size:13px;line-height:1.9;color:rgba(251,247,236,.64);}
+.footer-tagline b{color:var(--yellow);font-weight:700;}
+.footer-col h3{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--yellow);}
+.footer-col ul{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:7px;}
+.footer-col a{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;line-height:1.6;color:rgba(251,247,236,.76);text-decoration:none;transition:color .2s;}
+.footer-col a:hover{color:var(--yellow);}
+.footer-col a span{font-family:var(--font-mono);font-size:9.5px;color:rgba(251,247,236,.36);}
+.footer-points{margin-top:12px;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;}
+.footer-points li{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.75;color:rgba(251,247,236,.74);}
+.footer-points li::before{content:"→";flex:0 0 auto;font-family:var(--font-mono);font-size:11px;line-height:2;color:var(--coral);}
+.footer-points code{background:rgba(251,247,236,.1);color:var(--yellow);font-size:10.5px;padding:1px 5px;border-radius:4px;white-space:normal;overflow-wrap:anywhere;}
+.footer-bottom{position:relative;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 18px;padding:15px 0 20px;border-top:1px solid rgba(251,247,236,.14);font-size:11px;line-height:1.7;color:rgba(251,247,236,.46);}
+.footer-bottom a{color:var(--yellow);text-decoration:none;font-weight:700;display:inline-flex;align-items:center;gap:5px;}
+.footer-bottom a:hover{text-decoration:underline;}
+
+/* ============================================================
+   13 · 动效
+   ============================================================ */
+@keyframes cellHit{0%{transform:scale(1);}35%{transform:scale(1.04) rotate(-.6deg);}100%{transform:scale(1);}}
+@keyframes leakPulse{0%,100%{box-shadow:0 0 0 0 rgba(232,91,61,0);}50%{box-shadow:0 0 0 5px rgba(232,91,61,.16);}}
+@keyframes shake{0%,100%{transform:translateX(0);}18%{transform:translateX(-5px);}36%{transform:translateX(4px);}54%{transform:translateX(-3px);}72%{transform:translateX(2px);}}
+@keyframes promptPulse{0%,100%{box-shadow:0 0 0 0 rgba(242,198,78,0);}50%{box-shadow:0 0 0 5px rgba(242,198,78,.26);}}
+@keyframes stampIn{0%{opacity:0;transform:rotate(-6deg) scale(1.45);}70%{opacity:1;transform:rotate(-6deg) scale(.95);}100%{opacity:1;transform:rotate(-6deg) scale(1);}}
+
+/* ============================================================
+   14 · 响应式
+   ============================================================ */
+@media (max-width:1160px){
+  .nav-shell{gap:12px;}
+  .nav-link{padding:8px 8px;font-size:12.5px;}
+  .header-tag{display:none;}
+  .hero-art{padding-right:4px;}
+}
+@media (max-width:980px){
+  .chapter-nav{display:none;}
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:46px;}
+  .hero-art{justify-self:start;max-width:540px;padding-right:10px;}
+  .scene-grid,.mech-grid,.syntax-grid{grid-template-columns:minmax(0,1fr);}
+  .lifecycle{grid-template-columns:minmax(0,1fr);}
+  .analogy-grid{grid-template-columns:minmax(0,1fr);gap:26px;max-width:660px;margin-inline:auto;}
+  .analogy-card{transform:none!important;}
+  .takeaways{grid-template-columns:minmax(0,1fr);}
+  .why-pure{grid-template-columns:minmax(0,1fr);gap:16px;}
+  .faq-card{grid-template-columns:minmax(0,1fr);gap:10px;}
+  .lab-grid{grid-template-columns:minmax(0,1fr);height:auto;}
+  .stage-pane{order:1;overflow:visible;}
+  .code-pane{order:2;border-right:none;border-top:1.5px solid var(--ink);}
+  .code{max-height:440px;}
+  .log-wrap{min-height:140px;}
+  .vault-panes{grid-template-columns:minmax(0,1fr);}
+  .vault-code-pane{border-right:none;border-bottom:1px solid rgba(234,227,211,.12);}
+  .vault-code{max-height:500px;}
+  .footer-main{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 32px;}
+  .footer-brand{grid-column:1 / -1;}
+}
+@media (max-width:720px){
+  .wrap{width:min(var(--maxw),calc(100% - 34px));}
+  .hero{padding-top:36px;}
+  .hero-art{max-width:100%;padding:8px 6px 24px 0;}
+  .receipt{padding:20px 17px 17px;box-shadow:5px 6px 0 var(--ink),0 18px 34px rgba(10,36,30,.12);}
+  .art-note{right:-2px;bottom:-24px;max-width:205px;font-size:11.5px;padding:8px 12px;}
+  .receipt-title{flex-direction:column;gap:6px;align-items:flex-start;}
+  .scene-facts{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .options{grid-template-columns:minmax(0,1fr);}
+  .quiz-item{padding:19px 16px 18px;}
+  .quiz-top{padding:13px 16px;}
+  .q-status{margin-left:0;}
+  .case-file{padding:27px 19px 20px;}
+  .mech-card{padding:25px 19px 21px;}
+  .syntax-card{padding:21px 17px;}
+  .why-pure,.faq-card{padding:20px 17px;}
+  .takeaway{padding:14px 14px;}
+  .lab-shell{border-radius:18px;box-shadow:6px 7px 0 var(--yellow);}
+  .mode-bar{grid-template-columns:minmax(0,1fr);gap:6px;padding:10px;}
+  .mode-btn{justify-content:flex-start;min-height:42px;padding:7px 12px;}
+  .mode-btn.is-active{box-shadow:2px 3px 0 var(--coral);}
+  .stage{padding:12px 10px;}
+  .stage-pane{padding:13px 11px 12px;}
+  .ptr-row{padding-right:86px;}
+  .ptr-note{margin-left:0;}
+  .cell-title{font-size:12.5px;}
+  .cell-code code{font-size:9px;}
+  .vault-top{padding:10px;}
+  .vault-tab{padding:7px 10px;font-size:12px;}
+  .vault-side{padding:18px 15px 19px;}
+  .vault-code{font-size:11.5px;}
+  .footer-main{grid-template-columns:minmax(0,1fr);gap:26px;padding:38px 0 26px;}
+  .footer-bottom{padding-bottom:24px;}
+}
+@media (max-width:520px){
+  .h1-main{font-size:clamp(46px,14vw,64px);}
+  .h1-pre{font-size:clamp(25px,8vw,34px);}
+  .hero-meta{font-size:11.5px;}
+  .hero-meta span + span::before{margin:0 6px;}
+  .receipt-code{font-size:11px;padding:10px 10px;}
+  .r-text b{font-size:12px;}
+  .scene-facts{grid-template-columns:minmax(0,1fr);}
+  .object-cells{gap:7px;}
+  .mem-cell{padding:8px 8px 9px;}
+  .cell-role{font-size:9px;}
+  .cell-state{font-size:9px;padding:1px 5px;}
+  .cell-code code{font-size:8.5px;padding:1px 3px;}
+  .ptr-chip{font-size:10.5px;padding:3px 6px;}
+  .stage-stamp{font-size:11px;padding:3px 7px;border-width:2px;}
+  .leak-meter{font-size:9.5px;padding:3px 7px;}
+  .stage-status{font-size:11.5px;}
+  .btn-lab{padding:8px 13px;font-size:12.5px;min-height:40px;}
+  .control-hint{font-size:10.5px;}
+  .lab-controls{gap:7px;}
+  .pure-copy strong{font-size:11px;}
+  .pure-copy span{font-size:10px;}
+  .lab-legend{gap:7px 15px;}
+  .lab-legend li{font-size:10.5px;}
+  .vault-tab-no{display:none;}
+  .copy-btn{padding:6px 11px;font-size:11px;}
+  .quiz-actions .btn,.quiz-actions .btn-quiet{min-height:44px;font-size:13.5px;}
+  .analogy-card{padding:24px 18px 19px;}
+  .footer-main{padding-top:34px;}
+}
+/* ============================================================
+   15 · 状态与细节补丁
+   ============================================================ */
+.site-header.is-scrolled{box-shadow:0 8px 22px rgba(23,35,30,.09);}
+.option[aria-disabled="true"]{cursor:default;}
+.option.is-wrong:hover{transform:none;box-shadow:none;background:var(--blush);border-color:var(--coral-deep);}
+.option.is-correct .opt-mark::before{content:"✓";}
+.option.is-wrong .opt-mark::before,.option.is-tried .opt-mark::before{content:"✕";}
+.analogy-top > div:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;}
+.analogy-scene{display:block;}
+.analogy-map > span:not(.analogy-map-label){font-size:11px;line-height:1.65;color:var(--muted);}
+.analogy-map > code{margin:0;}
+.why-pure h3 code{white-space:normal;overflow-wrap:anywhere;font-size:.92em;}
+.quiz-recap:focus{outline:none;}
+.vault-panes:focus{outline:none;}
+.code-line.is-active .lc .tok-com{color:#b7c4bb;}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;}
+}
+</style>
+</head>
+<body id="top">
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="scroll-progress" aria-hidden="true"><i id="progressBar"></i></div>
+<header class="site-header">
+  <div class="nav-shell">
+    <a class="brand" href="#top" aria-label="析构事务所，回到页面顶部">
+      <span class="brand-mark" aria-hidden="true">~</span>
+      <span class="brand-text"><strong>析构事务所</strong><small>C++ · LESSON 58</small></span>
+    </a>
+    <nav class="chapter-nav" aria-label="本课目录">
+      <a class="nav-link" href="#scene"><span class="nav-num">01</span>现场</a>
+      <a class="nav-link" href="#why"><span class="nav-num">02</span>原理</a>
+      <a class="nav-link" href="#lab"><span class="nav-num">03</span>实验</a>
+      <a class="nav-link" href="#analogies"><span class="nav-num">04</span>比喻</a>
+      <a class="nav-link" href="#syntax"><span class="nav-num">05</span>语法</a>
+      <a class="nav-link" href="#code"><span class="nav-num">06</span>代码</a>
+      <a class="nav-link" href="#quiz"><span class="nav-num">07</span>小测</a>
+    </nav>
+    <span class="header-tag">多态 · 04</span>
+  </div>
+</header>
+<main id="main">
+<!-- ============ HERO ============ -->
+<section class="hero" aria-labelledby="heroTitle">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <span class="hero-kicker"><i class="kicker-pip" aria-hidden="true"></i>黑马程序员 C++ 从 0 到 1<span class="kicker-sep">/</span>第 58 课<span class="kicker-sep">/</span><span class="kicker-mono">多态 · 04</span></span>
+      <h1 class="hero-title" id="heroTitle">
+        <span class="h1-pre"><span class="h1-code">delete</span> 一声，</span>
+        <span class="h1-main">谁还<span class="h1-mark">没走</span>？</span>
+      </h1>
+      <p class="hero-subtitle">父类指针 <span class="amp">delete</span> 子类对象<span class="sub-dot">·</span>一个 <span class="amp">virtual</span> 决定子类能不能体面退场</p>
+      <p class="hero-lead">你 <code>new</code> 了一只猫，也记得 <code>delete</code>。编译不报错、程序也跑完了，可猫的名字还悄悄占着堆内存——问题不在猫，而在父类析构函数前少写的那个 <code>virtual</code>。</p>
+      <p class="hero-desc">写给零基础的你：不需要先学完整个多态章节，只要知道「父类指针可以指向子类对象」，就能跟完这堂课。</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#lab"><span class="btn-ico" aria-hidden="true">▸</span>进入析构实验室<span class="arrow" aria-hidden="true">↓</span></a>
+        <a class="btn-quiet" href="#scene">先看事故现场<span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+      <div class="hero-meta" aria-label="本课信息"><span>约 15 分钟</span><span>3 种析构写法</span><span>1 个可动手实验室</span><span>5 道小测</span></div>
+    </div>
+    <div class="hero-art">
+      <div class="art-sun" aria-hidden="true"></div>
+      <div class="receipt" role="img" aria-label="删除回执单：执行 delete animal 后，父类 Animal 的析构函数被调用，子类 Cat 的析构函数未调用，堆区名字 m_Name 没有释放，发生内存泄漏。">
+        <div class="receipt-head"><span>DELETE RECEIPT</span><span class="receipt-no">NO. 0058</span></div>
+        <div class="receipt-title"><span>删除回执单</span><em>父类析构非虚</em></div>
+        <pre class="receipt-code" aria-hidden="true"><span class="rc-key">Animal</span>* animal = <span class="rc-key">new</span> <span class="rc-type">Cat</span>(<span class="rc-str">"汤姆"</span>);
+<span class="rc-key">delete</span> animal;</pre>
+        <ul class="receipt-rows">
+          <li class="receipt-row is-ok"><span class="r-dot" aria-hidden="true"></span><span class="r-text"><b>Animal::~Animal()</b><small>父类那一格 · 已清理</small></span><span class="r-stamp">已调用</span></li>
+          <li class="receipt-row is-bad"><span class="r-dot" aria-hidden="true"></span><span class="r-text"><b>Cat::~Cat()</b><small>子类那一格 · 根本没轮到它</small></span><span class="r-stamp">未调用</span></li>
+        </ul>
+        <div class="receipt-foot"><span>漏掉的堆区名字 m_Name → “汤姆”</span><span class="receipt-leak">MEMORY LEAK</span></div>
+      </div>
+      <p class="art-note">先别急着关窗口——<br>这不是 Cat 的错，<br>是父类析构忘了加 <b>virtual</b>。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 01 事故现场 ============ -->
+<section class="section scene" id="scene" aria-labelledby="sceneTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow"><span class="eyebrow-no">01</span><span class="eyebrow-label">事故现场 · 一个 delete 引发的悬案</span></span>
+      <h2 class="section-title" id="sceneTitle">代码没报错，<span class="hl">内存却漏了一块</span></h2>
+      <p class="section-lede">先看一段很普通的多态代码：猫继承自动物，猫的构造函数里 <code>new</code> 了一个 <code>string</code> 存名字，析构函数负责把它 <code>delete</code> 掉。主函数用父类指针 <code>new</code> 了一只猫，然后 <code>delete animal;</code>。</p>
+    </div>
+    <div class="scene-grid">
+      <article class="case-file" aria-label="事故经过">
+        <div class="case-step">
+          <h3><span class="step-no">01</span>猫的堆里，藏着一个 new 出来的名字</h3>
+          <p><code>Cat</code> 继承了 <code>Animal</code>，自己多了一个 <code>string* m_Name</code>。构造函数里 <code>m_Name = new string(name);</code>——名字不是存在猫的“身体格子”里，而是另开了一块<strong>堆区内存</strong>，猫只握着一把地址钥匙。</p>
+        </div>
+        <div class="case-step">
+          <h3><span class="step-no">02</span>delete 父类指针：父类析构被调用了</h3>
+          <p>如果 <code>Animal</code> 的析构函数前面<strong>没有 virtual</strong>，<code>delete animal;</code> 只会按指针的静态类型 <code>Animal*</code> 去调 <code>Animal::~Animal()</code>，打印“Animal的析构函数调用”。</p>
+          <div class="pair-box">
+            <div class="pair-line"><span class="pair-when">此时调用</span><code>Animal::~Animal()</code><span class="pair-tag">✓ 已清理</span></div>
+            <div class="pair-line"><span class="pair-when">没有调用</span><code>Cat::~Cat()</code><span class="pair-tag">✕ 被跳过</span></div>
+          </div>
+        </div>
+        <div class="case-step">
+          <h3><span class="step-no">03</span>子类析构没走，堆区名字就没人 delete</h3>
+          <p><code>delete m_Name; m_Name = NULL;</code> 写在 <code>Cat::~Cat()</code> 里。子类析构压根没被调用，这行清理代码也就没执行——<strong>“汤姆”所在的那块堆内存泄漏了</strong>。编译器不会报错，程序也可能正常退出，所以它特别容易被忽略。</p>
+        </div>
+        <div class="conclusion-card">
+          <span class="conclusion-icon" aria-hidden="true">!</span>
+          <p><strong>一句话定性：</strong>父类指针可以指向子类对象，但 <code>delete</code> 时如果父类析构不是虚函数，只会调用父类析构，子类析构被跳过；子类里的堆内存（这里是 <code>m_Name</code>）来不及释放，造成内存泄漏。</p>
+        </div>
+      </article>
+      <aside class="scene-side" aria-label="事故现场终端输出与关键事实">
+        <div class="term-card">
+          <div class="term-head"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="term-head-label">终端 · 改前运行结果</span><span class="term-head-file">test00.cpp</span></div>
+          <pre class="term-body"><span class="term-cmd">$ g++ test00.cpp -o test00 &amp;&amp; ./test00</span><span class="term-line">Animal的构造函数调用</span><span class="term-line">Cat的构造函数调用</span><span class="term-line">汤姆小猫在说话</span><span class="term-line">Animal的析构函数调用</span><span class="term-line term-line--missing"><span class="term-del">Cat的析构函数调用</span><span class="term-missing-note">这一行没出现 → delete m_Name 没执行</span></span></pre>
+          <div class="term-foot"><span>编译不报错、运行也结束，但</span><b>“汤姆”的堆内存泄漏了</b></div>
+        </div>
+        <div class="scene-facts">
+          <div class="fact-chip fact-chip--bad"><small>WHAT LEAKS</small><strong>m_Name 指向的堆区 string</strong></div>
+          <div class="fact-chip fact-chip--bad"><small>WHY</small><strong>子类析构压根没被调用</strong></div>
+          <div class="fact-chip fact-chip--good"><small>THE FIX</small><strong>virtual ~Animal()</strong></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 原理 ============ -->
+<section class="section why" id="why" aria-labelledby="whyTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow"><span class="eyebrow-no">02</span><span class="eyebrow-label">原理拆解 · 为什么偏偏漏掉子类</span></span>
+      <h2 class="section-title" id="whyTitle">同一个 delete，<span class="hl">两种调用路线</span></h2>
+      <p class="section-lede">关键不在于“有几个析构函数”，而在于 <code>delete</code> 这次到底<strong>按谁的类型</strong>去找析构函数。父类析构加不加 <code>virtual</code>，决定了走哪条路。</p>
+    </div>
+    <div class="mech-grid">
+      <article class="mech-card">
+        <div class="mech-head"><span class="mech-tag">静态绑定 · 只看指针类型</span><span class="mech-badge">~Animal() 非虚</span></div>
+        <h3 class="mech-title">没有 virtual：父类指针，只叫得动父类析构</h3>
+        <div class="mech-flow"><span class="flow-pill flow-pill--ptr">Animal* animal</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-pill flow-pill--bad">Animal::~Animal()</span><span class="flow-stop">到此为止</span></div>
+        <p class="mech-body"><code>delete</code> 看到的是指针的静态类型 <code>Animal*</code>。析构函数不是虚函数，就按 <code>Animal</code> 这一层调用，不会顺着“对象实际是 <code>Cat</code>”去补调子类析构。</p>
+        <div class="mech-result mech-result--bad"><span class="mark" aria-hidden="true">✕</span><span>结果：Animal 清理了，Cat 的析构被跳过，堆区 m_Name 泄漏。</span></div>
+      </article>
+      <article class="mech-card mech-card--dynamic">
+        <div class="mech-head"><span class="mech-tag">动态绑定 · 看对象真实类型</span><span class="mech-badge">virtual ~Animal()</span></div>
+        <h3 class="mech-title">加了 virtual：先叫子类析构，再自动回父类</h3>
+        <div class="mech-flow"><span class="flow-pill flow-pill--ptr">delete animal</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-pill flow-pill--good">Cat::~Cat()</span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-pill flow-pill--base">Animal::~Animal()</span></div>
+        <p class="mech-body">父类析构声明为虚函数后，<code>delete</code> 会按对象的动态类型找到 <code>Cat::~Cat()</code>；子类析构执行完，编译器会自动接着调用父类析构。<strong>先子后父，一个都不少。</strong></p>
+        <div class="mech-result mech-result--good"><span class="mark" aria-hidden="true">✓</span><span>结果：先 Cat 后 Animal，m_Name 被 delete，两格都清理干净。</span></div>
+      </article>
+    </div>
+    <div class="lifecycle">
+      <div class="life-row">
+        <div class="life-label">构造 · 先有地基，再有房间</div>
+        <div class="life-track"><span class="life-node">Animal 构造</span><span class="life-arrow" aria-hidden="true">→</span><span class="life-node life-node--hot">Cat 构造</span></div>
+        <p class="life-note">构造 <code>Cat</code> 对象时，先调用父类 <code>Animal</code> 构造，再调用子类 <code>Cat</code> 构造。</p>
+      </div>
+      <div class="life-row life-row--die">
+        <div class="life-label">析构 · 先把房间收好，再拆地基</div>
+        <div class="life-track"><span class="life-node life-node--hot">Cat 析构</span><span class="life-arrow" aria-hidden="true">→</span><span class="life-node life-node--base">Animal 析构</span></div>
+        <p class="life-note">析构顺序正好和构造相反：先子类后父类。这正是 <code>virtual</code> 析构要保证的顺序。</p>
+      </div>
+    </div>
+    <div class="key-rule"><small>KEY RULE · 记住这一句</small>父类析构是虚函数时，<em>delete 一个父类指针</em>，会先调子类析构、再调父类析构；不是虚函数时，子类析构不会被调用。</div>
+    <p class="rigor-note">严格说：通过指向子类对象的父类指针 <code>delete</code>，而父类析构又非虚，属于未定义行为（Undefined Behavior）。本课按常见编译器的实际表现来讲——只调父类析构、子类资源泄漏——是为了让你看清问题；实际写代码时不要依赖这种“运气”。另外，子类析构 <code>Cat::~Cat()</code> 即使不写 <code>virtual</code>，也会自动覆盖父类的虚析构。</p>
+  </div>
+</section>
+<!-- ============ 03 析构开关实验室 ============ -->
+<section class="section lab-section" id="lab" aria-labelledby="labTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow"><span class="eyebrow-no">03</span><span class="eyebrow-label">核心实验 · 亲手拨动析构开关</span></span>
+      <h2 class="section-title" id="labTitle">一间<span class="hl">会漏的内存房</span>，三种拆法</h2>
+      <p class="section-lede">左边是本次编译的源码，右边是 <code>delete animal;</code> 发生时内存里的动静。先选模式，再按运行。盯着两格内存和终端：<strong>谁被清理？谁还亮着红灯？</strong></p>
+    </div>
+
+    <div class="lab-shell">
+      <div class="lab-chrome">
+        <span class="lab-file" id="labFile">test00_before.cpp</span>
+        <span class="lab-run-tag"><i aria-hidden="true"></i>离线模拟 · 对照 g++ 实测输出</span>
+      </div>
+
+      <div class="mode-bar" role="group" aria-label="选择析构函数写法">
+        <button type="button" class="mode-btn is-active" data-mode="nonvirtual" aria-pressed="true"><span class="mode-idx">01</span><span class="mode-text"><span class="mode-name">非虚析构</span><span class="mode-sub">~Animal() 没加 virtual</span></span></button>
+        <button type="button" class="mode-btn" data-mode="virtual" aria-pressed="false"><span class="mode-idx">02</span><span class="mode-text"><span class="mode-name">虚析构</span><span class="mode-sub">virtual ~Animal()</span></span></button>
+        <button type="button" class="mode-btn" data-mode="pure" aria-pressed="false"><span class="mode-idx">03</span><span class="mode-text"><span class="mode-name">纯虚析构</span><span class="mode-sub">virtual ~Animal() = 0</span></span></button>
+      </div>
+      <p class="mode-note" id="modeNote"></p>
+
+      <div class="lab-grid">
+        <div class="code-pane">
+          <div class="code-pane-head"><span class="active-file" id="codeFileLabel">test00_before.cpp</span><span id="codeHint">~Animal() 没有 virtual</span></div>
+          <pre class="code" id="labCode" tabindex="0" aria-label="当前模式的完整示例源码，可上下滚动"></pre>
+        </div>
+
+        <div class="stage-pane">
+          <div class="stage-top">
+            <p class="stage-status" id="stageStatus" data-tone="idle" role="status" aria-live="polite">准备就绪：父类指针 animal 指向堆上的 Cat 对象。</p>
+            <span class="leak-meter" id="leakMeter">待运行</span>
+          </div>
+
+          <div class="stage" id="stage" aria-label="delete animal 执行时的内存示意图">
+            <div class="ptr-row">
+              <span class="zone-tag">栈区</span>
+              <span class="ptr-chip" id="ptrAnimal"><b>animal</b> (Animal*) <i class="ptr-arrow" aria-hidden="true">→</i></span>
+              <span class="ptr-note" id="ptrNote">指向堆区里的 Cat</span>
+            </div>
+            <div class="object-card" id="objectCard">
+              <div class="object-meta"><span>堆区对象 · 占 2 格</span><span>·</span><span>new Cat("汤姆")</span></div>
+              <div class="object-cells">
+                <div class="mem-cell cell--animal" id="cellAnimal">
+                  <div class="cell-head"><span class="cell-role">父类部分</span><span class="cell-state" id="stateAnimal">完好</span></div>
+                  <span class="cell-title">Animal 子对象</span>
+                  <div class="cell-code"><code>virtual void speak() = 0;</code></div>
+                </div>
+                <div class="mem-cell cell--cat" id="cellCat">
+                  <div class="cell-head"><span class="cell-role">子类专属</span><span class="cell-state" id="stateCat">完好</span></div>
+                  <span class="cell-title">Cat 专属部分</span>
+                  <div class="cell-code"><code>string* m_Name;</code><code>→ new string("汤姆")</code></div>
+                </div>
+              </div>
+            </div>
+            <div class="name-link" aria-hidden="true"><span class="name-link-arrow">↑</span><span>m_Name 指向的堆内存</span></div>
+            <div class="name-box" id="nameBox">
+              <div class="name-head"><span class="heap-tag">堆区</span><span>string 对象 · new 出来的名字</span></div>
+              <span class="name-value">"汤姆"</span>
+              <span class="name-state" id="stateName">还占着内存</span>
+            </div>
+            <div class="stage-stamp" id="stageStamp" data-kind="warn" hidden>待运行</div>
+          </div>
+
+          <div class="lab-controls">
+            <button type="button" class="btn-lab btn-lab--primary" id="runLab"><span class="btn-ico" aria-hidden="true">▶</span><span id="runLabText">运行 delete animal;</span></button>
+            <button type="button" class="btn-lab btn-lab--ghost" id="resetLab"><span class="btn-ico" aria-hidden="true">↺</span>重置现场</button>
+            <span class="control-hint" id="controlHint">运行后：看哪一格先熄灯</span>
+          </div>
+
+          <div class="pure-row" id="pureRow" hidden>
+            <button type="button" class="switch" id="pureImpl" role="switch" aria-checked="false" aria-label="切换纯虚析构的类外实现"><span class="switch-knob"></span></button>
+            <div class="pure-copy"><strong><code>Animal::~Animal() { ... }</code> 类外实现</strong><span id="pureImplHint">关闭：只有声明 = 0，没有函数体</span></div>
+          </div>
+
+          <div class="log-wrap">
+            <div class="log-head"><span>TERMINAL · 运行日志</span><span>输出会追加在这里</span></div>
+            <div class="lab-log" id="labLog" role="log" aria-live="polite" aria-label="实验运行日志"><div class="log-line log-line--hint"><span class="log-bullet">$</span><span class="log-text">选择一种模式，点击「运行 delete animal;」开始实验。</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <ul class="lab-legend" aria-label="内存颜色图例">
+      <li><i class="legend-dot legend-dot--animal" aria-hidden="true"></i><span><b>黄油色</b>父类子对象</span></li>
+      <li><i class="legend-dot legend-dot--cat" aria-hidden="true"></i><span><b>薄荷色</b>子类专属部分</span></li>
+      <li><i class="legend-dot legend-dot--name" aria-hidden="true"></i><span><b>浅蓝色</b>m_Name 指向的堆内存</span></li>
+      <li><i class="legend-dot" style="background:repeating-linear-gradient(135deg,#f7cdc0 0 4px,#f1bda9 4px 8px);" aria-hidden="true"></i><span><b>红色斜纹</b>泄漏 · 仍被占用</span></li>
+    </ul>
+    <p class="lab-foot">说明：这是按 g++ 实测行为绘制的教学演示，不是真实调试器；每一步的输出与真实运行一致。非虚析构下“只清父类、子类残留”是常见实现表现，C++ 标准将其列为未定义行为，所以修复方式永远是给父类析构加 virtual，而不是依赖这个现象。</p>
+  </div>
+</section>
+<!-- ============ 04 生活比喻 ============ -->
+<section class="section analogies" id="analogies" aria-labelledby="analogiesTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow"><span class="eyebrow-no">04</span><span class="eyebrow-label">生活比喻 · 把内存讲成人话</span></span>
+      <h2 class="section-title" id="analogiesTitle">如果代码太抽象，<span class="hl">就想想生活</span></h2>
+      <p class="section-lede">三个小故事，分别对应“为什么泄漏”“为什么要先子后父”“为什么纯虚析构还要写实现”。读完再回实验室，那两格内存会顺眼很多。</p>
+    </div>
+
+    <div class="analogy-grid">
+      <article class="analogy-card">
+        <div class="analogy-top">
+          <div class="analogy-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="16" width="32" height="23" rx="5"/><path d="M15 16v-3a9 9 0 0 1 18 0v3"/><circle cx="24" cy="26" r="3.6"/><path d="M24 29.6V34"/></svg></div>
+          <div><span class="analogy-no">比喻 01</span> <span class="analogy-scene">退房 · 保险箱</span></div>
+        </div>
+        <h3 class="analogy-title">退房时，<span class="u-mark">只退了房东的房</span>？</h3>
+        <div class="analogy-body">
+          <p>猫先生住进一间叫 <code>Cat</code> 的房间。退房前，他得先打开自己租来的保险箱，把里面的东西清空还回去——这就是 <code>Cat::~Cat()</code> 里的 <code>delete m_Name;</code>。</p>
+          <p>前台手里的订单抬头写的是 <code>Animal*</code>。如果订单上没有“按实际入住人的流程退房”这句备注（析构不是 <code>virtual</code>），前台就只按 <code>Animal</code> 的流程清点了房东的家具，猫先生的保险箱根本没打开。</p>
+          <p>保险箱还租着、内存还占着——这就是被漏掉的堆内存。在订单上加一句 <code>virtual</code>，前台就会先按猫先生的流程退保险箱，再回到父类做基础清点。</p>
+        </div>
+        <div class="analogy-map">
+          <span class="analogy-map-label">对照到代码</span>
+          <code>Animal* animal</code><span>→</span><span>只写着父类抬头的订单</span>
+          <code>m_Name</code><span>→</span><span>租来的保险箱</span>
+          <code>virtual</code><span>→</span><span>“按实际入住人流程退房”的备注</span>
+        </div>
+      </article>
+
+      <article class="analogy-card">
+        <div class="analogy-top">
+          <div class="analogy-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 34h34"/><path d="M10 34c0-3 3-4 14-4s14 1 14 4"/><path d="M11 27h26"/><path d="M7 21h34"/><path d="M10 21c0-3 3-4 14-4s14 1 14 4"/><path d="M13 14h22"/><path d="M17 9h14"/></svg></div>
+          <div><span class="analogy-no">比喻 02</span> <span class="analogy-scene">叠盘子 · 拆盘子</span></div>
+        </div>
+        <h3 class="analogy-title">叠盘子：先放上去的，<span class="u-mark">最后才收</span></h3>
+        <div class="analogy-body">
+          <p>构造一个 <code>Cat</code> 像叠盘子：先摆底层的大盘 <code>Animal</code>，再叠上层的小盘 <code>Cat</code>——所以构造是<strong>先父后子</strong>。</p>
+          <p>收的时候当然反过来：先收上层的小盘 <code>Cat</code>，再收底层的大盘 <code>Animal</code>。<code>Cat::~Cat()</code> 里的 <code>delete m_Name;</code> 就是“小盘上的东西”，必须先被处理。</p>
+          <p><code>virtual</code> 像在底盘上贴了张字条：“收的时候，从最上面开始。”没贴字条时，<code>delete animal;</code> 从父类指针伸手一抽，只把底盘抽走了，子类那层没人收拾——资源漏了。</p>
+        </div>
+        <div class="analogy-map">
+          <span class="analogy-map-label">对照到代码</span>
+          <code>Animal</code> 构造<span>→</span><span>先摆底层大盘</span>
+          <code>Cat</code> 构造<span>→</span><span>再叠上层小盘</span>
+          <code>virtual</code><span>→</span><span>“从最上层开始收”的字条</span>
+          <code>Cat</code> 析构<span>→</span><span>先收走上层</span>
+        </div>
+      </article>
+
+      <article class="analogy-card">
+        <div class="analogy-top">
+          <div class="analogy-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="6" width="30" height="36" rx="4"/><path d="M16 15h16"/><path d="M16 22h10"/><path d="M16 29h7"/><path d="M29 30l3.5 3.5L39 26"/></svg></div>
+          <div><span class="analogy-no">比喻 03</span> <span class="analogy-scene">菜单 · 后厨</span></div>
+        </div>
+        <h3 class="analogy-title">菜单上的“必点菜”，<span class="u-mark">后厨也得会做</span></h3>
+        <div class="analogy-body">
+          <p>纯虚函数像菜单上写“招牌菜”：只标个名字和 <code>= 0</code>，不要求写做法；子类必须自己重写，否则子类也是抽象类。</p>
+          <p>纯虚析构更像在菜单上加了一道“必点的基础菜”：<code>virtual ~Animal() = 0;</code> 说明“这份菜单不单卖，只拿来配套餐”——<code>Animal</code> 成了抽象类，不能 <code>Animal a;</code>；但后厨仍得把这道菜的做法写出来：类外实现 <code>Animal::~Animal() { ... }</code>。</p>
+          <p>为什么不能只写 <code>= 0</code>？因为子类析构结束后，编译器会自动回来调用父类析构；父类也可能有堆数据要清理。纯虚析构只写声明不写实现，链接器就会抱怨“后厨没有这道菜”。</p>
+        </div>
+        <div class="analogy-map">
+          <span class="analogy-map-label">对照到代码</span>
+          <code>= 0</code><span>→</span><span>菜单上的“必点”标记</span>
+          <code>Animal::~Animal(){}</code><span>→</span><span>后厨必须写好的基础做法</span>
+          <span>抽象类 → 不单卖、只做套餐的菜单</span>
+        </div>
+      </article>
+    </div>
+
+    <div class="analogy-recap">
+      <span class="recap-label">把比喻收回代码</span>
+      <span class="recap-item">退房查的是<strong>实际入住人</strong> → <code>delete</code> 按动态类型调析构</span>
+      <span class="recap-sep" aria-hidden="true">/</span>
+      <span class="recap-item">叠盘<strong>后放先收</strong> → 析构<strong>先子后父</strong></span>
+      <span class="recap-sep" aria-hidden="true">/</span>
+      <span class="recap-item">纯虚析构<strong>必点也必须会做</strong> → <code>= 0</code> + 类外实现，且类是抽象类</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 语法与对照 ============ -->
+<section class="section syntax" id="syntax" aria-labelledby="syntaxTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow"><span class="eyebrow-no">05</span><span class="eyebrow-label">语法与对照 · 把规则收进口袋</span></span>
+      <h2 class="section-title" id="syntaxTitle">两种写法，<span class="hl">一张对照表</span></h2>
+      <p class="section-lede">虚析构是在析构函数前加 <code>virtual</code>；纯虚析构是在虚析构后面再加 <code>= 0</code>，并且必须在类外写出实现。先看语法长什么样，再对比该选谁。</p>
+    </div>
+
+    <div class="syntax-grid">
+      <article class="syntax-card">
+        <div class="syntax-head"><span class="syntax-tag">虚析构 · virtual destructor</span><span class="syntax-pill">类内写，带函数体</span></div>
+        <h3 class="syntax-title">父类析构前，加一个 <code>virtual</code></h3>
+        <pre class="syntax-code" aria-label="虚析构语法示例"><span class="tok-kw">class</span> <span class="tok-type">Animal</span> {
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">virtual</span> ~<span class="tok-type">Animal</span>() {        <span class="tok-com">// 关键是这个 virtual</span>
+        cout &lt;&lt; <span class="tok-str">"Animal的析构函数调用"</span> &lt;&lt; endl;
+    }
+};</pre>
+        <ul class="syntax-list">
+          <li><code>virtual</code> 写在父类析构函数声明前；析构函数照样有函数体，可以写清理代码。</li>
+          <li>之后 <code>delete</code> 父类指针，会按对象真实类型调用子类析构，再自动调用父类析构：<strong>先子后父</strong>。</li>
+          <li>子类析构会自动覆盖父类虚析构，<code>Cat::~Cat()</code> <strong>不必</strong>再写一次 <code>virtual</code>。</li>
+          <li>普通虚析构不会让类变成抽象类；若没有其他纯虚函数，<code>Animal</code> 仍可实例化。</li>
+        </ul>
+      </article>
+
+      <article class="syntax-card syntax-card--pure">
+        <div class="syntax-head"><span class="syntax-tag">纯虚析构 · pure virtual destructor</span><span class="syntax-pill">类内 = 0 + 类外实现</span></div>
+        <h3 class="syntax-title">写成 <code>= 0</code>，但实现跑不掉</h3>
+        <pre class="syntax-code" aria-label="纯虚析构语法示例"><span class="tok-kw">class</span> <span class="tok-type">Animal</span> {
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">virtual</span> ~<span class="tok-type">Animal</span>() = <span class="tok-num">0</span>;       <span class="tok-com">// 类内：纯虚析构的声明</span>
+};
+
+<span class="tok-type">Animal</span>::~<span class="tok-type">Animal</span>() {              <span class="tok-com">// 类外：必须有实现</span>
+    cout &lt;&lt; <span class="tok-str">"Animal的纯虚析构函数调用"</span> &lt;&lt; endl;
+}</pre>
+        <ul class="syntax-list">
+          <li>类内写 <code>virtual ~Animal() = 0;</code>，替代普通虚析构——<strong>二者只留一个</strong>。</li>
+          <li>必须在类外写 <code>Animal::~Animal() { ... }</code>：不加 <code>virtual</code>、不加 <code>= 0</code>，但要加 <code>Animal::</code> 作用域。</li>
+          <li class="is-warn">只写 <code>= 0</code> 不写实现：编译能过，<strong>链接失败</strong>。VS 提示“无法解析的外部命令”，g++ 提示 <code>undefined reference to 'Animal::~Animal()'</code>。</li>
+          <li>有纯虚析构的类<strong>也是抽象类</strong>，不能创建对象；哪怕一个别的纯虚函数都没有。和纯虚函数不同：纯虚函数通常只要 <code>= 0</code>，纯虚析构却必须给实现。</li>
+        </ul>
+      </article>
+    </div>
+
+    <div class="why-pure">
+      <div>
+        <h3>为什么都 <code>= 0</code> 了，还要写函数体？</h3>
+        <p>因为子类析构结束后，编译器一定会自动调用父类析构。父类也可能有堆区数据等着清理——你不能让它“无家可归”。<code>= 0</code> 只是告诉编译器“这个类是抽象的”，不是“这个函数不用存在”。</p>
+      </div>
+      <div class="why-steps" aria-label="纯虚析构的链接与运行步骤">
+        <div class="why-step"><span class="why-step-no">1</span><span>delete animal; → 先执行 Cat::~Cat()</span><span class="why-step-ok">子类先退场</span></div>
+        <div class="why-step why-step--bad"><span class="why-step-no">2</span><span>再调用 Animal::~Animal()，却只有 = 0 声明</span><span class="why-step-ok">链接器：找不到实现</span></div>
+        <div class="why-step"><span class="why-step-no">3</span><span>类外补上 Animal::~Animal() { ... } 后重编译</span><span class="why-step-ok">链接通过</span></div>
+        <div class="why-step"><span class="why-step-no">4</span><span>先 Cat，再 Animal 的纯虚析构实现</span><span class="why-step-ok">两格都清理</span></div>
+      </div>
+    </div>
+
+    <div class="compare-block">
+      <div class="compare-head"><h3>虚析构 vs 纯虚析构：一眼看懂</h3><span>TABLE · SIDE BY SIDE</span></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="虚析构与纯虚析构对照表，可左右滚动">
+        <table class="compare-table">
+          <caption class="sr-only">虚析构、纯虚析构与非虚析构一览</caption>
+          <thead><tr><th scope="col">对比项</th><th scope="col">虚析构 virtual ~Animal()</th><th scope="col">纯虚析构 virtual ~Animal() = 0</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">写法</th><td><code>virtual ~Animal() { ... }</code></td><td>类内 <code>virtual ~Animal() = 0;</code>，再加类外 <code>Animal::~Animal() { ... }</code></td></tr>
+            <tr><th scope="row">要写函数体吗</th><td><span class="cell-good">要</span>，在父类析构里写父类自己的清理代码</td><td><span class="cell-warn">也要</span>，类外实现必须有；只写 <code>= 0</code> 会链接失败</td></tr>
+            <tr><th scope="row">类还是抽象类吗</th><td>不一定；若没有其他纯虚函数，<code>Animal</code> 可以实例化</td><td><span class="cell-warn">是</span>；有纯虚析构即抽象类，不能 <code>Animal a;</code></td></tr>
+            <tr><th scope="row">delete 父类指针</th><td><span class="cell-good">先子后父</span>，两格都清理</td><td><span class="cell-good">先子后父</span>，两格都清理</td></tr>
+            <tr><th scope="row">能解决子类堆内存泄漏吗</th><td><span class="cell-good">能</span></td><td><span class="cell-good">能</span></td></tr>
+            <tr><th scope="row">和纯虚函数比</th><td>不是纯虚函数；析构照常被调用，不靠子类“重写”才生效</td><td>带 <code>= 0</code> 却和纯虚函数规则不同：纯虚函数通常只需 <code>= 0</code>，纯虚析构必须同时给实现</td></tr>
+            <tr><th scope="row">适用场景</th><td>基类可能被单独实例化；子类有堆资源、需要多态 <code>delete</code> 安全时，给父类析构加 <code>virtual</code></td><td>基类本就该是抽象接口（例如已有纯虚函数 <code>speak()</code>），又需要安全多态析构；或希望禁止基类实例化时</td></tr>
+            <tr><th scope="row">如果子类没有堆数据</th><td>不是必须写；本课写是因为 <code>Cat</code> 用 <code>new</code> 了 <code>m_Name</code></td><td>也不是逢类必写；没有子类堆数据要清理时可以不写，避免无谓地让类不可实例化</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="takeaways" aria-label="本课三条总结">
+      <div class="takeaway"><span class="takeaway-no">01</span><div><h4>同一个问题，两把钥匙</h4><p>虚析构和纯虚析构都用来解决“通过父类指针 delete 子类对象时，子类析构走不到”的问题；只要子类有堆数据要清理，就要让父类析构是虚的。</p></div></div>
+      <div class="takeaway"><span class="takeaway-no">02</span><div><h4>不是逢类必写</h4><p>如果子类没有堆区数据需要清理，可以不写虚析构或纯虚析构。本课案例特殊在 <code>Cat</code> 把 <code>m_Name</code> <code>new</code> 到了堆区。</p></div></div>
+      <div class="takeaway"><span class="takeaway-no">03</span><div><h4>纯虚析构 = 抽象类</h4><p>拥有纯虚析构的类也是抽象类，无法实例化对象；普通虚析构（没有其他纯虚函数时）不阻止实例化。纯虚析构还必须类外实现。</p></div></div>
+    </div>
+
+    <div class="faq-card">
+      <div>
+        <span class="faq-label">课后追问 · FAQ</span>
+        <h3>以后每写一个类，都要加虚析构吗？</h3>
+      </div>
+      <div>
+        <p><strong>不用。</strong>老师在课尾专门问过这个问题：不是所有代码都要写。只有当你打算通过父类指针管理子类对象，而且子类有堆区数据需要由它自己的析构函数清理时，父类析构才需要是虚的（<code>virtual</code>）或纯虚的（<code>= 0</code>）。</p>
+        <p>如果子类没有堆数据要清理，可以不为父类加虚析构；如果一个类根本不打算当多态基类，也不必加。纯虚析构则多一个用途：把基类变成不可实例化的抽象类，同时保留安全的多态析构链——代价是记得在类外补上 <code>Animal::~Animal() { ... }</code>。</p>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ============ 06 完整代码 ============ -->
+<section class="section vault" id="code" aria-labelledby="codeTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow"><span class="eyebrow-no">06</span><span class="eyebrow-label">完整代码 · 复制就能跑</span></span>
+      <h2 class="section-title" id="codeTitle">把三种写法，<span class="hl">收进同一个抽屉</span></h2>
+      <p class="section-lede">三份完整代码只差析构函数那几行。切换标签查看源码与预期输出；复制后保存为 <code>.cpp</code>，用 <code>g++ 文件名.cpp -std=c++11 -o 文件名</code> 编译即可。建议亲手改一改、跑一跑。</p>
+    </div>
+
+    <div class="vault-shell">
+      <div class="vault-top">
+        <div class="vault-tabs" role="tablist" aria-label="选择完整代码版本">
+          <button type="button" class="vault-tab vault-tab--good" id="vaultTabVirtual" role="tab" aria-selected="true" aria-controls="vaultPanel" tabindex="0" data-variant="virtual"><span class="vault-tab-no">01</span><span class="vault-tab-dot" aria-hidden="true"></span>虚析构</button>
+          <button type="button" class="vault-tab vault-tab--pure" id="vaultTabPure" role="tab" aria-selected="false" aria-controls="vaultPanel" tabindex="-1" data-variant="pure"><span class="vault-tab-no">02</span><span class="vault-tab-dot" aria-hidden="true"></span>纯虚析构</button>
+          <button type="button" class="vault-tab vault-tab--bad" id="vaultTabNonvirtual" role="tab" aria-selected="false" aria-controls="vaultPanel" tabindex="-1" data-variant="nonvirtual"><span class="vault-tab-no">03</span><span class="vault-tab-dot" aria-hidden="true"></span>非虚析构 · 反面教材</button>
+        </div>
+        <button type="button" class="copy-btn" id="copyCode"><span aria-hidden="true">⧉</span><span id="copyCodeText">复制当前代码</span></button>
+      </div>
+      <div class="vault-panes" id="vaultPanel" role="tabpanel" aria-labelledby="vaultTabVirtual" tabindex="-1">
+        <div class="vault-code-pane">
+          <pre class="vault-code" id="vaultCode" tabindex="0" aria-label="当前选中的完整示例源码，可上下滚动"></pre>
+        </div>
+        <aside class="vault-side" aria-label="示例说明与预期输出">
+          <span class="vault-kicker" id="vaultKicker">推荐写法 · 已修复</span>
+          <h3 id="vaultTitle">给父类析构，加一个 virtual</h3>
+          <p id="vaultDesc"></p>
+          <div class="vault-chips" id="vaultChips" aria-label="代码特征"></div>
+          <div class="vault-out-head"><span id="vaultOutLabel">终端输出 · test01</span><span>预期结果</span></div>
+          <pre class="vault-output" id="vaultOutput" aria-label="预期终端输出" tabindex="0"></pre>
+          <div class="vault-note" id="vaultNote"></div>
+        </aside>
+      </div>
+    </div>
+    <p class="vault-hint">三份代码共用同一个类设计：<code>Animal</code> 有纯虚函数 <code>speak()</code>，<code>Cat</code> 重写它并在堆区 <code>new string</code> 存名字。唯一变量是 <code>Animal</code> 析构的写法——这也是本课唯一要你带走的手艺。</p>
+  </div>
+</section>
+
+<!-- ============ 07 随堂小测 ============ -->
+<section class="section quiz" id="quiz" aria-labelledby="quizTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow"><span class="eyebrow-no">07</span><span class="eyebrow-label">随堂小测 · 5 题 · 选错也能重来</span></span>
+      <h2 class="section-title" id="quizTitle">5 道题，<span class="hl">把 virtual 用明白</span></h2>
+      <p class="section-lede">选错不扣分，会告诉你为什么错；选对后本题锁定并给出解析。全对时，析构事务所给你盖章。先在心里作答，再点选项。</p>
+    </div>
+
+    <div class="quiz-shell">
+      <div class="quiz-top">
+        <div class="quiz-top-copy"><b>QUIZ</b><span>选一个选项作答 · 答错可重试 · 选对锁定并看解析</span></div>
+        <div class="quiz-score"><span>已答对</span><b id="quizScore">0 / 5</b><div class="quiz-progress" id="quizProgressWrap" role="progressbar" aria-label="已答对题数" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><i id="quizProgress"></i></div></div>
+      </div>
+
+      <form id="quizForm" novalidate aria-label="虚析构与纯虚析构小测">
+        <ol class="quiz-list">
+          <li class="quiz-item" data-qid="q1">
+            <div class="q-head"><span class="q-no">Q1</span><span class="q-tag">读输出 · 非虚析构</span><span class="q-status" data-state="idle">未作答</span></div>
+            <p class="q-prompt" id="q1Prompt"><code>Animal</code> 的析构函数<strong>没有</strong> <code>virtual</code>，<code>Cat</code> 的析构里有 <code>delete m_Name;</code>。执行 <code>Animal* animal = new Cat("汤姆"); delete animal;</code> 后，最可能看到什么？</p>
+            <div class="options" role="group" aria-labelledby="q1Prompt">
+              <button type="button" class="option" aria-pressed="false" data-key="A"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">先输出 <code>Cat的析构函数调用</code>，再输出 <code>Animal的析构函数调用</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button type="button" class="option" aria-pressed="false" data-key="B"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">只输出 <code>Animal的析构函数调用</code>，<code>Cat</code> 的析构没走</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button type="button" class="option" aria-pressed="false" data-key="C"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">只输出 <code>Cat的析构函数调用</code>，父类析构不调用</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button type="button" class="option" aria-pressed="false" data-key="D"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">两个析构都不调用，因为 <code>Animal</code> 有纯虚函数</span><span class="opt-mark" aria-hidden="true"></span></button>
+            </div>
+            <div class="feedback" id="fb-q1" role="status" hidden></div>
+          </li>
+
+          <li class="quiz-item" data-qid="q2">
+            <div class="q-head"><span class="q-no">Q2</span><span class="q-tag">改代码 · 修复泄漏</span><span class="q-status" data-state="idle">未作答</span></div>
+            <p class="q-prompt" id="q2Prompt">想让 <code>delete animal;</code> 先清理 <code>Cat</code> 的堆区名字、再清理 <code>Animal</code> 那一格。下面哪种改法正确？</p>
+            <div class="options" role="group" aria-labelledby="q2Prompt">
+              <button type="button" class="option" aria-pressed="false" data-key="A"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">在 <code>Cat::~Cat()</code> 前加 <code>virtual</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button type="button" class="option" aria-pressed="false" data-key="B"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">在 <code>main</code> 里先 <code>delete (Cat*)animal;</code>，再 <code>delete animal;</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button type="button" class="option" aria-pressed="false" data-key="C"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">在 <code>Animal::~Animal()</code> 前加 <code>virtual</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button type="button" class="option" aria-pressed="false" data-key="D"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">把 <code>Animal</code> 改成抽象类就行，不必改析构</span><span class="opt-mark" aria-hidden="true"></span></button>
+            </div>
+            <div class="feedback" id="fb-q2" role="status" hidden></div>
+          </li>
+
+          <li class="quiz-item" data-qid="q3">
+            <div class="q-head"><span class="q-no">Q3</span><span class="q-tag">纯虚析构 · 链接阶段</span><span class="q-status" data-state="idle">未作答</span></div>
+            <p class="q-prompt" id="q3Prompt">把类内析构改成 <code>virtual ~Animal() = 0;</code>，却没有在类外写 <code>Animal::~Animal()</code>。接着编译运行，会发生什么？</p>
+            <div class="options" role="group" aria-labelledby="q3Prompt">
+              <button type="button" class="option" aria-pressed="false" data-key="A"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">一切正常，<code>= 0</code> 只是让 <code>Animal</code> 变成抽象类</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button type="button" class="option" aria-pressed="false" data-key="B"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">编译阶段就语法错误，因为析构函数不能写 <code>= 0</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button type="button" class="option" aria-pressed="false" data-key="C"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">能运行，只是最后不打印 <code>Animal</code> 的析构信息</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button type="button" class="option" aria-pressed="false" data-key="D"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">编译能过、链接失败，提示找不到 <code>Animal::~Animal()</code> 的实现</span><span class="opt-mark" aria-hidden="true"></span></button>
+            </div>
+            <div class="feedback" id="fb-q3" role="status" hidden></div>
+          </li>
+
+          <li class="quiz-item" data-qid="q4">
+            <div class="q-head"><span class="q-no">Q4</span><span class="q-tag">抽象类 · 能不能实例化</span><span class="q-status" data-state="idle">未作答</span></div>
+            <p class="q-prompt" id="q4Prompt"><code>Animal</code> 只有一个纯虚析构 <code>virtual ~Animal() = 0;</code>（并且在类外补了实现），没有其他纯虚函数。下列哪个说法正确？</p>
+            <div class="options" role="group" aria-labelledby="q4Prompt">
+              <button type="button" class="option" aria-pressed="false" data-key="A"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">可以定义 <code>Animal a;</code>，因为已经补了实现</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button type="button" class="option" aria-pressed="false" data-key="B"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">不能定义 <code>Animal a;</code>；但可以 <code>Animal* animal = new Cat("汤姆");</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button type="button" class="option" aria-pressed="false" data-key="C"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">可以定义 <code>Animal a;</code>，只要没有其他纯虚函数</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button type="button" class="option" aria-pressed="false" data-key="D"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">不能定义 <code>Animal a;</code>，也不能用 <code>Animal*</code> 指向 <code>Cat</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+            </div>
+            <div class="feedback" id="fb-q4" role="status" hidden></div>
+          </li>
+
+          <li class="quiz-item" data-qid="q5">
+            <div class="q-head"><span class="q-no">Q5</span><span class="q-tag">选择 · 什么时候用</span><span class="q-status" data-state="idle">未作答</span></div>
+            <p class="q-prompt" id="q5Prompt">关于虚析构、纯虚析构的适用场景，哪一项说得对？</p>
+            <div class="options" role="group" aria-labelledby="q5Prompt">
+              <button type="button" class="option" aria-pressed="false" data-key="A"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">子类没有堆区数据要清理，可以不为父类加虚析构；希望基类不可实例化时可用纯虚析构，但要记得类外实现</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button type="button" class="option" aria-pressed="false" data-key="B"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">只要写继承，父类就必须写纯虚析构</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button type="button" class="option" aria-pressed="false" data-key="C"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">纯虚析构比虚析构“高级”，所以任何类都应优先写纯虚析构</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button type="button" class="option" aria-pressed="false" data-key="D"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">虚析构和纯虚析构只要写了 <code>= 0</code> 就够了，不需要实现</span><span class="opt-mark" aria-hidden="true"></span></button>
+            </div>
+            <div class="feedback" id="fb-q5" role="status" hidden></div>
+          </li>
+        </ol>
+      </form>
+    </div>
+
+    <div class="quiz-recap" id="quizRecap" tabindex="-1" hidden>
+      <span class="quiz-recap-stamp">ALL CLEAR · 5 / 5</span>
+      <div><h3>全对！析构事务所准你结业。</h3><p>带走三件事：子类有堆数据要清理 → 父类析构加 <code>virtual</code>；纯虚析构 = 类内 <code>= 0</code> + 类外实现，而且类是抽象类；子类没有堆数据要清理，不必逢类就写。</p></div>
+    </div>
+
+    <div class="quiz-actions">
+      <button type="button" class="btn btn-primary" id="resetQuiz"><span class="btn-ico" aria-hidden="true">↺</span>再做一遍</button>
+      <a class="btn-quiet" href="#lab">回到实验台，再跑一次<span class="arrow" aria-hidden="true">↑</span></a>
+    </div>
+  </div>
+</section>
+</main>
+<!-- ============ 页脚 ============ -->
+<footer class="site-footer">
+  <div class="wrap footer-main">
+    <div class="footer-brand">
+      <a class="brand" href="#top" aria-label="析构事务所，回到页面顶部">
+        <span class="brand-mark" aria-hidden="true">~</span>
+        <span class="brand-text"><strong>析构事务所</strong><small>C++ · LESSON 58</small></span>
+      </a>
+      <p class="footer-tagline">C++ 第 58 课《虚析构和纯虚析构》互动学习笔记。把 <b>delete 的最后一程</b> 看明白，比背十遍语法更管用。</p>
+    </div>
+    <div class="footer-col">
+      <h3>本课路线</h3>
+      <ul>
+        <li><a href="#scene"><span>01</span>事故现场</a></li>
+        <li><a href="#why"><span>02</span>原理拆解</a></li>
+        <li><a href="#lab"><span>03</span>析构开关实验室</a></li>
+        <li><a href="#analogies"><span>04</span>三个生活比喻</a></li>
+        <li><a href="#syntax"><span>05</span>语法与对照表</a></li>
+        <li><a href="#code"><span>06</span>完整代码</a></li>
+        <li><a href="#quiz"><span>07</span>随堂小测</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h3>带走三句话</h3>
+      <ul class="footer-points">
+        <li><span>子类有堆数据要清理 → 父类析构加 <code>virtual</code>，让 delete 先子后父。</span></li>
+        <li><span>纯虚析构：类内 <code>virtual ~Animal() = 0;</code> + 类外 <code>Animal::~Animal() { ... }</code>，类是抽象类。</span></li>
+        <li><span>子类没有堆数据要清理，不必逢类就写虚析构。</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <span>个人学习整理 · 仅作学习交流</span>
+    <span>基于黑马程序员 C++ 从 0 到 1 第 58 课转写稿校正整理 · 示例经 g++ 验证</span>
+    <a href="#top">回到顶部 ↑</a>
+  </div>
+</footer>
+<noscript><div class="wrap" style="padding:20px 0"><p style="padding:14px 16px;border:1.5px solid var(--ink);border-radius:12px;background:var(--butter);font-weight:700">本课件的代码高亮、析构开关实验室、完整代码库和小测需要启用 JavaScript；静态正文、比喻与对照表仍可阅读。</p></div></noscript>
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     0 · 源码数据（与 g++ 实测输出一致）
+     ============================================================ */
+  var CODE_NONVIRTUAL = `#include <iostream>
+#include <string>
+using namespace std;
+
+class Animal {
+public:
+    Animal() { cout << "Animal的构造函数调用" << endl; }
+    virtual void speak() = 0;
+
+    ~Animal() { cout << "Animal的析构函数调用" << endl; }
+};
+
+class Cat : public Animal {
+public:
+    Cat(string name) {
+        cout << "Cat的构造函数调用" << endl;
+        m_Name = new string(name);
+    }
+    void speak() { cout << *m_Name << "小猫在说话" << endl; }
+    ~Cat() {
+        cout << "Cat的析构函数调用" << endl;
+        if (m_Name != NULL) {
+            delete m_Name;
+            m_Name = NULL;
+        }
+    }
+private:
+    string* m_Name;
+};
+
+int main() {
+    Animal* animal = new Cat("汤姆");
+    animal->speak();
+    delete animal;
+    return 0;
+}`;
+
+  var CODE_VIRTUAL = `#include <iostream>
+#include <string>
+using namespace std;
+
+class Animal {
+public:
+    Animal() { cout << "Animal的构造函数调用" << endl; }
+    virtual void speak() = 0;
+
+    virtual ~Animal() { cout << "Animal的析构函数调用" << endl; }
+};
+
+class Cat : public Animal {
+public:
+    Cat(string name) {
+        cout << "Cat的构造函数调用" << endl;
+        m_Name = new string(name);
+    }
+    void speak() { cout << *m_Name << "小猫在说话" << endl; }
+    ~Cat() {
+        cout << "Cat的析构函数调用" << endl;
+        if (m_Name != NULL) {
+            delete m_Name;
+            m_Name = NULL;
+        }
+    }
+private:
+    string* m_Name;
+};
+
+int main() {
+    Animal* animal = new Cat("汤姆");
+    animal->speak();
+    delete animal;
+    return 0;
+}`;
+
+  var PURE_TEMPLATE = `#include <iostream>
+#include <string>
+using namespace std;
+
+class Animal {
+public:
+    Animal() { cout << "Animal的构造函数调用" << endl; }
+    virtual void speak() = 0;
+
+    virtual ~Animal() = 0;   // 纯虚析构：类内只有声明
+};
+
+//@@PURE_IMPL@@
+
+class Cat : public Animal {
+public:
+    Cat(string name) {
+        cout << "Cat的构造函数调用" << endl;
+        m_Name = new string(name);
+    }
+    void speak() { cout << *m_Name << "小猫在说话" << endl; }
+    ~Cat() {
+        cout << "Cat的析构函数调用" << endl;
+        if (m_Name != NULL) {
+            delete m_Name;
+            m_Name = NULL;
+        }
+    }
+private:
+    string* m_Name;
+};
+
+int main() {
+    Animal* animal = new Cat("汤姆");
+    animal->speak();
+    delete animal;
+    return 0;
+}`;
+
+  var PURE_IMPL_ON = `// 类外实现：不加 virtual、不写 = 0，但要写 Animal::
+Animal::~Animal() {
+    cout << "Animal的纯虚析构函数调用" << endl;
+}`;
+
+  var PURE_IMPL_OFF = `// 这里缺少类外实现：Animal::~Animal() { ... } 没写，链接会报错`;
+
+  function buildPureCode(withImpl) {
+    return PURE_TEMPLATE.replace('//@@PURE_IMPL@@', withImpl ? PURE_IMPL_ON : PURE_IMPL_OFF);
+  }
+
+  var EXAMPLES = {
+    nonvirtual: { file: 'test00_before.cpp', code: CODE_NONVIRTUAL },
+    virtual: { file: 'test01.cpp', code: CODE_VIRTUAL },
+    pure: { file: 'test02.cpp', code: null }
+  };
+
+  var MODE_NOTES = {
+    nonvirtual: '<strong>非虚析构：</strong>父类析构没有 <code>virtual</code>。delete 一个 <code>Animal*</code> 时只按指针类型调用 <code>Animal::~Animal()</code>，<code>Cat</code> 的析构被跳过。',
+    virtual: '<strong>虚析构：</strong>在父类析构前加 <code>virtual</code>。delete 时按对象真实类型先调用 <code>Cat::~Cat()</code>，再自动调用 <code>Animal::~Animal()</code>。',
+    pure: '<strong>纯虚析构：</strong><code>virtual ~Animal() = 0;</code> 让 <code>Animal</code> 成为抽象类。<code>= 0</code> 只是声明，类外还必须写 <code>Animal::~Animal() { ... }</code> 的实现，否则链接失败。'
+  };
+
+  /* ============================================================
+     1 · 迷你 C++ 着色器：逐行扫描 → 文本节点 / 自绘 span
+     ============================================================ */
+  var TOKEN_RE = /(\/\/.*$)|("(?:\\.|[^"\\])*")|(^[ \t]*#[^\n]*)|(\b(?:class|public|private|protected|virtual|void|int|return|new|delete|if|else|using|namespace|const|static|this|true|false|operator|override|friend|inline|template|typename|nullptr|NULL)\b)|(\b(?:Animal|Cat|string|cout|endl)\b)|(\b\d+\b)|(\b[A-Za-z_]\w*(?=\s*\())|(->|::|<<|>>|==|!=|<=|>=|[=+\-*\/<>!~&|;{}()\[\],.])/gm;
+
+  function tokenizeLine(line) {
+    var parts = [];
+    var last = 0;
+    var m;
+    TOKEN_RE.lastIndex = 0;
+    while ((m = TOKEN_RE.exec(line)) !== null) {
+      if (m.index > last) parts.push({ cls: '', text: line.slice(last, m.index) });
+      var cls = '';
+      if (m[1] !== undefined) cls = 'tok-com';
+      else if (m[2] !== undefined) cls = 'tok-str';
+      else if (m[3] !== undefined) cls = 'tok-pre';
+      else if (m[4] !== undefined) cls = 'tok-kw';
+      else if (m[5] !== undefined) cls = (m[5] === 'cout' || m[5] === 'endl') ? 'tok-const' : 'tok-type';
+      else if (m[6] !== undefined) cls = 'tok-num';
+      else if (m[7] !== undefined) cls = 'tok-fn';
+      else if (m[8] !== undefined) cls = 'tok-op';
+      parts.push({ cls: cls, text: m[0] });
+      last = m.index + m[0].length;
+    }
+    if (last < line.length) parts.push({ cls: '', text: line.slice(last) });
+    return parts;
+  }
+
+  function buildCodeEls(container, code) {
+    container.textContent = '';
+    var frag = document.createDocumentFragment();
+    code.split('\n').forEach(function (line, i) {
+      var row = document.createElement('div');
+      row.className = 'code-line';
+      row.dataset.line = String(i + 1);
+      var ln = document.createElement('span');
+      ln.className = 'ln';
+      ln.setAttribute('aria-hidden', 'true');
+      ln.textContent = String(i + 1);
+      var lc = document.createElement('span');
+      lc.className = 'lc';
+      tokenizeLine(line).forEach(function (part) {
+        if (!part.text) return;
+        if (!part.cls) { lc.appendChild(document.createTextNode(part.text)); return; }
+        var s = document.createElement('span');
+        s.className = part.cls;
+        s.textContent = part.text;
+        lc.appendChild(s);
+      });
+      row.appendChild(ln);
+      row.appendChild(lc);
+      frag.appendChild(row);
+    });
+    container.appendChild(frag);
+  }
+
+  /* ============================================================
+     2 · 析构开关实验室
+     ============================================================ */
+  function byId(id) { return document.getElementById(id); }
+
+  var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function sleep(ms) {
+    return new Promise(function (resolve) {
+      setTimeout(resolve, REDUCED ? Math.min(70, Math.max(20, Math.round(ms * 0.18))) : ms);
+    });
+  }
+
+  var lab = {
+    code: byId('labCode'),
+    status: byId('stageStatus'),
+    meter: byId('leakMeter'),
+    ptr: byId('ptrAnimal'),
+    ptrNote: byId('ptrNote'),
+    card: byId('objectCard'),
+    cellAnimal: byId('cellAnimal'),
+    cellCat: byId('cellCat'),
+    stateAnimal: byId('stateAnimal'),
+    stateCat: byId('stateCat'),
+    nameBox: byId('nameBox'),
+    stateName: byId('stateName'),
+    stamp: byId('stageStamp'),
+    log: byId('labLog'),
+    runBtn: byId('runLab'),
+    runText: byId('runLabText'),
+    resetBtn: byId('resetLab'),
+    hint: byId('controlHint'),
+    pureRow: byId('pureRow'),
+    pureImpl: byId('pureImpl'),
+    pureImplHint: byId('pureImplHint'),
+    modeNote: byId('modeNote'),
+    labFile: byId('labFile'),
+    codeFileLabel: byId('codeFileLabel'),
+    codeHint: byId('codeHint'),
+    modeBtns: Array.prototype.slice.call(document.querySelectorAll('.mode-btn'))
+  };
+
+  var state = { mode: 'nonvirtual', pureImpl: false, running: false };
+  var runToken = 0;
+
+  var LAB_TEXT = {
+    nonvirtual: {
+      status: '准备就绪：父类指针 animal 指向堆上的 Cat 对象。',
+      log: '非虚析构模式：点击「运行 delete animal;」，盯紧 Cat 专属部分。',
+      hint: '运行后：看哪一格先熄灯',
+      codeHint: '~Animal() 没有 virtual'
+    },
+    virtual: {
+      status: '准备就绪：父类析构已经加上 virtual，delete 会按真实类型调用。',
+      log: '虚析构模式：点击运行，看看这次是不是先子后父、两格都干净。',
+      hint: '运行后：盯着两格的清理顺序',
+      codeHint: 'virtual ~Animal()：父类析构是虚函数'
+    },
+    pure: {
+      statusOff: '准备就绪：Animal 的析构是纯虚函数 = 0，但还没有写类外实现。',
+      statusOn: '准备就绪：已补上 Animal::~Animal() { ... } 类外实现，Animal 仍是抽象类。',
+      logOff: '纯虚析构模式：先直接运行，看看只有 = 0 声明会发生什么。',
+      logOn: '纯虚析构模式（已补实现）：运行后留意最后一行输出。',
+      hintOff: '先运行一次，看看会发生什么',
+      hintOn: '运行后：纯虚析构的类外实现也会被调用',
+      codeHintOff: '= 0 只有声明 · 缺少类外实现',
+      codeHintOn: '= 0 声明 + 类外实现'
+    }
+  };
+
+  function currentFile() { return EXAMPLES[state.mode].file; }
+  function currentCode() { return state.mode === 'pure' ? buildPureCode(state.pureImpl) : EXAMPLES[state.mode].code; }
+  function defaultStageStatus() {
+    if (state.mode === 'nonvirtual') return LAB_TEXT.nonvirtual.status;
+    if (state.mode === 'virtual') return LAB_TEXT.virtual.status;
+    return state.pureImpl ? LAB_TEXT.pure.statusOn : LAB_TEXT.pure.statusOff;
+  }
+  function defaultLogText() {
+    if (state.mode === 'nonvirtual') return LAB_TEXT.nonvirtual.log;
+    if (state.mode === 'virtual') return LAB_TEXT.virtual.log;
+    return state.pureImpl ? LAB_TEXT.pure.logOn : LAB_TEXT.pure.logOff;
+  }
+  function defaultHint() {
+    if (state.mode === 'nonvirtual') return LAB_TEXT.nonvirtual.hint;
+    if (state.mode === 'virtual') return LAB_TEXT.virtual.hint;
+    return state.pureImpl ? LAB_TEXT.pure.hintOn : LAB_TEXT.pure.hintOff;
+  }
+  function defaultCodeHint() {
+    if (state.mode === 'nonvirtual') return LAB_TEXT.nonvirtual.codeHint;
+    if (state.mode === 'virtual') return LAB_TEXT.virtual.codeHint;
+    return state.pureImpl ? LAB_TEXT.pure.codeHintOn : LAB_TEXT.pure.codeHintOff;
+  }
+
+  function labStatus(text, tone) {
+    lab.status.textContent = text;
+    lab.status.dataset.tone = tone || 'idle';
+  }
+  function setMeter(text, kind) {
+    lab.meter.textContent = text;
+    lab.meter.classList.remove('is-alert', 'is-safe');
+    if (kind) lab.meter.classList.add(kind);
+  }
+  function appendLog(type, text, bullet) {
+    var defaults = { out: '›', info: '·', good: '✓', bad: '✕', err: '✕', warn: '!', hint: '$' };
+    var row = document.createElement('div');
+    row.className = 'log-line log-line--' + type;
+    var b = document.createElement('span');
+    b.className = 'log-bullet';
+    b.setAttribute('aria-hidden', 'true');
+    b.textContent = bullet || defaults[type] || '·';
+    var t = document.createElement('span');
+    t.className = 'log-text';
+    t.textContent = text;
+    row.appendChild(b);
+    row.appendChild(t);
+    lab.log.appendChild(row);
+    lab.log.scrollTop = lab.log.scrollHeight;
+  }
+  function logOut(text) { appendLog('out', text, '›'); }
+
+  function setCell(cellEl, stateEl, text, kind) {
+    cellEl.classList.remove('is-hitting', 'is-freed', 'is-leaking', 'is-shaking');
+    if (kind) cellEl.classList.add(kind);
+    stateEl.textContent = text;
+  }
+
+  function highlightLine(regex) {
+    var rows = Array.prototype.slice.call(lab.code.querySelectorAll('.code-line'));
+    var target = null;
+    rows.forEach(function (row) {
+      row.classList.remove('is-active');
+      if (!target) {
+        var lcEl = row.querySelector('.lc');
+        if (lcEl && regex.test(lcEl.textContent)) target = row;
+      }
+    });
+    if (!target) return;
+    target.classList.add('is-active');
+    var top = target.offsetTop;
+    var viewTop = lab.code.scrollTop;
+    var viewH = lab.code.clientHeight;
+    if (top < viewTop + 10 || top + target.offsetHeight > viewTop + viewH - 10) {
+      var want = Math.max(0, top - viewH / 2 + target.offsetHeight / 2);
+      if (lab.code.scrollTo) lab.code.scrollTo({ top: want, behavior: REDUCED ? 'auto' : 'smooth' });
+      else lab.code.scrollTop = want;
+    }
+  }
+
+  function markMissed(regexList) {
+    Array.prototype.forEach.call(lab.code.querySelectorAll('.code-line'), function (row) {
+      var lcEl = row.querySelector('.lc');
+      var txt = lcEl ? lcEl.textContent : '';
+      for (var i = 0; i < regexList.length; i++) {
+        if (regexList[i].test(txt)) { row.classList.add('is-missed'); break; }
+      }
+    });
+  }
+
+  function syncPureSwitch() {
+    lab.pureImpl.setAttribute('aria-checked', state.pureImpl ? 'true' : 'false');
+    lab.pureImplHint.textContent = state.pureImpl ? '开启：类外已写出 Animal::~Animal() { ... }' : '关闭：只有声明 = 0，没有函数体';
+    lab.pureRow.classList.toggle('is-on', state.pureImpl);
+  }
+
+  function renderLabCode() {
+    buildCodeEls(lab.code, currentCode());
+    lab.labFile.textContent = currentFile();
+    lab.codeFileLabel.textContent = currentFile();
+    lab.codeHint.textContent = defaultCodeHint();
+    lab.code.scrollTop = 0;
+  }
+
+  function clearVisuals() {
+    [lab.cellAnimal, lab.cellCat, lab.nameBox].forEach(function (el) {
+      el.classList.remove('is-hitting', 'is-freed', 'is-leaking', 'is-shaking');
+    });
+    lab.card.classList.remove('is-cleared', 'has-leak');
+    lab.ptr.classList.remove('is-dead');
+    lab.ptrNote.textContent = '指向堆区里的 Cat';
+    lab.stateAnimal.textContent = '完好';
+    lab.stateCat.textContent = '完好';
+    lab.stateName.textContent = '还占着内存';
+    lab.stamp.hidden = true;
+    lab.stamp.dataset.kind = 'warn';
+    lab.stamp.textContent = '待运行';
+    setMeter('待运行', '');
+    labStatus(defaultStageStatus(), 'idle');
+    Array.prototype.forEach.call(lab.code.querySelectorAll('.is-active, .is-missed'), function (row) {
+      row.classList.remove('is-active', 'is-missed');
+    });
+    lab.code.scrollTop = 0;
+  }
+
+  function resetStage() {
+    runToken++;
+    state.running = false;
+    lab.runBtn.disabled = false;
+    lab.runBtn.classList.remove('is-prompt');
+    lab.runText.textContent = '运行 delete animal;';
+    lab.modeBtns.forEach(function (b) { b.disabled = false; });
+    lab.pureImpl.disabled = false;
+    lab.hint.textContent = defaultHint();
+    lab.log.textContent = '';
+    appendLog('hint', defaultLogText(), '$');
+    clearVisuals();
+    if (state.mode === 'pure' && state.pureImpl) {
+      labStatus('已补上类外实现：Animal::~Animal() { ... }。Animal 仍是抽象类，现在可以重新运行。', 'run');
+      lab.hint.textContent = '现在再运行一次，看看能否链接成功';
+    }
+  }
+
+  function setMode(mode) {
+    if (state.running) return;
+    state.mode = mode;
+    state.pureImpl = false;
+    lab.modeBtns.forEach(function (b) {
+      var on = b.dataset.mode === mode;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    lab.modeNote.innerHTML = MODE_NOTES[mode];
+    lab.pureRow.hidden = mode !== 'pure';
+    syncPureSwitch();
+    renderLabCode();
+    resetStage();
+  }
+
+  function finishRun(opts) {
+    state.running = false;
+    lab.runBtn.disabled = false;
+    lab.modeBtns.forEach(function (b) { b.disabled = false; });
+    lab.pureImpl.disabled = false;
+    lab.runBtn.classList.toggle('is-prompt', !!opts.prompt);
+    lab.runText.textContent = opts.button || '再运行一次';
+    lab.hint.textContent = opts.hint || defaultHint();
+  }
+
+  /* ---------- 三种实验的分镜 ---------- */
+  function constructSteps(cmd) {
+    return [
+      { wait: 380, run: function () { labStatus('运行中：程序开始执行 new Cat("汤姆")……', 'run'); appendLog('info', cmd, '$'); highlightLine(/class Cat/); } },
+      { wait: 520, run: function () { highlightLine(/Animal\(\)\s*\{/); logOut('Animal的构造函数调用'); lab.stateAnimal.textContent = '已构造'; } },
+      { wait: 520, run: function () { highlightLine(/Cat\(string name\)/); logOut('Cat的构造函数调用'); lab.stateCat.textContent = '已构造'; lab.stateName.textContent = '已分配 · 堆区'; } },
+      { wait: 540, run: function () { highlightLine(/void speak\(\)\s*\{\s*cout/); logOut('汤姆小猫在说话'); labStatus('多态生效：animal->speak() 实际调用 Cat::speak()。接下来执行 delete animal;', 'run'); } }
+    ];
+  }
+
+  function buildNonvirtualSteps() {
+    var steps = constructSteps('$ ./test00_before');
+    steps.push(
+      { wait: 500, run: function () { highlightLine(/delete animal;/); appendLog('warn', '▶ delete animal;  → 按 Animal* 的静态类型调用析构', '▸'); } },
+      { wait: 500, run: function () { highlightLine(/~Animal\(\)\s*\{/); logOut('Animal的析构函数调用'); lab.cellAnimal.classList.add('is-hitting'); lab.stateAnimal.textContent = '析构中'; labStatus('delete 开始：Animal 这一格先被清理……', 'run'); } },
+      { wait: 420, run: function () { lab.cellAnimal.classList.remove('is-hitting'); lab.cellAnimal.classList.add('is-freed'); lab.stateAnimal.textContent = '已清理'; } },
+      { wait: 500, run: function () { labStatus('等等——输出里，Cat 的析构函数呢？', 'run'); appendLog('warn', '输出里没有「Cat的析构函数调用」', '!'); lab.cellCat.classList.add('is-shaking'); } },
+      { wait: 480, run: function () { lab.cellCat.classList.remove('is-shaking'); lab.cellCat.classList.add('is-leaking'); lab.stateCat.textContent = '泄漏残留'; lab.nameBox.classList.add('is-leaking'); lab.stateName.textContent = '泄漏 · 仍被占用'; lab.card.classList.add('has-leak'); labStatus('Cat::~Cat() 没有执行，它负责的清理代码被跳过了……', 'bad'); } },
+      { wait: 520, run: function () { appendLog('bad', 'Cat::~Cat() 没被调用 → delete m_Name; 没有执行', '✕'); appendLog('bad', '堆区的 “汤姆” 没被释放：内存泄漏', '✕'); } },
+      { wait: 420, run: function () { lab.ptr.classList.add('is-dead'); lab.ptrNote.textContent = 'delete 后成为悬空指针 · 不再使用'; lab.stamp.hidden = false; lab.stamp.dataset.kind = 'bad'; lab.stamp.textContent = '内存泄漏'; setMeter('泄漏 1 块 · m_Name', 'is-alert'); labStatus('运行结束：父类那格清理了，Cat 专属部分和堆区名字却留在原地——泄漏了。', 'bad'); highlightLine(/delete animal;/); } },
+      { wait: 0, run: function () { appendLog('warn', '修复方向：给父类析构加上 virtual → 切到「虚析构」模式试试', '!'); } }
+    );
+    return steps;
+  }
+
+  function buildVirtualSteps() {
+    var steps = constructSteps('$ ./test01');
+    steps.push(
+      { wait: 500, run: function () { highlightLine(/delete animal;/); appendLog('warn', '▶ delete animal;  → 析构是虚函数：按动态类型 Cat 找析构', '▸'); } },
+      { wait: 480, run: function () { highlightLine(/~Cat\(\)\s*\{/); logOut('Cat的析构函数调用'); lab.cellCat.classList.add('is-hitting'); lab.stateCat.textContent = '析构中'; labStatus('delete 开始：先进入 Cat::~Cat()，清理子类专属资源。', 'run'); } },
+      { wait: 460, run: function () { highlightLine(/delete m_Name;/); setCell(lab.nameBox, lab.stateName, '已释放', 'is-freed'); appendLog('good', 'delete m_Name; → 堆区名字“汤姆”被释放', '✓'); } },
+      { wait: 420, run: function () { lab.cellCat.classList.remove('is-hitting'); lab.cellCat.classList.add('is-freed'); lab.stateCat.textContent = '已清理'; appendLog('info', 'Cat 专属部分清理完毕；接下来自动调用父类析构', '·'); } },
+      { wait: 500, run: function () { highlightLine(/virtual ~Animal\(\)\s*\{/); logOut('Animal的析构函数调用'); lab.cellAnimal.classList.add('is-hitting'); lab.stateAnimal.textContent = '析构中'; } },
+      { wait: 420, run: function () { lab.cellAnimal.classList.remove('is-hitting'); lab.cellAnimal.classList.add('is-freed'); lab.stateAnimal.textContent = '已清理'; } },
+      { wait: 460, run: function () { lab.card.classList.add('is-cleared'); lab.ptr.classList.add('is-dead'); lab.ptrNote.textContent = 'delete 后成为悬空指针 · 不再使用'; lab.stamp.hidden = false; lab.stamp.dataset.kind = 'good'; lab.stamp.textContent = '清理干净'; setMeter('无泄漏 · 已清理', 'is-safe'); labStatus('运行结束：先 Cat 后 Animal，两格都清理，堆区名字也已释放。', 'good'); appendLog('good', '析构顺序正确：先子后父，没有内存泄漏', '✓'); highlightLine(/delete animal;/); } },
+      { wait: 0, run: function () { appendLog('info', '记住：子类析构不用再写 virtual，它自动覆盖父类虚析构；Cat 析构里的 delete m_Name 也确实执行了。', '·'); } }
+    );
+    return steps;
+  }
+
+  function buildPureOnSteps() {
+    var steps = constructSteps('$ ./test02');
+    steps.push(
+      { wait: 500, run: function () { highlightLine(/delete animal;/); appendLog('warn', '▶ delete animal;  → 纯虚析构也按动态类型，先进入 Cat::~Cat()', '▸'); } },
+      { wait: 480, run: function () { highlightLine(/~Cat\(\)\s*\{/); logOut('Cat的析构函数调用'); lab.cellCat.classList.add('is-hitting'); lab.stateCat.textContent = '析构中'; labStatus('delete 开始：先进入 Cat::~Cat()，清理子类专属资源。', 'run'); } },
+      { wait: 460, run: function () { highlightLine(/delete m_Name;/); setCell(lab.nameBox, lab.stateName, '已释放', 'is-freed'); appendLog('good', 'delete m_Name; → 堆区名字“汤姆”被释放', '✓'); } },
+      { wait: 420, run: function () { lab.cellCat.classList.remove('is-hitting'); lab.cellCat.classList.add('is-freed'); lab.stateCat.textContent = '已清理'; } },
+      { wait: 500, run: function () { highlightLine(/Animal::~Animal\(\)\s*\{/); logOut('Animal的纯虚析构函数调用'); lab.cellAnimal.classList.add('is-hitting'); lab.stateAnimal.textContent = '析构中'; labStatus('自动回到父类：执行类外写好的 Animal::~Animal()。', 'run'); } },
+      { wait: 420, run: function () { lab.cellAnimal.classList.remove('is-hitting'); lab.cellAnimal.classList.add('is-freed'); lab.stateAnimal.textContent = '已清理'; } },
+      { wait: 460, run: function () { lab.card.classList.add('is-cleared'); lab.ptr.classList.add('is-dead'); lab.ptrNote.textContent = 'delete 后成为悬空指针 · 不再使用'; lab.stamp.hidden = false; lab.stamp.dataset.kind = 'good'; lab.stamp.textContent = '清理干净'; setMeter('无泄漏 · 已清理', 'is-safe'); labStatus('运行结束：Cat 析构先走，类外实现的纯虚析构随后被调用，两格都清理。', 'good'); appendLog('good', '析构顺序正确：最后一行是「Animal的纯虚析构函数调用」', '✓'); highlightLine(/delete animal;/); } },
+      { wait: 0, run: function () { appendLog('info', 'Animal 仍是抽象类：不能 Animal a;，但用 Animal* 多态删除 Cat 完全正常。', '·'); appendLog('info', '纯虚析构必须有实现——类外那份 Animal::~Animal() 不是摆设。', '·'); } }
+    );
+    return steps;
+  }
+
+  function buildPureOffSteps() {
+    return [
+      { wait: 580, run: function () { labStatus('正在编译并链接 test02.cpp……', 'run'); appendLog('info', '$ g++ test02.cpp -o test02', '$'); highlightLine(/virtual ~Animal\(\) = 0;/); } },
+      { wait: 480, run: function () { appendLog('info', '编译阶段通过：语法没有问题；但链接器还在找 Animal::~Animal() 的定义……', '·'); } },
+      { wait: 520, run: function () {
+        appendLog('err', "/usr/bin/ld: /tmp/ccQ58x.o: in function `main':", '✕');
+        appendLog('err', "test02.cpp:(.text+0x1b4): undefined reference to `Animal::~Animal()'", '✕');
+        appendLog('err', 'collect2: error: ld returned 1 exit status', '✕');
+        markMissed([/virtual ~Animal\(\) = 0;/, /缺少类外实现/]);
+        labStatus('链接阶段失败：Animal::~Animal() 只有声明没有实现，程序根本没有生成。', 'bad');
+      } },
+      { wait: 480, run: function () { appendLog('bad', '原因：= 0 只是声明；子类析构结束后，编译器仍要调用 Animal::~Animal()，但链接器找不到它的函数体。', '✕'); lab.stamp.hidden = false; lab.stamp.dataset.kind = 'bad'; lab.stamp.textContent = '链接失败'; setMeter('未运行 · 链接失败', 'is-alert'); highlightLine(/virtual ~Animal\(\) = 0;/); } },
+      { wait: 0, run: function () { appendLog('warn', 'Visual Studio 里类似的提示叫「无法解析的外部命令」，同样出现在链接阶段。', '!'); appendLog('warn', '下一步：打开下方「类外实现」开关，补上 Animal::~Animal() { ... } 再运行。', '!'); } }
+    ];
+  }
+
+  async function runExperiment() {
+    if (state.running) return;
+    state.running = true;
+    var token = ++runToken;
+    var mode = state.mode;
+    var pureImpl = state.pureImpl;
+    clearVisuals();
+    lab.log.textContent = '';
+    lab.runBtn.disabled = true;
+    lab.runBtn.classList.remove('is-prompt');
+    lab.runText.textContent = '运行中…';
+    lab.modeBtns.forEach(function (b) { b.disabled = true; });
+    lab.pureImpl.disabled = true;
+    lab.hint.textContent = '模拟运行中……点「重置现场」可随时中止。';
+
+    var steps;
+    var finishOpts;
+    if (mode === 'nonvirtual') {
+      steps = buildNonvirtualSteps();
+      finishOpts = { hint: '非虚析构实验结束 · 换到「虚析构」看看差别', button: '再运行一次' };
+    } else if (mode === 'virtual') {
+      steps = buildVirtualSteps();
+      finishOpts = { hint: '虚析构实验结束 · 切到「纯虚析构」认识另一种写法', button: '再运行一次' };
+    } else if (pureImpl) {
+      steps = buildPureOnSteps();
+      finishOpts = { hint: '纯虚析构实验完成 · 回到模式栏对比三种写法', button: '再运行一次' };
+    } else {
+      steps = buildPureOffSteps();
+      finishOpts = { hint: '打开「类外实现」开关，再运行一次 →', button: '重新编译试试', prompt: true };
+    }
+
+    for (var i = 0; i < steps.length; i++) {
+      if (token !== runToken) return;
+      steps[i].run();
+      if (steps[i].wait > 0) await sleep(steps[i].wait);
+    }
+    if (token !== runToken) return;
+    finishRun(finishOpts);
+  }
+
+  lab.modeBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (btn.dataset.mode !== state.mode) setMode(btn.dataset.mode);
+    });
+  });
+  lab.runBtn.addEventListener('click', runExperiment);
+  lab.resetBtn.addEventListener('click', resetStage);
+  lab.pureImpl.addEventListener('click', function () {
+    if (state.running || state.mode !== 'pure') return;
+    state.pureImpl = !state.pureImpl;
+    syncPureSwitch();
+    renderLabCode();
+    resetStage();
+  });
+
+  /* ============================================================
+     3 · 完整代码库
+     ============================================================ */
+  var VAULT = {
+    virtual: {
+      tabId: 'vaultTabVirtual',
+      file: 'test01.cpp',
+      kicker: '推荐写法 · 已修复',
+      title: '给父类析构，加一个 virtual',
+      desc: '<strong>改动最小：</strong>只在父类析构前加 <code>virtual</code>。子类析构自动覆盖它，<code>delete</code> 父类指针时会先调 <code>Cat::~Cat()</code>、再调 <code>Animal::~Animal()</code>，<code>m_Name</code> 被正确释放。',
+      chips: ['g++ 实测通过', '输出 5 行', '无内存泄漏'],
+      output: [
+        { cls: 'out-cmd', text: '$ g++ test01.cpp -o test01 && ./test01' },
+        { cls: '', text: 'Animal的构造函数调用' },
+        { cls: '', text: 'Cat的构造函数调用' },
+        { cls: '', text: '汤姆小猫在说话' },
+        { cls: 'out-good', text: 'Cat的析构函数调用' },
+        { cls: 'out-good', text: 'Animal的析构函数调用' }
+      ],
+      note: '<strong>适用：</strong>基类可能需要被单独实例化，又希望多态 <code>delete</code> 时子类析构不缺席。子类析构不用重复写 <code>virtual</code>，它自动覆盖父类虚析构。'
+    },
+    pure: {
+      tabId: 'vaultTabPure',
+      file: 'test02.cpp',
+      kicker: '接口写法 · 抽象基类',
+      title: '用纯虚析构，让 Animal 变成抽象类',
+      desc: '<strong>纯虚析构：</strong>类内 <code>virtual ~Animal() = 0;</code> 只是声明，类外必须写出 <code>Animal::~Animal() { ... }</code>。它同时让 <code>Animal</code> 成为抽象类——不能创建 <code>Animal</code> 对象，但可以多态删除堆上的 <code>Cat</code>。',
+      chips: ['g++ 实测通过', '输出 5 行', 'Animal 是抽象类'],
+      output: [
+        { cls: 'out-cmd', text: '$ g++ test02.cpp -o test02 && ./test02' },
+        { cls: '', text: 'Animal的构造函数调用' },
+        { cls: '', text: 'Cat的构造函数调用' },
+        { cls: '', text: '汤姆小猫在说话' },
+        { cls: 'out-good', text: 'Cat的析构函数调用' },
+        { cls: 'out-key', text: 'Animal的纯虚析构函数调用' }
+      ],
+      note: '<strong>提示：</strong>纯虚析构 = 类内声明 + 类外实现，缺一不可；类外实现不要写 <code>virtual</code>，也不要写 <code>= 0</code>，记得加 <code>Animal::</code>。有纯虚析构的类都是抽象类。'
+    },
+    nonvirtual: {
+      tabId: 'vaultTabNonvirtual',
+      file: 'test00_before.cpp',
+      kicker: '反面教材 · 会泄漏',
+      title: '没有 virtual：只清理了父类那一半',
+      desc: '<strong>反面教材：</strong>父类析构没有 <code>virtual</code>。程序能编译、能运行、也能正常结束，但 <code>delete animal;</code> 只调用父类析构，<code>Cat::~Cat()</code> 里的 <code>delete m_Name;</code> 从没执行。',
+      chips: ['g++ 编译通过', '输出 4 行', '内存泄漏'],
+      output: [
+        { cls: 'out-cmd', text: '$ g++ test00_before.cpp -o test00 && ./test00' },
+        { cls: '', text: 'Animal的构造函数调用' },
+        { cls: '', text: 'Cat的构造函数调用' },
+        { cls: '', text: '汤姆小猫在说话' },
+        { cls: '', text: 'Animal的析构函数调用' },
+        { cls: 'out-bad', text: '（输出到此结束）' },
+        { cls: 'out-bad', text: '✗ 少了 Cat的析构函数调用 → m_Name 未释放，内存泄漏' }
+      ],
+      note: '<strong>注意：</strong>输出里少了「Cat的析构函数调用」，说明 <code>Cat::~Cat()</code> 里那两行清理代码根本没执行。这就是本课要解决的内存泄漏现场。'
+    }
+  };
+
+  var vault = {
+    panel: byId('vaultPanel'),
+    code: byId('vaultCode'),
+    output: byId('vaultOutput'),
+    kicker: byId('vaultKicker'),
+    title: byId('vaultTitle'),
+    desc: byId('vaultDesc'),
+    chips: byId('vaultChips'),
+    outLabel: byId('vaultOutLabel'),
+    note: byId('vaultNote'),
+    copyBtn: byId('copyCode'),
+    copyText: byId('copyCodeText')
+  };
+  var vaultTabs = Array.prototype.slice.call(document.querySelectorAll('.vault-tab'));
+  var vaultVariant = 'virtual';
+  var copyTimer = null;
+
+  function vaultCodeText(variant) {
+    return variant === 'pure' ? buildPureCode(true) : EXAMPLES[variant].code;
+  }
+
+  function renderVault(variant) {
+    var item = VAULT[variant];
+    if (!item) return;
+    vaultVariant = variant;
+    vaultTabs.forEach(function (tab) {
+      var on = tab.dataset.variant === variant;
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      tab.tabIndex = on ? 0 : -1;
+    });
+    vault.panel.setAttribute('aria-labelledby', item.tabId);
+    buildCodeEls(vault.code, vaultCodeText(variant));
+    vault.code.scrollTop = 0;
+    vault.kicker.textContent = item.kicker;
+    vault.title.textContent = item.title;
+    vault.desc.innerHTML = item.desc;
+    vault.note.innerHTML = item.note;
+    vault.outLabel.textContent = '终端输出 · ' + item.file.replace('.cpp', '');
+    vault.chips.textContent = '';
+    item.chips.forEach(function (label) {
+      var chip = document.createElement('span');
+      chip.className = 'vault-chip';
+      chip.textContent = label;
+      vault.chips.appendChild(chip);
+    });
+    vault.output.textContent = '';
+    item.output.forEach(function (line) {
+      var s = document.createElement('span');
+      s.className = line.cls || '';
+      s.style.display = 'block';
+      s.textContent = line.text;
+      vault.output.appendChild(s);
+    });
+    vault.output.scrollTop = 0;
+    clearTimeout(copyTimer);
+    vault.copyBtn.classList.remove('is-copied');
+    vault.copyText.textContent = '复制当前代码';
+  }
+
+  vaultTabs.forEach(function (tab, idx) {
+    tab.addEventListener('click', function () {
+      if (tab.dataset.variant !== vaultVariant) renderVault(tab.dataset.variant);
+    });
+    tab.addEventListener('keydown', function (ev) {
+      var next = null;
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') next = (idx + 1) % vaultTabs.length;
+      else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') next = (idx - 1 + vaultTabs.length) % vaultTabs.length;
+      else if (ev.key === 'Home') next = 0;
+      else if (ev.key === 'End') next = vaultTabs.length - 1;
+      if (next === null) return;
+      ev.preventDefault();
+      var target = vaultTabs[next];
+      target.focus();
+      renderVault(target.dataset.variant);
+    });
+  });
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (err) { /* 继续用回退方案 */ }
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      var ok = document.execCommand('copy');
+      ta.parentNode.removeChild(ta);
+      return ok;
+    } catch (err2) {
+      return false;
+    }
+  }
+
+  vault.copyBtn.addEventListener('click', async function () {
+    var ok = await copyText(vaultCodeText(vaultVariant));
+    clearTimeout(copyTimer);
+    if (ok) {
+      vault.copyBtn.classList.add('is-copied');
+      vault.copyText.textContent = '已复制 ✓';
+      copyTimer = setTimeout(function () {
+        vault.copyBtn.classList.remove('is-copied');
+        vault.copyText.textContent = '复制当前代码';
+      }, 1900);
+    } else {
+      vault.copyBtn.classList.remove('is-copied');
+      vault.copyText.textContent = '请按 Ctrl+C 手动复制';
+      try {
+        var range = document.createRange();
+        range.selectNodeContents(vault.code);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch (err) { /* 忽略 */ }
+      copyTimer = setTimeout(function () {
+        vault.copyText.textContent = '复制当前代码';
+      }, 3600);
+    }
+  });
+
+  /* ============================================================
+     4 · 随堂小测
+     ============================================================ */
+  var QUIZ_DATA = {
+    q1: {
+      correct: 'B',
+      right: '对。父类析构不是虚函数时，<code>delete</code> 只按 <code>Animal*</code> 的静态类型调用 <code>Animal::~Animal()</code>；<code>Cat::~Cat()</code> 没执行，里面的 <code>delete m_Name;</code> 也就没执行，堆区名字泄漏了。',
+      wrong: {
+        A: '那是父类析构加上 <code>virtual</code> 之后的结果。现在析构不是虚函数，编译器只按 <code>Animal*</code> 调用父类析构，子类析构不会跟着走。',
+        C: '子类析构执行完，编译器会自动调用父类析构；顺序反了，而且非虚析构的真实情况是：父类析构走了，子类析构被跳过。',
+        D: '<code>delete</code> 一定会调用析构函数。有纯虚函数只说明 <code>Animal</code> 是抽象类、不能直接创建对象，并不妨碍通过 <code>Animal*</code> 删除堆上的 <code>Cat</code>。'
+      }
+    },
+    q2: {
+      correct: 'C',
+      right: '对。把父类 <code>Animal</code> 的析构声明为虚函数后，<code>delete</code> 父类指针会按动态类型找到 <code>Cat::~Cat()</code>；它执行完再自动调用 <code>Animal::~Animal()</code>，顺序是先子后父。',
+      wrong: {
+        A: '<code>Cat</code> 的析构本来就自动覆盖父类析构，加不加 <code>virtual</code> 效果一样。问题出在父类这一层：<code>delete</code> 时先看到的是 <code>Animal*</code>，所以 <code>virtual</code> 要写在 <code>Animal</code> 的析构前。',
+        B: '强转成 <code>Cat*</code> 也许能调到子类析构，但第二次 <code>delete animal;</code> 会重复释放同一个对象，而且写多态代码时往往拿不到具体子类类型。正确做法是在父类析构前加 <code>virtual</code>。',
+        D: '抽象类只限制“不能直接实例化 <code>Animal</code> 对象”，和 <code>delete</code> 父类指针时调用哪个析构是两回事。这个案例里 <code>Animal</code> 本来就有纯虚函数，问题依然存在。'
+      }
+    },
+    q3: {
+      correct: 'D',
+      right: '对。<code>= 0</code> 只是声明；链接器找不到 <code>Animal::~Animal()</code> 的定义。VS 会报“无法解析的外部命令”，g++ 会报 undefined reference。解决办法是在类外补上 <code>Animal::~Animal() { ... }</code>。',
+      wrong: {
+        A: '<code>= 0</code> 确实让 <code>Animal</code> 成了抽象类，但纯虚析构只有声明、没有实现；链接时找不到 <code>Animal::~Animal()</code>，根本生成不了可执行文件。',
+        B: 'C++ 允许纯虚析构，<code>virtual ~Animal() = 0;</code> 语法没问题。错误不在编译阶段，而在链接阶段发现函数实现缺失。',
+        C: '不是少打印一行的问题，而是缺少函数定义：链接器直接报错，程序还没有机会运行。'
+      }
+    },
+    q4: {
+      correct: 'B',
+      right: '对。有纯虚析构的类也是抽象类：不能直接定义 <code>Animal a;</code>；但抽象类的指针可以指向具体子类对象，<code>Animal* animal = new Cat(...);</code> 和多态调用都完全正常。',
+      wrong: {
+        A: '补实现只是让链接能通过，不会取消抽象性。纯虚析构和纯虚函数一样影响类的抽象性，<code>Animal</code> 仍是抽象类，不能定义 <code>Animal</code> 类型的对象。',
+        C: '不是。即使一个其他纯虚函数都没有、只有纯虚析构，<code>Animal</code> 也是抽象类，不能实例化对象。',
+        D: '前半句对，后半句错：抽象类不能直接定义对象，但抽象类的指针和引用可以指向子类对象，这正是多态的基础。'
+      }
+    },
+    q5: {
+      correct: 'A',
+      right: '对。虚析构解决“父类指针删除子类对象、子类堆资源泄漏”；纯虚析构额外把基类变成抽象类。是否要写由场景决定，不是逢类必写。',
+      wrong: {
+        B: '太绝对。子类没有堆区数据需要清理时，可以不写虚析构；纯虚析构还会让父类不可实例化，不是所有继承都这么设计。',
+        C: '没有“高级”之分，只有场景区别：纯虚析构让类变成抽象类，不能实例化；如果还需要创建基类对象，就不该用纯虚析构。',
+        D: '两种析构都需要函数体，尤其纯虚析构：只写 <code>= 0</code> 不实现会链接失败。纯虚函数通常不要求实现，但纯虚析构是例外。'
+      }
+    }
+  };
+
+  var quizList = document.querySelector('.quiz-list');
+  var quizItems = Array.prototype.slice.call(document.querySelectorAll('.quiz-item'));
+  var solved = new Set();
+  var quizRecap = byId('quizRecap');
+  var quizScore = byId('quizScore');
+  var quizProgress = byId('quizProgress');
+  var quizProgressWrap = byId('quizProgressWrap');
+
+  function updateScore() {
+    quizScore.textContent = solved.size + ' / 5';
+    quizProgress.style.width = (solved.size / 5 * 100) + '%';
+    quizProgressWrap.setAttribute('aria-valuenow', String(solved.size));
+    quizRecap.hidden = solved.size !== 5;
+  }
+
+  function focusAfterCorrect(item) {
+    setTimeout(function () {
+      var idx = quizItems.indexOf(item);
+      var order = quizItems.slice(idx + 1).concat(quizItems.slice(0, idx));
+      var next = order.filter(function (li) { return !solved.has(li.dataset.qid); })[0];
+      if (next) {
+        var first = next.querySelector('.option');
+        if (first) first.focus({ preventScroll: true });
+      } else {
+        quizRecap.focus({ preventScroll: true });
+      }
+    }, 0);
+  }
+
+  function handleOption(item, btn) {
+    var qid = item.dataset.qid;
+    if (solved.has(qid) || btn.disabled || btn.classList.contains('is-wrong')) return;
+    var data = QUIZ_DATA[qid];
+    if (!data) return;
+    var key = btn.dataset.key;
+    var fb = item.querySelector('.feedback');
+    var statusEl = item.querySelector('.q-status');
+    var options = Array.prototype.slice.call(item.querySelectorAll('.option'));
+
+    if (key === data.correct) {
+      solved.add(qid);
+      options.forEach(function (o) {
+        o.classList.remove('is-wrong', 'is-tried');
+        o.setAttribute('aria-pressed', o === btn ? 'true' : 'false');
+        o.removeAttribute('aria-disabled');
+        if (o === btn) {
+          o.classList.remove('is-dim');
+          o.classList.add('is-correct');
+        } else {
+          o.classList.add('is-dim');
+        }
+        o.disabled = true;
+      });
+      statusEl.dataset.state = 'correct';
+      statusEl.textContent = '答对了 ✓';
+      fb.className = 'feedback is-correct';
+      fb.innerHTML = '<div class="fb-head"><span class="fb-symbol" aria-hidden="true">✓</span><span>答对了！</span></div><div class="fb-body">' + data.right + '</div>';
+      fb.hidden = false;
+      updateScore();
+      focusAfterCorrect(item);
+    } else {
+      options.forEach(function (o) { o.setAttribute('aria-pressed', 'false'); });
+      btn.classList.add('is-wrong');
+      btn.setAttribute('aria-pressed', 'true');
+      btn.setAttribute('aria-disabled', 'true');
+      statusEl.dataset.state = 'wrong';
+      statusEl.textContent = '再想想 · 还差一点';
+      fb.className = 'feedback is-wrong';
+      fb.innerHTML = '<div class="fb-head"><span class="fb-symbol" aria-hidden="true">↺</span><span>这个选项不对，再试试</span></div><div class="fb-body">' + (data.wrong[key] || '再读一遍题干，想想 delete 到底按谁的类型调用析构。') + '</div>';
+      fb.hidden = false;
+    }
+  }
+
+  quizList.addEventListener('click', function (ev) {
+    var btn = ev.target.closest ? ev.target.closest('.option') : null;
+    if (!btn || !quizList.contains(btn)) return;
+    var item = btn.closest('.quiz-item');
+    if (item) handleOption(item, btn);
+  });
+
+  var quizForm = byId('quizForm');
+  if (quizForm) {
+    quizForm.addEventListener('submit', function (ev) { ev.preventDefault(); });
+  }
+
+  byId('resetQuiz').addEventListener('click', function () {
+    solved.clear();
+    quizItems.forEach(function (item) {
+      var fb = item.querySelector('.feedback');
+      fb.hidden = true;
+      fb.className = 'feedback';
+      fb.innerHTML = '';
+      var st = item.querySelector('.q-status');
+      st.dataset.state = 'idle';
+      st.textContent = '未作答';
+      Array.prototype.forEach.call(item.querySelectorAll('.option'), function (btn) {
+        btn.disabled = false;
+        btn.classList.remove('is-wrong', 'is-correct', 'is-dim', 'is-tried');
+        btn.setAttribute('aria-pressed', 'false');
+        btn.removeAttribute('aria-disabled');
+      });
+    });
+    updateScore();
+  });
+
+  /* ============================================================
+     5 · 阅读进度 / 吸顶状态 / 目录高亮
+     ============================================================ */
+  (function initScrollUI() {
+    var bar = byId('progressBar');
+    var header = document.querySelector('.site-header');
+    var ticking = false;
+
+    function updateProgress() {
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - doc.clientHeight;
+      var y = window.pageYOffset || doc.scrollTop || 0;
+      var pct = max > 0 ? Math.min(100, Math.max(0, y / max * 100)) : 0;
+      if (bar) bar.style.width = pct + '%';
+      if (header) header.classList.toggle('is-scrolled', y > 8);
+      ticking = false;
+    }
+
+    window.addEventListener('scroll', function () {
+      if (!ticking) {
+        ticking = true;
+        if (window.requestAnimationFrame) window.requestAnimationFrame(updateProgress);
+        else setTimeout(updateProgress, 40);
+      }
+    }, { passive: true });
+    window.addEventListener('resize', updateProgress);
+    updateProgress();
+  })();
+
+  (function initActiveNav() {
+    if (!('IntersectionObserver' in window)) return;
+    var links = Array.prototype.slice.call(document.querySelectorAll('.chapter-nav .nav-link'));
+    var ids = links.map(function (a) { return a.getAttribute('href').replace('#', ''); });
+    var visible = {};
+    var lastActive = null;
+
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) { visible[entry.target.id] = entry.isIntersecting; });
+      var current = null;
+      ids.forEach(function (id) { if (!current && visible[id]) current = id; });
+      if (current) lastActive = current;
+      links.forEach(function (a) {
+        a.classList.toggle('is-active', lastActive !== null && a.getAttribute('href') === '#' + lastActive);
+      });
+    }, { rootMargin: '-36% 0px -56% 0px', threshold: 0 });
+
+    ids.forEach(function (id) {
+      var section = document.getElementById(id);
+      if (section) obs.observe(section);
+    });
+  })();
+
+  /* ============================================================
+     6 · 启动
+     ============================================================ */
+  renderVault('virtual');
+  setMode('nonvirtual');
+  updateScore();
+})();
+</script>
+</body>
+</html>

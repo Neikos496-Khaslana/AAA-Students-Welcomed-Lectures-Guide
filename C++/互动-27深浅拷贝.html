@@ -1,0 +1,2229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>浅拷贝，只是把地址借给了你｜第 27 课 · 深浅拷贝互动实验室</title>
+<meta name="description" content="给 C++ 零基础初学者的单文件互动课件：在深浅拷贝对照实验台里，看编译器默认拷贝构造如何让两个对象共享同一块堆内存并重复释放，再自己写 new int(*p.m_Height) 修好它。">
+<style>
+/* ============ 1. Tokens & base ============ */
+:root{
+  --paper:#f4efe2;
+  --paper-2:#ece4d2;
+  --card:#fbf7ec;
+  --white:#fffdf6;
+  --ink:#102a25;
+  --ink-2:#29443d;
+  --muted:#5f6f66;
+  --line:rgba(16,42,37,.16);
+  --line-strong:rgba(16,42,37,.38);
+  --teal:#17796b;
+  --teal-deep:#0c5147;
+  --mint:#8ad9c4;
+  --mint-soft:#e2f3ec;
+  --coral:#e65f45;
+  --coral-deep:#b9422b;
+  --coral-soft:#fbe1d7;
+  --yellow:#f2c64e;
+  --yellow-soft:#fbf0c9;
+  --indigo:#6a64d9;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"Noto Sans SC","Source Han Sans SC","Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;
+  --mono:"Cascadia Code","Cascadia Mono","JetBrains Mono","Consolas","SFMono-Regular","Courier New",monospace;
+  --maxw:1160px;
+  --lab-bg:#0f2b25;
+  --lab-line:rgba(245,240,225,.16);
+  --radius:22px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;scroll-padding-top:92px}
+body{
+  margin:0;
+  background-color:var(--paper);
+  background-image:radial-gradient(rgba(16,42,37,.075) 1px, transparent 1.2px);
+  background-size:21px 21px;
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:17px;
+  line-height:1.85;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+[hidden]{display:none !important}
+img,svg{max-width:100%;display:block}
+a{color:inherit;text-decoration-thickness:1.5px;text-underline-offset:3px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:not-allowed}
+code{font-family:var(--mono);font-size:.9em}
+h1,h2,h3,h4{font-family:var(--serif);font-weight:900;line-height:1.16;margin:0;letter-spacing:-.02em;color:var(--ink);text-wrap:balance}
+p{margin:0 0 1em}
+:is(a,button,[tabindex]):focus-visible{outline:3px solid var(--teal);outline-offset:3px;border-radius:8px}
+::selection{background:var(--yellow);color:var(--ink)}
+.wrap{width:min(calc(100% - 48px), var(--maxw));margin-inline:auto}
+.skip-link{position:fixed;left:16px;top:-90px;z-index:200;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-weight:700;text-decoration:none;transition:top .2s}
+.skip-link:focus{top:12px}
+.svg-serif{font-family:var(--serif)}
+.svg-sans{font-family:var(--sans)}
+.svg-mono{font-family:var(--mono)}
+.inline-code{font-family:var(--mono);font-size:.86em;background:var(--card);border:1px solid var(--line-strong);padding:.08em .42em;border-radius:6px;white-space:nowrap;font-weight:600;line-height:1.5}
+.hl-teal{color:var(--teal-deep);font-weight:800;border-bottom:2px solid var(--teal);padding-bottom:1px}
+.hl-coral{color:var(--coral-deep);font-weight:800;border-bottom:2px solid var(--coral);padding-bottom:1px}
+
+/* ============ 2. Topbar ============ */
+.topbar{position:sticky;top:0;z-index:60;background:rgba(244,239,226,.93);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1.5px solid var(--line-strong)}
+.topbar-inner{width:min(calc(100% - 48px), var(--maxw));margin:auto;min-height:72px;display:flex;align-items:center;gap:22px}
+.brand{display:inline-flex;align-items:center;gap:11px;text-decoration:none;flex:none}
+.brand-mark{width:42px;height:42px;display:grid;place-items:center;background:var(--ink);color:var(--yellow);font-family:var(--mono);font-weight:800;font-size:15px;border-radius:50%;border:2px solid var(--ink);box-shadow:2px 2px 0 var(--coral);letter-spacing:-.02em;flex:none}
+.brand-copy{display:flex;flex-direction:column;line-height:1.2}
+.brand-copy b{font-family:var(--serif);font-size:20px;letter-spacing:.02em;font-weight:900}
+.brand-copy small{font-family:var(--mono);font-size:8.5px;letter-spacing:.13em;color:var(--muted);margin-top:4px}
+.top-nav{display:flex;align-items:center;gap:2px;margin-left:auto}
+.top-nav a{text-decoration:none;font-size:13.5px;font-weight:700;padding:7px 11px;border-radius:99px;color:var(--ink-2);transition:background .2s,color .2s;white-space:nowrap}
+.top-nav a:hover{background:var(--ink);color:var(--paper)}
+.top-tag{font-family:var(--mono);font-size:10.5px;font-weight:600;border:1.5px solid var(--ink);border-radius:99px;padding:5px 11px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;background:var(--card);flex:none}
+.top-tag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--teal)}
+
+/* ============ 3. Hero ============ */
+.hero{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:46px;align-items:center;padding-block:62px 54px}
+.kicker{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;font-weight:700;color:var(--teal-deep);margin:0 0 24px;padding:7px 14px 7px 11px;border:1.5px solid var(--ink);background:var(--card);border-radius:99px;box-shadow:2px 2px 0 var(--ink);line-height:1.5}
+.kicker i{width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 3px var(--coral-soft);flex:none}
+.hero h1{font-size:clamp(2.65rem, 5.5vw, 5.15rem);line-height:1.09;letter-spacing:-.035em;margin-bottom:26px;font-weight:900}
+.hero h1 .hl{position:relative;display:inline-block;z-index:0;white-space:nowrap}
+.hero h1 .hl::before{content:"";position:absolute;left:-.05em;right:-.07em;bottom:.07em;height:.35em;background:var(--yellow);z-index:-1;transform:skewX(-9deg);border-radius:3px}
+.hero h1 em{font-style:normal;color:var(--coral);position:relative;white-space:nowrap}
+.hero-lead{font-size:1.06rem;color:var(--ink-2);max-width:34em;margin-bottom:30px;line-height:1.95}
+.hero-actions{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:32px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:14px 24px;border-radius:999px;border:2px solid var(--ink);font-weight:800;font-size:15px;text-decoration:none;letter-spacing:.01em;transition:transform .18s ease, box-shadow .18s ease, background .18s ease, color .18s ease;line-height:1.2}
+.btn-primary{background:var(--ink);color:var(--card);box-shadow:4px 4px 0 var(--coral)}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--coral);color:var(--yellow)}
+.btn-primary:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--coral)}
+.btn-ghost{background:var(--card);color:var(--ink);box-shadow:4px 4px 0 rgba(16,42,37,.22)}
+.btn-ghost:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 rgba(16,42,37,.28);background:var(--white)}
+.btn-ghost:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(16,42,37,.25)}
+.hero-meta{list-style:none;padding:20px 0 0;margin:0;display:flex;flex-wrap:wrap;gap:9px 22px;font-size:12.5px;color:var(--muted);border-top:1.5px dashed var(--line-strong);line-height:1.7}
+.hero-meta li{display:flex;align-items:center;gap:7px}
+.hero-meta b{font-family:var(--mono);color:var(--ink);background:var(--yellow-soft);border:1.5px solid var(--ink);padding:2px 6px;border-radius:6px;font-size:10.5px;line-height:1.4;white-space:nowrap}
+.hero-meta code{font-size:.95em;background:var(--paper-2);padding:1px 5px;border-radius:4px;white-space:nowrap}
+.hero-art{position:relative;width:100%;max-width:500px;margin-inline:auto}
+.hero-art svg{width:100%;height:auto;overflow:visible}
+.art-caption{display:flex;justify-content:flex-end;gap:14px;margin-top:2px;padding-right:10px;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+
+/* ============ 4. Ticker ============ */
+.ticker{overflow:hidden;border-block:2px solid var(--ink);background:var(--yellow);position:relative}
+.ticker-track{display:flex;width:max-content;animation:tickerMove 34s linear infinite;will-change:transform}
+.ticker-group{display:flex;align-items:center;flex:none}
+.ticker-item{display:inline-flex;align-items:center;gap:20px;padding:11px 20px 11px 0;font-size:13.5px;font-weight:800;white-space:nowrap;letter-spacing:.02em;color:var(--ink);line-height:1.5}
+.tick-star{display:inline-block;width:8px;height:8px;background:var(--ink);transform:rotate(45deg);flex:none}
+@keyframes tickerMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ============ 5. Sections ============ */
+.section{padding-block:92px;position:relative}
+.section-head{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.8fr);gap:26px 60px;align-items:end;margin-bottom:42px}
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-deep);margin:0 0 14px;display:flex;align-items:center;gap:10px;line-height:1.6}
+.eyebrow::before{content:"";width:26px;height:2px;background:var(--coral);display:inline-block;flex:none}
+.section h2{font-size:clamp(2.05rem,3.8vw,3.45rem);line-height:1.15;letter-spacing:-.025em}
+.section-lead{color:var(--ink-2);font-size:1.01rem;margin:0;line-height:1.95;align-self:end;padding-bottom:3px}
+.section-lead b{color:var(--ink);border-bottom:2px solid var(--yellow);font-weight:800}
+.section-lead code{background:var(--paper-2);padding:1px 5px;border-radius:4px;font-size:.88em}
+.scribble{display:inline-block;position:relative;z-index:0;white-space:nowrap}
+.scribble::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.36em;background:var(--yellow);z-index:-1;transform:rotate(-1.2deg);border-radius:4px}
+
+/* ============ 6. Concept cards ============ */
+.concept-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.concept-card{position:relative;border:2px solid var(--ink);border-radius:26px;background:var(--card);padding:28px 30px 26px;overflow:hidden}
+.concept-card.shallow{box-shadow:6px 6px 0 var(--coral)}
+.concept-card.deep{box-shadow:6px 6px 0 var(--teal)}
+.concept-card::after{content:"";position:absolute;width:170px;height:170px;border-radius:50%;right:-62px;top:-72px;background:var(--coral-soft);z-index:0;pointer-events:none}
+.concept-card.deep::after{background:var(--mint-soft)}
+.concept-card > *{position:relative;z-index:1}
+.concept-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:13px}
+.concept-tag{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;font-weight:700;text-transform:uppercase;padding:5px 11px;border-radius:99px;border:1.5px solid var(--ink);background:var(--white);line-height:1.5}
+.concept-tag i{width:8px;height:8px;border-radius:50%;background:var(--coral);flex:none}
+.concept-card.deep .concept-tag i{background:var(--teal)}
+.concept-chip{font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.5}
+.concept-card h3{font-size:clamp(1.5rem,2.25vw,1.95rem);margin-bottom:11px;line-height:1.25}
+.concept-card p{font-size:15px;color:var(--ink-2);line-height:1.9;margin-bottom:12px}
+.mini-viz{margin:16px 0 16px;background:#f6f0e2;border:1.5px solid var(--line-strong);border-radius:16px;padding:7px 9px 3px}
+.mini-viz svg{width:100%;height:auto}
+.concept-points{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:7px}
+.concept-points li{display:flex;gap:10px;font-size:14px;line-height:1.75;color:var(--ink-2)}
+.concept-points li::before{content:"→";color:var(--coral-deep);font-family:var(--mono);font-weight:700;flex:none;font-size:12px;margin-top:2px}
+.concept-card.deep .concept-points li::before{color:var(--teal-deep)}
+.concept-points code{font-size:.9em;background:var(--paper-2);padding:1px 5px;border-radius:4px;white-space:nowrap}
+.concept-verdict{display:flex;align-items:flex-start;gap:9px;padding:12px 14px;border-radius:12px;background:var(--coral-soft);font-size:13.5px;font-weight:600;line-height:1.7;color:#7b2b1c;margin:0}
+.concept-card.deep .concept-verdict{background:var(--mint-soft);color:var(--teal-deep)}
+.concept-verdict b{white-space:nowrap;font-weight:800}
+.term-strip{margin-top:22px;display:flex;align-items:center;flex-wrap:wrap;gap:9px 14px;border:1.5px dashed var(--line-strong);border-radius:16px;padding:15px 20px;background:rgba(251,247,236,.62);font-size:14px;color:var(--ink-2);line-height:1.8}
+.term-pill{flex:none;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.07em;background:var(--ink);color:var(--yellow);border-radius:99px;padding:4px 10px;line-height:1.5}
+.term-strip b{color:var(--ink);border-bottom:2px solid var(--yellow)}
+.term-strip code{font-size:.92em}
+
+/* ============ 7. Lab ============ */
+.lab-section{background:var(--ink);color:#f5f0e1;padding-block:84px 88px;position:relative;overflow:hidden;border-block:2px solid var(--ink)}
+.lab-section::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(245,240,225,.09) 1px, transparent 1.2px);background-size:24px 24px;pointer-events:none}
+.lab-section .wrap{position:relative;z-index:1}
+.lab-section .eyebrow{color:var(--yellow)}
+.lab-section .eyebrow::before{background:var(--yellow)}
+.lab-section h2{color:#fdf9ee}
+.lab-section .section-lead{color:#c9d8ce}
+.lab-section .section-lead b{color:#fffdf6;border-bottom-color:var(--coral)}
+.lab-title-accent{color:var(--yellow)}
+.lab-frame{border:1.5px solid rgba(245,240,225,.2);border-radius:28px;background:linear-gradient(180deg,#12342d,#0d2621);box-shadow:0 30px 60px -24px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden}
+.lab-frame :is(button,a,[tabindex]):focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+.lab-topbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;padding:18px 26px;border-bottom:1px solid var(--lab-line);background:rgba(9,29,25,.45)}
+.lab-mode{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.mode-label{font-family:var(--mono);font-size:10px;letter-spacing:.11em;color:#a9c1b5;text-transform:uppercase;line-height:1.6}
+.mode-switch{display:inline-flex;padding:4px;gap:4px;border-radius:999px;background:#0a231e;border:1px solid rgba(245,240,225,.2)}
+.mode-btn{appearance:none;border:1.5px solid transparent;background:transparent;color:#e8e2d2;border-radius:999px;padding:9px 19px;display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px;line-height:1.2;transition:background .2s ease,color .2s ease,transform .2s ease;white-space:nowrap}
+.mode-btn:hover{background:rgba(255,255,255,.09)}
+.mode-btn .mode-ico{width:8px;height:8px;border-radius:50%;background:var(--coral);display:inline-block;flex:none}
+.mode-btn[data-mode="deep"] .mode-ico{background:#8ad9c4}
+.mode-btn[aria-pressed="true"]{color:var(--ink);border-color:rgba(0,0,0,.25);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.mode-btn[data-mode="shallow"][aria-pressed="true"]{background:var(--coral)}
+.mode-btn[data-mode="shallow"][aria-pressed="true"] .mode-ico{background:var(--ink)}
+.mode-btn[data-mode="deep"][aria-pressed="true"]{background:#8ad9c4}
+.mode-btn[data-mode="deep"][aria-pressed="true"] .mode-ico{background:var(--ink)}
+.mode-note{display:flex;align-items:center;gap:9px;font-size:12.5px;color:#bcd0c5;margin:0;line-height:1.6}
+.mode-note .dot{width:7px;height:7px;border-radius:50%;background:var(--coral);flex:none;box-shadow:0 0 0 3px rgba(230,95,69,.22)}
+.mode-note.is-deep .dot{background:#8ad9c4;box-shadow:0 0 0 3px rgba(138,217,196,.2)}
+.lab-body{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.8fr);align-items:stretch}
+.lab-stage-wrap{padding:22px 24px 22px 26px;border-right:1px solid var(--lab-line);min-width:0}
+.stage-chrome{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-family:var(--mono);font-size:10px;color:#9db6aa;letter-spacing:.04em;line-height:1.5}
+.chrome-dots{display:inline-flex;gap:5px;flex:none}
+.chrome-dots i{width:8px;height:8px;border-radius:50%;background:#2d5248}
+.chrome-dots i:first-child{background:#e65f45}
+.chrome-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.chrome-badge{margin-left:auto;flex:none;color:#8ad9c4;border:1px solid rgba(138,217,196,.4);padding:2px 7px;border-radius:5px;font-size:8.5px;letter-spacing:.1em;display:inline-flex;align-items:center;gap:5px;line-height:1.5}
+.chrome-badge::before{content:"";width:5px;height:5px;border-radius:50%;background:#8ad9c4;animation:blink 1.8s ease-in-out infinite}
+.lab-stage{position:relative;border:1px solid rgba(245,240,225,.18);border-radius:18px;background:radial-gradient(circle at 22% 0%, rgba(255,255,255,.06), transparent 44%), #0a231e;padding:20px 18px 18px;min-height:356px;overflow:hidden;transition:border-color .3s ease, box-shadow .3s ease}
+.lab-stage.mode-shallow.is-crisis{border-color:rgba(230,95,69,.72);box-shadow:inset 0 0 0 1px rgba(230,95,69,.25), 0 0 42px -12px rgba(230,95,69,.5)}
+.lab-stage.mode-deep{border-color:rgba(138,217,196,.25)}
+.people-zone{position:relative;z-index:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch}
+.obj{position:relative;border-radius:16px;background:#f8f2e3;color:var(--ink);padding:13px 14px 10px;border:2px solid #102a25;box-shadow:4px 4px 0 rgba(0,0,0,.35);min-width:0;transition:opacity .25s ease, border-color .25s ease, background .25s ease}
+.obj.is-gone{opacity:.68;background:#e8e1d1}
+.obj.is-error{border-color:#a52f1c;background:#fbe2d8;animation:objShake .52s cubic-bezier(.36,.07,.19,.97) both}
+.obj.is-ghost{background:rgba(248,242,227,.06);border:1.5px dashed rgba(245,240,225,.32);box-shadow:none;color:#a9c1b5;display:flex;align-items:center;justify-content:center;min-height:154px}
+.ghost-inner{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;line-height:1.5;padding:12px 6px}
+.ghost-tag{font-weight:800;font-size:12.5px;letter-spacing:.02em;color:#cfe0d6}
+.ghost-code{font-family:var(--mono);font-size:11px;background:rgba(0,0,0,.22);border:1px dashed rgba(245,240,225,.26);border-radius:7px;padding:2px 8px;color:#f5f0e1;white-space:nowrap}
+.ghost-tip{font-size:10px;color:#9db6aa;line-height:1.55}
+.obj-head{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:7px;min-width:0}
+.obj-id{display:flex;align-items:baseline;gap:6px;min-width:0}
+.obj-name{font-family:var(--mono);font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.3}
+.obj-role{font-size:9px;color:#6b776e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.obj-pill{font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:#e4efe8;color:#0d6f61;border:1px solid rgba(13,111,97,.35);white-space:nowrap;flex:none;line-height:1.55}
+.obj.is-gone .obj-pill{background:#dfd8c7;color:#5a645d;border-color:rgba(16,42,37,.2)}
+.obj.is-error .obj-pill{background:var(--coral);color:#fffdf6;border-color:var(--ink)}
+.obj-rows{display:grid;gap:4px;font-family:var(--mono);font-size:11.5px}
+.obj-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 7px;border-radius:7px;background:rgba(16,42,37,.055);min-width:0}
+.obj-row .field{color:#5c6e64;font-size:10px;white-space:nowrap;line-height:1.55}
+.obj-row .val{font-weight:700;font-size:12px;white-space:nowrap;line-height:1.55}
+.addr{border-radius:5px;padding:0 6px;line-height:1.6;display:inline-block}
+.addr.is-own{color:#075e52;background:#d8efe6}
+.addr.is-own2{color:#3d37a8;background:#e4e2fb}
+.addr.is-null{color:#7a837c;background:rgba(16,42,37,.08)}
+.addr.is-shared{color:#fffdf6;background:#b9422b}
+.addr.is-dangling{color:#fffdf6;background:#b9422b;animation:blinkSoft 1.25s ease-in-out infinite}
+.addr.is-danger{color:#fffdf6;background:#102a25}
+.obj-note{font-size:10.5px;line-height:1.55;margin-top:7px;padding-top:6px;border-top:1px dashed rgba(16,42,37,.22);color:#566a60;min-height:2.7em}
+.obj-note.is-warn{color:#9c3a24;font-weight:600}
+.obj-note.is-bad{color:#a1301d;font-weight:700}
+.obj-note.is-ok{color:#0c6558}
+.pin{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);width:16px;height:16px;border-radius:50%;border:2.5px solid #0a231e;z-index:6;background:#6fd7c8}
+.pin-p2{background:#b0abff}
+.pin.is-dangling{background:#ff8a70;animation:pinPulse 1.2s ease-in-out infinite}
+.pin.is-danger{background:#e65f45}
+.wires{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:visible;width:100%;height:100%}
+.wire-halo{fill:none;stroke:#0a231e;stroke-width:8;stroke-linecap:round;stroke-linejoin:round;opacity:.96}
+.wire{fill:none;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round;transition:stroke .25s ease}
+.wire-p1{stroke:#6fd7c8}
+.wire-p2{stroke:#b0abff}
+.wire.is-danger{stroke:#ff8a70;stroke-dasharray:2 8;animation:dashmarch 1.1s linear infinite}
+.heap-zone{position:relative;z-index:3;margin-top:28px;border-top:1px dashed rgba(245,240,225,.16);padding-top:11px}
+.heap-zone-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-bottom:9px}
+.zone-label{font-family:var(--mono);font-size:10px;letter-spacing:.11em;color:var(--yellow);font-weight:700;line-height:1.6}
+.zone-label small{font-size:9px;opacity:.7;margin-left:5px;letter-spacing:.13em}
+.zone-hint{font-size:9.5px;color:#9db6aa;line-height:1.55}
+.heap-lane{display:flex;gap:20px;align-items:stretch}
+.heap-cell{position:relative;flex:1 1 0;min-width:0;background:#f8f2e3;color:var(--ink);border:2px solid #102a25;border-radius:16px;padding:11px 13px 9px;box-shadow:4px 4px 0 rgba(0,0,0,.35);transition:background .25s ease, border-color .25s ease, opacity .25s ease;overflow:visible}
+.heap-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px}
+.heap-name{font-size:10px;font-weight:700;color:#435a50;letter-spacing:.02em;white-space:nowrap;line-height:1.6}
+.heap-addr{font-family:var(--mono);font-size:10.5px;font-weight:700;color:#0d6f61;background:#d8efe6;border-radius:5px;padding:0 6px;line-height:1.65;white-space:nowrap}
+.heap-b .heap-addr{color:#3d37a8;background:#e4e2fb}
+.heap-mid{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.heap-type{font-family:var(--mono);font-size:9.5px;color:#7b8a80;background:rgba(16,42,37,.07);border-radius:4px;padding:0 5px;line-height:1.6;flex:none}
+.heap-val{font-family:var(--serif);font-size:29px;font-weight:900;line-height:1.15;letter-spacing:-.02em;display:inline-block}
+.heap-state{font-size:10px;line-height:1.5;color:#566a60;margin-top:1px}
+.heap-cell.is-freed{background:#e9e1d1;border-color:rgba(16,42,37,.38)}
+.heap-cell.is-freed .heap-val{text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:var(--coral-deep);color:#7f817a}
+.heap-cell.is-freed .heap-addr{background:#d6cdbb;color:#5b5f59}
+.heap-cell.is-freed .heap-state{color:#6b6253}
+.heap-cell.is-safe{background:#e3f2e8}
+.heap-cell.is-safe .heap-state{color:#0c6558;font-weight:700}
+.heap-cell.is-safe .heap-val{color:#0d3d35}
+.heap-cell.is-error{background:#fbe2d8;border-color:#a52f1c;animation:heapFire .62s cubic-bezier(.36,.07,.19,.97) both, heapPulse 1.25s ease-in-out .6s infinite}
+.heap-cell.is-error .heap-val{color:#a52f1c;text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:#a52f1c}
+.heap-cell.is-error .heap-state{color:#8f2b19;font-weight:800}
+.heap-cell.is-error .heap-addr{background:#a52f1c;color:#fffdf6}
+.heap-stamp{position:absolute;right:8px;top:-11px;font-size:9.5px;line-height:1.4;font-weight:800;letter-spacing:.03em;padding:2px 8px;border-radius:7px;border:1.5px solid currentColor;background:#fffdf6;white-space:nowrap;z-index:7;pointer-events:none;transform:rotate(3deg)}
+.is-freed .heap-stamp{color:#786c5b}
+.is-error .heap-stamp{color:#a52f1c;background:#fff5ef;animation:stampIn .36s cubic-bezier(.2,1.4,.4,1) both}
+.is-safe .heap-stamp{color:#0c6558;background:#f4fbf6;animation:stampIn .36s cubic-bezier(.2,1.4,.4,1) both}
+.port{position:absolute;top:-7px;width:14px;height:14px;border-radius:50%;background:#f2c64e;border:2.5px solid #0a231e;z-index:8;transition:background .25s ease}
+.port-a1{left:28%;background:#6fd7c8}
+.port-a2{left:72%;background:#b0abff}
+.port-b1{left:50%;background:#b0abff}
+.lab-stage.mode-deep .port-a1{left:50%}
+.port.is-danger{background:#ff8a70;animation:portPulse 1.1s ease-in-out infinite}
+.heap-b .port-b1{left:50%}
+.stage-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:11px;padding:0 2px;font-size:10px;color:#a9c1b5;line-height:1.7}
+.stage-legend span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.legend-line{width:17px;height:0;border-top:3px solid #6fd7c8;border-radius:2px;flex:none}
+.legend-line.p2{border-color:#b0abff}
+.legend-line.danger{border-top-style:dashed;border-color:#ff8a70}
+.stage-alarm{margin-top:12px;display:flex;gap:11px;align-items:flex-start;border-radius:14px;padding:12px 14px;border:1.5px solid;line-height:1.6;animation:alarmIn .32s ease-out both}
+.stage-alarm.is-error{background:rgba(230,95,69,.14);border-color:rgba(255,138,112,.62);color:#ffd9cf}
+.stage-alarm.is-success{background:rgba(138,217,196,.1);border-color:rgba(138,217,196,.42);color:#d7f3ea}
+.alarm-mark{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-weight:800;font-size:15px;margin-top:1px;line-height:1}
+.is-error .alarm-mark{background:#ff8a70;color:#2a0d08;animation:alarmBeat .9s ease-in-out infinite}
+.is-success .alarm-mark{background:#8ad9c4;color:#0a231e}
+.alarm-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.alarm-copy strong{font-size:13px;font-weight:800;color:#fffdf6;line-height:1.6}
+.is-success .alarm-copy strong{color:#e4fff7}
+.alarm-copy span{font-size:11px;line-height:1.7;opacity:.93}
+.lab-side{display:flex;flex-direction:column;min-width:0;padding:21px 23px;gap:15px;background:rgba(6,22,19,.32)}
+.side-block{min-width:0}
+.side-kicker{font-family:var(--mono);font-size:9.5px;letter-spacing:.11em;color:var(--yellow);margin-bottom:8px;display:flex;align-items:center;gap:8px;line-height:1.6}
+.side-kicker::before{content:"";width:16px;height:1px;background:currentColor;display:inline-block;flex:none}
+.side-block h3{font-size:clamp(1.13rem,1.55vw,1.36rem);line-height:1.48;color:#fffdf6;margin-bottom:9px;letter-spacing:-.01em;font-weight:800}
+.side-block p{font-size:12.5px;line-height:1.9;color:#c7d9cf;margin:0 0 11px}
+.narr-result{font-size:11.5px;line-height:1.65;padding:8px 11px;border-left:3px solid var(--yellow);background:rgba(242,198,78,.08);border-radius:0 8px 8px 0;color:#f7e8bc;min-height:38px}
+.narr-result.is-bad{border-left-color:#ff8a70;background:rgba(230,95,69,.13);color:#ffd9cf}
+.narr-result.is-good{border-left-color:#8ad9c4;background:rgba(138,217,196,.09);color:#d7f3ea}
+.console-block{border:1px solid rgba(245,240,225,.14);border-radius:12px;background:#061813;overflow:hidden;margin-top:auto;min-width:0}
+.console-head{display:flex;justify-content:space-between;gap:10px;padding:7px 11px;border-bottom:1px solid rgba(245,240,225,.1);font-family:var(--mono);font-size:9px;letter-spacing:.08em;color:#9db6aa;text-transform:uppercase;line-height:1.6}
+.console-out{font-family:var(--mono);font-size:10.5px;line-height:1.8;margin:0;padding:10px 11px 11px;color:#cfe3d8;white-space:pre-wrap;word-break:break-word;overflow-y:auto;height:166px;tab-size:2;scrollbar-width:thin;scrollbar-color:#3a5a50 transparent}
+.console-line{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+.console-line.log-cmd{color:#f2d896}
+.console-line.log-out{color:#cfe3d8}
+.console-line.log-ok{color:#8ad9c4}
+.console-line.log-warn{color:#f3c574}
+.console-line.log-bad{color:#ff9b84;font-weight:700}
+.console-out:focus-visible{outline:2px solid var(--yellow);outline-offset:-2px}
+.lab-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px;padding:14px 26px;border-top:1px solid var(--lab-line);background:rgba(6,22,19,.4)}
+.stepper{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.step-btn{display:inline-flex;align-items:center;gap:6px;background:transparent;color:#b8cdc2;border:1px solid transparent;border-radius:999px;padding:5px 10px 5px 5px;font-size:11.5px;font-weight:600;line-height:1.2;transition:background .2s ease,color .2s ease;white-space:nowrap}
+.step-num{width:21px;height:21px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:9.5px;font-weight:700;background:rgba(245,240,225,.1);color:#e8e2d2;border:1px solid rgba(245,240,225,.16);flex:none;line-height:1}
+.step-btn:hover{color:#fffdf6;background:rgba(245,240,225,.07)}
+.step-btn.is-past{color:#a9c1b5}
+.step-btn.is-past .step-num{background:#24473d;color:#8ad9c4;border-color:transparent}
+.step-btn.is-current{color:#102a25;background:var(--yellow);font-weight:800}
+.step-btn.is-current .step-num{background:#102a25;color:var(--yellow);border-color:#102a25}
+.step-btn.is-current.is-error{background:#ff8a70;color:#2a0d08}
+.step-btn.is-current.is-error .step-num{background:#2a0d08;color:#ffd9cf;border-color:#2a0d08}
+.lab-buttons{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.btn-lab{appearance:none;border:1.5px solid rgba(245,240,225,.28);background:transparent;color:#f5f0e1;border-radius:999px;padding:8px 15px;font-size:12px;font-weight:700;line-height:1.2;display:inline-flex;align-items:center;gap:6px;transition:background .2s ease,border-color .2s ease,transform .2s ease,color .2s ease;white-space:nowrap}
+.btn-lab:hover{background:rgba(245,240,225,.09);border-color:rgba(245,240,225,.5)}
+.btn-lab:disabled{opacity:.38;cursor:not-allowed}
+.btn-lab-primary{background:var(--yellow);color:var(--ink);border-color:var(--yellow);box-shadow:0 3px 0 #8a6c1e}
+.btn-lab-primary:hover{background:#ffd96b;border-color:#ffd96b;transform:translateY(-1px);color:var(--ink)}
+.btn-lab-primary:disabled{background:rgba(245,240,225,.14);border-color:transparent;color:#a9c1b5;box-shadow:none;opacity:1;transform:none}
+.btn-lab.is-playing{background:rgba(242,198,78,.15);border-color:var(--yellow);color:var(--yellow)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes blinkSoft{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes pinPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,138,112,.55)}60%{box-shadow:0 0 0 7px rgba(255,138,112,0)}}
+@keyframes portPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,138,112,.55)}60%{box-shadow:0 0 0 6px rgba(255,138,112,0)}}
+@keyframes dashmarch{to{stroke-dashoffset:-20}}
+@keyframes stampIn{0%{transform:rotate(8deg) scale(.5);opacity:0}100%{transform:rotate(3deg) scale(1);opacity:1}}
+@keyframes objShake{0%,100%{transform:translateX(0)}15%{transform:translateX(-5px)}32%{transform:translateX(5px)}48%{transform:translateX(-4px)}64%{transform:translateX(4px)}81%{transform:translateX(-2px)}}
+@keyframes heapFire{0%,100%{transform:translate(0,0)}12%{transform:translate(-5px,1px)}25%{transform:translate(5px,-1px)}38%{transform:translate(-4px,0)}52%{transform:translate(4px,0)}68%{transform:translate(-2px,0)}84%{transform:translate(2px,0)}}
+@keyframes heapPulse{0%,100%{box-shadow:4px 4px 0 rgba(0,0,0,.35), 0 0 0 0 rgba(230,95,69,0)}50%{box-shadow:4px 4px 0 rgba(0,0,0,.35), 0 0 0 7px rgba(230,95,69,.18)}}
+@keyframes alarmIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes alarmBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
+
+/* ============ 8. Autopsy ============ */
+.autopsy-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:24px;align-items:stretch;margin-bottom:24px}
+.verdict-card{border:2px solid var(--ink);border-radius:24px;background:var(--ink);color:#f5f0e1;padding:29px 30px 27px;position:relative;overflow:hidden}
+.verdict-card::before{content:"!";position:absolute;right:-6px;top:-48px;font-family:var(--serif);font-size:230px;font-weight:900;line-height:1;color:rgba(245,240,225,.055);pointer-events:none}
+.verdict-card > *{position:relative}
+.card-eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-deep);font-weight:700;margin:0 0 11px;display:block;line-height:1.6}
+.verdict-card .card-eyebrow{color:var(--yellow)}
+.verdict-card h3{color:#fffdf6;font-size:clamp(1.42rem,2.15vw,1.85rem);line-height:1.45;margin-bottom:16px}
+.verdict-card h3 code{font-family:var(--mono);font-size:.82em;color:var(--yellow);background:rgba(245,240,225,.08);padding:2px 7px;border-radius:6px;border:1px solid rgba(245,240,225,.16);white-space:nowrap}
+.verdict-card h3 span{color:#ff9b84;border-bottom:2px solid rgba(255,155,132,.5)}
+.verdict-card > p{color:#c7d9cf;font-size:13px;line-height:1.9;margin-bottom:0}
+.verdict-chain{display:grid;gap:5px;margin:16px 0 17px}
+.chain-row{display:flex;align-items:center;gap:10px;font-size:12.5px;line-height:1.65;color:#e8e2d2;background:rgba(245,240,225,.055);border:1px solid rgba(245,240,225,.12);border-radius:12px;padding:8px 11px}
+.chain-num{font-family:var(--mono);font-size:9.5px;font-weight:700;color:var(--yellow);flex:none;letter-spacing:.05em;line-height:1.5}
+.chain-row code{font-size:11px;background:rgba(0,0,0,.25);border:1px solid rgba(245,240,225,.12);border-radius:5px;padding:1px 5px;color:#ffd7b8;white-space:nowrap}
+.chain-row b{margin-left:auto;font-size:10.5px;flex:none;font-weight:700;line-height:1.5}
+.chain-row .ok{color:#8ad9c4}
+.chain-row.is-bad{background:rgba(230,95,69,.16);border-color:rgba(255,138,112,.5);color:#ffe2db}
+.chain-row.is-bad .chain-num{color:#ffad9a}
+.chain-arrow{text-align:center;color:#ff9b84;font-family:var(--mono);font-size:12px;line-height:1;margin:-2px 0;position:relative;z-index:1}
+.verify-card{border:2px solid var(--ink);border-radius:24px;background:var(--card);padding:27px 28px 25px;box-shadow:5px 5px 0 var(--yellow);display:flex;flex-direction:column}
+.verify-card h3{font-size:clamp(1.32rem,1.9vw,1.6rem);line-height:1.48;margin-bottom:15px}
+.verify-switch{display:flex;align-items:center;gap:13px;margin-bottom:16px;padding:11px 13px;border:1.5px dashed var(--line-strong);border-radius:14px;background:rgba(244,239,226,.6)}
+.toggle{flex:none;width:58px;height:32px;border-radius:99px;background:#d9d0bd;border:2px solid var(--ink);padding:2px;position:relative;transition:background .25s ease;box-shadow:inset 0 1px 2px rgba(0,0,0,.12);appearance:none}
+.toggle-knob{display:block;width:22px;height:22px;border-radius:50%;background:var(--ink);transition:transform .25s cubic-bezier(.3,1.4,.5,1),background .25s ease}
+.toggle[aria-pressed="true"]{background:var(--coral)}
+.toggle[aria-pressed="true"] .toggle-knob{transform:translateX(26px);background:#fffdf6}
+.switch-texts{min-width:0}
+.switch-state{display:block;font-size:13px;font-weight:800;line-height:1.5}
+.switch-hint{display:block;font-size:10.5px;color:var(--muted);line-height:1.55;margin-top:2px}
+.verify-result{background:#f4efe2;border:1.5px solid var(--line-strong);border-radius:14px;padding:13px 15px;margin-top:auto}
+.vr-status{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;line-height:1.55;margin-bottom:5px;color:var(--ink)}
+.vr-status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--coral);flex:none;box-shadow:0 0 0 3px var(--coral-soft)}
+.verify-card.is-commented .vr-status::before{background:var(--yellow);box-shadow:0 0 0 3px rgba(242,198,78,.3)}
+.verify-result p{font-size:12px;line-height:1.88;margin:0;color:var(--ink-2)}
+.verify-result p code{font-size:.92em;background:rgba(16,42,37,.07);padding:1px 5px;border-radius:4px;white-space:nowrap}
+.quote-strip{position:relative;display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 20px;margin:24px 0 24px;padding:24px 30px 20px;background:var(--yellow);border:2px solid var(--ink);border-radius:22px;box-shadow:5px 5px 0 var(--ink)}
+.quote-mark{font-family:var(--serif);font-size:72px;line-height:.72;margin:0;color:var(--ink);opacity:.9;height:41px;flex:none}
+.quote-strip blockquote{margin:0;flex:1 1 430px;font-family:var(--serif);font-size:clamp(1.22rem,1.95vw,1.58rem);font-weight:800;line-height:1.58;color:var(--ink);letter-spacing:-.01em}
+.quote-strip mark{background:transparent;color:inherit;border-bottom:3px solid var(--coral-deep);padding-bottom:1px}
+.quote-strip cite{flex-basis:100%;font-style:normal;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:#3d3a28;text-align:right;opacity:.88;line-height:1.7}
+.myth-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 36px}
+.myth-grid article{border-top:2px solid var(--ink);padding-top:15px}
+.myth-tag{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--coral-deep);display:inline-block;margin-bottom:7px;line-height:1.6}
+.myth-grid h4{font-size:1.06rem;line-height:1.58;margin-bottom:7px;font-weight:800}
+.myth-grid p{font-size:13px;line-height:1.9;color:var(--ink-2);margin:0}
+.myth-grid p code{font-size:.9em;background:var(--paper-2);padding:1px 5px;border-radius:4px;white-space:nowrap}
+
+/* ============ 9. Code ============ */
+.code-section{background:linear-gradient(180deg, transparent, rgba(236,228,210,.62) 14%, rgba(236,228,210,.62) 86%, transparent)}
+.code-shell{border:2px solid var(--ink);border-radius:24px;background:#0d2722;box-shadow:7px 7px 0 var(--ink);overflow:hidden;color:#e9e4d5}
+.code-shell :is(button,[tabindex]):focus-visible{outline-color:var(--yellow)}
+.code-toolbar{display:flex;align-items:center;justify-content:space-between;gap:11px;flex-wrap:wrap;padding:13px 18px;background:#0a201c;border-bottom:1px solid rgba(245,240,225,.12)}
+.code-tabs{display:inline-flex;padding:4px;gap:4px;background:rgba(245,240,225,.06);border:1px solid rgba(245,240,225,.12);border-radius:14px;flex-wrap:wrap}
+.code-tab{appearance:none;background:transparent;border:0;color:#c5d6cc;border-radius:10px;padding:8px 13px;font-size:12.5px;font-weight:700;line-height:1.2;display:inline-flex;align-items:center;gap:7px;transition:background .2s ease,color .2s ease;white-space:nowrap}
+.code-tab small{font-family:var(--mono);font-size:8.5px;font-weight:600;opacity:.66;letter-spacing:.02em}
+.code-tab:hover{background:rgba(245,240,225,.08);color:#fffdf6}
+.code-tab[aria-selected="true"]{background:var(--yellow);color:var(--ink)}
+.code-tab[aria-selected="true"] small{opacity:.72}
+.copy-btn{appearance:none;border:1.5px solid rgba(245,240,225,.3);background:rgba(245,240,225,.06);color:#f5f0e1;border-radius:999px;padding:8px 15px;font-size:11.5px;font-weight:700;line-height:1.2;transition:background .2s ease,color .2s ease,border-color .2s ease;white-space:nowrap}
+.copy-btn:hover{background:var(--yellow);color:var(--ink);border-color:var(--yellow)}
+.copy-btn.is-copied{background:#8ad9c4;color:#0a231e;border-color:#8ad9c4}
+.code-meta{padding:14px 22px 13px;display:flex;flex-wrap:wrap;gap:7px 11px;align-items:center;border-bottom:1px solid rgba(245,240,225,.08);min-height:58px}
+.meta-chip{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.06em;padding:3px 9px;border-radius:99px;border:1px solid currentColor;flex:none;line-height:1.65}
+.meta-chip.is-shallow{color:#ff9b84}
+.meta-chip.is-deep{color:#8ad9c4}
+.code-meta p{margin:0;font-size:12.5px;line-height:1.75;color:#d2ded7;flex:1 1 260px}
+.code-panel{max-width:100%;overflow:hidden}
+.code-pre{margin:0;padding:15px 0 19px;overflow-x:auto;max-width:100%;font-family:var(--mono);font-size:12.5px;line-height:1.72;color:#ece7d8;tab-size:4;scrollbar-width:thin;scrollbar-color:#3a5a50 transparent}
+.code-pre:focus-visible{outline:2px solid var(--yellow);outline-offset:-2px}
+.code{counter-reset:line;display:block;min-width:max-content}
+.code-line{display:block;counter-increment:line;position:relative;padding-left:52px;padding-right:24px;white-space:pre;min-height:1.72em}
+.code-line::before{content:counter(line);position:absolute;left:0;width:34px;text-align:right;color:#527065;font-size:11px;user-select:none;-webkit-user-select:none}
+.code-line:hover{background:rgba(245,240,225,.035)}
+.tok-comment{color:#84a495;font-style:italic}
+.tok-string,.tok-char{color:#f5ce8a}
+.tok-number{color:#ffb38f}
+.tok-kw{color:#ff967f;font-weight:600}
+.tok-type{color:#8fdccd}
+.tok-member{color:#c9c4ff}
+.tok-builtin{color:#f7e7a6}
+.tok-fn{color:#ffe5ae}
+.tok-pre{color:#ffb59a}
+.tok-plain{color:#ece7d8}
+.tok-op{color:#a9c9be}
+.code-line.is-key{background:linear-gradient(90deg,rgba(242,198,78,.13),rgba(242,198,78,.025) 72%,transparent);box-shadow:inset 3px 0 0 var(--yellow)}
+.code-line.is-key::before{color:var(--yellow);font-weight:800}
+.code-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px 18px;padding:9px 22px;border-top:1px solid rgba(245,240,225,.1);background:rgba(6,22,19,.4);font-family:var(--mono);font-size:9.5px;color:#93ada1;line-height:1.65}
+.code-explain{display:grid;grid-template-columns:1.08fr .92fr;gap:24px;margin-top:28px;align-items:stretch}
+.explain-card{border:2px solid var(--ink);border-radius:24px;background:var(--card);padding:27px 29px;box-shadow:5px 5px 0 var(--teal)}
+.explain-card h3{font-size:clamp(1.42rem,2.1vw,1.8rem);line-height:1.44;margin-bottom:14px}
+.explain-card h3 code{font-family:var(--mono);font-size:.8em;background:var(--ink);color:var(--yellow);padding:3px 9px;border-radius:8px;white-space:nowrap;letter-spacing:-.02em}
+.steps{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px}
+.steps li{display:flex;gap:11px;align-items:flex-start}
+.step-badge{flex:none;font-family:var(--mono);font-size:9.5px;font-weight:700;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--yellow);margin-top:2px;line-height:1}
+.steps b{display:block;font-size:13.5px;line-height:1.65;margin-bottom:2px;font-weight:800}
+.steps p{font-size:12.5px;line-height:1.85;margin:0;color:var(--ink-2)}
+.steps code{font-size:.92em;background:var(--paper-2);border:1px solid var(--line);padding:1px 5px;border-radius:5px;white-space:nowrap}
+.explain-side{display:grid;gap:20px;align-content:start}
+.pair-card{border:2px solid var(--ink);border-radius:24px;background:var(--yellow-soft);padding:22px 24px}
+.pair-card h3{font-size:1.22rem;margin-bottom:11px;line-height:1.45}
+.pair-list{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.pair-list li{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.8;color:var(--ink-2)}
+.pair-num{font-family:var(--mono);font-size:9px;font-weight:700;border:1.5px solid var(--ink);border-radius:50%;width:21px;height:21px;display:grid;place-items:center;flex:none;margin-top:3px;background:var(--card);line-height:1}
+.pair-list code{font-size:.91em;background:rgba(255,253,246,.72);border:1px solid var(--line);padding:1px 5px;border-radius:5px;white-space:nowrap}
+.pitfall-card{border:1.5px solid var(--line-strong);border-radius:20px;padding:20px 23px;background:rgba(251,247,236,.65)}
+.pitfall-card h3{font-size:1.12rem;margin-bottom:8px;line-height:1.5}
+.pitfall-card p{font-size:12.5px;line-height:1.86;color:var(--ink-2);margin:0 0 7px}
+.pitfall-card p:last-child{margin:0}
+.code-diff{display:grid;gap:6px;font-family:var(--mono);font-size:11px;margin:10px 0 12px}
+.code-diff span{display:block;padding:6px 9px;border-radius:8px;line-height:1.65;white-space:nowrap;overflow-x:auto}
+.diff-bad{background:var(--coral-soft);color:#7b2b1c}
+.diff-good{background:var(--mint-soft);color:#075e52}
+
+/* ============ 10. Analogies ============ */
+.analogy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.analogy-card{border:2px solid var(--ink);border-radius:24px;background:var(--card);padding:22px 23px 22px;display:flex;flex-direction:column;box-shadow:4px 4px 0 rgba(16,42,37,.16);transition:transform .22s ease,box-shadow .22s ease}
+.analogy-card:hover{transform:translateY(-4px);box-shadow:6px 8px 0 var(--ink)}
+.analogy-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.analogy-no{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.08em}
+.analogy-icon{width:50px;height:50px;border-radius:50%;border:2px solid var(--ink);background:var(--yellow);display:grid;place-items:center;box-shadow:2px 2px 0 var(--ink);flex:none}
+.analogy-card:nth-child(2) .analogy-icon{background:var(--mint)}
+.analogy-card:nth-child(3) .analogy-icon{background:var(--coral-soft)}
+.analogy-icon svg{width:27px;height:27px}
+.analogy-tag{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--teal-deep);display:block;margin-bottom:7px;text-transform:uppercase;line-height:1.6}
+.analogy-card h3{font-size:clamp(1.2rem,1.55vw,1.34rem);line-height:1.48;margin-bottom:11px}
+.analogy-card p{font-size:13px;line-height:1.9;color:var(--ink-2);margin-bottom:10px}
+.analogy-punch{font-size:12px;line-height:1.82;border-left:3px solid var(--coral);padding:8px 0 8px 11px;margin:auto 0 0 !important;color:var(--ink-2);background:linear-gradient(90deg, var(--coral-soft), transparent 82%);border-radius:0 8px 8px 0}
+.analogy-card.deep .analogy-punch{border-left-color:var(--teal);background:linear-gradient(90deg, var(--mint-soft), transparent 82%)}
+.analogy-foot{margin:20px 0 0;text-align:center;font-size:13px;line-height:1.9;color:var(--ink-2)}
+.analogy-foot b{color:var(--ink);border-bottom:2px solid var(--yellow)}
+
+/* ============ 11. Cheat sheet ============ */
+.cheat-sheet{position:relative;border:2px solid var(--ink);background:linear-gradient(135deg,#f7d574,#f2c64e 56%,#efbd3e);border-radius:28px;box-shadow:8px 8px 0 var(--ink);padding:32px 34px 30px;overflow:hidden}
+.cheat-sheet::after{content:"";position:absolute;right:-56px;bottom:-80px;width:270px;height:270px;border:32px solid rgba(16,42,37,.07);border-radius:50%;pointer-events:none}
+.cheat-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px 20px;flex-wrap:wrap;margin-bottom:22px;position:relative;z-index:1}
+.cheat-head .eyebrow{color:var(--ink);margin-bottom:11px}
+.cheat-head .eyebrow::before{background:var(--ink)}
+.cheat-head h2{font-size:clamp(1.85rem,3.25vw,2.8rem);line-height:1.2}
+.cheat-badge{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.07em;border:1.5px solid var(--ink);border-radius:99px;padding:6px 12px;background:var(--card);transform:rotate(2deg);white-space:nowrap;line-height:1.6}
+.cheat-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;position:relative;z-index:1}
+.cheat-item{border-top:2px solid var(--ink);padding-top:13px}
+.cheat-no{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.08em;display:inline-block;margin-bottom:7px;opacity:.68;line-height:1.6}
+.cheat-item h3{font-size:1.11rem;line-height:1.52;margin-bottom:7px}
+.cheat-item p{font-size:12.5px;line-height:1.88;margin:0;color:#2c342a}
+.cheat-item p code{font-size:.9em;background:rgba(255,253,246,.6);border:1px solid rgba(16,42,37,.22);padding:1px 5px;border-radius:5px;white-space:nowrap}
+.cheat-item p b{border-bottom:2px solid var(--ink)}
+.cheat-formula{position:relative;z-index:1;margin-top:22px;padding:13px 16px;border:1.5px dashed var(--ink);border-radius:14px;background:rgba(255,253,246,.43);font-size:12.5px;font-weight:700;line-height:1.85;color:var(--ink);display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center}
+.claim{display:inline-block;border:1.5px solid var(--ink);border-radius:8px;padding:1px 7px;background:rgba(255,253,246,.55);line-height:1.75}
+.claim.bad{border-color:var(--coral-deep);color:#7b2b1c;background:var(--coral-soft)}
+.claim.good{border-color:var(--teal-deep);color:var(--teal-deep);background:var(--mint-soft)}
+.cheat-arrow{font-family:var(--mono);font-weight:800;color:var(--ink)}
+
+/* ============ 12. Quiz ============ */
+.quiz-section{padding-top:86px;padding-bottom:92px}
+.quiz-score{display:inline-flex;align-items:center;gap:11px;align-self:end;justify-self:start;font-family:var(--mono);font-size:10.5px;border:1.5px solid var(--ink);border-radius:999px;padding:8px 15px;background:var(--card);box-shadow:2px 2px 0 var(--ink);white-space:nowrap;line-height:1.6}
+.quiz-score b{font-size:15px;color:var(--teal-deep);font-weight:800}
+.quiz-score i{width:1px;height:14px;background:var(--line-strong);display:inline-block}
+.quiz-list{display:grid;gap:17px}
+.quiz-card{border:2px solid var(--ink);border-radius:24px;background:var(--card);padding:23px 27px 22px;box-shadow:4px 4px 0 rgba(16,42,37,.18);scroll-margin-top:96px}
+.quiz-head{display:flex;align-items:flex-start;gap:13px;margin-bottom:14px}
+.quiz-index{flex:none;width:33px;height:33px;border-radius:50%;border:2px solid var(--ink);background:var(--yellow);display:grid;place-items:center;font-family:var(--mono);font-size:11px;font-weight:800;margin-top:2px;box-shadow:2px 2px 0 var(--ink);line-height:1}
+.quiz-stem{font-family:var(--serif);font-size:clamp(1.1rem,1.55vw,1.28rem);font-weight:800;line-height:1.62;margin:0;letter-spacing:-.005em;color:var(--ink)}
+.quiz-stem code,.option-body code,.fb-text code,.quiz-summary code{font-family:var(--mono);font-size:.85em;background:var(--paper-2);border:1px solid var(--line);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.options{display:grid;gap:7px}
+.option{appearance:none;width:100%;text-align:left;display:flex;align-items:flex-start;gap:10px;border:1.5px solid var(--line-strong);border-radius:13px;padding:10px 12px;background:rgba(255,253,246,.62);color:var(--ink);font-size:13.5px;line-height:1.75;transition:border-color .18s ease, background .18s ease, transform .18s ease;cursor:pointer}
+.option:hover:not(:disabled){border-color:var(--ink);background:var(--white);transform:translateX(2px)}
+.option:disabled{cursor:default;opacity:1}
+.option-key{flex:none;width:26px;height:26px;border-radius:8px;border:1.5px solid var(--ink);display:grid;place-items:center;font-family:var(--mono);font-size:10.5px;font-weight:800;background:var(--paper);margin-top:1px;transition:background .18s ease,color .18s ease;line-height:1}
+.option-body{flex:1;min-width:0;overflow-wrap:anywhere}
+.option.is-correct{border-color:var(--teal);background:#e7f4ed;box-shadow:inset 0 0 0 1px var(--teal)}
+.option.is-correct .option-key{background:var(--teal);border-color:var(--teal);color:#fffdf6}
+.option.is-wrong{border-color:var(--coral-deep);background:#fce6dd;box-shadow:inset 0 0 0 1px var(--coral-deep)}
+.option.is-wrong .option-key{background:var(--coral);border-color:var(--coral-deep);color:#fffdf6}
+.pick-flag{display:inline-block;margin-left:7px;font-family:var(--sans);font-size:9.5px;font-weight:800;letter-spacing:.02em;line-height:1.5;padding:1px 7px;border-radius:99px;white-space:nowrap;vertical-align:baseline}
+.option.is-correct .pick-flag{background:var(--teal);color:#fffdf6}
+.option.is-wrong .pick-flag{background:var(--coral-deep);color:#fffdf6}
+.quiz-feedback{margin-top:13px;display:flex;gap:10px;align-items:flex-start;border-radius:13px;padding:11px 13px;border:1.5px solid;font-size:12.5px;line-height:1.85}
+.quiz-feedback.good{background:#e9f4ee;border-color:rgba(13,111,97,.4);color:#17453c}
+.quiz-feedback.bad{background:#f8e8de;border-color:rgba(185,66,43,.35);color:#5e2a1e}
+.fb-mark{flex:none;width:23px;height:23px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:12px;font-weight:800;line-height:1;margin-top:3px}
+.quiz-feedback.good .fb-mark{background:var(--teal);color:#fffdf6}
+.quiz-feedback.bad .fb-mark{background:var(--coral-deep);color:#fffdf6}
+.fb-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fb-title{font-size:12.5px;font-weight:800;line-height:1.65}
+.fb-text{display:block;font-size:12px;line-height:1.9}
+.quiz-summary{margin:22px 0 0;padding:14px 17px;border-radius:14px;border:1.5px dashed var(--line-strong);background:rgba(251,247,236,.72);font-size:12.5px;line-height:1.8;color:var(--ink-2)}
+.quiz-summary.is-final{border-style:solid;border-color:var(--ink);background:var(--yellow-soft);color:var(--ink);font-weight:700}
+.quiz-summary.is-final.is-perfect{background:var(--mint-soft)}
+.quiz-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:16px}
+.quiz-reset{appearance:none;border:1.5px solid var(--ink);background:var(--card);border-radius:999px;padding:9px 17px;font-size:12px;font-weight:800;box-shadow:2px 2px 0 var(--ink);transition:transform .18s ease,box-shadow .18s ease;display:inline-flex;align-items:center;gap:7px;line-height:1.2}
+.quiz-reset:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.quiz-reset:active{transform:translate(2px,2px);box-shadow:none}
+.quiz-back{font-size:12px;font-weight:700;color:var(--teal-deep);text-decoration:none;border-bottom:1.5px solid var(--teal);line-height:1.6}
+.quiz-back:hover{color:var(--ink);border-color:var(--ink)}
+
+/* ============ 13. Footer ============ */
+.site-footer{background:var(--ink);color:#c7d9cf;padding:30px 0 34px;border-top:2px solid var(--ink)}
+.footer-inner{display:flex;align-items:center;gap:22px;flex-wrap:wrap;justify-content:space-between}
+.footer-brand{display:flex;align-items:center;gap:12px}
+.footer-brand .brand-mark{width:38px;height:38px;background:var(--yellow);color:var(--ink);box-shadow:2px 2px 0 var(--coral)}
+.footer-brand b{font-family:var(--serif);color:#fffdf6;font-size:1rem;display:block;line-height:1.45}
+.footer-brand p{font-size:11px;line-height:1.6;margin:0;color:#a9c1b5}
+.footer-meta{font-size:10px;line-height:1.85;color:#93ada1;max-width:520px}
+.footer-meta p{margin:0}
+.to-top{flex:none;width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(245,240,225,.35);display:grid;place-items:center;color:#f5f0e1;text-decoration:none;font-family:var(--mono);font-size:15px;transition:background .2s ease,color .2s ease,border-color .2s ease;line-height:1}
+.to-top:hover{background:var(--yellow);color:var(--ink);border-color:var(--yellow)}
+
+/* ============ 14. Responsive ============ */
+@media (max-width:1040px){
+  .lab-body{grid-template-columns:1fr}
+  .lab-stage-wrap{border-right:0;border-bottom:1px solid var(--lab-line)}
+  .lab-side{padding-top:17px}
+  .console-out{height:140px}
+  .analogy-grid{grid-template-columns:1fr}
+  .analogy-card{padding:22px 24px}
+  .hero{gap:32px}
+}
+@media (max-width:980px){
+  .top-nav{display:none}
+  .top-tag{margin-left:auto}
+}
+@media (max-width:900px){
+  .section{padding-block:68px}
+  .hero{grid-template-columns:1fr;gap:34px;padding-block:42px 40px}
+  .hero-art{max-width:450px}
+  .section-head{grid-template-columns:1fr;gap:16px;align-items:start;margin-bottom:32px}
+  .section-lead{font-size:.98rem}
+  .concept-grid{grid-template-columns:1fr}
+  .autopsy-grid{grid-template-columns:1fr}
+  .code-explain{grid-template-columns:1fr}
+  .myth-grid{grid-template-columns:1fr;gap:20px}
+  .cheat-cols{grid-template-columns:1fr;gap:19px}
+  .cheat-sheet{padding:27px 26px 25px}
+  .quiz-score{align-self:start}
+  .code-shell{box-shadow:5px 5px 0 var(--ink)}
+}
+@media (max-width:720px){
+  .wrap{width:calc(100% - 32px)}
+  .topbar-inner{width:calc(100% - 32px);min-height:62px;gap:10px}
+  .brand-mark{width:36px;height:36px;font-size:13px}
+  .brand-copy b{font-size:17px}
+  .brand-copy small{display:none}
+  .top-tag{font-size:9.5px;padding:4px 9px;gap:5px}
+  .top-tag::before{width:6px;height:6px}
+  .hero{padding-block:32px 34px}
+  .kicker{font-size:10px;margin-bottom:18px;padding:6px 12px 6px 10px}
+  .hero h1{margin-bottom:20px}
+  .hero-lead{font-size:1rem;margin-bottom:24px}
+  .hero-actions{margin-bottom:26px;gap:11px}
+  .btn{padding:12px 19px;font-size:14px}
+  .hero-meta{gap:7px 15px;font-size:11.5px;padding-top:16px}
+  .section{padding-block:56px}
+  .lab-section{padding-block:54px 58px}
+  .section h2{font-size:clamp(1.85rem,8.5vw,2.6rem)}
+  .section-head{margin-bottom:26px}
+  .concept-card{padding:22px 20px 20px;border-radius:22px;box-shadow:4px 4px 0 var(--coral)}
+  .concept-card.deep{box-shadow:4px 4px 0 var(--teal)}
+  .concept-card h3{font-size:1.48rem}
+  .concept-card p{font-size:14px}
+  .concept-points li{font-size:13px}
+  .term-strip{padding:13px 15px;font-size:12.5px;gap:7px 10px}
+  .lab-frame{border-radius:22px}
+  .lab-topbar{padding:13px 14px;gap:10px 16px}
+  .mode-switch{padding:3px;gap:3px}
+  .mode-btn{padding:8px 15px;font-size:12.5px}
+  .mode-note{font-size:11px;gap:7px}
+  .lab-stage-wrap{padding:14px 12px 14px}
+  .stage-chrome{font-size:9px;margin-bottom:8px}
+  .lab-stage{padding:16px 12px 13px;border-radius:15px;min-height:320px}
+  .people-zone{gap:10px}
+  .obj{padding:11px 10px 9px;border-radius:13px}
+  .obj-name{font-size:17px}
+  .obj-role{display:none}
+  .obj-pill{font-size:9px;padding:2px 6px}
+  .obj-rows{font-size:11px;gap:3px}
+  .obj-row{padding:3px 6px;gap:5px}
+  .obj-row .field{font-size:9.5px}
+  .obj-row .val{font-size:11px}
+  .addr{padding:0 5px}
+  .obj-note{font-size:9.5px;line-height:1.55;margin-top:6px;padding-top:5px;min-height:2.8em}
+  .heap-zone{margin-top:24px;padding-top:9px}
+  .zone-hint{font-size:9px}
+  .heap-lane{gap:11px}
+  .heap-cell{padding:9px 10px 8px;border-radius:13px}
+  .heap-name{font-size:9.5px}
+  .heap-addr{font-size:9.5px;padding:0 5px}
+  .heap-val{font-size:25px}
+  .heap-state{font-size:9.5px}
+  .heap-stamp{font-size:9px;right:6px;top:-11px;padding:2px 6px}
+  .stage-legend{gap:5px 12px;font-size:9.5px;margin-top:9px}
+  .stage-alarm{padding:10px 11px;border-radius:12px;gap:9px}
+  .alarm-mark{width:23px;height:23px;font-size:13px}
+  .alarm-copy strong{font-size:12px}
+  .alarm-copy span{font-size:10.5px}
+  .lab-side{padding:15px 13px;gap:13px}
+  .side-block h3{font-size:1.14rem;margin-bottom:7px}
+  .side-block p{font-size:12px;line-height:1.85;margin-bottom:9px}
+  .narr-result{font-size:11px}
+  .console-out{font-size:10px;height:148px}
+  .lab-controls{padding:12px 13px;gap:10px}
+  .stepper{width:100%;gap:4px}
+  .step-btn{font-size:11px;padding:5px 8px 5px 4px;gap:5px}
+  .step-num{width:19px;height:19px;font-size:9px}
+  .lab-buttons{width:100%;justify-content:flex-end}
+  .btn-lab{font-size:11.5px;padding:8px 13px}
+  .card-eyebrow{font-size:9.5px}
+  .verdict-card,.verify-card,.explain-card{padding:22px 18px 20px;border-radius:20px}
+  .verify-card{box-shadow:4px 4px 0 var(--yellow)}
+  .explain-card{box-shadow:4px 4px 0 var(--teal)}
+  .verdict-card h3{font-size:1.36rem}
+  .verify-card h3{font-size:1.25rem}
+  .chain-row{font-size:11.5px;flex-wrap:wrap;gap:5px 8px;padding:8px 9px}
+  .chain-row b{margin-left:0}
+  .quote-strip{padding:19px 18px 16px;box-shadow:4px 4px 0 var(--ink);gap:8px 11px}
+  .quote-mark{font-size:52px;height:30px}
+  .quote-strip blockquote{font-size:1.16rem;flex-basis:calc(100% - 45px);flex-grow:1}
+  .quote-strip cite{font-size:9px;text-align:left}
+  .myth-grid h4{font-size:1rem}
+  .myth-grid p{font-size:12.5px}
+  .code-toolbar{padding:11px 11px}
+  .code-tab{padding:7px 10px;font-size:11.5px;gap:5px}
+  .code-tab small{font-size:8px}
+  .copy-btn{padding:7px 12px;font-size:10.5px}
+  .code-meta{padding:11px 14px 10px;min-height:52px}
+  .code-meta p{font-size:11.5px}
+  .meta-chip{font-size:9px;padding:2px 8px}
+  .code-pre{font-size:11.5px;line-height:1.72;padding:12px 0 15px}
+  .code-line{padding-left:42px;padding-right:16px}
+  .code-line::before{width:27px;font-size:10px}
+  .code-foot{padding:8px 14px;font-size:8.8px}
+  .explain-card h3 code{font-size:.72em;padding:2px 6px}
+  .explain-card h3{font-size:1.3rem}
+  .pair-card{padding:18px 18px}
+  .pitfall-card{padding:16px 17px}
+  .code-diff{font-size:10px}
+  .analogy-card{padding:19px 18px;box-shadow:3px 3px 0 rgba(16,42,37,.18)}
+  .analogy-card h3{font-size:1.21rem}
+  .analogy-card p{font-size:12.5px}
+  .cheat-sheet{padding:22px 18px 21px;border-radius:22px;box-shadow:5px 5px 0 var(--ink)}
+  .cheat-head{margin-bottom:18px}
+  .cheat-badge{font-size:9px;padding:4px 9px}
+  .cheat-cols{gap:17px}
+  .cheat-item h3{font-size:1.07rem}
+  .cheat-item p{font-size:12px}
+  .cheat-formula{font-size:11.5px;padding:11px 12px;gap:4px 7px}
+  .quiz-section{padding-top:56px;padding-bottom:60px}
+  .quiz-card{padding:18px 15px 17px;border-radius:20px;box-shadow:3px 3px 0 rgba(16,42,37,.18)}
+  .quiz-head{gap:10px;margin-bottom:12px}
+  .quiz-index{width:29px;height:29px;font-size:10px}
+  .quiz-stem{font-size:1.05rem;line-height:1.65}
+  .option{font-size:12.5px;padding:9px 9px;gap:8px;border-radius:11px;line-height:1.78}
+  .option-key{width:24px;height:24px;font-size:10px;border-radius:7px}
+  .pick-flag{font-size:9px;padding:1px 6px;margin-left:5px}
+  .quiz-feedback{padding:10px 10px;gap:8px;font-size:11.5px}
+  .fb-title{font-size:11.5px}
+  .fb-text{font-size:11px}
+  .quiz-summary{font-size:11.5px;padding:12px 13px}
+  .quiz-actions{gap:10px 16px}
+  .footer-inner{gap:15px}
+  .footer-brand b{font-size:.95rem}
+  .footer-meta{font-size:9.5px}
+  .to-top{width:36px;height:36px}
+}
+@media (max-width:480px){
+  .obj-head{flex-wrap:wrap;gap:3px 6px}
+  .obj-row{flex-direction:column;align-items:flex-start;gap:1px;padding:4px 6px}
+  .obj-rows{gap:4px}
+  .obj-note{min-height:3em}
+  .heap-top{flex-wrap:wrap;gap:2px 5px}
+  .people-zone{gap:9px}
+  .heap-lane{gap:9px}
+  .hero h1{font-size:clamp(2.25rem,11vw,3rem)}
+  .hero-actions{flex-direction:row}
+  .step-btn{font-size:10.5px;padding:5px 7px 5px 4px}
+  .ghost-tag{font-size:11px}
+  .ghost-code{font-size:10px;padding:2px 6px}
+  .ghost-tip{display:none}
+  .heap-cell{padding:8px 8px 7px}
+  .heap-name{font-size:9px}
+  .heap-addr{font-size:9px;padding:0 4px}
+  .heap-val{font-size:23px}
+  .heap-state{font-size:9px}
+  .heap-type{font-size:8.5px;padding:0 4px}
+  .zone-hint{display:none}
+  .obj-note{font-size:9px;line-height:1.5}
+  .mini-viz{padding:4px 5px 1px;margin:13px 0}
+  .analogy-icon{width:44px;height:44px}
+  .analogy-icon svg{width:23px;height:23px}
+  .quote-mark{display:none}
+  .quote-strip blockquote{flex-basis:100%}
+  .code-tab small{display:none}
+  .code-tab{padding:7px 12px}
+  .code-meta{gap:5px 8px}
+  .code-meta p{flex-basis:100%}
+  .explain-card h3 code{white-space:normal;display:inline-block;line-height:1.6}
+  .steps code,.pair-list code,.cheat-item p code{white-space:normal}
+  .code-diff span{white-space:pre-wrap;word-break:break-word}
+  .quiz-score{gap:8px;padding:7px 12px}
+}
+@media (max-width:400px){
+  .wrap{width:calc(100% - 24px)}
+  .topbar-inner{width:calc(100% - 24px)}
+  .lab-stage-wrap{padding:12px 10px 12px}
+  .lab-stage{padding:14px 9px 11px}
+  .people-zone{gap:8px}
+  .obj{padding:10px 8px 8px}
+  .obj-head{gap:3px 4px}
+  .obj-name{font-size:16px}
+  .obj-pill{font-size:8.5px;padding:2px 5px}
+  .obj-row{padding:4px 5px}
+  .obj-row .field{font-size:9px}
+  .obj-row .val{font-size:10.5px}
+  .addr{padding:0 4px}
+  .heap-lane{gap:8px}
+  .heap-cell{padding:8px 7px 7px}
+  .heap-val{font-size:21px}
+  .heap-stamp{font-size:8.5px;right:4px;padding:1px 5px;top:-10px}
+  .pin{width:13px;height:13px;bottom:-7px;border-width:2px}
+  .port{width:12px;height:12px;top:-6px;border-width:2px}
+  .stepper{gap:3px}
+  .step-btn{font-size:10px;padding:4px 6px 4px 3px;gap:4px}
+  .step-num{width:18px;height:18px;font-size:8.5px}
+  .lab-buttons{justify-content:stretch}
+  .btn-lab{flex:1 1 auto;justify-content:center;padding:8px 9px;font-size:11px}
+  .side-block h3{font-size:1.08rem}
+  .cheat-formula{font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-delay:0s !important;animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+  .ticker-track{animation:none;transform:none}
+  .hero h1 .hl::before{transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+
+<header class="topbar" id="top">
+  <div class="topbar-inner">
+    <a class="brand" href="#top" aria-label="深浅拷贝互动实验室，回到页首">
+      <span class="brand-mark" aria-hidden="true">C++</span>
+      <span class="brand-copy"><b>深浅拷贝</b><small>CPP · OBJECT LESSON 27</small></span>
+    </a>
+    <nav class="top-nav" aria-label="章节导航">
+      <a href="#concept">先有直觉</a>
+      <a href="#lab">实验台</a>
+      <a href="#autopsy">事故复盘</a>
+      <a href="#code">看代码</a>
+      <a href="#analogies">打个比方</a>
+      <a href="#quiz">随堂自测</a>
+    </nav>
+    <span class="top-tag">单文件 · 离线可学</span>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero wrap" aria-labelledby="heroTitle">
+    <div class="hero-copy">
+      <p class="kicker"><i aria-hidden="true"></i>第 27 课 · 类和对象 / 对象特性 · 面试常考</p>
+      <h1 id="heroTitle">浅拷贝，<br>只是把<span class="hl">地址</span><br><em>借</em>给了你。</h1>
+      <p class="hero-lead">同样是 <span class="inline-code">Person p2(p1)</span>：<span class="hl-teal">浅拷贝</span>让两个人攥着同一把钥匙，<span class="hl-coral">深拷贝</span>则各自去配一把。一字之差，结局是「各自安全」还是「堆区爆炸」？别背结论，先进实验台把坑踩一遍。</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#lab"><span>进入对照实验台</span><span aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href="#code">先看两版代码</a>
+      </div>
+      <ul class="hero-meta" aria-label="本课信息">
+        <li><b>入门</b>会 <code>new / delete</code> 即可</li>
+        <li><b>约 40 分钟</b>看懂 + 动手</li>
+        <li><b>4 步实验</b>5 题自测</li>
+      </ul>
+    </div>
+    <div class="hero-art">
+      <svg viewBox="0 0 480 440" role="presentation" aria-hidden="true" focusable="false">
+        <defs>
+          <pattern id="heroDots" width="14" height="14" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.5" fill="#102a25" opacity=".26"/>
+          </pattern>
+          <marker id="heroArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M0 0L10 5L0 10z" fill="#ff8a70"/>
+          </marker>
+        </defs>
+        <rect x="26" y="16" width="138" height="84" fill="url(#heroDots)"/>
+        <circle cx="402" cy="76" r="58" fill="#f2c64e"/>
+        <path d="M 20 340 C 10 250 34 184 86 148" fill="none" stroke="#102a25" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round"/>
+        <path d="M432 14l4.2 12.3L448.5 30.5l-12.3 4.2L432 47l-4.2-12.3L415.5 30.5l12.3-4.2z" fill="#17796b"/>
+        <path d="M40 36l2.5 7.3 7.3 2.5-7.3 2.5L40 55.6l-2.5-7.3-7.3-2.5 7.3-2.5z" fill="#e65f45"/>
+        <g transform="rotate(-2.2 240 226)">
+          <rect x="62" y="68" width="372" height="338" rx="30" fill="#e65f45"/>
+          <rect x="48" y="56" width="372" height="338" rx="30" fill="#0f2d27" stroke="#102a25" stroke-width="3"/>
+          <rect x="58" y="66" width="352" height="318" rx="23" fill="none" stroke="#f5f0e1" stroke-opacity=".13" stroke-width="1.5"/>
+          <circle cx="82" cy="91" r="5.5" fill="#e65f45"/>
+          <text x="96" y="97" class="svg-serif" font-size="16" font-weight="800" fill="#f5f0e1">事故现场</text>
+          <text x="392" y="96" text-anchor="end" class="svg-mono" font-size="9" letter-spacing="1.2" fill="#f2c64e">heap.corruption</text>
+          <line x1="78" y1="110" x2="392" y2="110" stroke="#f5f0e1" stroke-opacity=".12"/>
+
+          <rect x="84" y="124" width="130" height="76" rx="14" fill="#fbf7ec" stroke="#102a25" stroke-width="2.5"/>
+          <text x="99" y="151" class="svg-serif" font-size="25" font-weight="900" fill="#102a25">p1</text>
+          <text x="200" y="149" text-anchor="end" class="svg-sans" font-size="9" fill="#6b776e">栈区对象</text>
+          <text x="99" y="178" class="svg-mono" font-size="9.5" fill="#5c6e64">m_Height</text>
+          <text x="200" y="179" text-anchor="end" class="svg-mono" font-size="12.5" font-weight="700" fill="#0c5147">0x0011</text>
+
+          <rect x="262" y="124" width="130" height="76" rx="14" fill="#fbf7ec" stroke="#102a25" stroke-width="2.5"/>
+          <text x="277" y="151" class="svg-serif" font-size="25" font-weight="900" fill="#102a25">p2</text>
+          <text x="378" y="149" text-anchor="end" class="svg-sans" font-size="9" fill="#6b776e">栈区对象</text>
+          <text x="277" y="178" class="svg-mono" font-size="9.5" fill="#5c6e64">m_Height</text>
+          <text x="378" y="179" text-anchor="end" class="svg-mono" font-size="12.5" font-weight="700" fill="#4f49c4">0x0011</text>
+
+          <path d="M 149 200 C 149 228 196 220 216 240" fill="none" stroke="#ff8a70" stroke-width="3.5" stroke-linecap="round" marker-end="url(#heroArrow)"/>
+          <path d="M 327 200 C 327 228 280 220 266 240" fill="none" stroke="#ff8a70" stroke-width="3.5" stroke-linecap="round" marker-end="url(#heroArrow)"/>
+          <circle cx="188" cy="226" r="10" fill="#e65f45" stroke="#0f2d27" stroke-width="2"/>
+          <text x="188" y="230" text-anchor="middle" class="svg-mono" font-size="12" font-weight="800" fill="#fffdf6">×</text>
+          <circle cx="288" cy="226" r="10" fill="#e65f45" stroke="#0f2d27" stroke-width="2"/>
+          <text x="288" y="230" text-anchor="middle" class="svg-mono" font-size="12" font-weight="800" fill="#fffdf6">×</text>
+
+          <rect x="163" y="242" width="156" height="82" rx="16" fill="#f2c64e" stroke="#102a25" stroke-width="3"/>
+          <text x="241" y="267" text-anchor="middle" class="svg-mono" font-size="10.5" fill="#3b4c3e">int · 堆区内存</text>
+          <text x="241" y="303" text-anchor="middle" class="svg-serif" font-size="36" font-weight="900" fill="#102a25">160</text>
+
+          <line x1="78" y1="346" x2="392" y2="346" stroke="#f5f0e1" stroke-opacity=".16"/>
+          <text x="80" y="372" class="svg-sans" font-size="11.2" fill="#f5f0e1" fill-opacity=".88">p2 先 delete 0x0011，p1 又 delete 同一个地址</text>
+
+          <g transform="rotate(8 398 104)">
+            <circle cx="398" cy="104" r="42" fill="#e65f45" stroke="#102a25" stroke-width="3"/>
+            <text x="398" y="101" text-anchor="middle" class="svg-serif" font-size="30" font-weight="900" fill="#fffdf6">×2</text>
+            <text x="398" y="121" text-anchor="middle" class="svg-sans" font-size="10" font-weight="700" fill="#fffdf6">重复释放</text>
+          </g>
+        </g>
+        <g transform="rotate(-4.5 118 410)">
+          <rect x="14" y="392" width="202" height="36" rx="18" fill="#fbf7ec" stroke="#102a25" stroke-width="2.5"/>
+          <circle cx="36" cy="410" r="8" fill="#e65f45"/>
+          <text x="52" y="415" class="svg-serif" font-size="14" font-weight="800" fill="#102a25">两把钥匙，一扇门</text>
+        </g>
+      </svg>
+      <div class="art-caption" aria-hidden="true"><span>heap corruption</span><span>·</span><span>stack unwind</span></div>
+    </div>
+  </section>
+
+  <!-- ============ TICKER ============ -->
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <div class="ticker-group">
+        <span class="ticker-item"><i class="tick-star"></i>浅拷贝 = 抄地址，不是抄内容</span>
+        <span class="ticker-item"><i class="tick-star"></i>编译器默认拷贝构造：逐字节复制</span>
+        <span class="ticker-item"><i class="tick-star"></i>被 delete 两次的是同一块堆内存</span>
+        <span class="ticker-item"><i class="tick-star"></i>深拷贝：new int(*p.m_Height)</span>
+        <span class="ticker-item"><i class="tick-star"></i>析构里写着 delete，更要自己写拷贝构造</span>
+      </div>
+      <div class="ticker-group">
+        <span class="ticker-item"><i class="tick-star"></i>浅拷贝 = 抄地址，不是抄内容</span>
+        <span class="ticker-item"><i class="tick-star"></i>编译器默认拷贝构造：逐字节复制</span>
+        <span class="ticker-item"><i class="tick-star"></i>被 delete 两次的是同一块堆内存</span>
+        <span class="ticker-item"><i class="tick-star"></i>深拷贝：new int(*p.m_Height)</span>
+        <span class="ticker-item"><i class="tick-star"></i>析构里写着 delete，更要自己写拷贝构造</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 01 CONCEPT ============ -->
+  <section class="section wrap" id="concept" aria-labelledby="conceptTitle">
+    <header class="section-head">
+      <div>
+        <p class="eyebrow">01 / 先有直觉</p>
+        <h2 id="conceptTitle">同一个动作，<br><span class="scribble">两种命运</span></h2>
+      </div>
+      <p class="section-lead"><code>Person p2(p1);</code> 看着像把 p1 完整复印了一份。但编译器默认的拷贝构造只会把每个成员<b>按字节照抄</b>——包括那个存放堆地址的指针。抄地址，还是抄内容？这就是全部分歧的起点。</p>
+    </header>
+
+    <div class="concept-grid">
+      <article class="concept-card shallow">
+        <div class="concept-top">
+          <span class="concept-tag"><i aria-hidden="true"></i>浅拷贝 / SHALLOW COPY</span>
+          <span class="concept-chip">编译器默认行为</span>
+        </div>
+        <h3>以为复印了一份，<br>其实只多了一把钥匙。</h3>
+        <p><code>Person p2(p1);</code> 调用编译器默认的拷贝构造：<code>m_Age</code> 抄成 18 没问题；<code>m_Height</code> 也照抄——p2 拿到和 p1 相同的地址 0x0011。没有 <code>new</code>，也没有新内存。</p>
+        <div class="mini-viz" aria-hidden="true">
+          <svg viewBox="0 0 400 180" focusable="false">
+            <rect x="14" y="8" width="156" height="60" rx="13" fill="#fbf7ec" stroke="#102a25" stroke-width="2"/>
+            <text x="28" y="36" class="svg-serif" font-size="23" font-weight="900" fill="#102a25">p1</text>
+            <text x="28" y="55" class="svg-mono" font-size="11" fill="#5c6e64">m_Height</text>
+            <text x="157" y="56" text-anchor="end" class="svg-mono" font-size="16" font-weight="700" fill="#0c5147">0x0011</text>
+            <rect x="230" y="8" width="156" height="60" rx="13" fill="#fbf7ec" stroke="#102a25" stroke-width="2"/>
+            <text x="244" y="36" class="svg-serif" font-size="23" font-weight="900" fill="#102a25">p2</text>
+            <text x="244" y="55" class="svg-mono" font-size="11" fill="#5c6e64">m_Height</text>
+            <text x="373" y="56" text-anchor="end" class="svg-mono" font-size="16" font-weight="700" fill="#4f49c4">0x0011</text>
+            <path d="M 92 68 C 92 92 140 94 164 113" fill="none" stroke="#17796b" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M 308 68 C 308 92 260 94 236 113" fill="none" stroke="#5650c7" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="164" cy="113" r="3.2" fill="#17796b"/>
+            <circle cx="236" cy="113" r="3.2" fill="#5650c7"/>
+            <rect x="112" y="112" width="176" height="58" rx="13" fill="#f8d983" stroke="#102a25" stroke-width="2"/>
+            <text x="200" y="133" text-anchor="middle" class="svg-sans" font-size="12.5" font-weight="700" fill="#4b3a12">同一块堆内存</text>
+            <text x="200" y="157" text-anchor="middle" class="svg-mono" font-size="17" font-weight="800" fill="#102a25">0x0011 · 160</text>
+          </svg>
+        </div>
+        <ul class="concept-points">
+          <li><span><code>m_Age</code> 是普通 int：复制值，两个对象各存各的 18，互不影响。</span></li>
+          <li><span><code>m_Height</code> 是指针：复制的是它存的地址，两个对象指向同一块堆内存。</span></li>
+          <li><span>析构时 p2、p1 各 <code>delete</code> 一次 → 同一块内存被释放两次。</span></li>
+        </ul>
+        <p class="concept-verdict"><b>隐患：</b>一旦析构里写了 delete，重复释放就会让程序崩溃。</p>
+      </article>
+
+      <article class="concept-card deep">
+        <div class="concept-top">
+          <span class="concept-tag"><i aria-hidden="true"></i>深拷贝 / DEEP COPY</span>
+          <span class="concept-chip">自己重写拷贝构造</span>
+        </div>
+        <h3>重新开一间房，<br>再把 160 搬进去。</h3>
+        <p>自己写拷贝构造 <code>Person(const Person &amp;p)</code>：<code>m_Age</code> 照常复制；<code>m_Height</code> 用 <code>new int(*p.m_Height)</code> 在堆区新开一块内存，把 160 存进去。</p>
+        <div class="mini-viz" aria-hidden="true">
+          <svg viewBox="0 0 400 180" focusable="false">
+            <rect x="14" y="8" width="156" height="60" rx="13" fill="#fbf7ec" stroke="#102a25" stroke-width="2"/>
+            <text x="28" y="36" class="svg-serif" font-size="23" font-weight="900" fill="#102a25">p1</text>
+            <text x="28" y="55" class="svg-mono" font-size="11" fill="#5c6e64">m_Height</text>
+            <text x="157" y="56" text-anchor="end" class="svg-mono" font-size="16" font-weight="700" fill="#0c5147">0x0011</text>
+            <rect x="230" y="8" width="156" height="60" rx="13" fill="#fbf7ec" stroke="#102a25" stroke-width="2"/>
+            <text x="244" y="36" class="svg-serif" font-size="23" font-weight="900" fill="#102a25">p2</text>
+            <text x="244" y="55" class="svg-mono" font-size="11" fill="#5c6e64">m_Height</text>
+            <text x="373" y="56" text-anchor="end" class="svg-mono" font-size="16" font-weight="700" fill="#4f49c4">0x0022</text>
+            <path d="M 92 68 L 92 113" fill="none" stroke="#17796b" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M 308 68 L 308 113" fill="none" stroke="#5650c7" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="92" cy="113" r="3.2" fill="#17796b"/>
+            <circle cx="308" cy="113" r="3.2" fill="#5650c7"/>
+            <rect x="14" y="114" width="156" height="56" rx="13" fill="#dcefe4" stroke="#102a25" stroke-width="2"/>
+            <text x="92" y="134" text-anchor="middle" class="svg-sans" font-size="12.5" font-weight="700" fill="#0c5147">A · 独立堆内存</text>
+            <text x="92" y="157" text-anchor="middle" class="svg-mono" font-size="15.5" font-weight="800" fill="#102a25">0x0011 · 160</text>
+            <rect x="230" y="114" width="156" height="56" rx="13" fill="#e4e2fb" stroke="#102a25" stroke-width="2"/>
+            <text x="308" y="134" text-anchor="middle" class="svg-sans" font-size="12.5" font-weight="700" fill="#3d37a8">B · 独立堆内存</text>
+            <text x="308" y="157" text-anchor="middle" class="svg-mono" font-size="15.5" font-weight="800" fill="#102a25">0x0022 · 160</text>
+          </svg>
+        </div>
+        <ul class="concept-points">
+          <li><span>把默认的 <code>m_Height = p.m_Height;</code> 注释掉，不再抄地址。</span></li>
+          <li><span><code>new int(*p.m_Height)</code> 申请新内存并复制值，p2 拿到自己的 0x0022。</span></li>
+          <li><span>析构时各自 delete 自己的那一块：p2 归还 0x0022，p1 归还 0x0011。</span></li>
+        </ul>
+        <p class="concept-verdict"><b>安全：</b>两个对象各管各的堆内存，各自只释放一次。</p>
+      </article>
+    </div>
+
+    <div class="term-strip">
+      <span class="term-pill">一句话记住</span>
+      <span>浅拷贝抄的是<b>地址</b>，深拷贝抄的是<b>内容</b>；指针被复制了，内存并没有被复制。</span>
+    </div>
+  </section>
+
+  <!-- ============ 02 LAB ============ -->
+  <section class="lab-section" id="lab" aria-labelledby="labTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <div>
+          <p class="eyebrow">02 / 动手实验 · LAB</p>
+          <h2 id="labTitle">深浅拷贝<br><span class="lab-title-accent">对照实验台</span></h2>
+        </div>
+        <p class="section-lead">别急着背结论。切到 <b>浅拷贝</b>，一步步走到第 4 步；再切到 <b>深拷贝</b> 走一遍——同一张实验台，两种结局。每一步都会告诉你：谁还活着、谁握着哪把钥匙、哪一格内存正在发生什么。</p>
+      </header>
+
+      <div class="lab-frame">
+        <div class="lab-topbar">
+          <div class="lab-mode">
+            <span class="mode-label" id="modeLabel">实验模式</span>
+            <div class="mode-switch" id="labModeSwitch" role="group" aria-labelledby="modeLabel">
+              <button class="mode-btn" type="button" data-mode="shallow" aria-pressed="true"><span class="mode-ico" aria-hidden="true"></span>浅拷贝</button>
+              <button class="mode-btn" type="button" data-mode="deep" aria-pressed="false"><span class="mode-ico" aria-hidden="true"></span>深拷贝</button>
+            </div>
+          </div>
+          <p class="mode-note" id="modeNote"><i class="dot" aria-hidden="true"></i><span id="modeNoteText">当前：浅拷贝 · 编译器默认，两个指针指向同一格</span></p>
+        </div>
+
+        <div class="lab-body">
+          <div class="lab-stage-wrap">
+            <div class="stage-chrome" aria-hidden="true">
+              <span class="chrome-dots"><i></i><i></i><i></i></span>
+              <span class="chrome-title">copy_lab.cpp — 堆区观察窗口</span>
+              <span class="chrome-badge">LIVE</span>
+            </div>
+            <div class="lab-stage mode-shallow" id="stage" data-mode="shallow">
+              <div class="people-zone" id="peopleZone"></div>
+              <svg class="wires" id="wireSvg" aria-hidden="true" focusable="false"></svg>
+              <div class="heap-zone" id="heapZone">
+                <div class="heap-zone-head">
+                  <span class="zone-label">堆区 <small>HEAP</small></span>
+                  <span class="zone-hint">new 出来的内存都住在堆区 · 地址为讲解假设</span>
+                </div>
+                <div class="heap-lane" id="heapLane"></div>
+              </div>
+            </div>
+            <div class="stage-legend" aria-label="图例">
+              <span><i class="legend-line" aria-hidden="true"></i>p1 的指针</span>
+              <span><i class="legend-line p2" aria-hidden="true"></i>p2 的指针</span>
+              <span><i class="legend-line danger" aria-hidden="true"></i>虚红 = 悬空 / 出错</span>
+            </div>
+            <div class="stage-alarm" id="labAlarm" role="alert" hidden></div>
+          </div>
+
+          <aside class="lab-side" aria-label="实验讲解与程序输出">
+            <div class="side-block">
+              <div class="side-kicker" id="narrKicker">STEP 01 / 04 · 搭台</div>
+              <h3 id="narrTitle">p1 先在堆区开了一间房</h3>
+              <p id="narrBody">走到第 1 步，看 160 被放进哪一格。</p>
+              <div class="narr-result" id="narrResult">p2 还没创建。</div>
+            </div>
+            <div class="console-block">
+              <div class="console-head"><span>▸ terminal</span><span id="consoleMode">浅拷贝 / shallow</span></div>
+              <pre class="console-out" id="consoleOut" tabindex="0" aria-label="模拟程序终端输出"></pre>
+            </div>
+          </aside>
+        </div>
+
+        <div class="lab-controls">
+          <div class="stepper" id="stepper" role="group" aria-label="实验步骤，可直接跳到任意一步">
+            <button class="step-btn" type="button" data-step="0" title="跳到第 1 步：搭台"><span class="step-num" aria-hidden="true">1</span>搭台</button>
+            <button class="step-btn" type="button" data-step="1" title="跳到第 2 步：拷贝"><span class="step-num" aria-hidden="true">2</span>拷贝</button>
+            <button class="step-btn" type="button" data-step="2" title="跳到第 3 步：析构 p2"><span class="step-num" aria-hidden="true">3</span>析构 p2</button>
+            <button class="step-btn" type="button" data-step="3" title="跳到第 4 步：析构 p1"><span class="step-num" aria-hidden="true">4</span>析构 p1</button>
+          </div>
+          <div class="lab-buttons">
+            <button class="btn-lab" id="autoBtn" type="button">▶ 自动演示</button>
+            <button class="btn-lab" id="resetBtn" type="button">↺ 重来</button>
+            <button class="btn-lab btn-lab-primary" id="nextBtn" type="button">下一步 →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 03 AUTOPSY ============ -->
+  <section class="section wrap" id="autopsy" aria-labelledby="autopsyTitle">
+    <header class="section-head">
+      <div>
+        <p class="eyebrow">03 / 事故复盘</p>
+        <h2 id="autopsyTitle">报错之后，<br>先别急着改代码。</h2>
+      </div>
+      <p class="section-lead">很多人第一反应是「把 delete 删了就没事」。慢着——先弄清崩溃到底是谁造成的，再用一个思维实验验证。看懂根因，比碰巧让程序不崩重要得多。</p>
+    </header>
+
+    <div class="autopsy-grid">
+      <article class="verdict-card">
+        <span class="card-eyebrow">事故原因 / ROOT CAUSE</span>
+        <h3>不是 <code>delete</code> 写错了，<br>是<span>同一个地址被 delete 了两次</span>。</h3>
+        <div class="verdict-chain" aria-label="重复释放过程">
+          <div class="chain-row"><span class="chain-num">01</span><span>p2 先析构：<code>delete 0x0011</code></span><b class="ok">释放成功</b></div>
+          <div class="chain-arrow" aria-hidden="true">↓</div>
+          <div class="chain-row"><span class="chain-num">02</span><span><code>p2.m_Height = NULL</code>：只改了自己这个成员</span></div>
+          <div class="chain-arrow" aria-hidden="true">↓</div>
+          <div class="chain-row is-bad"><span class="chain-num">03</span><span>p1 后析构：又 <code>delete 0x0011</code> → 重复释放</span><b>heap corruption</b></div>
+        </div>
+        <p>栈区对象后进先出，后创建的 p2 先析构。p2 把 0x0011 还给堆区后，p1.m_Height 仍然保存着 0x0011——它成了悬空指针。p1 析构时再 delete 一次，就是同一块内存被释放两次。不同系统报错文字不同，本质相同。</p>
+      </article>
+
+      <div class="verify-card" id="verifyCard">
+        <span class="card-eyebrow">验证实验 / TRY IT</span>
+        <h3 id="verifyTitle">把析构函数里的 delete 注释掉，会怎样？</h3>
+        <div class="verify-switch">
+          <button class="toggle" id="verifyToggle" type="button" aria-pressed="false" aria-label="注释掉析构函数里的 delete 调用"><span class="toggle-knob" aria-hidden="true"></span></button>
+          <div class="switch-texts">
+            <span class="switch-state" id="verifyState">保留 delete</span>
+            <span class="switch-hint">点一下开关，临时注释掉析构里的 delete</span>
+          </div>
+        </div>
+        <div class="verify-result" id="verifyResult" role="status" aria-live="polite">
+          <strong class="vr-status" id="verifyStatus">运行结果：堆错误，程序崩溃</strong>
+          <p id="verifyText">p2 先释放 0x0011，p1 又释放同一个 0x0011，同一块堆内存被 delete 两次。程序在执行到第二次释放时崩掉——问题被看见了。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="quote-strip">
+      <p class="quote-mark" aria-hidden="true">“</p>
+      <blockquote>属性有在堆区开辟的，一定要自己提供拷贝构造函数，<mark>防止浅拷贝带来的问题</mark>。</blockquote>
+      <cite>—— 本课收束 · 一句话带走</cite>
+    </div>
+
+    <div class="myth-grid">
+      <article>
+        <span class="myth-tag">误区 01</span>
+        <h4>“析构里写了 delete 才会崩，不写就没事？”</h4>
+        <p>不写 delete，只是把「重复释放」换成了「内存泄漏」。两个对象共用一块堆内存的问题原封不动，程序看似风平浪静，实则那块 160 一直没归还。程序不崩，不等于写对了。</p>
+      </article>
+      <article>
+        <span class="myth-tag">误区 02</span>
+        <h4>“析构里把指针置 NULL 了，应该就防住了吧？”</h4>
+        <p><code>m_Height = NULL;</code> 只改了当前对象自己的成员。p2 置空它的 m_Height，对 p1 手里的 0x0011 毫无影响。它能防的是「同一个对象重复 delete 自己的指针」（野指针），防不了两个对象共享地址；真正的修法仍是深拷贝。</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ 04 CODE ============ -->
+  <section class="section code-section" id="code" aria-labelledby="codeTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <div>
+          <p class="eyebrow">04 / 看代码</p>
+          <h2 id="codeTitle">两版代码，<br>只差最关键的两行。</h2>
+        </div>
+        <p class="section-lead">先看浅拷贝版本：没有自己写拷贝构造，程序运行到析构阶段就会踩中重复释放。再切到深拷贝版本，看多出来的拷贝构造函数如何把 <code>m_Height</code> 指向新房间。两版都是完整可编译的程序。</p>
+      </header>
+
+      <div class="code-shell">
+        <div class="code-toolbar">
+          <div class="code-tabs" id="codeTabs" role="tablist" aria-label="切换浅拷贝与深拷贝代码">
+            <button class="code-tab" id="tab-shallow" type="button" role="tab" aria-selected="true" aria-controls="codePanel" tabindex="0" data-code-tab="shallow">浅拷贝 <small>编译器默认</small></button>
+            <button class="code-tab" id="tab-deep" type="button" role="tab" aria-selected="false" aria-controls="codePanel" tabindex="-1" data-code-tab="deep">深拷贝 <small>自己重写</small></button>
+          </div>
+          <button class="copy-btn" id="copyBtn" type="button" aria-label="复制当前显示的代码">复制代码</button>
+        </div>
+        <div class="code-meta" id="codeMeta"></div>
+        <div class="code-panel" id="codePanel" role="tabpanel" aria-labelledby="tab-shallow" tabindex="0">
+          <pre class="code-pre" aria-label="当前示例代码"><code class="code" id="codeEl"></code></pre>
+        </div>
+        <div class="code-foot">
+          <span id="codeFile">shallow_copy.cpp</span>
+          <span>单文件示例 · g++ 可直接编译 · 地址 0x0011 / 0x0022 为讲解假设</span>
+        </div>
+      </div>
+
+      <div class="code-explain">
+        <article class="explain-card">
+          <p class="card-eyebrow">全课最关键的一行</p>
+          <h3><code>new int(*p.m_Height)</code><br>到底做了什么？</h3>
+          <ol class="steps">
+            <li>
+              <span class="step-badge" aria-hidden="true">01</span>
+              <div><b>先看括号里的 <code>*p.m_Height</code></b><p>顺着 p 的 m_Height 找到堆区里的 0x0011，再用星号「解引用」，把里面存的 <code>160</code> 取出来。注意：这里取的是值，不是地址。</p></div>
+            </li>
+            <li>
+              <span class="step-badge" aria-hidden="true">02</span>
+              <div><b>再用 <code>new int(...)</code> 申请一块新内存</b><p>在堆区新划出一格（讲解里记作 0x0022），大小刚好放一个 int，并用刚才取出的 160 初始化它。</p></div>
+            </li>
+            <li>
+              <span class="step-badge" aria-hidden="true">03</span>
+              <div><b>最后把新地址交给 p2 的 <code>m_Height</code></b><p>于是 p2.m_Height = 0x0022，p1.m_Height = 0x0011。两个对象各有一块 160；值相同，地址不同，内存互相独立。</p></div>
+            </li>
+          </ol>
+        </article>
+
+        <div class="explain-side">
+          <article class="pair-card">
+            <h3>这段深拷贝代码，三处要配合</h3>
+            <ol class="pair-list">
+              <li><span class="pair-num" aria-hidden="true">1</span><span><b>拷贝构造：</b>给新对象要一块自己的堆内存——<code>m_Height = new int(*p.m_Height);</code></span></li>
+              <li><span class="pair-num" aria-hidden="true">2</span><span><b>析构函数：</b>各自归还自己拥有的那块——<code>delete m_Height; m_Height = NULL;</code></span></li>
+              <li><span class="pair-num" aria-hidden="true">3</span><span><b>调用处：</b><code>Person p2(p1);</code> 用已存在的对象初始化新对象，才会调用拷贝构造。</span></li>
+            </ol>
+          </article>
+          <article class="pitfall-card">
+            <h3>两个长得很像的写法，别眨眼</h3>
+            <div class="code-diff">
+              <span class="diff-bad">m_Height = p.m_Height;          // 只抄地址 → 浅拷贝</span>
+              <span class="diff-good">m_Height = new int(*p.m_Height); // 新开内存、抄值 → 深拷贝</span>
+            </div>
+            <p><code>p.m_Height</code> 是一个地址；<code>*p.m_Height</code> 才是那个 160。少了 <code>new int</code>，两个对象共享内存；少了星号 <code>*</code>，变成拿指针去初始化 int，甚至编译不过。</p>
+            <p>口诀：<b>多一个 new，多一个星号，少一个坑。</b></p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 05 ANALOGIES ============ -->
+  <section class="section wrap" id="analogies" aria-labelledby="analogiesTitle">
+    <header class="section-head">
+      <div>
+        <p class="eyebrow">05 / 打个比方</p>
+        <h2 id="analogiesTitle">把指针想成钥匙，<br>把堆内存想成房间。</h2>
+      </div>
+      <p class="section-lead">如果代码还没在脑子里跑起来，就记住下面三个生活场景。它们讲的都是同一件事：<b>你手里拿的，是房间本身，还是只通往房间的凭据？</b></p>
+    </header>
+
+    <div class="analogy-grid">
+      <article class="analogy-card">
+        <div class="analogy-top">
+          <span class="analogy-no">01</span>
+          <span class="analogy-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="7.3" cy="12" r="4.1"/><path d="M11.4 12H22M17.4 12v4.2M20.7 12v3.2"/></svg>
+          </span>
+        </div>
+        <span class="analogy-tag">合租房钥匙</span>
+        <h3>浅拷贝：两把钥匙，开同一扇门</h3>
+        <p>p1 租下 0x0011 这间房（堆区内存），手里握着钥匙（m_Height 指针）。浅拷贝不是另租一间，而是再配一把能开同一扇门的钥匙交给 p2——两个指针，同一间房。</p>
+        <p>p2 先退租，把 0x0011 这间房退了（delete）；p1 手里的钥匙还在，可门后的房已经没了。p1 再拿它去退一次租，就是「同一间房被退两次」——系统只能报错。</p>
+        <p class="analogy-punch">深拷贝会请 p2 另租 0x0022：各拿各的钥匙，各退各的房，互不耽误。</p>
+      </article>
+
+      <article class="analogy-card deep">
+        <div class="analogy-top">
+          <span class="analogy-no">02</span>
+          <span class="analogy-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5.5 8.5h12l-1.1 10.2a2 2 0 0 1-2 1.8H8.6a2 2 0 0 1-2-1.8L5.5 8.5Z"/><path d="M4.5 8.5h14M8.5 8.5V6.6a1.2 1.2 0 0 1 1.2-1.2h3.6a1.2 1.2 0 0 1 1.2 1.2v1.9M14.6 3.2l2.2 5.3"/></svg>
+          </span>
+        </div>
+        <span class="analogy-tag">一杯奶茶的取餐码</span>
+        <h3>浅拷贝：转发取餐码，两人取同一杯</h3>
+        <p>p1 下单得到一杯奶茶（堆区里的 160）和一个取餐码 0x0011（指针）。p2 只把取餐码抄了一份——不是又点了一杯。这个码，从头到尾只对应那一杯。</p>
+        <p>p2 先凭码把奶茶拿走（释放 0x0011），订单核销；p1 手里的码不会变出第二杯，它指向的仍是同一个订单。p1 再拿同一个码去核销或退款，就会出问题。</p>
+        <p class="analogy-punch">深拷贝是 p2 自己重新点一杯：新订单 0x0022，新做一杯 160。谁取谁的，谁退谁的。</p>
+      </article>
+
+      <article class="analogy-card">
+        <div class="analogy-top">
+          <span class="analogy-no">03</span>
+          <span class="analogy-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3.5 7h6l1.8 2H20v9.2a1.3 1.3 0 0 1-1.3 1.3H4.8a1.3 1.3 0 0 1-1.3-1.3V7Z"/><path d="M9.6 13.2h4.8M10.3 10.8H8.7a2.4 2.4 0 0 0 0 4.8h1.6M13.7 10.8h1.6a2.4 2.4 0 0 1 0 4.8h-1.6"/></svg>
+          </span>
+        </div>
+        <span class="analogy-tag">网盘链接与另存为</span>
+        <h3>浅拷贝：转发原链接；深拷贝：另存一份</h3>
+        <p>浅拷贝像把原文件的网盘链接发给 p2：你给出的是「指向同一份文件」的地址。p2 把原文件删了，你的链接就指向空；你再删一次，或者再打开，就会出事。</p>
+        <p>深拷贝像「另存为副本」：p2 下载一份完整内容，重新上传成自己的文件（new int(*p.m_Height)）。删自己的副本，原文件安然无恙。</p>
+        <p class="analogy-punch">记住：链接不是文件，地址不是内存。指针的值复制了，内存却没有复制。</p>
+      </article>
+    </div>
+    <p class="analogy-foot">三个故事讲的是同一件事：<b>浅拷贝给的是「指向同一份东西的凭据」，深拷贝给的是「另一份东西」。</b></p>
+  </section>
+
+  <!-- ============ 06 CHEAT SHEET ============ -->
+  <section class="section wrap" id="cheat" aria-labelledby="cheatTitle">
+    <div class="cheat-sheet">
+      <div class="cheat-head">
+        <div>
+          <p class="eyebrow">06 / 离堂小抄</p>
+          <h2 id="cheatTitle">带走三句话，<br>考试和写代码都用得上。</h2>
+        </div>
+        <span class="cheat-badge">30 秒复习</span>
+      </div>
+      <div class="cheat-cols">
+        <article class="cheat-item">
+          <span class="cheat-no">01 / 什么时候要写</span>
+          <h3>成员里有堆区指针 + 析构会 delete</h3>
+          <p>只要类里有<b>指向堆区</b>的指针成员，并且析构函数里会 <code>delete</code> 它，就一定要自己写拷贝构造，否则编译器默认的浅拷贝会让两个对象共享同一块内存。</p>
+        </article>
+        <article class="cheat-item">
+          <span class="cheat-no">02 / 核心改写</span>
+          <h3>用 new int(*p.m_Height) 新开内存、复制值</h3>
+          <p>把 <code>m_Height = p.m_Height;</code> 注释掉，换成 <code>m_Height = new int(*p.m_Height);</code>：先在堆区另开一块内存，再把 p 的 160 复制过去。</p>
+        </article>
+        <article class="cheat-item">
+          <span class="cheat-no">03 / 析构照旧</span>
+          <h3>各自 delete 自己拥有的那一块</h3>
+          <p>每个对象只释放自己的堆内存，随后 <code>m_Height = NULL;</code>。置空能防野指针，但防不了两个对象共享地址——那要靠深拷贝。</p>
+        </article>
+      </div>
+      <div class="cheat-formula">
+        <span class="claim bad">浅拷贝：抄地址</span><span class="cheat-arrow">→</span><span>同一块内存被 delete 两次</span><span class="cheat-arrow">→</span><span>重复释放 / 堆错误</span>
+        <span class="claim good">深拷贝：抄内容</span><span class="cheat-arrow">→</span><span>各自 new、各自 delete</span><span class="cheat-arrow">→</span><span>安全</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 07 QUIZ ============ -->
+  <section class="section quiz-section wrap" id="quiz" aria-labelledby="quizTitle">
+    <header class="section-head">
+      <div>
+        <p class="eyebrow">07 / 随堂自测</p>
+        <h2 id="quizTitle">5 道选择题，<br>把「看懂」变成「会做」。</h2>
+      </div>
+      <div class="quiz-score" aria-label="答题进度">
+        <span>已答 <b id="quizDone">0</b>/5</span><i aria-hidden="true"></i><span>答对 <b id="quizRight">0</b></span>
+      </div>
+    </header>
+
+    <div class="quiz-list" id="quizList">
+      <article class="quiz-card" data-quiz="q1">
+        <div class="quiz-head">
+          <span class="quiz-index" aria-hidden="true">01</span>
+          <h3 class="quiz-stem"><code>Person p2(p1);</code> 调用编译器默认的拷贝构造。此时 <code>p2.m_Height</code> 是什么状态？</h3>
+        </div>
+        <div class="options">
+          <button class="option" type="button" data-verdict="bad" data-why="这是深拷贝的效果，要在自己写的拷贝构造里执行 new int(*p.m_Height) 才会发生。编译器默认的拷贝构造不会额外申请堆内存。"><span class="option-key" aria-hidden="true">A</span><span class="option-body">它指向一块新申请的堆内存，里面存着 160</span></button>
+          <button class="option" type="button" data-verdict="ok" data-why="默认拷贝构造逐字节照抄每个成员：m_Height 这个指针本身被复制，所以两个对象保存同一个地址，共享同一块堆内存。这就是浅拷贝。"><span class="option-key" aria-hidden="true">B</span><span class="option-body">它和 p1.m_Height 的值相同，都指向原来那块堆内存</span></button>
+          <button class="option" type="button" data-verdict="bad" data-why="默认拷贝构造不会把指针置空，而是原样复制；你在析构里写的 m_Height = NULL 也只改当前对象自己的成员。"><span class="option-key" aria-hidden="true">C</span><span class="option-body">它会被编译器自动设为 NULL</span></button>
+          <button class="option" type="button" data-verdict="bad" data-why="默认拷贝构造不会为 *m_Height 另建一份数据，既不在堆区也不在栈区；它只复制指针的值。要另建一份，得自己深拷贝。"><span class="option-key" aria-hidden="true">D</span><span class="option-body">它指向栈区里新复制的一份 160</span></button>
+        </div>
+        <div class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+      </article>
+
+      <article class="quiz-card" data-quiz="q2">
+        <div class="quiz-head">
+          <span class="quiz-index" aria-hidden="true">02</span>
+          <h3 class="quiz-stem">浅拷贝版本里，<code>p2</code> 和 <code>p1</code> 的析构函数都写了 <code>delete m_Height;</code>。程序为什么报错？</h3>
+        </div>
+        <div class="options">
+          <button class="option" type="button" data-verdict="bad" data-why="delete 释放的是 m_Height 指向的堆内存，不是 p1 对象本身。p1 还在栈上，只是它的指针变成了悬空指针。"><span class="option-key" aria-hidden="true">A</span><span class="option-body">p2 的 delete 把 p1 这个对象也销毁了</span></button>
+          <button class="option" type="button" data-verdict="ok" data-why="栈区对象后进先出：p2 先析构，先释放 0x0011；p2 把 m_Height 置空只改自己。p1.m_Height 仍是 0x0011，再 delete 就是同一块内存被释放两次。"><span class="option-key" aria-hidden="true">B</span><span class="option-body">p2 先 delete 0x0011，p1 又 delete 同一个 0x0011，重复释放</span></button>
+          <button class="option" type="button" data-verdict="bad" data-why="析构函数恰恰要负责 delete 构造函数里 new 出来的堆内存。问题不在 delete 本身，而在同一个地址被 delete 了两次。"><span class="option-key" aria-hidden="true">C</span><span class="option-body">析构函数里不能写 delete，堆内存只能由编译器自动释放</span></button>
+          <button class="option" type="button" data-verdict="bad" data-why="m_Age 是普通 int，浅拷贝已经把它复制成 18，不会导致堆错误。事故只和两个对象共享同一个堆地址有关。"><span class="option-key" aria-hidden="true">D</span><span class="option-body">拷贝构造漏了把 m_Age 一起复制</span></button>
+        </div>
+        <div class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+      </article>
+
+      <article class="quiz-card" data-quiz="q3">
+        <div class="quiz-head">
+          <span class="quiz-index" aria-hidden="true">03</span>
+          <h3 class="quiz-stem">把析构函数里的 <code>delete m_Height;</code> 注释掉后，浅拷贝版本不崩了。这说明什么？</h3>
+        </div>
+        <div class="options">
+          <button class="option" type="button" data-verdict="bad" data-why="没有。两个对象仍共享 0x0011，只是不再有人释放它。这是把重复释放换成了内存泄漏，隐患没有消失。"><span class="option-key" aria-hidden="true">A</span><span class="option-body">浅拷贝的问题被解决了，程序已经安全</span></button>
+          <button class="option" type="button" data-verdict="ok" data-why="不写 delete 就没有第二次释放，自然不崩；但 160 所在的堆内存一直没归还，而且 p1、p2 仍指向同一块。程序不崩不等于正确。"><span class="option-key" aria-hidden="true">B</span><span class="option-body">崩溃的原因是重复释放；不 delete 只是内存泄漏，隐患还在</span></button>
+          <button class="option" type="button" data-verdict="bad" data-why="析构函数里的 delete 是正确且必要的：构造函数 new 了，析构函数就得 delete。真正要修的是拷贝构造，让每个对象各自拥有堆内存。"><span class="option-key" aria-hidden="true">C</span><span class="option-body">说明析构函数根本不该释放堆内存</span></button>
+          <button class="option" type="button" data-verdict="bad" data-why="指针成员很常见，只要拷贝时重新分配、析构时各自释放就能安全使用。问题不在指针成员本身。"><span class="option-key" aria-hidden="true">D</span><span class="option-body">说明指针变量不能作为类的成员</span></button>
+        </div>
+        <div class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+      </article>
+
+      <article class="quiz-card" data-quiz="q4">
+        <div class="quiz-head">
+          <span class="quiz-index" aria-hidden="true">04</span>
+          <h3 class="quiz-stem">下面哪种做法能让 <code>Person p2(p1);</code> 变成深拷贝？</h3>
+        </div>
+        <div class="options">
+          <button class="option" type="button" data-verdict="bad" data-why="这只会让同一块内存被释放更多次，崩得更快。修复点在拷贝构造，不在析构。"><span class="option-key" aria-hidden="true">A</span><span class="option-body">在析构函数里多加一次 <code>delete m_Height;</code></span></button>
+          <button class="option" type="button" data-verdict="bad" data-why="m_Height = p.m_Height 仍然只是复制地址，两个指针继续指向同一块堆内存，这就是浅拷贝。"><span class="option-key" aria-hidden="true">B</span><span class="option-body">拷贝构造里写 <code>m_Height = p.m_Height;</code> 再把 <code>m_Age</code> 赋一遍</span></button>
+          <button class="option" type="button" data-verdict="ok" data-why="new int(...) 在堆区新开一块内存，*p.m_Height 先取出 p1 的 160，再用它初始化新内存。p2.m_Height 由此指向自己的 0x0022，与 p1 互不影响。"><span class="option-key" aria-hidden="true">C</span><span class="option-body">拷贝构造里写 <code>m_Height = new int(*p.m_Height);</code></span></button>
+          <button class="option" type="button" data-verdict="bad" data-why="圆括号里传入的是 p.m_Height（一个地址，类型是 int*），并不能按值复制出 160，而且 int* 不能直接用来初始化 int。正确写法是 new int(*p.m_Height)，星号不能少。"><span class="option-key" aria-hidden="true">D</span><span class="option-body">拷贝构造里写 <code>m_Height = new int(p.m_Height);</code></span></button>
+        </div>
+        <div class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+      </article>
+
+      <article class="quiz-card" data-quiz="q5">
+        <div class="quiz-head">
+          <span class="quiz-index" aria-hidden="true">05</span>
+          <h3 class="quiz-stem">运行深拷贝版本时，控制台先后输出了两次「Person的析构函数调用」，程序正常结束。下列说法正确的是？</h3>
+        </div>
+        <div class="options">
+          <button class="option" type="button" data-verdict="bad" data-why="深拷贝时 p2 的 m_Height 是重新 new 出来的 0x0022，不是 0x0011。两次 delete 分别作用在不同堆内存上，不是碰巧。"><span class="option-key" aria-hidden="true">A</span><span class="option-body">两次析构都 delete 了 0x0011，只是碰巧没报错</span></button>
+          <button class="option" type="button" data-verdict="ok" data-why="栈区对象后进先出，p2 先析构。深拷贝让 p2 拥有独立的 0x0022，它归还的是自己的那一块；p1 再释放 0x0011，各一次，所以安全。"><span class="option-key" aria-hidden="true">B</span><span class="option-body">后构造的 p2 先析构，释放自己的 0x0022；p1 后析构，释放自己的 0x0011</span></button>
+          <button class="option" type="button" data-verdict="bad" data-why="深拷贝里 p2 通过 new int(*p.m_Height) 另开了 0x0022，p2.m_Height 与 p1.m_Height 的值不同；相等的只是它们各自指向的 int 值 160。"><span class="option-key" aria-hidden="true">C</span><span class="option-body">深拷贝版本里，p1 和 p2 的 m_Height 仍然相等</span></button>
+          <button class="option" type="button" data-verdict="bad" data-why="不会。深拷贝后两个对象各管各的内存，谁先析构都只释放自己的那一块。析构顺序在浅拷贝事故里是关键，但根因始终是共享地址。"><span class="option-key" aria-hidden="true">D</span><span class="option-body">如果先析构 p1 再析构 p2，深拷贝就会出错</span></button>
+        </div>
+        <div class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+      </article>
+    </div>
+
+    <div class="quiz-summary" id="quizSummary" role="status" aria-live="polite">已经答了 0 / 5 题。选错不扣分，看懂解释才算数。</div>
+    <div class="quiz-actions">
+      <button class="quiz-reset" id="quizReset" type="button">↺ 重新做一遍</button>
+      <a class="quiz-back" href="#lab">回实验台，把刚才那一步慢放一遍 ↑</a>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <span class="brand-mark" aria-hidden="true">C++</span>
+      <div>
+        <b>深浅拷贝 · 互动课件</b>
+        <p>把「合租房」和「各自租房」的区别，一次看明白。</p>
+      </div>
+    </div>
+    <div class="footer-meta">
+      <p>个人学习整理 · 内容据课程转写稿校正整理 · 单文件离线课件，无外部依赖</p>
+      <p>示例中的 0x0011 / 0x0022 为讲解假设地址；实际地址由运行环境决定，不同系统的重复释放报错也不尽相同。</p>
+    </div>
+    <a class="to-top" href="#top" aria-label="回到页首">↑</a>
+  </div>
+</footer>
+
+<!-- 示例代码原文（修正转写错字后保留；由主脚本读取并着色） -->
+<script type="text/plain" id="src-shallow">
+#include <iostream>
+using namespace std;
+
+// 人的类
+class Person
+{
+public:
+    // 默认构造函数
+    Person()
+    {
+        cout << "Person的默认构造函数调用" << endl;
+    }
+
+    // 有参构造函数
+    Person(int age, int height)
+    {
+        cout << "Person的有参构造函数调用" << endl;
+
+        m_Age = age;
+        // 用 new 在堆区开辟一块 int 内存，保存身高
+        m_Height = new int(height);
+    }
+
+    // 注意：这里没有自己写拷贝构造函数，
+    // 编译器会提供一个默认的拷贝构造函数，做的是浅拷贝。
+
+    // 析构函数
+    ~Person()
+    {
+        cout << "Person的析构函数调用" << endl;
+
+        // 堆区内存需要手动释放，释放后置空防野指针
+        if (m_Height != NULL)
+        {
+            delete m_Height;
+            m_Height = NULL;
+        }
+    }
+
+    int m_Age;
+    int *m_Height;
+};
+
+void test01()
+{
+    Person p1(18, 160);
+    cout << "p1的年龄为：" << p1.m_Age << " 身高为：" << *p1.m_Height << endl;
+
+    // 用 p1 初始化 p2：调用编译器默认的拷贝构造函数
+    Person p2(p1);
+    cout << "p2的年龄为：" << p2.m_Age << " 身高为：" << *p2.m_Height << endl;
+}
+
+int main()
+{
+    test01();
+    return 0;
+}
+</script>
+
+<script type="text/plain" id="src-deep">
+#include <iostream>
+using namespace std;
+
+// 人的类
+class Person
+{
+public:
+    // 默认构造函数
+    Person()
+    {
+        cout << "Person的默认构造函数调用" << endl;
+    }
+
+    // 有参构造函数
+    Person(int age, int height)
+    {
+        cout << "Person的有参构造函数调用" << endl;
+
+        m_Age = age;
+        // 用 new 在堆区开辟一块 int 内存，保存身高
+        m_Height = new int(height);
+    }
+
+    // 自己写拷贝构造函数，用深拷贝解决浅拷贝的问题
+    Person(const Person &p)
+    {
+        cout << "Person的拷贝构造函数调用" << endl;
+
+        m_Age = p.m_Age;
+        // m_Height = p.m_Height;  // 编译器默认实现就是这行：只抄地址，指向同一块堆内存（浅拷贝），所以注释掉
+        // 深拷贝：用 new 在堆区重新申请一块内存，再把原来的值复制过来
+        m_Height = new int(*p.m_Height);
+    }
+
+    // 析构函数
+    ~Person()
+    {
+        cout << "Person的析构函数调用" << endl;
+
+        // 堆区内存需要手动释放，释放后置空防野指针
+        if (m_Height != NULL)
+        {
+            delete m_Height;
+            m_Height = NULL;
+        }
+    }
+
+    int m_Age;
+    int *m_Height;
+};
+
+void test01()
+{
+    Person p1(18, 160);
+    cout << "p1的年龄为：" << p1.m_Age << " 身高为：" << *p1.m_Height << endl;
+
+    // 用 p1 初始化 p2：调用我们自己写的拷贝构造函数
+    Person p2(p1);
+    cout << "p2的年龄为：" << p2.m_Age << " 身高为：" << *p2.m_Height << endl;
+}
+
+int main()
+{
+    test01();
+    return 0;
+}
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (sel, ctx) { return (ctx || document).querySelector(sel); };
+  var $$ = function (sel, ctx) { return Array.prototype.slice.call((ctx || document).querySelectorAll(sel)); };
+  var esc = function (s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  };
+  var raf = (typeof window.requestAnimationFrame === 'function')
+    ? window.requestAnimationFrame.bind(window)
+    : function (cb) { return window.setTimeout(cb, 16); };
+  var clearNode = function (el) { while (el.firstChild) el.removeChild(el.firstChild); };
+
+  /* ==========================================================
+     01 · 代码区：原文 + 自绘语法高亮 + 标签切换 + 复制
+     ========================================================== */
+  var CODE = {
+    shallow: {
+      file: 'shallow_copy.cpp',
+      chip: 'is-shallow',
+      label: '浅拷贝版 · 编译器默认',
+      keyPatterns: [/Person p2\(p1\);/],
+      note: '没有自己写拷贝构造函数：执行到 Person p2(p1); 时，编译器生成的默认拷贝构造会把 m_Age 和 m_Height 一并逐字节复制——包括那个要命的地址。'
+    },
+    deep: {
+      file: 'deep_copy.cpp',
+      chip: 'is-deep',
+      label: '深拷贝版 · 自己重写',
+      keyPatterns: [/Person\(const Person &p\)/, /new int\(\*p\.m_Height\)/, /delete m_Height;/, /m_Height = NULL;/],
+      note: '多出来的 Person(const Person &p) 就是深拷贝：用 new int(*p.m_Height) 新开一块堆内存，再复制原值；析构里 delete 后把指针置空。'
+    }
+  };
+
+  ['shallow', 'deep'].forEach(function (name) {
+    var el = document.getElementById('src-' + name);
+    CODE[name].source = el ? el.textContent.replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '') : '';
+  });
+
+  var TOKEN_RE = /(\/\/.*$)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|(<[^<>\n]+>)|(#[A-Za-z]+)|\b(0x[0-9a-fA-F]+|\d+)\b|\b(using|namespace|class|struct|public|private|protected|new|delete|return|if|else|for|while|const|NULL|true|false|this|static|virtual|operator)\b|\b(void|int|char|bool|double|float|long|short|unsigned|signed|auto|size_t)\b|\b(cout|cin|cerr|endl|std)\b|\b(m_Age|m_Height)\b|\b([A-Za-z_]\w*)(?=\s*\()|\b([A-Za-z_]\w*)\b|([*&])/g;
+
+  function highlightLine(line) {
+    var out = '';
+    var last = 0;
+    var m;
+    TOKEN_RE.lastIndex = 0;
+    while ((m = TOKEN_RE.exec(line)) !== null) {
+      if (m.index > last) out += esc(line.slice(last, m.index));
+      var cls = 'tok-plain';
+      if (m[1]) cls = 'tok-comment';
+      else if (m[2]) cls = 'tok-string';
+      else if (m[3]) cls = 'tok-char';
+      else if (m[4]) cls = 'tok-string';
+      else if (m[5]) cls = 'tok-pre';
+      else if (m[6]) cls = 'tok-number';
+      else if (m[7]) cls = 'tok-kw';
+      else if (m[8]) cls = 'tok-type';
+      else if (m[9]) cls = 'tok-builtin';
+      else if (m[10]) cls = 'tok-member';
+      else if (m[11]) cls = 'tok-fn';
+      else if (m[13]) cls = 'tok-op';
+      out += '<span class="' + cls + '">' + esc(m[0]) + '</span>';
+      last = TOKEN_RE.lastIndex;
+    }
+    if (last < line.length) out += esc(line.slice(last));
+    return out;
+  }
+
+  function highlightSource(source, keyPatterns) {
+    return source.split('\n').map(function (line) {
+      var key = keyPatterns.some(function (re) { return re.test(line); });
+      var tokens = line === '' ? '&nbsp;' : highlightLine(line);
+      return '<span class="code-line' + (key ? ' is-key' : '') + '">' + tokens + '</span>';
+    }).join('');
+  }
+
+  var codeEl = $('#codeEl');
+  var codePanel = $('#codePanel');
+  var codeMeta = $('#codeMeta');
+  var codeFile = $('#codeFile');
+  var copyBtn = $('#copyBtn');
+  var codeTabs = $$('.code-tab');
+  var codeMode = 'shallow';
+  var copyTimer = null;
+
+  function selectCode(name, focusTab) {
+    if (!CODE[name]) return;
+    codeMode = name;
+    codeTabs.forEach(function (tab) {
+      var on = tab.getAttribute('data-code-tab') === name;
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      tab.tabIndex = on ? 0 : -1;
+      if (on && focusTab) tab.focus();
+    });
+    var info = CODE[name];
+    codePanel.setAttribute('aria-labelledby', 'tab-' + name);
+    codeEl.innerHTML = highlightSource(info.source, info.keyPatterns);
+    codeFile.textContent = info.file;
+    codeMeta.innerHTML = '<span class="meta-chip ' + info.chip + '">' + info.label + '</span><p>' + info.note + '</p>';
+    if (copyTimer) { window.clearTimeout(copyTimer); copyTimer = null; }
+    copyBtn.classList.remove('is-copied');
+    copyBtn.textContent = '复制代码';
+  }
+
+  codeTabs.forEach(function (tab) {
+    tab.addEventListener('click', function () { selectCode(tab.getAttribute('data-code-tab')); });
+  });
+
+  codeTabs.forEach(function (tab, index) {
+    tab.addEventListener('keydown', function (e) {
+      var next = -1;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (index + 1) % codeTabs.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (index - 1 + codeTabs.length) % codeTabs.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = codeTabs.length - 1;
+      if (next < 0) return;
+      e.preventDefault();
+      selectCode(codeTabs[next].getAttribute('data-code-tab'), true);
+    });
+  });
+
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand && document.execCommand('copy'); } catch (err) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function feedbackCopy(ok) {
+    copyBtn.classList.toggle('is-copied', ok);
+    copyBtn.textContent = ok ? '已复制 ✓' : '复制失败，请手动选择';
+    if (copyTimer) window.clearTimeout(copyTimer);
+    copyTimer = window.setTimeout(function () {
+      copyBtn.classList.remove('is-copied');
+      copyBtn.textContent = '复制代码';
+      copyTimer = null;
+    }, 1800);
+  }
+
+  copyBtn.addEventListener('click', function () {
+    var text = CODE[codeMode].source;
+    var copied = false;
+    var finish = function (ok) { feedbackCopy(ok); };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text).then(function () { finish(true); }, function () { finish(legacyCopy(text)); });
+    } else {
+      finish(legacyCopy(text));
+    }
+  });
+
+  /* ==========================================================
+     02 · 对照实验台：数据、渲染、连线、步进、自动演示
+     ========================================================== */
+  var LAB_STEPS = {
+    shallow: [
+      {
+        kicker: '搭台',
+        title: 'p1 先在堆区开了一间房',
+        body: '<code>Person p1(18, 160);</code> 调用有参构造：<code>m_Age = 18</code>；<code>m_Height = new int(160)</code> 在堆区开出假设地址为 0x0011 的内存，把 160 放进去。现在 p1 的指针指向它。',
+        result: 'p2 还没创建；堆区里只有 0x0011 这一格。',
+        resultClass: '',
+        out: [['Person的有参构造函数调用', 'cmd'], ['p1的年龄为：18 身高为：160', 'out']]
+      },
+      {
+        kicker: '照抄地址',
+        title: 'p2 来了：两个指针，指向同一格',
+        body: '<code>Person p2(p1);</code> 调用编译器默认的拷贝构造：没有 new，只有逐字节复制。<code>m_Age</code> 抄成 18；<code>m_Height</code> 也抄成 0x0011——p2 的指针指向的，正是 p1 的那块堆内存。',
+        result: '关键事实：p1.m_Height == p2.m_Height == 0x0011。',
+        resultClass: 'is-bad',
+        out: [['Person的拷贝构造函数调用', 'cmd'], ['p2的年龄为：18 身高为：160', 'out'], ['m_Height  p1 = 0x0011  p2 = 0x0011  ← 同一地址', 'warn']]
+      },
+      {
+        kicker: '析构 p2',
+        title: 'p2 先析构：0x0011 被归还',
+        body: 'test01 结束，栈区对象后进先出，后创建的 p2 先析构。它的 <code>m_Height</code> 非空 → <code>delete 0x0011</code>，堆格被释放；随后 p2 把自己的 <code>m_Height</code> 置空（只改 p2）。p1 手里的 0x0011 仍在。',
+        result: 'p2 已归还 0x0011；p1.m_Height 仍为 0x0011，已经悬空。',
+        resultClass: 'is-bad',
+        out: [['Person的析构函数调用', 'cmd'], ['  p2：m_Height 非空 → delete 0x0011', 'out'], ['  p2.m_Height = NULL', 'out'], ['  p1.m_Height 仍为 0x0011（悬空指针）', 'warn']]
+      },
+      {
+        kicker: '析构 p1',
+        title: 'p1 又 delete 一次：heap corruption',
+        body: '轮到 p1 析构：它的 <code>m_Height</code> 仍是 0x0011，非空，于是又 <code>delete</code> 一遍。可这块内存已经还给堆区了——同一块内存被释放两次，属于非法操作，会触发堆错误（heap corruption），程序崩溃。',
+        result: '结论：浅拷贝带来的问题，是堆区内存被重复释放。',
+        resultClass: 'is-bad',
+        out: [['Person的析构函数调用', 'cmd'], ['  p1：m_Height 非空（0x0011）→ 再次 delete', 'out'], ['[heap corruption] 同一块堆内存被释放两次，程序崩溃', 'bad']]
+      }
+    ],
+    deep: [
+      {
+        kicker: '搭台',
+        title: 'p1 先在堆区开了一间房',
+        body: '<code>Person p1(18, 160);</code> 调用有参构造：<code>m_Age = 18</code>；<code>m_Height = new int(160)</code> 在堆区开出假设地址为 0x0011 的内存，把 160 放进去。现在 p1 的指针指向它。',
+        result: 'p2 还没创建；堆区里只有 0x0011 这一格。',
+        resultClass: '',
+        out: [['Person的有参构造函数调用', 'cmd'], ['p1的年龄为：18 身高为：160', 'out']]
+      },
+      {
+        kicker: '新开一间房',
+        title: 'p2 来了：自己 new 了一间新房',
+        body: '<code>Person p2(p1);</code> 调用我们自己写的拷贝构造。<code>m_Age</code> 照常复制；<code>m_Height = new int(*p.m_Height);</code> 先取出 p1 堆里的 160，再在堆区新开 0x0022，把 160 存进去，并让 p2.m_Height 指向它。',
+        result: '现在 p1 → 0x0011，p2 → 0x0022：值都是 160，但内存互相独立。',
+        resultClass: 'is-good',
+        out: [['Person的拷贝构造函数调用', 'cmd'], ['p2的年龄为：18 身高为：160', 'out'], ['new int(*p.m_Height) → 新开 0x0022，存入 160', 'ok'], ['m_Height  p1 = 0x0011  p2 = 0x0022  ← 各有一块', 'ok']]
+      },
+      {
+        kicker: '析构 p2',
+        title: 'p2 先析构：只归还自己的 0x0022',
+        body: '后创建的 p2 先析构。它的 <code>m_Height</code> 是 0x0022 → <code>delete 0x0022</code>，只释放 B 格（里面那份 160）；再把自己的 <code>m_Height</code> 置空。p1 的 0x0011 和 A 格完全没被碰到。',
+        result: 'B 格安全释放，A 格仍然有效、160 还在；p1 不受影响。',
+        resultClass: 'is-good',
+        out: [['Person的析构函数调用', 'cmd'], ['  p2：m_Height 非空 → delete 0x0022', 'out'], ['  p2.m_Height = NULL', 'out'], ['  p1.m_Height 仍为 0x0011，A 格有效', 'ok']]
+      },
+      {
+        kicker: '析构 p1',
+        title: 'p1 后析构：各释放各的，安全收场',
+        body: '轮到 p1 析构。它的 <code>m_Height</code> 是 0x0011 → <code>delete 0x0011</code>，释放 A 格；随后把 <code>m_Height</code> 置空。两次 delete 作用在两块不同的堆内存上，各释放一次，没有重复，也没有交叉。',
+        result: '结论：深拷贝让两个对象各管各的堆内存，各自释放，安全结束。',
+        resultClass: 'is-good',
+        out: [['Person的析构函数调用', 'cmd'], ['  p1：m_Height 非空 → delete 0x0011', 'out'], ['  p1.m_Height = NULL', 'out'], ['两次析构各释放各的，程序正常结束', 'ok']]
+      }
+    ]
+  };
+
+  var stage = $('#stage');
+  var peopleZone = $('#peopleZone');
+  var heapLane = $('#heapLane');
+  var wireSvg = $('#wireSvg');
+  var labAlarm = $('#labAlarm');
+  var modeNote = $('#modeNote');
+  var modeNoteText = $('#modeNoteText');
+  var modeBtns = $$('.mode-btn');
+  var stepBtns = $$('.step-btn');
+  var narrKicker = $('#narrKicker');
+  var narrTitle = $('#narrTitle');
+  var narrBody = $('#narrBody');
+  var narrResult = $('#narrResult');
+  var consoleMode = $('#consoleMode');
+  var consoleOut = $('#consoleOut');
+  var autoBtn = $('#autoBtn');
+  var resetBtn = $('#resetBtn');
+  var nextBtn = $('#nextBtn');
+  var lab = { mode: 'shallow', step: 0, playing: false, timer: null };
+  var AUTO_MS = 1700;
+  var wireRaf = 0;
+
+  var HEAP_TEXT = {
+    live: { line: '占用中 · 存着 160', stamp: '' },
+    freed: { line: '已释放 · 内存归还堆区', stamp: '已释放' },
+    error: { line: '重复释放！非法操作', stamp: '重复释放!' },
+    safe: { line: '安全释放 · 不再占用', stamp: '安全释放' }
+  };
+
+  function heapHtml(heap, addr, state) {
+    var info = HEAP_TEXT[state];
+    var ports = heap === 'a'
+      ? '<span class="port port-a1' + (state === 'freed' || state === 'error' ? ' is-danger' : '') + '" data-port="a1" aria-hidden="true"></span>'
+      : '<span class="port port-b1" data-port="b1" aria-hidden="true"></span>';
+    if (heap === 'a' && lab.mode === 'shallow') {
+      ports += '<span class="port port-a2" data-port="a2" aria-hidden="true"></span>';
+    }
+    return '<div class="heap-cell heap-' + heap + ' is-' + state + '" data-heap="' + heap + '" data-state="' + state + '">' +
+      ports +
+      '<div class="heap-top"><span class="heap-name">堆格 ' + heap.toUpperCase() + '</span><span class="heap-addr">' + addr + '</span></div>' +
+      '<div class="heap-mid"><span class="heap-type">int</span><span class="heap-val">160</span></div>' +
+      '<div class="heap-state">' + info.line + '</div>' +
+      (info.stamp ? '<span class="heap-stamp" aria-hidden="true">' + info.stamp + '</span>' : '') +
+      '</div>';
+  }
+
+  function wirePlan(mode, step) {
+    var deep = mode === 'deep';
+    var list = [];
+    if (step === 0) {
+      list.push({ from: 'p1', to: 'a1', cls: 'p1' });
+    } else if (step === 1) {
+      list.push({ from: 'p1', to: 'a1', cls: 'p1' });
+      list.push(deep ? { from: 'p2', to: 'b1', cls: 'p2' } : { from: 'p2', to: 'a2', cls: 'p2' });
+    } else if (step === 2) {
+      list.push({ from: 'p1', to: 'a1', cls: 'p1', danger: !deep });
+    } else if (step === 3 && !deep) {
+      list.push({ from: 'p1', to: 'a1', cls: 'p1', danger: true });
+    }
+    return list;
+  }
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function drawWires() {
+    clearNode(wireSvg);
+    var sr = stage.getBoundingClientRect();
+    if (!sr.width || !sr.height) return;
+    wireSvg.setAttribute('viewBox', '0 0 ' + sr.width + ' ' + sr.height);
+    wireSvg.setAttribute('preserveAspectRatio', 'none');
+    wirePlan(lab.mode, lab.step).forEach(function (w) {
+      var pin = stage.querySelector('[data-pin="' + w.from + '"]');
+      var port = stage.querySelector('[data-port="' + w.to + '"]');
+      if (!pin || !port) return;
+      var pr = pin.getBoundingClientRect();
+      var tr = port.getBoundingClientRect();
+      var sx = pr.left + pr.width / 2 - sr.left;
+      var sy = pr.top + pr.height / 2 - sr.top;
+      var tx = tr.left + tr.width / 2 - sr.left;
+      var ty = tr.top + tr.height / 2 - sr.top;
+      var bend = Math.max(22, Math.min(72, (ty - sy) * 0.55));
+      var d = 'M ' + sx.toFixed(1) + ' ' + sy.toFixed(1) +
+        ' C ' + sx.toFixed(1) + ' ' + (sy + bend).toFixed(1) + ', ' +
+        tx.toFixed(1) + ' ' + (ty - bend).toFixed(1) + ', ' +
+        tx.toFixed(1) + ' ' + ty.toFixed(1);
+      var halo = document.createElementNS(SVG_NS, 'path');
+      halo.setAttribute('d', d);
+      halo.setAttribute('class', 'wire-halo');
+      var line = document.createElementNS(SVG_NS, 'path');
+      line.setAttribute('d', d);
+      line.setAttribute('class', 'wire wire-' + w.cls + (w.danger ? ' is-danger' : ''));
+      wireSvg.appendChild(halo);
+      wireSvg.appendChild(line);
+    });
+  }
+
+  function scheduleDrawWires() {
+    if (wireRaf) return;
+    wireRaf = raf(function () { wireRaf = 0; drawWires(); });
+  }
+
+  function updateAutoBtn() {
+    autoBtn.textContent = lab.playing ? 'Ⅱ 暂停' : '▶ 自动演示';
+    autoBtn.classList.toggle('is-playing', lab.playing);
+    autoBtn.setAttribute('aria-label', lab.playing ? '暂停自动演示' : '自动演示全部步骤');
+  }
+
+  function stopAuto() {
+    if (lab.timer) { window.clearInterval(lab.timer); lab.timer = null; }
+    lab.playing = false;
+    updateAutoBtn();
+  }
+
+  function updateLab() {
+    var deep = lab.mode === 'deep';
+    var step = lab.step;
+    var data = LAB_STEPS[lab.mode][step];
+    var p1Error = !deep && step === 3;
+    var p1Gone = deep && step === 3;
+    var p1Note;
+    var p1Addr;
+    var p1PinCls = '';
+
+    if (p1Error) {
+      p1Addr = { text: '0x0011', cls: 'is-danger' };
+      p1PinCls = ' is-danger';
+      p1Note = { cls: 'is-bad', text: '又 delete 同一个 0x0011 → 重复释放，堆错误。' };
+    } else if (p1Gone) {
+      p1Addr = { text: 'NULL', cls: 'is-null' };
+      p1Note = { cls: 'is-ok', text: '已释放自己拥有的 0x0011，安全。' };
+    } else if (step === 0) {
+      p1Addr = { text: '0x0011', cls: 'is-own' };
+      p1Note = { cls: 'is-ok', text: '刚用 new 在堆区开出 0x0011，存入 160。' };
+    } else if (step === 1) {
+      p1Addr = { text: '0x0011', cls: 'is-own' };
+      p1Note = deep
+        ? { cls: 'is-ok', text: '独占 0x0011；p2 另有一块 0x0022。' }
+        : { cls: 'is-warn', text: '与 p2 共享 0x0011：指针不同，地址相同。' };
+    } else {
+      if (deep) {
+        p1Addr = { text: '0x0011', cls: 'is-own' };
+        p1Note = { cls: 'is-ok', text: 'A 格仍有效；p1 的 0x0011 不受 p2 影响。' };
+      } else {
+        p1Addr = { text: '0x0011', cls: 'is-dangling' };
+        p1PinCls = ' is-dangling';
+        p1Note = { cls: 'is-warn', text: '悬空指针：0x0011 已被 p2 释放，仍指向它。' };
+      }
+    }
+
+    var p1StateCls = p1Error ? 'is-error' : (p1Gone ? 'is-gone' : 'is-live');
+    var p1Pill = p1Error ? '析构出错' : (p1Gone ? '已析构' : '存活');
+    var p1Html = '<div class="obj obj-p1 ' + p1StateCls + '" data-obj="p1">' +
+      '<div class="obj-head"><span class="obj-id"><span class="obj-name">p1</span><span class="obj-role">先创建 · 后析构</span></span><span class="obj-pill">' + p1Pill + '</span></div>' +
+      '<div class="obj-rows">' +
+        '<div class="obj-row"><span class="field">m_Age</span><span class="val">18</span></div>' +
+        '<div class="obj-row"><span class="field">m_Height</span><span class="val"><span class="addr ' + p1Addr.cls + '">' + p1Addr.text + '</span></span></div>' +
+      '</div>' +
+      '<div class="obj-note ' + p1Note.cls + '">' + p1Note.text + '</div>' +
+      '<span class="pin pin-p1' + p1PinCls + '" data-pin="p1" aria-hidden="true"></span>' +
+    '</div>';
+
+    var p2Html;
+    if (step === 0) {
+      p2Html = '<div class="obj obj-p2 is-ghost" data-obj="p2"><div class="ghost-inner"><span class="ghost-tag">p2 · 还没创建</span><span class="ghost-code">Person p2(p1);</span><span class="ghost-tip">下一步：把 p1 拷贝给它</span></div></div>';
+    } else {
+      var p2Gone = step >= 2;
+      var p2Addr;
+      var p2Note;
+      if (step === 1) {
+        p2Addr = deep ? { text: '0x0022', cls: 'is-own2' } : { text: '0x0011', cls: 'is-shared' };
+        p2Note = deep
+          ? { cls: 'is-ok', text: '新开 0x0022，独立的 160，与 p1 互不影响。' }
+          : { cls: 'is-warn', text: 'm_Height 抄来同一个地址 0x0011。' };
+      } else if (step === 2) {
+        p2Addr = { text: 'NULL', cls: 'is-null' };
+        p2Note = deep
+          ? { cls: 'is-ok', text: '释放了自己的 0x0022，p1 的 0x0011 安然无恙。' }
+          : { cls: 'is-warn', text: '0x0011 已归还，但 p1 仍握着这个地址。' };
+      } else {
+        p2Addr = { text: 'NULL', cls: 'is-null' };
+        p2Note = deep
+          ? { cls: 'is-ok', text: '自己的 0x0022 已归还，各不相欠。' }
+          : { cls: 'is-warn', text: '它已先析构；p1 仍握着悬空的 0x0011。' };
+      }
+      p2Html = '<div class="obj obj-p2 ' + (p2Gone ? 'is-gone' : 'is-live') + '" data-obj="p2">' +
+        '<div class="obj-head"><span class="obj-id"><span class="obj-name">p2</span><span class="obj-role">后创建 · 先析构</span></span><span class="obj-pill">' + (p2Gone ? '已析构' : '存活') + '</span></div>' +
+        '<div class="obj-rows">' +
+          '<div class="obj-row"><span class="field">m_Age</span><span class="val">18</span></div>' +
+          '<div class="obj-row"><span class="field">m_Height</span><span class="val"><span class="addr ' + p2Addr.cls + '">' + p2Addr.text + '</span></span></div>' +
+        '</div>' +
+        '<div class="obj-note ' + p2Note.cls + '">' + p2Note.text + '</div>' +
+        '<span class="pin pin-p2" data-pin="p2" aria-hidden="true"></span>' +
+      '</div>';
+    }
+
+    peopleZone.innerHTML = p1Html + p2Html;
+
+    var aState;
+    if (step <= 1) aState = 'live';
+    else if (step === 2) aState = deep ? 'live' : 'freed';
+    else aState = deep ? 'safe' : 'error';
+    var heaps = heapHtml('a', '0x0011', aState);
+    if (deep && step >= 1) {
+      var bState = step === 1 ? 'live' : (step === 2 ? 'freed' : 'safe');
+      heaps += heapHtml('b', '0x0022', bState);
+    }
+    heapLane.innerHTML = heaps;
+    clearNode(wireSvg);
+
+    stage.className = 'lab-stage mode-' + lab.mode + (p1Error ? ' is-crisis' : '');
+    stage.setAttribute('data-mode', lab.mode);
+    modeNote.classList.toggle('is-deep', deep);
+    modeNoteText.textContent = deep
+      ? '当前：深拷贝 · 自己重写拷贝构造，各开各的房'
+      : '当前：浅拷贝 · 编译器默认，两个指针指向同一格';
+    modeBtns.forEach(function (btn) {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-mode') === lab.mode ? 'true' : 'false');
+    });
+    consoleMode.textContent = deep ? '深拷贝 / deep' : '浅拷贝 / shallow';
+
+    narrKicker.textContent = 'STEP 0' + (step + 1) + ' / 04 · ' + data.kicker;
+    narrTitle.textContent = data.title;
+    narrBody.innerHTML = data.body;
+    narrResult.className = 'narr-result' + (data.resultClass ? ' ' + data.resultClass : '');
+    narrResult.textContent = data.result;
+
+    clearNode(consoleOut);
+    data.out.forEach(function (row) {
+      var span = document.createElement('span');
+      span.className = 'console-line' + (row[1] ? ' log-' + row[1] : '');
+      span.textContent = row[0];
+      consoleOut.appendChild(span);
+    });
+    consoleOut.scrollTop = consoleOut.scrollHeight;
+
+    stepBtns.forEach(function (btn, i) {
+      var isCurrent = i === step;
+      btn.classList.toggle('is-current', isCurrent);
+      btn.classList.toggle('is-past', i < step);
+      btn.classList.toggle('is-error', isCurrent && p1Error);
+      if (isCurrent) btn.setAttribute('aria-current', 'step');
+      else btn.removeAttribute('aria-current');
+    });
+
+    nextBtn.disabled = step >= 3;
+    updateAutoBtn();
+
+    if (p1Error) {
+      labAlarm.hidden = false;
+      labAlarm.className = 'stage-alarm is-error';
+      labAlarm.innerHTML = '<span class="alarm-mark" aria-hidden="true">!</span><div class="alarm-copy"><strong>堆错误：同一块内存被释放了两次</strong><span>p2 已释放 0x0011，p1 又 delete 同一个地址 → heap corruption。程序在这里崩溃。</span></div>';
+    } else if (deep && step === 3) {
+      labAlarm.hidden = false;
+      labAlarm.className = 'stage-alarm is-success';
+      labAlarm.innerHTML = '<span class="alarm-mark" aria-hidden="true">✓</span><div class="alarm-copy"><strong>安全收场：两个对象各释放各的</strong><span>p2 归还 0x0022，p1 归还 0x0011；各一次，没有重复，也没有交叉。</span></div>';
+    } else {
+      labAlarm.hidden = true;
+      labAlarm.className = 'stage-alarm';
+      labAlarm.innerHTML = '';
+    }
+
+    scheduleDrawWires();
+  }
+
+  function startAuto() {
+    stopAuto();
+    if (lab.step >= 3) { lab.step = 0; updateLab(); }
+    lab.playing = true;
+    updateAutoBtn();
+    lab.timer = window.setInterval(function () {
+      if (lab.step >= 3) { stopAuto(); return; }
+      lab.step += 1;
+      updateLab();
+      if (lab.step >= 3) stopAuto();
+    }, AUTO_MS);
+  }
+
+  modeBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var nextMode = btn.getAttribute('data-mode');
+      if (nextMode === lab.mode) return;
+      stopAuto();
+      lab.mode = nextMode;
+      lab.step = 0;
+      updateLab();
+    });
+  });
+
+  $$('.step-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var target = parseInt(btn.getAttribute('data-step'), 10);
+      if (isNaN(target) || target < 0 || target > 3) return;
+      stopAuto();
+      lab.step = target;
+      updateLab();
+    });
+  });
+
+  autoBtn.addEventListener('click', function () {
+    if (lab.playing) stopAuto();
+    else startAuto();
+  });
+
+  resetBtn.addEventListener('click', function () {
+    stopAuto();
+    lab.step = 0;
+    updateLab();
+  });
+
+  nextBtn.addEventListener('click', function () {
+    if (lab.step >= 3) return;
+    stopAuto();
+    lab.step += 1;
+    updateLab();
+  });
+
+  window.addEventListener('resize', scheduleDrawWires);
+  window.addEventListener('load', scheduleDrawWires);
+  if (typeof ResizeObserver === 'function') {
+    try { new ResizeObserver(function () { scheduleDrawWires(); }).observe(stage); } catch (err) { /* 忽略：旧环境无 ResizeObserver */ }
+  }
+
+  /* ==========================================================
+     03 · 验证开关：把析构里的 delete 注释掉
+     ========================================================== */
+  var verifyCard = $('#verifyCard');
+  var verifyToggle = $('#verifyToggle');
+  var verifyState = $('#verifyState');
+  var verifyStatus = $('#verifyStatus');
+  var verifyText = $('#verifyText');
+  var verifyCommented = false;
+
+  function renderVerify() {
+    verifyToggle.setAttribute('aria-pressed', verifyCommented ? 'true' : 'false');
+    verifyCard.classList.toggle('is-commented', verifyCommented);
+    if (verifyCommented) {
+      verifyState.textContent = '已注释掉 delete';
+      verifyStatus.textContent = '运行结果：不崩了，但内存泄漏';
+      verifyText.innerHTML = 'p2、p1 都不再释放 <code>0x0011</code>，程序能跑完——可这块 160 所在的堆内存始终没归还，两个指针仍指向同一格。这只是把「重复释放」换成了「内存泄漏」，浅拷贝的问题并没有被修好。';
+    } else {
+      verifyState.textContent = '保留 delete';
+      verifyStatus.textContent = '运行结果：堆错误，程序崩溃';
+      verifyText.innerHTML = 'p2 先释放 <code>0x0011</code>，p1 又释放同一个 <code>0x0011</code>，同一块堆内存被 delete 两次。程序在执行到第二次释放时崩掉——问题被看见了。';
+    }
+  }
+
+  verifyToggle.addEventListener('click', function () {
+    verifyCommented = !verifyCommented;
+    renderVerify();
+  });
+
+  /* ==========================================================
+     04 · 随堂自测：单选、即时解析、计分、重置
+     ========================================================== */
+  var quizList = $('#quizList');
+  var quizCards = $$('.quiz-card', quizList);
+  var quizDone = $('#quizDone');
+  var quizRight = $('#quizRight');
+  var quizSummary = $('#quizSummary');
+  var quizReset = $('#quizReset');
+  var quizTotal = quizCards.length;
+
+  function updateScore() {
+    var done = 0;
+    var right = 0;
+    var wrongIndexes = [];
+    quizCards.forEach(function (card, i) {
+      if (card.getAttribute('data-answered') === '1') {
+        done += 1;
+        if (card.getAttribute('data-correct') === '1') right += 1;
+        else wrongIndexes.push(i + 1);
+      }
+    });
+    quizDone.textContent = String(done);
+    quizRight.textContent = String(right);
+    quizSummary.classList.toggle('is-final', done === quizTotal);
+    quizSummary.classList.toggle('is-perfect', done === quizTotal && right === quizTotal);
+    if (done === 0) {
+      quizSummary.textContent = '已经答了 0 / ' + quizTotal + ' 题。选错不扣分，看懂解释才算数。';
+    } else if (done < quizTotal) {
+      quizSummary.textContent = '已答 ' + done + ' / ' + quizTotal + ' 题，答对 ' + right + ' 题。选错不扣分，看懂解释才算数。';
+    } else if (right === quizTotal) {
+      quizSummary.textContent = quizTotal + ' / ' + quizTotal + ' 全对！浅拷贝抄地址、深拷贝抄内容，你已经能分清两个 delete 到底删的是谁了。';
+    } else {
+      quizSummary.textContent = '这一轮答对 ' + right + ' / ' + quizTotal + ' 题。答错的是第 ' + wrongIndexes.join('、') + ' 题：别只记正确选项，回到上面的解释和实验台，把那一步再走一遍。';
+    }
+  }
+
+  quizList.addEventListener('click', function (e) {
+    var opt = e.target.closest ? e.target.closest('.option') : null;
+    if (!opt) return;
+    var card = opt.closest('.quiz-card');
+    if (!card || card.getAttribute('data-answered') === '1') return;
+    var opts = $$('.option', card);
+    var correctOpt = opts.filter(function (o) { return o.getAttribute('data-verdict') === 'ok'; })[0];
+    if (!correctOpt) return;
+    var keyOf = function (o) { var k = $('.option-key', o); return k ? k.textContent.trim() : ''; };
+    var chosenKey = keyOf(opt);
+    var correctKey = keyOf(correctOpt);
+    var isRight = opt === correctOpt;
+    card.setAttribute('data-answered', '1');
+    card.setAttribute('data-picked', chosenKey);
+    card.setAttribute('data-correct', isRight ? '1' : '0');
+    opts.forEach(function (o) { o.disabled = true; });
+    opt.classList.add(isRight ? 'is-correct' : 'is-wrong');
+    var body = $('.option-body', opt);
+    if (body) body.insertAdjacentHTML('beforeend', '<span class="pick-flag">你的选择</span>');
+    if (!isRight) {
+      correctOpt.classList.add('is-correct');
+      var cbody = $('.option-body', correctOpt);
+      if (cbody) cbody.insertAdjacentHTML('beforeend', '<span class="pick-flag">正确答案</span>');
+    }
+    var fb = $('.quiz-feedback', card);
+    if (fb) {
+      fb.hidden = false;
+      fb.className = 'quiz-feedback ' + (isRight ? 'good' : 'bad');
+      var whyChosen = opt.getAttribute('data-why') || '';
+      var whyCorrect = correctOpt.getAttribute('data-why') || '';
+      var fbTitle = isRight ? '答对了！' : '这题选错了，正确答案是 ' + correctKey + '。';
+      var fbText = isRight
+        ? whyChosen
+        : '<b>你选的 ' + chosenKey + '：</b>' + whyChosen + '<br><b>正确选项 ' + correctKey + '：</b>' + whyCorrect;
+      fb.innerHTML = '<span class="fb-mark" aria-hidden="true">' + (isRight ? '✓' : '×') + '</span><div class="fb-copy"><span class="fb-title">' + fbTitle + '</span><span class="fb-text">' + fbText + '</span></div>';
+    }
+    updateScore();
+  });
+
+  quizReset.addEventListener('click', function () {
+    quizCards.forEach(function (card) {
+      card.removeAttribute('data-answered');
+      card.removeAttribute('data-picked');
+      card.removeAttribute('data-correct');
+      $$('.option', card).forEach(function (o) {
+        o.disabled = false;
+        o.classList.remove('is-correct', 'is-wrong');
+        $$('.pick-flag', o).forEach(function (flag) { flag.remove(); });
+      });
+      var fb = $('.quiz-feedback', card);
+      if (fb) {
+        fb.hidden = true;
+        fb.className = 'quiz-feedback';
+        fb.innerHTML = '';
+      }
+    });
+    updateScore();
+  });
+
+  /* ==========================================================
+     05 · 初始化
+     ========================================================== */
+  renderVerify();
+  updateLab();
+  selectCode('shallow');
+  updateScore();
+})();
+</script>
+</body>
+</html>

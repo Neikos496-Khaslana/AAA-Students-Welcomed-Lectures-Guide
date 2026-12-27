@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>常函数与常对象 · 给 this 上两把锁｜C++ 互动课</title>
+<meta name="description" content="给 C++ 零基础学习者的常函数与常对象互动课件：用常量世界实验台、this 双锁图解、可编译代码、生活比喻和过关测验，讲清 const 与 mutable。">
+<style>
+/* ============================================================
+   00 · 设计变量与基础排版
+   ============================================================ */
+:root{
+  --paper:#f2ebdb;
+  --paper-deep:#e7dec8;
+  --cream:#fbf6e9;
+  --white:#fffdf6;
+  --ink:#152a22;
+  --ink-2:#294237;
+  --muted:#586a5f;
+  --line:rgba(21,42,34,.15);
+  --line-strong:rgba(21,42,34,.32);
+  --pine:#0e4237;
+  --pine-deep:#092e27;
+  --forest:#123c32;
+  --teal:#176b58;
+  --mint:#d9eadf;
+  --mint-light:#edf5ec;
+  --coral:#e45637;
+  --coral-deep:#a93822;
+  --peach:#f8ddd0;
+  --amber:#f1bd4c;
+  --amber-light:#faeabf;
+  --ok:#176b58;
+  --bad:#a93822;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"JetBrains Mono","Cascadia Code","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --font-ui:var(--font-body);
+  --yellow:#f1bd4c;
+  --lab:#0f3d32;
+  --butter:#f6ebcb;
+  --shadow-sm:4px 4px 0 var(--ink);
+  --shadow-md:7px 8px 0 var(--ink);
+  --shadow-pop:10px 11px 0 var(--ink);
+  --header-h:68px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 24px);-webkit-text-size-adjust:100%;}
+body{
+  margin:0;
+  background-color:var(--paper);
+  background-image:radial-gradient(rgba(21,42,34,.055) .75px,transparent .75px);
+  background-size:15px 15px;
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:16px;
+  line-height:1.8;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  overflow-x:clip;
+}
+h1,h2,h3,h4,p,ul,ol,figure,blockquote{margin:0;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+ul,ol{padding:0;list-style:none;}
+a{color:inherit;}
+button{font:inherit;color:inherit;}
+button,a{-webkit-tap-highlight-color:transparent;}
+svg{display:block;max-width:100%;}
+code,kbd,pre{font-family:var(--font-mono);}
+code{font-size:.9em;}
+strong,b{font-weight:800;}
+[hidden]{display:none !important;}
+::selection{background:var(--coral);color:var(--white);}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:8px;}
+main{overflow:clip;}
+.wrap{width:min(1160px,calc(100% - 44px));margin-inline:auto;}
+.ico{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto;}
+.icon-sprite{position:absolute !important;width:0;height:0;overflow:hidden;}
+.sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.skip-link{position:fixed;left:14px;top:-90px;z-index:1000;padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--cream);font-size:13px;font-weight:700;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+.noscript{margin:0;padding:10px 18px;background:var(--amber-light);color:var(--ink);text-align:center;font-size:13px;font-weight:600;border-bottom:1px solid var(--line-strong);}
+p code,li code,.quiz-q code,.feedback p code{background:rgba(23,107,88,.10);color:#0d4e40;padding:.08em .34em;border-radius:5px;font-size:.88em;white-space:normal;overflow-wrap:anywhere;}
+.nowrap{white-space:nowrap;}
+
+/* ============================================================
+   01 · 阅读进度与吸顶导航
+   ============================================================ */
+.site-header{position:sticky;top:0;z-index:200;background:rgba(242,235,219,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);}
+.scroll-track{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:transparent;pointer-events:none;}
+#scrollBar{display:block;width:0;height:100%;border-radius:0 4px 4px 0;background:linear-gradient(90deg,var(--coral),var(--amber));transition:width .08s linear;}
+.nav-shell{display:flex;align-items:center;gap:18px;min-height:var(--header-h);}
+.brand{display:inline-flex;align-items:center;gap:10px;flex:0 0 auto;text-decoration:none;}
+.brand-seal{position:relative;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border:1.5px solid var(--ink);border-radius:11px;background:var(--pine);color:var(--cream);box-shadow:2px 2px 0 var(--ink);transform:rotate(-4deg);font-family:var(--font-mono);font-size:13px;font-weight:800;letter-spacing:-.04em;line-height:1;}
+.brand-seal::after{content:"";position:absolute;right:5px;bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--amber);}
+.brand-copy{display:flex;flex-direction:column;line-height:1.15;}
+.brand-copy strong{font-size:14px;font-weight:800;letter-spacing:.05em;white-space:nowrap;}
+.brand-copy small{margin-top:4px;font-family:var(--font-mono);font-size:8px;font-weight:700;letter-spacing:.14em;color:var(--muted);}
+.chapter-nav{display:flex;align-items:center;gap:2px;margin-left:auto;}
+.nav-link{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;color:var(--ink-2);text-decoration:none;font-size:13px;font-weight:700;white-space:nowrap;transition:background .2s,color .2s;}
+.nav-link span{font-family:var(--font-mono);font-size:9px;font-weight:700;opacity:.52;letter-spacing:.02em;}
+.nav-link:hover{background:rgba(21,42,34,.07);}
+.nav-link.is-active{background:var(--ink);color:var(--cream);}
+.nav-link.is-active span{color:var(--amber);opacity:1;}
+.header-note{display:inline-flex;align-items:center;padding:5px 10px;border:1px solid var(--line-strong);border-radius:999px;color:var(--muted);font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.09em;white-space:nowrap;}
+
+/* ============================================================
+   02 · 首屏 HERO
+   ============================================================ */
+.hero{position:relative;overflow:clip;padding:clamp(40px,5.8vw,76px) 0 clamp(56px,7vw,90px);}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:58px 58px;opacity:.45;-webkit-mask-image:radial-gradient(ellipse at 79% 46%,#000 0,transparent 69%);mask-image:radial-gradient(ellipse at 79% 46%,#000 0,transparent 69%);}
+.hero::after{content:"";position:absolute;width:640px;height:640px;top:-280px;left:-230px;border-radius:50%;background:radial-gradient(circle,rgba(241,189,76,.34),rgba(241,189,76,0) 68%);pointer-events:none;z-index:0;}
+.hero-letter{position:absolute;right:-26px;bottom:-64px;z-index:0;font-family:var(--font-mono);font-size:clamp(150px,25vw,350px);font-weight:800;line-height:1;letter-spacing:-.085em;color:transparent;-webkit-text-stroke:1px rgba(21,42,34,.09);pointer-events:none;user-select:none;white-space:nowrap;}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(350px,.96fr);align-items:center;gap:clamp(28px,4.6vw,64px);}
+.hero-copy{min-width:0;}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 14px 7px 11px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(251,246,233,.78);color:var(--ink-2);font-size:12px;font-weight:800;letter-spacing:.04em;line-height:1.5;}
+.kicker-dot{width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(228,86,55,.15);flex:0 0 auto;}
+.kicker-sep{color:var(--line-strong);font-weight:400;}
+.kicker-no{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--coral-deep);}
+.hero h1{margin-top:20px;font-size:clamp(55px,8.2vw,106px);font-weight:900;line-height:.99;letter-spacing:-.058em;color:var(--ink);}
+.h1-this{display:inline-block;font-family:var(--font-mono);font-size:.88em;font-weight:800;letter-spacing:-.075em;color:var(--coral-deep);transform:translateY(-.02em);}
+.h1-lock{position:relative;display:inline-block;z-index:0;padding:0 .04em;}
+.h1-lock::after{content:"";position:absolute;z-index:-1;left:-.03em;right:-.07em;bottom:.10em;height:.30em;border-radius:.06em;background:var(--amber);transform:rotate(-1.3deg);}
+.hero-topic{display:flex;align-items:center;flex-wrap:wrap;gap:8px 9px;margin-top:20px;font-size:clamp(15px,1.5vw,18px);font-weight:800;letter-spacing:.04em;color:var(--ink);}
+.hero-topic strong{padding:3px 11px 4px;border:1.5px solid var(--ink);border-radius:999px;background:var(--cream);box-shadow:2px 2px 0 var(--ink);font-size:.88em;font-weight:800;line-height:1.55;white-space:nowrap;}
+.hero-topic strong:last-of-type{background:var(--mint);}
+.hero-topic > span{font-family:var(--font-mono);font-size:.9em;font-weight:800;color:var(--coral-deep);}
+.hero-topic small{margin-left:3px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.07em;color:var(--muted);white-space:nowrap;}
+.hero-lead{margin-top:20px;max-width:538px;font-size:clamp(16px,1.35vw,18px);font-weight:500;line-height:1.86;color:var(--ink-2);}
+.hero-lead code{font-family:var(--font-mono);font-size:.86em;font-weight:700;background:rgba(21,42,34,.08);color:var(--ink);padding:.08em .36em;border-radius:5px;white-space:nowrap;}
+.hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:11px 20px;margin-top:25px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1.5px solid var(--ink);border-radius:999px;font-size:14px;font-weight:800;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background .2s,color .2s,border-color .2s;white-space:nowrap;}
+.btn--solid{padding:11px 20px;background:var(--ink);color:var(--cream);box-shadow:4px 4px 0 var(--coral);}
+.btn--solid:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--coral);}
+.btn--solid .ico{transition:transform .2s;}
+.btn--solid:hover .ico{transform:translateX(3px);}
+.btn--quiet{padding:9px 3px;border-color:transparent;border-bottom-color:var(--ink);border-radius:0;color:var(--ink);}
+.btn--quiet:hover{color:var(--coral-deep);border-bottom-color:var(--coral);}
+.btn--quiet .ico{font-size:14px;transition:transform .2s;}
+.btn--quiet:hover .ico{transform:translateY(2px);}
+.hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin-top:23px;color:var(--muted);font-size:12.5px;font-weight:600;letter-spacing:.01em;}
+.hero-meta li{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
+.hero-meta li + li::before{content:"✦";margin:0 10px;font-size:8px;color:var(--coral);}
+.hero-meta strong{font-family:var(--font-mono);font-size:12px;font-weight:800;color:var(--ink);}
+
+/* 首屏右侧 · CONST ACCESS PASS 权限卡 */
+.hero-visual{min-width:0;display:flex;justify-content:center;}
+.pass-stage{position:relative;width:100%;max-width:475px;padding:35px 18px 40px;isolation:isolate;}
+.stage-sun{position:absolute;z-index:-2;width:430px;height:430px;top:-6px;right:-86px;border-radius:50%;background:radial-gradient(circle at 38% 32%,rgba(241,189,76,.58),rgba(241,189,76,.18) 58%,transparent 72%);}
+.pass-stage::before{content:"";position:absolute;z-index:-1;inset:46px 3px 24px 2px;border:1.5px dashed var(--line-strong);border-radius:34px;transform:rotate(-2.4deg);}
+.pass-card{position:relative;z-index:1;overflow:hidden;border:2px solid var(--ink);border-radius:23px;background:var(--cream);box-shadow:var(--shadow-pop);transform:rotate(1.6deg);animation:passFloat 7s ease-in-out infinite;}
+@keyframes passFloat{0%,100%{transform:rotate(1.6deg) translateY(0);}50%{transform:rotate(.7deg) translateY(-5px);}}
+.pass-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 17px;border-bottom:2px solid var(--ink);background:var(--ink);color:var(--cream);font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.10em;line-height:1.5;}
+.pass-brand{display:inline-flex;align-items:center;gap:7px;color:var(--amber);white-space:nowrap;}
+.pass-brand .ico{font-size:15px;}
+.pass-serial{color:rgba(251,246,233,.70);font-size:9px;letter-spacing:.11em;white-space:nowrap;}
+.pass-body{padding:17px 17px 15px;}
+.pass-who{display:grid;grid-template-columns:minmax(0,.88fr) 50px minmax(0,1.12fr);align-items:center;gap:6px;}
+.pass-id small,.pass-target small{display:block;font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.09em;color:var(--muted);line-height:1.5;white-space:nowrap;}
+.pass-id strong{display:block;margin-top:1px;font-family:var(--font-mono);font-size:clamp(36px,3.8vw,43px);font-weight:800;line-height:1.05;letter-spacing:-.06em;color:var(--coral-deep);}
+.pass-link{display:flex;align-items:center;gap:1px;color:var(--ink);}
+.pass-link span{flex:1;height:2px;border-radius:2px;background:var(--ink);}
+.pass-link .ico{font-size:19px;stroke-width:2.1;}
+.pass-target{min-width:0;padding:8px 10px 9px;border:1.5px solid var(--ink);border-radius:13px;background:var(--mint-light);}
+.pass-target code{display:block;margin-top:1px;color:var(--ink);font-family:var(--font-mono);font-size:13px;font-weight:800;white-space:nowrap;line-height:1.5;}
+.target-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}
+.target-tags i{display:inline-flex;padding:1px 6px;border:1px solid var(--line-strong);border-radius:5px;background:var(--white);font-family:var(--font-mono);font-size:9px;font-style:normal;font-weight:700;line-height:1.6;}
+.target-tags i.is-mutable{border-color:rgba(169,56,34,.28);background:var(--amber-light);color:var(--coral-deep);}
+.pass-lock{display:flex;align-items:center;gap:10px;margin-top:9px;padding:9px 11px;border:1.5px solid var(--ink);border-radius:14px;background:var(--white);}
+.pass-lock--dir{background:#fffaf0;}
+.pass-lock--content{background:var(--peach);}
+.pass-lock-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:34px;height:34px;border-radius:10px;background:var(--ink);color:var(--amber);}
+.pass-lock-icon .ico{font-size:18px;stroke-width:2;}
+.pass-lock--content .pass-lock-icon{background:var(--coral-deep);color:#fff5e8;}
+.pass-lock-copy{flex:1;min-width:0;}
+.pass-lock-copy small{display:block;font-family:var(--font-mono);font-size:8px;font-weight:700;letter-spacing:.08em;line-height:1.50;color:var(--muted);white-space:nowrap;}
+.pass-lock-copy strong{display:block;margin-top:1px;font-size:13.5px;font-weight:900;line-height:1.4;letter-spacing:.03em;}
+.pass-lock-copy p{font-size:11.5px;line-height:1.5;color:var(--ink-2);}
+.pass-pin{margin-left:auto;flex:0 0 auto;padding:3px 8px;border:1px solid var(--ink);border-radius:999px;background:var(--amber);color:var(--ink);font-family:var(--font-mono);font-size:9px;font-weight:800;line-height:1.55;white-space:nowrap;}
+.pass-pin--red{border-color:var(--coral-deep);background:var(--cream);color:var(--coral-deep);}
+.pass-stub{display:flex;align-items:center;gap:9px;margin:13px -17px -15px;padding:13px 17px 14px;border-top:2px dashed var(--line-strong);background:var(--amber-light);}
+.stub-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:29px;height:29px;border:1.5px solid var(--ink);border-radius:9px;background:var(--white);color:var(--ink);}
+.stub-icon .ico{font-size:15px;}
+.pass-stub small{display:block;font-family:var(--font-mono);font-size:7.5px;font-weight:700;letter-spacing:.08em;line-height:1.5;color:var(--ink-2);}
+.pass-stub strong{display:block;font-size:12.5px;font-weight:800;line-height:1.5;}
+.pass-stub strong code{font-family:var(--font-mono);font-size:.95em;color:var(--ink);white-space:nowrap;}
+.stub-ok{margin-left:auto;flex:0 0 auto;padding:4px 9px;border-radius:8px;background:var(--ink);color:var(--amber);font-size:10.5px;font-weight:800;line-height:1.5;white-space:nowrap;}
+.pass-note{position:absolute;z-index:2;display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border:1.5px solid var(--ink);border-radius:12px;background:var(--white);box-shadow:3px 3px 0 var(--ink);font-family:var(--font-mono);font-size:9.5px;font-weight:700;line-height:1.5;white-space:nowrap;transform:rotate(-3deg);}
+.pass-note--top{top:2px;left:-4px;}
+.pass-note--top s{margin-left:2px;color:var(--coral-deep);text-decoration-thickness:2px;}
+.pass-note--bottom{right:-2px;bottom:3px;transform:rotate(2deg);border-color:var(--ink);background:var(--ink);color:var(--cream);box-shadow:3px 3px 0 var(--coral);}
+.pass-note--bottom span{font-family:var(--font-body);font-size:10px;font-weight:600;color:var(--amber);}
+.pass-note--bottom code{font-family:var(--font-mono);font-size:9.5px;font-weight:700;color:var(--cream);white-space:nowrap;}
+
+/* ============================================================
+   03 · 通用 SECTION
+   ============================================================ */
+.section{position:relative;padding:clamp(62px,8vw,102px) 0;}
+.section-head{max-width:760px;margin-bottom:clamp(26px,3.6vw,42px);}
+.eyebrow{display:inline-flex;align-items:center;flex-wrap:wrap;gap:9px;font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;line-height:1.7;color:var(--coral-deep);}
+.eyebrow-no{display:inline-flex;align-items:center;justify-content:center;min-width:31px;height:25px;padding:0 8px;border-radius:999px;background:var(--ink);color:var(--amber);font-size:9.5px;font-weight:700;letter-spacing:.06em;line-height:1;}
+.section-title{margin-top:14px;font-size:clamp(31px,4vw,48px);font-weight:900;line-height:1.25;letter-spacing:-.025em;}
+.hl{position:relative;display:inline-block;z-index:0;white-space:nowrap;font-style:normal;}
+.hl::after{content:"";position:absolute;z-index:-1;left:-.04em;right:-.06em;bottom:.08em;height:.32em;border-radius:3px;background:var(--amber);transform:rotate(-1deg);}
+.hl--coral::after{background:var(--peach);}
+.section-lede{margin-top:15px;max-width:680px;font-size:clamp(15px,1.25vw,16.5px);line-height:1.9;color:var(--muted);}
+.section-lede strong{color:var(--ink);font-weight:800;}
+
+/* ============================================================
+   04 · 页脚
+   ============================================================ */
+.site-footer{position:relative;background:var(--ink);color:var(--cream);padding:30px 0 26px;overflow:clip;}
+.site-footer::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,246,233,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,246,233,.045) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:linear-gradient(90deg,#000,transparent 72%);mask-image:linear-gradient(90deg,#000,transparent 72%);}
+.footer-inner{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:18px 26px;}
+.footer-brand{display:flex;align-items:center;gap:11px;}
+.footer-seal{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex:0 0 auto;border:1.5px solid var(--amber);border-radius:10px;background:var(--pine);color:var(--amber);box-shadow:2px 2px 0 var(--amber);transform:rotate(-3deg);font-family:var(--font-mono);font-size:12px;font-weight:800;}
+.footer-brand strong{display:block;font-size:14px;font-weight:800;letter-spacing:.04em;line-height:1.4;}
+.footer-brand small{display:block;margin-top:2px;font-size:11px;line-height:1.5;color:rgba(251,246,233,.62);}
+.footer-tags{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;}
+.footer-tags span{padding:3px 9px;border:1px solid rgba(251,246,233,.24);border-radius:999px;font-family:var(--font-mono);font-size:9.5px;font-weight:600;line-height:1.7;color:rgba(251,246,233,.78);white-space:nowrap;}
+.to-top{display:inline-flex;align-items:center;gap:6px;padding:5px 2px;border-bottom:1px solid var(--amber);color:var(--amber);font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;transition:color .2s,border-color .2s;}
+.to-top:hover{color:var(--cream);border-color:var(--cream);}
+.to-top .ico{font-size:13px;}
+
+/* 三张权限牌 */
+.cards-section{padding-top:clamp(40px,5vw,60px);padding-bottom:clamp(58px,7vw,88px);}
+.cards-section::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--line-strong) 18%,var(--line-strong) 82%,transparent);}
+.permission-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch;}
+.permission-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:22px 22px 19px;border:1.5px solid var(--ink);border-radius:22px;background:var(--cream);box-shadow:5px 6px 0 var(--ink);transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s;}
+.permission-card:hover{transform:translate(-3px,-3px);box-shadow:8px 9px 0 var(--ink);}
+.permission-card--obj{background:var(--mint-light);}
+.permission-card--mut{background:var(--amber-light);}
+.permission-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px 10px;margin-bottom:12px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.09em;color:var(--muted);}
+.perm-letter{display:inline-flex;align-items:center;justify-content:center;width:29px;height:29px;border:1.5px solid var(--ink);border-radius:9px;background:var(--ink);color:var(--amber);font-size:11px;letter-spacing:0;line-height:1;}
+.permission-card h3{font-size:clamp(23px,2.3vw,28px);font-weight:900;line-height:1.35;letter-spacing:-.012em;}
+.perm-syntax{margin-top:12px;padding:11px 13px;border:1.5px solid var(--ink);border-radius:12px;background:var(--ink);color:#f8f1e2;font-family:var(--font-mono);font-size:clamp(11px,1.02vw,12.5px);line-height:1.7;overflow-x:auto;scrollbar-width:thin;}
+.perm-syntax code{display:block;white-space:nowrap;font-family:inherit;font-size:inherit;line-height:inherit;}
+.perm-syntax .sx-type{color:#b9e4d3;}
+.perm-syntax mark{padding:1px 4px;border-radius:4px;background:var(--amber);color:var(--ink);font-family:inherit;font-weight:800;}
+.permission-card p{margin-top:13px;font-size:13.5px;line-height:1.84;color:var(--ink-2);}
+.permission-card p code{background:rgba(21,42,34,.08);color:var(--ink);font-weight:700;font-size:.88em;}
+.perm-foot{display:flex;align-items:flex-start;gap:7px;margin-top:auto;padding-top:15px;border-top:1px dashed var(--line-strong);font-size:11.5px;font-weight:700;line-height:1.7;color:var(--muted);}
+.permission-card p + .perm-foot{margin-top:16px;}
+.perm-foot .ico{margin-top:.32em;font-size:13px;color:var(--coral-deep);}
+
+/* this 双锁互动图解 */
+.lock-section{background:linear-gradient(180deg,transparent,rgba(231,222,200,.26) 18%,rgba(231,222,200,.26) 86%,transparent);}
+.lock-intro{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(290px,.8fr);gap:22px 32px;align-items:start;margin-bottom:25px;}
+.lock-prose p{font-size:15px;line-height:1.95;color:var(--ink-2);}
+.lock-prose p + p{margin-top:10px;}
+.lock-prose b{font-weight:800;color:var(--ink);}
+.lock-prose code{white-space:nowrap;font-weight:700;color:var(--coral-deep);}
+.quote-ticket{position:relative;padding:22px 22px 18px;border:1.5px solid var(--ink);border-radius:20px;background:var(--ink);color:var(--cream);box-shadow:5px 6px 0 var(--amber);transform:rotate(.55deg);}
+.quote-ticket::before{content:"“";display:block;height:28px;margin-bottom:2px;font-family:Georgia,"Times New Roman",serif;font-size:58px;font-weight:700;line-height:1;color:var(--amber);}
+.quote-pin{position:absolute;top:-13px;right:18px;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1.5px solid var(--ink);border-radius:10px;background:var(--amber);color:var(--ink);box-shadow:2px 2px 0 var(--ink);transform:rotate(7deg);}
+.quote-pin .ico{font-size:17px;}
+.quote-ticket p{font-size:16.5px;line-height:1.86;font-weight:700;letter-spacing:.01em;color:#fff8ea;}
+.quote-ticket p code{padding:.08em .35em;border-radius:5px;background:rgba(241,189,76,.16);color:var(--amber);font-size:.9em;font-family:var(--font-mono);}
+.quote-ticket small{display:block;margin-top:12px;color:rgba(251,246,233,.64);font-size:11.5px;letter-spacing:.05em;}
+.lock-stage{position:relative;overflow:hidden;padding:clamp(18px,2.8vw,28px);border:1.5px solid var(--ink);border-radius:26px;background-color:#edf3e8;background-image:radial-gradient(rgba(21,42,34,.10) .8px,transparent .8px);background-size:16px 16px;box-shadow:var(--shadow-md);transition:background-color .35s ease;outline:none;}
+.lock-stage.is-const{background-color:#f8eee0;}
+.stage-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px 20px;margin-bottom:13px;}
+.stage-kicker{display:block;margin-bottom:4px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.11em;color:var(--coral-deep);line-height:1.5;}
+.stage-head h3{font-size:clamp(18px,2vw,23px);font-weight:900;line-height:1.4;letter-spacing:-.01em;}
+.mode-switch{display:inline-flex;flex:0 0 auto;gap:3px;padding:4px;border:1.5px solid var(--ink);border-radius:999px;background:var(--ink);}
+.mode-btn{padding:7px 12px;border:0;border-radius:999px;background:transparent;color:rgba(251,246,233,.75);font-size:12px;font-weight:700;line-height:1.55;white-space:nowrap;cursor:pointer;transition:background .2s,color .2s;}
+.mode-btn code{color:var(--amber);font-size:.88em;}
+.mode-btn:hover:not([aria-pressed="true"]){color:var(--cream);}
+.mode-btn[aria-pressed="true"]{background:var(--amber);color:var(--ink);}
+.mode-btn[aria-pressed="true"] code{color:var(--ink);}
+.mode-btn:focus-visible{outline-color:var(--coral);outline-offset:2px;}
+.lock-formula{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:9px 12px;border:1.5px solid var(--line-strong);border-radius:14px;background:rgba(251,246,233,.78);}
+.formula-caption{font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--muted);white-space:nowrap;}
+.formula-code{display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px 0;font-family:var(--font-mono);font-size:clamp(13.5px,1.5vw,17px);font-weight:700;line-height:1.75;color:var(--ink);}
+.formula-tok{display:inline-block;padding:1px 6px;border-radius:6px;}
+.formula-content{background:rgba(228,86,55,.18);color:var(--coral-deep);}
+.formula-dir{background:var(--amber);color:var(--ink);}
+.formula-op{padding:0 3px;font-weight:800;}
+.formula-this{font-weight:800;}
+.lock-stage .when-const{display:none !important;}
+.lock-stage.is-const .when-const{display:inline-flex !important;}
+.lock-stage.is-const .when-normal{display:none !important;}
+.lock-canvas{display:grid;grid-template-columns:minmax(116px,142px) minmax(82px,1fr) minmax(288px,1.36fr);align-items:center;gap:0;margin-top:17px;}
+.pointer-box{display:flex;flex-direction:column;justify-content:space-between;gap:7px;min-height:142px;padding:15px 15px 13px;border:1.5px solid var(--ink);border-radius:18px;background:var(--ink);color:var(--cream);box-shadow:3px 3px 0 var(--amber);}
+.pointer-caption{font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.11em;color:var(--amber);line-height:1.5;}
+.pointer-box strong{font-family:var(--font-mono);font-size:clamp(34px,3.5vw,42px);font-weight:800;line-height:1.05;letter-spacing:-.055em;color:#fff8e9;}
+.pointer-seal{display:inline-flex;align-items:center;align-self:flex-start;gap:5px;padding:3px 8px;border:1px solid rgba(251,246,233,.25);border-radius:999px;background:rgba(251,246,233,.08);color:var(--amber);font-size:10.5px;font-weight:700;line-height:1.6;white-space:nowrap;}
+.pointer-seal .ico{font-size:12px;}
+.pointer-path{position:relative;height:82px;display:flex;align-items:center;justify-content:center;}
+.path-line{position:absolute;left:0;right:5px;top:50%;height:0;border-top:2px dashed var(--ink);opacity:.58;}
+.path-arrow{position:absolute;right:-9px;top:50%;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1.5px solid var(--ink);border-radius:50%;background:var(--ink);color:var(--cream);transform:translateY(-50%);}
+.path-arrow .ico{font-size:15px;}
+.path-chip{position:absolute;z-index:1;top:0;left:50%;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border:1.5px solid var(--ink);border-radius:999px;background:var(--amber);color:var(--ink);box-shadow:2px 2px 0 var(--ink);font-size:10.5px;font-weight:800;line-height:1.6;white-space:nowrap;transform:translateX(-50%);}
+.path-chip .ico{font-size:12px;}
+.vault-box{min-width:0;padding:13px;border:1.5px solid var(--ink);border-radius:18px;background:var(--cream);box-shadow:3px 3px 0 rgba(21,42,34,.16);transition:background .35s ease,box-shadow .35s ease;}
+.lock-stage.is-const .vault-box{background:#fdf3e8;box-shadow:3px 3px 0 rgba(169,56,34,.22);}
+.vault-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;}
+.vault-head > div{min-width:0;}
+.vault-tag{display:block;font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.09em;color:var(--muted);line-height:1.5;white-space:nowrap;}
+.vault-head code{display:block;margin-top:1px;font-family:var(--font-mono);font-size:15px;font-weight:800;line-height:1.5;color:var(--ink);white-space:nowrap;}
+.vault-lock{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid var(--line-strong);border-radius:999px;background:var(--white);color:var(--muted);font-size:10px;font-weight:800;line-height:1.55;white-space:nowrap;}
+.vault-lock .ico{font-size:12px;}
+.vault-lock.when-const{border-color:rgba(169,56,34,.32);background:var(--peach);color:var(--coral-deep);}
+.member-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--white);transition:background .35s ease,border-color .35s ease;}
+.member-row + .member-row{margin-top:7px;}
+.lock-stage.is-const .member-row--b{border-color:rgba(21,42,34,.26);background:var(--amber-light);}
+.member-name{display:flex;align-items:center;flex-wrap:wrap;gap:3px 8px;min-width:0;}
+.member-name code{font-family:var(--font-mono);font-size:15px;font-weight:800;line-height:1.5;color:var(--ink);}
+.member-name small{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:11px;font-weight:600;line-height:1.5;white-space:nowrap;}
+.mutable-chip{display:inline-flex;padding:0 5px;border:1px solid var(--ink);border-radius:5px;background:var(--amber);color:var(--ink);font-family:var(--font-mono);font-size:9px;font-weight:800;line-height:1.6;}
+.member-status{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;line-height:1.55;white-space:nowrap;}
+.member-status .ico{font-size:12.5px;stroke-width:2.2;}
+.status-ok{color:var(--ok);}
+.status-no{color:var(--bad);}
+.status-pass{color:var(--coral-deep);}
+.attempt-panel{margin-top:15px;padding:12px 14px;border:1.5px dashed var(--line-strong);border-radius:16px;background:rgba(251,246,233,.66);}
+.attempt-caption{display:block;margin-bottom:7px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.10em;color:var(--muted);line-height:1.5;}
+.attempt-list{display:grid;gap:6px;}
+.attempt{display:flex;align-items:center;flex-wrap:wrap;gap:5px 11px;line-height:1.6;}
+.attempt code{padding:2px 7px;border:1px solid var(--line);border-radius:7px;background:var(--white);color:var(--ink);font-family:var(--font-mono);font-size:11.5px;font-weight:700;line-height:1.65;white-space:nowrap;}
+.attempt-verdict{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;line-height:1.6;}
+.attempt-verdict .ico{font-size:12.5px;stroke-width:2.2;}
+.verdict-ok{color:var(--ok);}
+.verdict-no{color:var(--bad);}
+.verdict-pass{color:var(--coral-deep);}
+.attempt--always .attempt-verdict{color:var(--muted);}
+.stage-foot{margin-top:12px;color:var(--muted);font-size:12.5px;line-height:1.82;}
+.stage-foot b{color:var(--ink);font-weight:800;}
+.stage-foot code{padding:.06em .32em;border-radius:5px;background:rgba(21,42,34,.075);color:var(--ink);font-family:var(--font-mono);font-size:.9em;white-space:nowrap;}
+/* 常量世界实验台 */
+.lab-section{padding-left:clamp(14px,2vw,24px);padding-right:clamp(14px,2vw,24px);}
+.lab-shell{position:relative;isolation:isolate;max-width:1240px;margin:0 auto;overflow:hidden;padding:clamp(21px,3.2vw,40px);border:1.5px solid rgba(6,24,18,.55);border-radius:32px;background:var(--lab);color:var(--cream);box-shadow:0 18px 46px rgba(12,30,24,.24);}
+.lab-shell::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(rgba(251,246,233,.12) .8px,transparent .8px);background-size:18px 18px;opacity:.72;pointer-events:none;}
+.lab-shell::after{content:"";position:absolute;right:-130px;top:-170px;z-index:-1;width:430px;height:430px;border:80px solid rgba(241,189,76,.07);border-radius:50%;pointer-events:none;}
+.lab-topbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-bottom:20px;padding-bottom:13px;border-bottom:1px solid rgba(251,246,233,.15);}
+.lab-brand{display:inline-flex;align-items:center;gap:8px;color:#fff8ea;font-size:11.5px;font-weight:800;letter-spacing:.08em;line-height:1.6;}
+.lab-live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 4px rgba(241,189,76,.15);animation:labPulse 2.2s ease-in-out infinite;}
+.lab-code{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.11em;color:rgba(251,246,233,.46);line-height:1.6;white-space:nowrap;}
+.lab-head{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(260px,.7fr);gap:22px 38px;align-items:end;margin-bottom:20px;}
+.lab-section .eyebrow{color:rgba(251,246,233,.62);}
+.lab-section .eyebrow-no{border-color:rgba(251,246,233,.34);background:transparent;color:var(--yellow);}
+.lab-section .section-title{color:#fff8ea;font-size:clamp(33px,4.5vw,55px);}
+.lab-hl{position:relative;display:inline-block;color:var(--yellow);white-space:nowrap;}
+.lab-hl::after{content:"";position:absolute;left:0;right:0;bottom:.05em;height:.24em;background:rgba(241,189,76,.2);border-radius:3px;z-index:-1;}
+.lab-lede{max-width:50ch;margin-top:14px;color:rgba(251,246,233,.72);font-size:14px;line-height:1.92;}
+.lab-quote{position:relative;margin:0;padding:20px 20px 14px;border:1.5px solid rgba(251,246,233,.24);border-radius:18px;background:rgba(251,246,233,.055);color:rgba(251,246,233,.86);font-size:14px;font-weight:600;line-height:1.9;transform:rotate(-.45deg);}
+.lab-quote-mark{position:absolute;left:15px;top:-14px;display:inline-flex;align-items:flex-start;justify-content:center;width:31px;height:31px;padding-top:10px;border-radius:9px;background:var(--yellow);color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-size:37px;font-weight:700;line-height:1;box-sizing:border-box;}
+.lab-quote footer{margin-top:8px;color:var(--yellow);font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.07em;line-height:1.6;}
+.preset-bar{display:flex;align-items:center;flex-wrap:wrap;gap:7px 8px;margin-bottom:15px;padding:9px 11px;border:1px solid rgba(251,246,233,.13);border-radius:14px;background:rgba(6,22,17,.28);}
+.preset-caption{margin-right:3px;color:rgba(251,246,233,.48);font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.1em;line-height:1.6;white-space:nowrap;}
+.preset-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border:1px solid rgba(251,246,233,.2);border-radius:999px;background:transparent;color:rgba(251,246,233,.82);font-size:11.5px;font-weight:700;line-height:1.6;white-space:nowrap;cursor:pointer;transition:background .2s,border-color .2s,color .2s;}
+.preset-btn:hover:not(.is-active){border-color:rgba(251,246,233,.48);background:rgba(251,246,233,.08);}
+.preset-btn.is-active{border-color:var(--yellow);background:var(--yellow);color:var(--ink);}
+.preset-btn:focus-visible{outline-color:var(--yellow);outline-offset:2px;}
+.lab-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:15px;align-items:stretch;}
+.control-panel{min-width:0;padding:16px 17px 15px;border:1px solid rgba(251,246,233,.16);border-radius:20px;background:rgba(251,246,233,.055);}
+.panel-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 10px;margin-bottom:12px;}
+.panel-title{display:flex;align-items:center;gap:8px;color:#fff8ea;font-size:13.5px;font-weight:800;letter-spacing:.02em;line-height:1.6;}
+.step-no{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;background:rgba(241,189,76,.16);color:var(--yellow);font-family:var(--font-mono);font-size:9px;font-weight:700;line-height:1;letter-spacing:.02em;}
+.panel-kicker{color:rgba(251,246,233,.42);font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.08em;line-height:1.6;white-space:nowrap;}
+.setup-group{min-width:0;margin:0;padding:0;border:0;}
+.setup-group + .setup-group{margin-top:12px;}
+.setup-legend{display:flex;align-items:center;gap:7px;width:100%;margin-bottom:6px;padding:0;color:rgba(251,246,233,.7);font-size:11.5px;font-weight:700;line-height:1.6;}
+.legend-no{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:6px;background:rgba(251,246,233,.12);color:var(--yellow);font-family:var(--font-mono);font-size:8.5px;font-weight:700;line-height:1;}
+.choice-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}
+.choice{position:relative;display:flex;align-items:center;gap:8px;min-width:0;padding:8px 9px;border:1.5px solid rgba(251,246,233,.2);border-radius:12px;background:rgba(6,22,17,.25);color:rgba(251,246,233,.82);text-align:left;cursor:pointer;transition:background .2s,border-color .2s,color .2s,transform .2s,box-shadow .2s;}
+.choice:hover{border-color:rgba(251,246,233,.52);background:rgba(251,246,233,.075);}
+.choice-mark{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:19px;height:19px;border:1.5px solid rgba(251,246,233,.4);border-radius:50%;color:transparent;font-size:10px;font-weight:900;line-height:1;transition:background .2s,border-color .2s,color .2s;}
+.choice-text{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.choice-text strong{color:inherit;font-size:12.5px;font-weight:700;line-height:1.55;white-space:nowrap;}
+.choice-text small{color:rgba(251,246,233,.47);font-family:var(--font-mono);font-size:9px;font-weight:500;line-height:1.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.choice[aria-pressed="true"]{border-color:var(--yellow);background:var(--yellow);color:var(--ink);box-shadow:2px 2px 0 rgba(0,0,0,.28);}
+.choice[aria-pressed="true"]:hover{background:#f6cd59;border-color:var(--yellow);}
+.choice[aria-pressed="true"] .choice-mark{border-color:var(--ink);background:var(--ink);color:var(--yellow);}
+.choice[aria-pressed="true"] .choice-text small{color:rgba(21,42,34,.62);}
+.action-row{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-top:14px;padding-top:13px;border-top:1px dashed rgba(251,246,233,.18);}
+.btn-invoke{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 17px;border:1.5px solid var(--ink);border-radius:999px;background:var(--yellow);color:var(--ink);font-size:13px;font-weight:900;line-height:1.5;cursor:pointer;box-shadow:3px 3px 0 rgba(0,0,0,.35);transition:transform .18s,box-shadow .18s,background .18s;}
+.btn-invoke:hover{background:#f8d05e;transform:translate(-2px,-2px);box-shadow:5px 5px 0 rgba(0,0,0,.38);}
+.btn-invoke:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(0,0,0,.35);}
+.btn-invoke:focus-visible{outline-color:var(--yellow);outline-offset:3px;}
+.btn-invoke .ico{font-size:15px;}
+.btn-invoke.is-pulsing{animation:invokePulse .34s ease;}
+.btn-invoke code{font-family:var(--font-mono);font-size:11.5px;font-weight:800;}
+.btn-reset{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:9px 12px;border:1px solid rgba(251,246,233,.22);border-radius:999px;background:transparent;color:rgba(251,246,233,.68);font-size:11.5px;font-weight:700;line-height:1.5;cursor:pointer;transition:background .2s,border-color .2s,color .2s;}
+.btn-reset:hover{border-color:rgba(251,246,233,.5);background:rgba(251,246,233,.06);color:var(--cream);}
+.btn-reset:focus-visible{outline-color:var(--yellow);outline-offset:3px;}
+.btn-reset .ico{font-size:13px;}
+.action-hint{flex:1 1 130px;min-width:110px;color:rgba(251,246,233,.48);font-size:10.5px;line-height:1.65;}
+.result-panel{position:relative;display:flex;flex-direction:column;min-width:0;padding:16px 17px 14px;border-radius:20px;background:var(--cream);color:var(--ink);box-shadow:6px 7px 0 rgba(0,0,0,.28);overflow:hidden;}
+.result-panel::after{content:"";position:absolute;right:-26px;top:-26px;width:92px;height:92px;border:14px solid rgba(241,189,76,.22);border-radius:50%;pointer-events:none;}
+.receipt-head{position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1.5px dashed var(--line-strong);}
+.receipt-title{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.receipt-kicker{color:var(--muted);font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.11em;line-height:1.5;}
+.receipt-title strong{font-size:17px;font-weight:900;letter-spacing:-.01em;line-height:1.5;}
+.receipt-id{flex:0 0 auto;color:var(--muted);font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.04em;line-height:1.65;text-align:right;white-space:nowrap;}
+.receipt-id b{color:var(--coral-deep);}
+.receipt-scenario{margin-top:10px;padding:8px 10px;border:1px solid var(--line);border-radius:11px;background:var(--white);color:var(--ink-2);font-family:var(--font-mono);font-size:11px;line-height:1.78;overflow-wrap:anywhere;}
+.receipt-scenario .sc-obj{color:var(--ink);font-weight:800;}
+.receipt-scenario .sc-fn{color:var(--teal);font-weight:800;}
+.receipt-scenario .sc-const{color:var(--coral-deep);font-weight:800;}
+.receipt-scenario .sc-mut{color:var(--coral-deep);font-weight:800;}
+.receipt-scenario .sc-mem{color:var(--ink);font-weight:800;}
+.gates{display:grid;gap:7px;margin-top:10px;}
+.gate{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.58);transition:border-color .2s,background .2s;}
+.gate-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:25px;height:25px;margin-top:1px;border:1px solid var(--line-strong);border-radius:8px;background:var(--paper);color:var(--muted);}
+.gate-icon .ico{font-size:13.5px;stroke-width:2.2;}
+.gate-body{flex:1;min-width:0;}
+.gate-label{display:block;color:var(--muted);font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.08em;line-height:1.6;}
+.gate-verdict{display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px 6px;margin-top:1px;color:var(--ink);font-size:13px;font-weight:900;line-height:1.6;}
+.gate-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:5px;background:var(--paper);color:var(--muted);font-family:var(--font-mono);font-size:8px;font-weight:700;line-height:1.55;white-space:nowrap;}
+.gate-desc{display:block;margin-top:2px;color:var(--muted);font-size:11px;line-height:1.72;}
+.gate.is-ok{border-color:rgba(19,109,76,.24);background:#f0f8f2;}
+.gate.is-ok .gate-icon{border-color:rgba(19,109,76,.22);background:var(--mint-light);color:var(--ok);}
+.gate.is-ok .gate-tag{background:var(--mint-light);color:var(--ok);}
+.gate.is-bad{border-color:rgba(190,62,41,.34);background:#fff4ee;}
+.gate.is-bad .gate-icon{border-color:rgba(190,62,41,.22);background:var(--peach);color:var(--bad);}
+.gate.is-bad .gate-verdict{color:var(--bad);}
+.gate.is-bad .gate-tag{background:var(--peach);color:var(--bad);}
+.gate.is-skip{border-style:dashed;background:rgba(244,239,226,.5);}
+.gate.is-skip .gate-icon{border-color:var(--line-strong);background:var(--paper);color:var(--muted);}
+.gate.is-skip .gate-verdict{color:var(--muted);}
+.gate.is-skip .gate-desc{color:var(--muted);}
+.verdict-box{min-height:96px;margin-top:10px;padding:11px 12px 10px;border:1.5px solid var(--ink);border-radius:14px;background:var(--mint-light);box-shadow:3px 3px 0 var(--ink);transition:background .25s ease;}
+.verdict-box[data-tone="bad"]{background:#fbe1d6;}
+.verdict-box[data-tone="idle"]{background:var(--butter);box-shadow:3px 3px 0 rgba(21,42,34,.2);}
+.verdict-head{display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;}
+.verdict-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:var(--ink);color:var(--cream);font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.05em;line-height:1.7;white-space:nowrap;}
+.verdict-box[data-tone="ok"] .verdict-chip{background:var(--teal);}
+.verdict-box[data-tone="bad"] .verdict-chip{background:var(--coral-deep);}
+.verdict-box[data-tone="idle"] .verdict-chip{background:var(--ink);}
+.verdict-title{color:var(--ink);font-size:15.5px;font-weight:900;letter-spacing:-.01em;line-height:1.55;}
+.verdict-reason{margin-top:5px;color:var(--ink-2);font-size:11.5px;line-height:1.82;}
+.verdict-reason code{padding:.04em .3em;border-radius:5px;background:rgba(21,42,34,.08);color:var(--ink);font-weight:700;font-size:.92em;white-space:nowrap;}
+.this-strip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 10px;margin-top:10px;padding:8px 10px;border:1px dashed var(--line-strong);border-radius:11px;background:rgba(255,255,255,.42);}
+.this-strip-label{display:flex;align-items:center;gap:5px;flex:0 0 auto;color:var(--muted);font-family:var(--font-mono);font-size:8px;font-weight:700;letter-spacing:.07em;line-height:1.6;white-space:nowrap;}
+.this-strip-label .ico{font-size:12px;color:var(--coral-deep);}
+.this-strip-code{color:var(--ink);font-family:var(--font-mono);font-size:11.5px;font-weight:800;line-height:1.6;word-break:break-word;}
+.this-strip-code .this-lock{color:var(--coral-deep);}
+.this-strip-code .this-free{color:var(--ok);}
+.receipt-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin-top:9px;color:var(--muted);font-size:9.5px;line-height:1.65;}
+.receipt-foot b{color:var(--ink-2);font-weight:700;}
+.lab-hint{margin-top:13px;color:rgba(251,246,233,.55);font-size:11.5px;line-height:1.82;}
+.lab-hint b{color:rgba(251,246,233,.84);font-weight:700;}
+.lab-hint code{padding:.05em .32em;border-radius:4px;background:rgba(251,246,233,.1);color:var(--yellow);font-family:var(--font-mono);font-size:.92em;white-space:nowrap;}
+@keyframes labPulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.55;transform:scale(.82);}}
+@keyframes invokePulse{0%{transform:scale(1);}45%{transform:scale(.95);}100%{transform:scale(1);}}
+/* 代码对照区 */
+.code-section{padding-top:clamp(54px,6.5vw,82px);padding-bottom:clamp(60px,7vw,90px);}
+.code-window{position:relative;overflow:hidden;border:1.5px solid var(--ink);border-radius:24px;background:#122820;color:#e9e5d8;box-shadow:7px 8px 0 var(--ink);}
+.code-titlebar{display:flex;align-items:center;flex-wrap:wrap;gap:9px 16px;padding:12px 15px;background:#0c1f19;border-bottom:1px solid rgba(251,246,233,.15);}
+.window-dots{display:inline-flex;flex:0 0 auto;gap:6px;}
+.window-dots span{display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid rgba(6,24,18,.45);background:var(--coral);}
+.window-dots span:nth-child(2){background:var(--yellow);}
+.window-dots span:nth-child(3){background:#9bcbb0;}
+.code-tabs{display:flex;flex:1 1 auto;align-items:center;flex-wrap:wrap;gap:4px;}
+.code-tab{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid transparent;border-radius:999px;background:transparent;color:rgba(251,246,233,.62);font-family:var(--font-mono);font-size:10.5px;font-weight:700;line-height:1.6;white-space:nowrap;cursor:pointer;transition:background .2s,color .2s,border-color .2s;}
+.code-tab span{font-family:var(--font-ui);font-size:11.5px;letter-spacing:.01em;}
+.code-tab:hover{background:rgba(251,246,233,.08);color:var(--cream);}
+.code-tab.is-active{border-color:var(--yellow);background:var(--yellow);color:var(--ink);}
+.code-tab:focus-visible{outline-color:var(--yellow);outline-offset:2px;}
+.code-file{flex:0 0 auto;margin-left:auto;color:rgba(251,246,233,.38);font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.06em;line-height:1.6;white-space:nowrap;}
+.code-body{background:#122820;}
+.code-panel{padding:15px 16px 15px;}
+.code-panel[hidden]{display:none;}
+.code-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;margin-bottom:11px;color:rgba(251,246,233,.52);font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.07em;line-height:1.7;}
+.code-fn-chip{padding:2px 8px;border:1px solid rgba(241,189,76,.3);border-radius:6px;background:rgba(241,189,76,.1);color:var(--yellow);font-family:var(--font-mono);font-size:10px;letter-spacing:0;line-height:1.6;white-space:nowrap;}
+.code-scroll{overflow-x:auto;padding:15px 16px 14px;border:1px solid rgba(251,246,233,.12);border-radius:14px;background:#0c1e18;scrollbar-color:rgba(241,189,76,.5) transparent;scrollbar-width:thin;outline:none;}
+.code-scroll:focus-visible{border-color:var(--yellow);box-shadow:0 0 0 2px rgba(241,189,76,.25);}
+.code-pre{margin:0;min-width:max-content;color:#e9e5d8;font-family:var(--font-mono);font-size:clamp(11.5px,1.06vw,13.5px);line-height:1.95;tab-size:4;white-space:pre;counter-reset:code-line;}
+.code-pre code{display:block;font-family:inherit;font-size:inherit;line-height:inherit;}
+.cl{position:relative;display:block;padding-left:34px;counter-increment:code-line;}
+.cl::before{content:counter(code-line);position:absolute;left:0;top:0;width:22px;color:rgba(251,246,233,.24);font-size:.82em;text-align:right;user-select:none;-webkit-user-select:none;pointer-events:none;}
+.tok-pre{color:#f2b95e;}
+.tok-kw{color:#ff9a7c;font-weight:600;}
+.tok-type{color:#9bd8c6;}
+.tok-fn{color:#a9c7ff;}
+.tok-member{color:#efe4c6;}
+.tok-str{color:#b6d98c;}
+.tok-num{color:#f1c86a;}
+.tok-com{color:#7d968b;font-style:italic;}
+.tok-this{color:#ffb38a;font-weight:600;font-style:italic;}
+.tok-op{color:#d8c9a4;}
+.code-takeaway{display:flex;align-items:flex-start;gap:10px;margin-top:12px;padding:10px 12px;border:1px solid rgba(251,246,233,.13);border-radius:12px;background:rgba(251,246,233,.045);}
+.takeaway-label{flex:0 0 auto;margin-top:1px;padding:2px 8px;border-radius:6px;background:var(--yellow);color:var(--ink);font-size:10px;font-weight:800;line-height:1.65;white-space:nowrap;}
+.code-takeaway p{margin:0;color:rgba(251,246,233,.8);font-size:12.5px;line-height:1.85;}
+.code-takeaway code{padding:.05em .3em;border-radius:4px;background:rgba(241,189,76,.14);color:var(--yellow);font-family:var(--font-mono);font-size:.92em;white-space:nowrap;}
+/* 三个生活比喻 */
+.analogy-section{position:relative;padding-top:clamp(58px,7vw,88px);padding-bottom:clamp(60px,7vw,92px);}
+.analogy-section::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--line-strong) 18%,var(--line-strong) 82%,transparent);}
+.analogy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:stretch;padding-top:8px;}
+.analogy-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:20px 21px 19px;border:1.5px solid var(--ink);border-radius:22px;background:var(--cream);box-shadow:5px 6px 0 var(--ink);transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s;}
+.analogy-card:nth-child(1){transform:rotate(-.45deg);}
+.analogy-card:nth-child(2){transform:translateY(14px);}
+.analogy-card:nth-child(3){transform:rotate(.45deg);}
+.analogy-card:hover{transform:translate(-3px,-3px) !important;box-shadow:8px 9px 0 var(--ink);}
+.analogy-ribbon{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;}
+.analogy-tag{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border:1.5px solid var(--ink);border-radius:999px;background:var(--mint-light);color:var(--ink);font-size:11px;font-weight:800;line-height:1.6;letter-spacing:.02em;white-space:nowrap;}
+.analogy-card:nth-child(2) .analogy-tag{background:var(--butter);}
+.analogy-card:nth-child(3) .analogy-tag{background:var(--peach);}
+.analogy-tag .ico{font-size:14px;}
+.analogy-no{flex:0 0 auto;color:var(--muted);font-family:var(--font-mono);font-size:10px;font-weight:800;letter-spacing:.09em;line-height:1.6;}
+.analogy-card h3{margin-top:2px;font-size:clamp(22px,2.3vw,27px);font-weight:900;line-height:1.38;letter-spacing:-.015em;}
+.analogy-scene{margin-top:3px;color:var(--coral-deep);font-size:11px;font-weight:700;letter-spacing:.04em;line-height:1.7;}
+.analogy-card p{margin-top:11px;color:var(--ink-2);font-size:13.5px;line-height:1.9;}
+.analogy-card p b{color:var(--ink);font-weight:800;}
+.analogy-card p code{padding:.05em .3em;border-radius:5px;background:rgba(21,42,34,.075);color:var(--ink);font-family:var(--font-mono);font-size:.88em;font-weight:700;white-space:nowrap;}
+.analogy-map{display:grid;gap:5px;margin-top:15px;padding-top:13px;border-top:1px dashed var(--line-strong);}
+.analogy-card p + .analogy-map{margin-top:auto;}
+.analogy-card p{margin-bottom:15px;}
+.analogy-map-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 7px;color:var(--muted);font-size:11px;line-height:1.72;}
+.analogy-map-row code{flex:0 0 auto;padding:1px 5px;border:1px solid var(--line);border-radius:5px;background:var(--white);color:var(--ink);font-family:var(--font-mono);font-size:9.5px;font-weight:700;line-height:1.65;white-space:nowrap;}
+.analogy-map-row b{color:var(--ink-2);font-weight:700;}
+.analogy-footnote{display:flex;align-items:flex-start;gap:8px;margin-top:26px;color:var(--muted);font-size:12px;line-height:1.82;}
+.analogy-footnote .ico{flex:0 0 auto;margin-top:.35em;color:var(--coral-deep);font-size:15px;}
+.analogy-footnote b{color:var(--ink);font-weight:800;}
+/* 随堂小测 */
+.quiz-section{position:relative;padding-top:clamp(56px,7vw,86px);padding-bottom:clamp(62px,7vw,94px);background:linear-gradient(180deg,rgba(241,234,217,0),rgba(239,231,212,.52) 12%,rgba(239,231,212,.52) 88%,rgba(241,234,217,0));}
+.quiz-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start;margin-top:25px;}
+.quiz-card{min-width:0;padding:19px 20px 18px;border:1.5px solid var(--ink);border-radius:20px;background:var(--cream);box-shadow:4px 5px 0 var(--ink);transition:background .25s,box-shadow .25s;}
+.quiz-card.is-done{background:#fdf8ed;}
+.quiz-top{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;margin-bottom:10px;}
+.quiz-no{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:27px;padding:0 8px;border:1.5px solid var(--ink);border-radius:8px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:800;letter-spacing:.03em;line-height:1;}
+.quiz-topic{padding:2px 8px;border:1px solid var(--line-strong);border-radius:999px;background:var(--paper);color:var(--ink-2);font-size:10px;font-weight:700;line-height:1.6;white-space:nowrap;}
+.quiz-state{margin-left:auto;color:var(--muted);font-size:10px;font-weight:700;line-height:1.6;white-space:nowrap;}
+.quiz-state.is-right{color:var(--ok);}
+.quiz-state.is-wrong{color:var(--bad);}
+.quiz-q{color:var(--ink);font-size:clamp(15px,1.45vw,17.5px);font-weight:800;line-height:1.72;letter-spacing:-.005em;}
+.quiz-q code{padding:.08em .34em;border-radius:5px;background:rgba(21,42,34,.075);color:var(--ink);font-family:var(--font-mono);font-size:.9em;font-weight:700;white-space:nowrap;}
+.quiz-options{display:grid;gap:7px;margin-top:12px;}
+.quiz-opt{display:flex;align-items:flex-start;gap:9px;width:100%;padding:8px 10px;border:1.5px solid var(--line-strong);border-radius:12px;background:var(--white);color:var(--ink-2);font-family:inherit;font-size:12.5px;line-height:1.78;text-align:left;cursor:pointer;transition:border-color .18s,background .18s,transform .18s,opacity .18s;}
+.quiz-opt:hover:not(:disabled){border-color:var(--ink);background:#fffdf7;transform:translateX(2px);}
+.quiz-opt:disabled{cursor:default;}
+.opt-key{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:22px;height:22px;margin-top:1px;border:1.5px solid var(--line-strong);border-radius:7px;background:var(--paper);color:var(--ink-2);font-family:var(--font-mono);font-size:10px;font-weight:800;line-height:1;transition:background .18s,border-color .18s,color .18s;}
+.opt-text{flex:1;min-width:0;}
+.opt-text code{padding:.02em .2em;background:rgba(21,42,34,.06);border-radius:4px;color:var(--ink);font-family:var(--font-mono);font-size:.9em;font-weight:700;white-space:nowrap;}
+.quiz-opt.is-picked-wrong{border-color:var(--bad);background:#fff1ea;color:var(--ink);}
+.quiz-opt.is-picked-wrong .opt-key{border-color:var(--bad);background:var(--bad);color:#fff8ef;}
+.quiz-opt.is-correct{border-color:var(--ok);background:#eef8f1;color:var(--ink);}
+.quiz-opt.is-correct .opt-key{border-color:var(--ok);background:var(--ok);color:#fff8ef;}
+.quiz-opt.is-correct.is-picked-wrong{border-color:var(--ok);background:#eef8f1;}
+.quiz-opt.is-correct.is-picked-wrong .opt-key{border-color:var(--ok);background:var(--ok);color:#fff8ef;}
+.quiz-opt.is-muted{opacity:.56;}
+.quiz-feedback{margin-top:11px;padding:11px 12px;border:1.5px solid var(--ink);border-radius:13px;background:var(--mint-light);color:var(--ink-2);font-size:12px;line-height:1.82;}
+.quiz-feedback[hidden]{display:none;}
+.quiz-feedback.is-wrong{background:#fbe4d9;}
+.quiz-feedback.is-right{background:var(--mint-light);}
+.fb-head{display:flex;align-items:center;flex-wrap:wrap;gap:5px 7px;margin-bottom:5px;color:var(--ok);font-size:12.5px;font-weight:900;line-height:1.6;}
+.quiz-feedback.is-wrong .fb-head{color:var(--bad);}
+.fb-head .ico{font-size:14px;stroke-width:2.2;}
+.fb-answer{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border:1px solid var(--ink);border-radius:6px;background:var(--white);color:var(--ink);font-size:10.5px;font-weight:800;line-height:1.6;white-space:nowrap;}
+.quiz-feedback p{margin:0;}
+.quiz-feedback p + p{margin-top:5px;}
+.quiz-feedback code{padding:.04em .3em;border-radius:4px;background:rgba(21,42,34,.08);color:var(--ink);font-family:var(--font-mono);font-size:.9em;font-weight:700;white-space:nowrap;}
+.quiz-feedback b{color:var(--ink);font-weight:800;}
+.quiz-summary{display:flex;align-items:center;flex-wrap:wrap;gap:14px 22px;margin-top:23px;padding:18px 20px;border:1.5px solid var(--ink);border-radius:22px;background:var(--ink);color:var(--cream);box-shadow:5px 6px 0 var(--yellow);}
+.summary-main{flex:1 1 280px;min-width:0;}
+.summary-kicker{display:block;color:var(--yellow);font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.11em;line-height:1.6;}
+.summary-title{margin-top:3px;color:#fff8ea;font-size:clamp(19px,2vw,23px);font-weight:900;line-height:1.48;letter-spacing:-.01em;}
+.summary-desc{margin-top:4px;color:rgba(251,246,233,.68);font-size:12px;line-height:1.8;}
+.summary-score{display:flex;align-items:baseline;flex:0 0 auto;gap:4px;font-family:var(--font-mono);line-height:1;}
+#scoreNow{color:var(--yellow);font-size:54px;font-weight:800;letter-spacing:-.05em;line-height:1;}
+.score-denom{color:rgba(251,246,233,.65);font-size:17px;font-weight:700;}
+.btn-retry{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;gap:6px;min-height:42px;padding:9px 15px;border:1.5px solid rgba(251,246,233,.5);border-radius:999px;background:transparent;color:var(--cream);font-family:inherit;font-size:12px;font-weight:800;line-height:1.5;cursor:pointer;transition:background .2s,color .2s,border-color .2s;}
+.btn-retry:hover{border-color:var(--yellow);background:var(--yellow);color:var(--ink);}
+.btn-retry:focus-visible{outline-color:var(--yellow);outline-offset:3px;}
+.btn-retry .ico{font-size:13px;}
+.fb-others{display:grid;gap:3px;margin-top:7px;padding-top:7px;border-top:1px dashed rgba(21,42,34,.18);}
+.fb-others p{margin:0;}
+.fb-others p + p{margin-top:0;}
+.result-panel.is-fresh{animation:receiptIn .36s cubic-bezier(.2,.7,.2,1);}
+@keyframes receiptIn{0%{transform:translateY(6px) rotate(-.35deg);}45%{transform:translateY(-2px) rotate(.25deg);}100%{transform:translateY(0) rotate(0);}}
+.nav-link.is-active{background:var(--ink);color:var(--cream);}
+.nav-link.is-active span{color:var(--amber);opacity:1;}
+
+/* ============================================================
+   10 · 响应式：从宽屏一路收到窄手机
+   ============================================================ */
+@media (max-width:1080px){
+  .hero-grid{grid-template-columns:1fr;gap:34px;}
+  .hero-copy{max-width:760px;}
+  .hero-visual{justify-content:flex-start;}
+  .pass-stage{margin-left:clamp(0px,3vw,24px);}
+  .permission-grid{grid-template-columns:1fr;max-width:700px;gap:16px;}
+  .lock-intro{grid-template-columns:1fr;gap:22px;}
+  .quote-ticket{max-width:640px;}
+  .lab-head{grid-template-columns:1fr;gap:18px;}
+  .lab-quote{max-width:640px;}
+  .analogy-grid{grid-template-columns:1fr;max-width:760px;gap:18px;}
+  .analogy-card:nth-child(n){transform:none;}
+  .analogy-card:nth-child(2){transform:none;}
+  .analogy-card:hover{transform:translate(-2px,-2px) !important;}
+}
+@media (max-width:960px){
+  .header-note{display:none;}
+  .nav-shell{gap:10px;}
+  .nav-link{padding:7px 8px;font-size:12.5px;gap:4px;}
+  .lab-grid{grid-template-columns:1fr;}
+  .result-panel{box-shadow:4px 5px 0 rgba(0,0,0,.28);}
+  .lock-canvas{grid-template-columns:minmax(100px,126px) minmax(68px,1fr) minmax(256px,1.42fr);}
+  .quiz-grid{grid-template-columns:minmax(0,740px);}
+  .quiz-summary{max-width:740px;}
+}
+@media (max-width:680px){
+  :root{--header-h:92px;}
+  .nav-shell{flex-wrap:wrap;gap:0;min-height:0;padding-top:8px;padding-bottom:5px;}
+  .brand-copy small{display:none;}
+  .chapter-nav{order:3;flex:0 0 100%;justify-content:flex-start;gap:2px;margin-left:0;padding:6px 0 1px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;}
+  .chapter-nav::-webkit-scrollbar{display:none;}
+  .nav-link{padding:5px 9px;font-size:11.5px;}
+  .hero{padding:30px 0 48px;}
+  .hero-grid{gap:30px;}
+  .wrap{width:min(1160px,calc(100% - 32px));}
+  .hero-visual{justify-content:center;}
+  .pass-stage{margin-left:0;}
+  .hero-letter{font-size:clamp(130px,30vw,230px);right:-16px;bottom:-30px;}
+}
+@media (max-width:620px){
+  .section{padding:52px 0;}
+  .section-head{margin-bottom:24px;}
+  .section-title{font-size:clamp(28px,7.2vw,38px);}
+  .section-lede{font-size:14.5px;line-height:1.84;}
+  .hero h1{font-size:clamp(50px,15vw,78px);}
+  .hero-lead{font-size:15.5px;line-height:1.84;}
+  .hero-actions{gap:10px 14px;margin-top:22px;}
+  .btn{min-height:46px;font-size:13.5px;}
+  .btn--solid{padding:10px 18px;}
+  .hero-meta{font-size:12px;margin-top:20px;}
+  .hero-meta li + li::before{margin:0 7px;}
+  .pass-stage{max-width:430px;margin-inline:auto;padding:31px 8px 37px;}
+  .pass-note{font-size:8.5px;padding:6px 9px;gap:5px;}
+  .pass-note--top{left:0;}
+  .pass-note--bottom{right:0;}
+  .cards-section{padding-top:34px;padding-bottom:50px;}
+  .permission-card{padding:18px 17px 16px;box-shadow:4px 4px 0 var(--ink);}
+  .permission-card h3{font-size:clamp(22px,5.8vw,26px);}
+  .permission-card p{font-size:13px;line-height:1.82;}
+  .perm-syntax{padding:10px 11px;font-size:11.5px;}
+  .permission-top{margin-bottom:10px;}
+  .lock-stage{padding:17px 14px 16px;border-radius:20px;box-shadow:4px 5px 0 var(--ink);}
+  .stage-head{gap:11px;margin-bottom:11px;}
+  .mode-switch{width:100%;gap:2px;}
+  .mode-btn{flex:1;padding:7px 5px;font-size:11.5px;}
+  .lock-formula{padding:8px 10px;gap:5px 8px;}
+  .formula-code{font-size:clamp(12.5px,3.5vw,15px);}
+  .lock-canvas{grid-template-columns:1fr;gap:0;margin-top:13px;}
+  .pointer-box{flex-direction:row;align-items:center;flex-wrap:wrap;gap:7px 11px;min-height:0;padding:11px 13px;border-radius:15px;box-shadow:3px 3px 0 var(--amber);}
+  .pointer-caption{flex:0 0 auto;}
+  .pointer-box strong{font-size:32px;}
+  .pointer-seal{margin-left:auto;}
+  .pointer-path{height:60px;margin-bottom:12px;}
+  .path-line{left:50%;right:auto;top:0;bottom:6px;height:auto;border-top:0;border-left:2px dashed var(--ink);}
+  .path-arrow{left:50%;right:auto;top:auto;bottom:-10px;transform:translateX(-50%) rotate(90deg);}
+  .path-chip{top:50%;left:50%;transform:translate(-50%,-50%);}
+  .vault-box{padding:11px;border-radius:15px;}
+  .vault-head{gap:6px 8px;flex-wrap:wrap;}
+  .attempt-panel{margin-top:12px;padding:10px 11px;}
+  .attempt{gap:4px 8px;}
+  .attempt-verdict{font-size:11px;}
+  .stage-foot{font-size:12px;line-height:1.78;}
+  .lock-intro{gap:20px;margin-bottom:22px;}
+  .quote-ticket{padding:20px 18px 16px;transform:none;}
+  .quote-ticket p{font-size:15px;}
+  .quote-pin{right:14px;}
+  .lab-section{padding-left:10px;padding-right:10px;}
+  .lab-shell{padding:16px 13px 17px;border-radius:22px;}
+  .lab-topbar{margin-bottom:15px;padding-bottom:11px;}
+  .lab-head{margin-bottom:16px;gap:15px;}
+  .lab-section .section-title{font-size:clamp(30px,8.4vw,42px);}
+  .lab-lede{font-size:13.5px;line-height:1.84;}
+  .lab-quote{padding:18px 16px 12px;font-size:13px;transform:none;}
+  .preset-bar{padding:8px 9px;gap:6px;margin-bottom:12px;}
+  .preset-btn{padding:5px 10px;font-size:11px;}
+  .lab-grid{gap:11px;}
+  .control-panel{padding:13px 12px 12px;border-radius:16px;}
+  .panel-head{margin-bottom:10px;}
+  .setup-group + .setup-group{margin-top:10px;}
+  .choice-row{gap:6px;}
+  .choice{padding:8px;gap:7px;border-radius:11px;}
+  .choice-text strong{font-size:12px;}
+  .choice-text small{font-size:8.5px;}
+  .action-row{gap:7px;margin-top:12px;padding-top:11px;}
+  .btn-invoke{flex:1 1 auto;padding:9px 13px;font-size:12.5px;}
+  .btn-reset{min-height:42px;padding:8px 10px;font-size:11px;}
+  .action-hint{flex:1 1 100%;min-width:0;font-size:10px;}
+  .result-panel{padding:13px 12px 12px;border-radius:16px;box-shadow:4px 5px 0 rgba(0,0,0,.28);}
+  .receipt-head{padding-bottom:9px;}
+  .receipt-title strong{font-size:16px;}
+  .receipt-scenario{font-size:10.5px;margin-top:9px;padding:7px 9px;}
+  .gate{padding:8px 9px;gap:8px;}
+  .gate-verdict{font-size:12px;}
+  .gate-desc{font-size:10.5px;line-height:1.7;}
+  .verdict-box{min-height:0;margin-top:9px;padding:10px 10px 9px;box-shadow:2px 2px 0 var(--ink);}
+  .verdict-title{font-size:14px;}
+  .verdict-reason{font-size:11px;line-height:1.8;}
+  .this-strip{padding:8px 9px;margin-top:9px;}
+  .this-strip-code{font-size:10.5px;}
+  .receipt-foot{font-size:9px;gap:3px 8px;margin-top:8px;}
+  .lab-hint{font-size:11px;margin-top:12px;}
+  .code-window{border-radius:18px;box-shadow:4px 5px 0 var(--ink);}
+  .code-titlebar{padding:11px 12px;gap:8px 10px;}
+  .window-dots{gap:5px;}
+  .window-dots span{width:9px;height:9px;}
+  .code-tabs{gap:3px;flex:1 1 auto;}
+  .code-tab{padding:5px 10px;font-size:10px;}
+  .code-tab span{font-size:11px;}
+  .code-file{flex:1 0 100%;margin-left:0;font-size:8px;}
+  .code-panel{padding:12px 10px 12px;}
+  .code-meta{font-size:8px;margin-bottom:9px;gap:4px 8px;}
+  .code-fn-chip{font-size:9.5px;}
+  .code-scroll{padding:12px 11px 10px;border-radius:11px;}
+  .code-pre{font-size:11.5px;line-height:1.9;}
+  .cl{padding-left:28px;}
+  .cl::before{width:18px;}
+  .code-takeaway{padding:11px 11px 10px;}
+  .analogy-grid{gap:15px;}
+  .analogy-card{padding:18px 17px 17px;border-radius:18px;box-shadow:4px 5px 0 var(--ink);}
+  .analogy-card h3{font-size:clamp(21px,5.6vw,25px);}
+  .analogy-card p{font-size:13px;line-height:1.86;}
+  .quiz-grid{gap:13px;margin-top:20px;}
+  .quiz-card{padding:16px 15px 15px;border-radius:17px;box-shadow:3px 4px 0 var(--ink);}
+  .quiz-q{font-size:15px;line-height:1.7;}
+  .quiz-options{gap:6px;margin-top:10px;}
+  .quiz-opt{padding:8px 9px;gap:8px;font-size:12.5px;line-height:1.75;}
+  .quiz-feedback{padding:10px 10px 9px;font-size:11.5px;line-height:1.78;}
+  .quiz-summary{padding:16px 15px;gap:11px 15px;border-radius:18px;box-shadow:4px 5px 0 var(--yellow);}
+  #scoreNow{font-size:46px;}
+  .summary-title{font-size:19px;}
+  .summary-desc{font-size:11.5px;}
+  .site-footer{padding:26px 0 22px;}
+  .footer-inner{gap:14px 18px;}
+  .footer-tags{margin-left:0;}
+  .to-top{margin-left:auto;}
+}
+@media (max-width:430px){
+  .hero-kicker{font-size:11px;padding:6px 11px 6px 9px;}
+  .hero-topic{font-size:14px;}
+  .hero-actions{flex-direction:column;align-items:stretch;}
+  .hero-actions .btn{width:100%;}
+  .hero-actions .btn--quiet{width:auto;align-self:flex-start;}
+  .pass-stage{padding:29px 4px 35px;}
+  .pass-body{padding:14px 13px 13px;}
+  .pass-stub{margin:12px -13px -13px;padding:11px 13px 12px;gap:7px;}
+  .pass-stub strong{font-size:11.5px;}
+  .pass-stub strong code{font-size:.9em;}
+  .pass-note{font-size:8px;padding:5px 7px;gap:4px;}
+  .pass-note--bottom code{font-size:8px;}
+  .pass-lock{padding:8px 9px;gap:8px;}
+  .pass-lock-copy p{font-size:11px;}
+  .stub-ok{padding:3px 7px;font-size:10px;}
+  .choice-row{grid-template-columns:1fr;}
+  .choice{padding:8px 10px;}
+  .lock-stage{padding:15px 11px 14px;}
+  .lock-formula{gap:5px 6px;padding:7px 9px;}
+  .formula-caption{font-size:10px;}
+  .mode-btn{font-size:11px;padding:7px 3px;}
+  .vault-head code{font-size:14px;}
+  .quiz-card{padding:15px 12px 13px;}
+  .quiz-q{font-size:14.5px;}
+  .quiz-opt{font-size:12px;line-height:1.72;padding:7px 8px;gap:7px;}
+  .opt-key{flex-basis:20px;width:20px;height:20px;}
+  .quiz-q code,.opt-text code,.quiz-feedback code{white-space:normal;overflow-wrap:anywhere;}
+  .btn-retry{flex:1 1 100%;}
+  .summary-score{padding-top:2px;}
+  .nav-link span{display:none;}
+  .nav-link{padding:5px 6px;gap:0;font-size:11px;}
+}
+@media (hover:none){
+  .permission-card:hover{transform:none;box-shadow:5px 6px 0 var(--ink);}
+  .analogy-card:hover{transform:none !important;box-shadow:5px 6px 0 var(--ink);}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important;}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+<noscript><p class="noscript">本课件的实验台、双锁切换和测验需要启用 JavaScript 才能互动；正文与代码仍可正常阅读。</p></noscript>
+
+<!-- 内联图标库：全部为页面内 SVG，无任何外部资源 -->
+<svg class="icon-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10.5" rx="2.2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><path d="M12 16v2.2"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10.5" rx="2.2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 6.4-1.9"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><path d="M12 16v2.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M17 12v3.5M20 12v3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2 19 12 8 18.8Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4.5v5.5h5.5"/><path d="M5.6 14.8A7.5 7.5 0 1 0 7 6.7L4 10"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2.5 2 6.4 6.5 2.1-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2.1Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5c2.8-.8 5.5-.5 8 1.2V20c-2.5-1.7-5.2-2-8-1.2Z"/><path d="M20 5.5c-2.8-.8-5.5-.5-8 1.2V20c2.5-1.7 5.2-2 8-1.2Z"/><path d="M7 9.5c1.2-.2 2.3-.1 3.3.4M7 13c1.2-.2 2.3-.1 3.3.4M17 9.5c-1.2-.2-2.3-.1-3.3.4M17 13c-1.2-.2-2.3-.1-3.3.4"/></symbol>
+  <symbol id="i-drawer" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 10h17M3.5 16h17M9.5 7h5M9.5 13h5M9.5 19h5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.7c0 4.5 3.1 7.8 7.5 9.3 4.4-1.5 7.5-4.8 7.5-9.3V6Z"/><path d="m8.6 12 2.3 2.3 4.5-5"/></symbol>
+</svg>
+
+<header class="site-header" id="top">
+  <div class="scroll-track" aria-hidden="true"><i id="scrollBar"></i></div>
+  <div class="wrap nav-shell">
+    <a class="brand" href="#top" aria-label="常函数与常对象 · 回到顶部">
+      <span class="brand-seal" aria-hidden="true">35</span>
+      <span class="brand-copy"><strong>常函数与常对象</strong><small>C++ · CONST LAB</small></span>
+    </a>
+    <nav class="chapter-nav" aria-label="本课导航">
+      <a class="nav-link" href="#locks"><span>01</span>双锁图解</a>
+      <a class="nav-link" href="#lab"><span>02</span>实验台</a>
+      <a class="nav-link" href="#code"><span>03</span>代码</a>
+      <a class="nav-link" href="#analogies"><span>04</span>打个比方</a>
+      <a class="nav-link" href="#quiz"><span>05</span>过关</a>
+    </nav>
+    <span class="header-note">类与对象 · 35</span>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ================= 首屏 HERO ================= -->
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="hero-letter" aria-hidden="true">const</div>
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="hero-kicker">
+          <span class="kicker-dot" aria-hidden="true"></span>
+          C++ 类与对象
+          <span class="kicker-sep" aria-hidden="true">/</span>
+          <span class="kicker-no">第 35 课</span>
+        </p>
+        <h1 id="heroTitle">给 <span class="h1-this">this</span>，<br>上两把<span class="h1-lock">锁</span>。</h1>
+        <p class="hero-topic"><strong>常函数</strong><span aria-hidden="true">×</span><strong>常对象</strong><small>const 修饰成员函数</small></p>
+        <p class="hero-lead">成员函数后面多写一个 <code>const</code>，到底锁住了谁？为什么 <code>mutable</code> 又能成为一张例外通行证？别急着背规则，把对象放上实验台，亲手按一次调用。</p>
+        <div class="hero-actions">
+          <a class="btn btn--solid" href="#lab">进入常量实验台 <svg class="ico" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+          <a class="btn btn--quiet" href="#locks">先看 this 的双锁 <svg class="ico" aria-hidden="true"><use href="#i-down"></use></svg></a>
+        </div>
+        <ul class="hero-meta" aria-label="课程信息">
+          <li><strong>8</strong> 组组合实验</li>
+          <li><strong>4</strong> 道过关题</li>
+          <li>约 <strong>15</strong> 分钟</li>
+        </ul>
+      </div>
+
+      <div class="hero-visual">
+        <div class="pass-stage">
+          <div class="stage-sun" aria-hidden="true"></div>
+          <div class="pass-note pass-note--top" aria-hidden="true">this = nullptr; <s>不行</s></div>
+          <div class="pass-note pass-note--bottom" aria-hidden="true"><span>常函数里</span><code>const Person* const this</code></div>
+          <article class="pass-card" aria-label="this 权限卡：指向锁始终生效，常函数再加内容锁，mutable 成员有例外通行证。">
+            <div class="pass-head">
+              <span class="pass-brand"><svg class="ico" aria-hidden="true"><use href="#i-key"></use></svg> CONST ACCESS PASS</span>
+              <span class="pass-serial">NO. 035</span>
+            </div>
+            <div class="pass-body">
+              <div class="pass-who">
+                <div class="pass-id"><small>持证指针 / THIS</small><strong>this</strong></div>
+                <div class="pass-link" aria-hidden="true"><span></span><svg class="ico"><use href="#i-arrow"></use></svg></div>
+                <div class="pass-target"><small>指向对象</small><code>Person p</code><span class="target-tags"><i>m_A</i><i class="is-mutable">m_B</i></span></div>
+              </div>
+              <div class="pass-lock pass-lock--dir">
+                <span class="pass-lock-icon" aria-hidden="true"><svg class="ico"><use href="#i-lock"></use></svg></span>
+                <div class="pass-lock-copy"><small>LOCK 01 · 始终生效</small><strong>指向锁</strong><p>this 不能改指向</p></div>
+                <span class="pass-pin">const</span>
+              </div>
+              <div class="pass-lock pass-lock--content">
+                <span class="pass-lock-icon" aria-hidden="true"><svg class="ico"><use href="#i-lock"></use></svg></span>
+                <div class="pass-lock-copy"><small>LOCK 02 · 常函数追加</small><strong>内容锁</strong><p>普通成员只读</p></div>
+                <span class="pass-pin pass-pin--red">只读</span>
+              </div>
+              <div class="pass-stub">
+                <span class="stub-icon" aria-hidden="true"><svg class="ico"><use href="#i-key"></use></svg></span>
+                <div><small>EXCEPTION PASS · 例外通行证</small><strong><code>mutable int m_B;</code></strong></div>
+                <span class="stub-ok">可写</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 00 · 三张权限牌 ============ -->
+  <section class="section cards-section" id="cards" aria-labelledby="cardsTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">00</span> 课前 · 三张权限牌</p>
+        <h2 class="section-title" id="cardsTitle">const 写在哪，<span class="hl">锁</span>就落在哪。</h2>
+        <p class="section-lede">先别急着背八种情况，把三个关键词的<b>落点</b>看准：一个写在函数头后面，一个写在对象前面，还有一个只给个别成员开例外。</p>
+      </div>
+      <div class="permission-grid">
+        <article class="permission-card permission-card--fn">
+          <div class="permission-top"><span class="perm-letter">A</span><span>给函数上锁 · 常函数</span></div>
+          <h3>把 const 挂在函数头后面</h3>
+          <div class="perm-syntax"><code><span class="sx-type">void</span> showPerson() <mark>const</mark></code></div>
+          <p>在成员函数的参数小括号后面加 <code>const</code>，它就变成<b>常函数</b>。它向调用者承诺：<b>不修改对象里的普通成员</b>。所有权仍在，只是不许改写。</p>
+          <div class="perm-foot"><svg class="ico" aria-hidden="true"><use href="#i-spark"></use></svg><span>落点：参数列表后 · 函数体前</span></div>
+        </article>
+        <article class="permission-card permission-card--obj">
+          <div class="permission-top"><span class="perm-letter">B</span><span>给对象上锁 · 常对象</span></div>
+          <h3>把 const 放在对象类型前</h3>
+          <div class="perm-syntax"><code><mark>const</mark> <span class="sx-type">Person</span> p;</code></div>
+          <p>在对象声明的类型最前面加 <code>const</code>，它就是<b>常对象</b>。普通成员只读；<b>常对象只能调用常函数，不能调用普通成员函数</b>——哪怕那个普通函数的函数体是空的。</p>
+          <div class="perm-foot"><svg class="ico" aria-hidden="true"><use href="#i-spark"></use></svg><span>落点：对象类型前 · 声明时</span></div>
+        </article>
+        <article class="permission-card permission-card--mut">
+          <div class="permission-top"><span class="perm-letter">C</span><span>给成员特批 · mutable</span></div>
+          <h3>只给一位成员开例外</h3>
+          <div class="perm-syntax"><code><mark>mutable</mark> <span class="sx-type">int</span> m_B;</code></div>
+          <p>在成员声明前加 <code>mutable</code>，只让这一位成员保留修改权。哪怕在常函数里、常对象上，<code>m_B</code> 依然可以改——别人我还是动不了。</p>
+          <div class="perm-foot"><svg class="ico" aria-hidden="true"><use href="#i-spark"></use></svg><span>落点：成员类型前 · 只针对该成员</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 01 · this 双锁图解 ============ -->
+  <section class="section lock-section" id="locks" aria-labelledby="locksTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">01</span> 先看懂 · this 的双锁</p>
+        <h2 class="section-title" id="locksTitle">this 身上，其实一直有<span class="hl">两道锁</span>。</h2>
+        <p class="section-lede">每个成员函数都藏着一个 <code>this</code>，指向调用它的对象。它天生不能改指向；而函数后面的 <code>const</code>，会再给它指向的对象上一道内容锁。</p>
+      </div>
+      <div class="lock-intro">
+        <div class="lock-prose">
+          <p>先记住两件事：第一，<b>普通成员函数里的 this 已经自带“指向锁”</b>——<code>this = nullptr;</code> 这种改指向的代码，加不加 const 都过不了编译。第二，<b>常函数做的事，是在这之上再加一把“内容锁”</b>：让 this 眼里的普通成员变成只读。</p>
+          <p>所以加 const 不是把 this 整个换掉，而是把它从 <code>Person* const</code> 变成 <code>const Person* const</code>：多出来的那个 const，让“内容”也进入只读。只有 <code>mutable</code> 成员，拿着特批条能从内容锁下通过。</p>
+        </div>
+        <aside class="quote-ticket" aria-label="本课核心提示">
+          <span class="quote-pin" aria-hidden="true"><svg class="ico"><use href="#i-key"></use></svg></span>
+          <p>“成员函数后面的 <code>const</code>，修饰的不是返回值，而是 <code>this</code> 所指向的那个对象。”</p>
+          <small>本课最值得带走的一句话</small>
+        </aside>
+      </div>
+
+      <div class="lock-stage is-const" id="lockStage" role="group" aria-labelledby="lockStageTitle">
+        <div class="stage-head">
+          <div>
+            <span class="stage-kicker">DOUBLE LOCK DIAGRAM</span>
+            <h3 id="lockStageTitle">拨动开关，看第二把锁怎么落下</h3>
+          </div>
+          <div class="mode-switch" role="group" aria-label="切换成员函数类型">
+            <button type="button" class="mode-btn" data-lock-mode="normal" aria-pressed="false">普通成员函数</button>
+            <button type="button" class="mode-btn" data-lock-mode="const" aria-pressed="true">常成员函数 <code>const</code></button>
+          </div>
+        </div>
+
+        <div class="lock-formula">
+          <span class="formula-caption">此刻 this 的类型</span>
+          <code class="formula-code" aria-label="当前 this 指针类型">
+            <span class="formula-tok formula-content when-const">const</span>
+            <span class="formula-tok formula-base">Person</span><span class="formula-op">*</span>
+            <span class="formula-tok formula-dir">const</span>
+            <span class="formula-tok formula-this">this</span>
+          </code>
+        </div>
+
+        <div class="lock-canvas">
+          <div class="pointer-box">
+            <span class="pointer-caption">隐式参数</span>
+            <strong>this</strong>
+            <span class="pointer-seal"><svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg> 指向已锁</span>
+          </div>
+          <div class="pointer-path" aria-hidden="true">
+            <span class="path-line"></span>
+            <span class="path-chip"><svg class="ico"><use href="#i-lock"></use></svg> 指向锁</span>
+            <span class="path-arrow"><svg class="ico"><use href="#i-arrow"></use></svg></span>
+          </div>
+          <div class="vault-box">
+            <div class="vault-head">
+              <div><span class="vault-tag">对象数据舱</span><code>Person p</code></div>
+              <span class="vault-lock when-normal"><svg class="ico" aria-hidden="true"><use href="#i-unlock"></use></svg><span>内容锁未加</span></span>
+              <span class="vault-lock when-const"><svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg><span>内容锁已加</span></span>
+            </div>
+            <div class="member-row member-row--a">
+              <div class="member-name"><code>m_A</code><small>普通成员</small></div>
+              <span class="member-status when-normal status-ok"><svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg> 可写</span>
+              <span class="member-status when-const status-no"><svg class="ico" aria-hidden="true"><use href="#i-x"></use></svg> 只读</span>
+            </div>
+            <div class="member-row member-row--b">
+              <div class="member-name"><code>m_B</code><small><span class="mutable-chip">mutable</span> 成员</small></div>
+              <span class="member-status when-normal status-ok"><svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg> 可写</span>
+              <span class="member-status when-const status-pass"><svg class="ico" aria-hidden="true"><use href="#i-key"></use></svg> 可写 · 特批</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="attempt-panel" aria-label="当场试写的结果">
+          <span class="attempt-caption">当场试写</span>
+          <div class="attempt-list">
+            <div class="attempt attempt--always"><code>this = nullptr;</code><span class="attempt-verdict"><svg class="ico" aria-hidden="true"><use href="#i-x"></use></svg> 永远不行</span></div>
+            <div class="attempt attempt--a">
+              <code>m_A = 100;</code>
+              <span class="attempt-verdict when-normal verdict-ok"><svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg> 可以</span>
+              <span class="attempt-verdict when-const verdict-no"><svg class="ico" aria-hidden="true"><use href="#i-x"></use></svg> 表达式必须是可修改的左值</span>
+            </div>
+            <div class="attempt attempt--b">
+              <code>m_B = 100;</code>
+              <span class="attempt-verdict verdict-pass"><svg class="ico" aria-hidden="true"><use href="#i-key"></use></svg> <span class="when-normal">可以</span><span class="when-const">可以 · mutable 特批</span></span>
+            </div>
+          </div>
+        </div>
+        <p class="stage-foot">看仔细：<b>指向锁从普通函数起就在</b>；切换成常函数，只多加了“内容锁”。<code>m_B</code> 不是不受内容锁管理，而是凭 <code>mutable</code> 特批通过。</p>
+        <p class="sr-only" id="lockLive" aria-live="polite" aria-atomic="true"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 02 · 常量世界实验台 ============ -->
+  <section class="section lab-section" id="lab" aria-labelledby="labTitle">
+    <div class="lab-shell">
+      <div class="lab-topbar">
+        <span class="lab-brand"><span class="lab-live-dot" aria-hidden="true"></span> 常量世界实验台</span>
+        <span class="lab-code">EXPERIMENT 35 · CONST ACCESS</span>
+      </div>
+      <div class="lab-head">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-no">02</span> 动手 · 八种组合一次看透</p>
+          <h2 class="section-title" id="labTitle">点一下调用，<br>看编译器<span class="lab-hl">放不放行</span>。</h2>
+          <p class="lab-lede">配好对象、函数、成员，点「调用成员函数」。实验台会先查调用门，再看写入是否违规；每次只做一件小事，结果就很好懂。</p>
+        </div>
+        <blockquote class="lab-quote">
+          <span class="lab-quote-mark" aria-hidden="true">“</span>
+          问 const 能不能改，先看它锁住的是什么；问常对象能调谁，先看函数有没有许下 const 承诺。
+          <footer>—— 今天的实验守则</footer>
+        </blockquote>
+      </div>
+
+      <div class="preset-bar" aria-label="快捷实验预设">
+        <span class="preset-caption">快速上手</span>
+        <button type="button" class="preset-btn is-active" data-preset="d1" aria-pressed="true">初次见面</button>
+        <button type="button" class="preset-btn" data-preset="d2" aria-pressed="false">门禁拒绝</button>
+        <button type="button" class="preset-btn" data-preset="d3" aria-pressed="false">想改 m_A</button>
+        <button type="button" class="preset-btn" data-preset="d4" aria-pressed="false">m_B 特批</button>
+      </div>
+
+      <div class="lab-grid">
+        <div class="control-panel">
+          <div class="panel-head">
+            <span class="panel-title"><span class="step-no">01</span> 配置实验条件</span>
+            <span class="panel-kicker">选好 → 调用 → 看回执</span>
+          </div>
+
+          <div class="setup-group" role="group" aria-labelledby="legendObject">
+            <span class="setup-legend" id="legendObject"><span class="legend-no">01</span> 挑一个对象</span>
+            <div class="choice-row">
+              <button type="button" class="choice" data-group="object" data-value="normal" aria-pressed="false">
+                <span class="choice-mark" aria-hidden="true">✓</span>
+                <span class="choice-text"><strong>普通对象</strong><small>Person p</small></span>
+              </button>
+              <button type="button" class="choice" data-group="object" data-value="const" aria-pressed="true">
+                <span class="choice-mark" aria-hidden="true">✓</span>
+                <span class="choice-text"><strong>常对象</strong><small>const Person p</small></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="setup-group" role="group" aria-labelledby="legendFn">
+            <span class="setup-legend" id="legendFn"><span class="legend-no">02</span> 选要调用的成员函数</span>
+            <div class="choice-row">
+              <button type="button" class="choice" data-group="fn" data-value="normal" aria-pressed="false">
+                <span class="choice-mark" aria-hidden="true">✓</span>
+                <span class="choice-text"><strong>普通函数</strong><small>void func()</small></span>
+              </button>
+              <button type="button" class="choice" data-group="fn" data-value="const" aria-pressed="true">
+                <span class="choice-mark" aria-hidden="true">✓</span>
+                <span class="choice-text"><strong>常函数</strong><small>showPerson() const</small></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="setup-group" role="group" aria-labelledby="legendMember">
+            <span class="setup-legend" id="legendMember"><span class="legend-no">03</span> 这次尝试修改谁</span>
+            <div class="choice-row">
+              <button type="button" class="choice" data-group="member" data-value="a" aria-pressed="true">
+                <span class="choice-mark" aria-hidden="true">✓</span>
+                <span class="choice-text"><strong>普通成员</strong><small>m_A = 100</small></span>
+              </button>
+              <button type="button" class="choice" data-group="member" data-value="b" aria-pressed="false">
+                <span class="choice-mark" aria-hidden="true">✓</span>
+                <span class="choice-text"><strong>mutable 成员</strong><small>m_B = 100</small></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button type="button" class="btn-invoke" id="invokeBtn"><svg class="ico" aria-hidden="true"><use href="#i-play"></use></svg><span id="invokeLabel">调用 <code>showPerson() const</code></span></button>
+            <button type="button" class="btn-reset" id="resetBtn"><svg class="ico" aria-hidden="true"><use href="#i-reset"></use></svg> 重置回执</button>
+            <span class="action-hint">每次只看一笔；改动任一条件，回执自动回到待调用。</span>
+          </div>
+        </div>
+
+        <div class="result-panel" aria-label="本次调用回执">
+          <div class="receipt-head">
+            <div class="receipt-title">
+              <span class="receipt-kicker">RESULT RECEIPT · 实时回执</span>
+              <strong>编译器怎么判？</strong>
+            </div>
+            <span class="receipt-id">RUN <b id="receiptNo">000</b></span>
+          </div>
+
+          <div class="receipt-scenario" id="scenario"><span class="sc-const">const</span> <span class="sc-obj">Person p;</span> <span class="sc-obj">p.</span><span class="sc-fn">showPerson</span><span class="sc-const">() const</span> <span class="sc-obj">→ 函数内</span> <span class="sc-mem">m_A</span> = 100;</div>
+
+          <div class="gates">
+            <div class="gate is-wait" id="gateCall">
+              <span class="gate-icon" id="gateCallIcon"><svg class="ico" aria-hidden="true"><use href="#i-minus"></use></svg></span>
+              <div class="gate-body">
+                <span class="gate-label">GATE 01 · 调用门</span>
+                <span class="gate-verdict" id="gateCallVerdict"><span class="gate-verdict-text" id="gateCallVerdictText">待检</span><span class="gate-tag" id="gateCallTag">调用者身份</span></span>
+                <span class="gate-desc" id="gateCallDesc">先看这个对象，能不能调用这个函数。</span>
+              </div>
+            </div>
+            <div class="gate is-wait" id="gateWrite">
+              <span class="gate-icon" id="gateWriteIcon"><svg class="ico" aria-hidden="true"><use href="#i-minus"></use></svg></span>
+              <div class="gate-body">
+                <span class="gate-label">GATE 02 · 写入门</span>
+                <span class="gate-verdict" id="gateWriteVerdict"><span class="gate-verdict-text" id="gateWriteVerdictText">待检</span><span class="gate-tag" id="gateWriteTag">内容锁</span></span>
+                <span class="gate-desc" id="gateWriteDesc">跨过调用门后，再看这次写入有没有越权。</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="verdict-box" id="verdictBox" data-tone="idle" role="status" aria-live="polite" aria-atomic="true">
+            <div class="verdict-head">
+              <span class="verdict-chip" id="verdictChip"><svg class="ico" aria-hidden="true"><use href="#i-minus"></use></svg> 待调用</span>
+              <span class="verdict-title" id="verdictTitle">还没有发起调用</span>
+            </div>
+            <p class="verdict-reason" id="verdictReason">选好三组条件，点「调用成员函数」，回执会出现在这里。</p>
+          </div>
+
+          <div class="this-strip">
+            <span class="this-strip-label"><svg class="ico" aria-hidden="true"><use href="#i-key"></use></svg> 此时 this 的类型</span>
+            <code class="this-strip-code" id="thisType"><span class="this-lock">const</span> Person* const this</code>
+          </div>
+          <div class="receipt-foot"><span>实验编号 <b>#35</b> · 判定：C++ 编译器语义</span><span>8 组组合 · 4 个快捷预设</span></div>
+        </div>
+      </div>
+
+      <p class="lab-hint"><b>别忘了：</b>常对象的调用门只认常函数；跨过调用门，才轮到内容锁和 <code>mutable</code> 特批上场。改任何一项设置，回执都会回到“待调用”。</p>
+    </div>
+  </section>
+
+  <!-- ============ 03 · 代码对照 ============ -->
+  <section class="section code-section" id="code" aria-labelledby="codeTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">03</span> 对照 · 三段真代码</p>
+        <h2 class="section-title" id="codeTitle">把刚才的规则，<span class="hl">逐行</span>读一遍。</h2>
+        <p class="section-lede">三段代码顺着本课的讲解顺序展开：先看常函数怎样锁住 this，再看常对象的两道门，最后单独看 mutable 的特批。切换小标签，对照着读。<br><small>为了让 <code>const Person p;</code> 在现代 C++ 编译器中可运行，成员声明带了 <code>= 0</code> 的默认初始化；这不影响 const 与 mutable 的规则。</small></p>
+      </div>
+
+      <div class="code-window">
+        <div class="code-titlebar">
+          <div class="window-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="code-tabs" role="tablist" aria-label="本课三段示例代码">
+            <button type="button" class="code-tab is-active" id="tab-const" role="tab" aria-selected="true" aria-controls="panel-const" tabindex="0" data-code-tab="const">01 <span>常函数</span></button>
+            <button type="button" class="code-tab" id="tab-obj" role="tab" aria-selected="false" aria-controls="panel-obj" tabindex="-1" data-code-tab="obj">02 <span>常对象</span></button>
+            <button type="button" class="code-tab" id="tab-mut" role="tab" aria-selected="false" aria-controls="panel-mut" tabindex="-1" data-code-tab="mut">03 <span>mutable 成员</span></button>
+          </div>
+          <span class="code-file">lesson35 / const-members</span>
+        </div>
+        <div class="code-body">
+          <div class="code-panel" id="panel-const" role="tabpanel" aria-labelledby="tab-const">
+            <div class="code-meta"><span class="code-fn-chip">void showPerson() const</span><span>常函数 · this 指向的内容只读</span></div>
+            <div class="code-scroll" tabindex="0" aria-label="常函数示例代码，可横向滚动">
+              <pre class="code-pre"><code><span class="cl"><span class="tok-pre">#include &lt;iostream&gt;</span></span><span class="cl"><span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;</span><span class="cl"> </span><span class="cl"><span class="tok-kw">class</span> <span class="tok-type">Person</span></span><span class="cl">{</span><span class="cl"><span class="tok-kw">public</span>:</span><span class="cl">    <span class="tok-com">// 常函数：承诺不修改普通成员</span></span><span class="cl">    <span class="tok-kw">void</span> <span class="tok-fn">showPerson</span>() <span class="tok-kw">const</span></span><span class="cl">    {</span><span class="cl">        <span class="tok-com">// m_A = 100; // ✗ 常函数内不能改 m_A</span></span><span class="cl">        m_B = <span class="tok-num">100</span>;    <span class="tok-com">// ✓ m_B 是 mutable，特批可改</span></span><span class="cl">    }</span><span class="cl"> </span><span class="cl">    <span class="tok-kw">int</span> m_A = <span class="tok-num">0</span>;</span><span class="cl">    <span class="tok-kw">mutable</span> <span class="tok-kw">int</span> m_B = <span class="tok-num">0</span>; <span class="tok-com">// 特批成员</span></span><span class="cl">};</span><span class="cl"> </span><span class="cl"><span class="tok-kw">int</span> <span class="tok-fn">main</span>()</span><span class="cl">{</span><span class="cl">    <span class="tok-type">Person</span> p;       <span class="tok-com">// 普通对象</span></span><span class="cl">    p.<span class="tok-fn">showPerson</span>(); <span class="tok-com">// ✓ 普通对象可以调用常函数</span></span><span class="cl">    <span class="tok-kw">return</span> <span class="tok-num">0</span>;</span><span class="cl">}</span></code></pre>
+            </div>
+            <div class="code-takeaway"><span class="takeaway-label">划重点</span><p>函数头后的 <code>const</code> 是给 <code>this</code> 指向的内容上锁：<code>m_A</code> 变只读，<code>m_B</code> 凭 <code>mutable</code> 通过；普通对象照样可以调用常函数。</p></div>
+          </div>
+
+          <div class="code-panel" id="panel-obj" role="tabpanel" aria-labelledby="tab-obj" hidden>
+            <div class="code-meta"><span class="code-fn-chip">const Person p;</span><span>常对象 · 先过调用门，再写内容锁</span></div>
+            <div class="code-scroll" tabindex="0" aria-label="常对象示例代码，可横向滚动">
+              <pre class="code-pre"><code><span class="cl"><span class="tok-pre">#include &lt;iostream&gt;</span></span><span class="cl"><span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;</span><span class="cl"> </span><span class="cl"><span class="tok-kw">class</span> <span class="tok-type">Person</span></span><span class="cl">{</span><span class="cl"><span class="tok-kw">public</span>:</span><span class="cl">    <span class="tok-kw">void</span> <span class="tok-fn">showPerson</span>() <span class="tok-kw">const</span> { } <span class="tok-com">// 常函数</span></span><span class="cl">    <span class="tok-kw">void</span> <span class="tok-fn">func</span>() { }              <span class="tok-com">// 普通函数：没有 const 承诺</span></span><span class="cl"> </span><span class="cl">    <span class="tok-kw">int</span> m_A = <span class="tok-num">0</span>;</span><span class="cl">    <span class="tok-kw">mutable</span> <span class="tok-kw">int</span> m_B = <span class="tok-num">0</span>;</span><span class="cl">};</span><span class="cl"> </span><span class="cl"><span class="tok-kw">int</span> <span class="tok-fn">main</span>()</span><span class="cl">{</span><span class="cl">    <span class="tok-kw">const</span> <span class="tok-type">Person</span> p;   <span class="tok-com">// 常对象</span></span><span class="cl">    p.<span class="tok-fn">showPerson</span>(); <span class="tok-com">// ✓ 常对象可以调用常函数</span></span><span class="cl">    <span class="tok-com">// p.m_A = 100;  // ✗ 错误：表达式必须是可修改的左值</span></span><span class="cl">    <span class="tok-com">// p.func();     // ✗ 错误：常对象不能调用普通成员函数</span></span><span class="cl">    p.m_B = <span class="tok-num">100</span>;    <span class="tok-com">// ✓ mutable 成员在常对象中仍可改</span></span><span class="cl">    <span class="tok-kw">return</span> <span class="tok-num">0</span>;</span><span class="cl">}</span></code></pre>
+            </div>
+            <div class="code-takeaway"><span class="takeaway-label">划重点</span><p>常对象先过“调用门”：<code>func()</code> 哪怕函数体是空的也不行；<code>showPerson()</code> 通过后，写入还要过内容锁——<code>m_A</code> 被拒，<code>m_B</code> 凭 <code>mutable</code> 特批。</p></div>
+          </div>
+
+          <div class="code-panel" id="panel-mut" role="tabpanel" aria-labelledby="tab-mut" hidden>
+            <div class="code-meta"><span class="code-fn-chip">mutable int m_B;</span><span>mutable 成员 · 只给一个人开例外</span></div>
+            <div class="code-scroll" tabindex="0" aria-label="mutable 成员示例代码，可横向滚动">
+              <pre class="code-pre"><code><span class="cl"><span class="tok-pre">#include &lt;iostream&gt;</span></span><span class="cl"><span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;</span><span class="cl"> </span><span class="cl"><span class="tok-kw">class</span> <span class="tok-type">Person</span></span><span class="cl">{</span><span class="cl"><span class="tok-kw">public</span>:</span><span class="cl">    <span class="tok-kw">int</span> m_A = <span class="tok-num">0</span>;             <span class="tok-com">// 普通成员：在常函数里仍然只读</span></span><span class="cl">    <span class="tok-kw">mutable</span> <span class="tok-kw">int</span> m_B = <span class="tok-num">0</span>;     <span class="tok-com">// 给 m_B 开一张“可变特批”</span></span><span class="cl"> </span><span class="cl">    <span class="tok-kw">void</span> <span class="tok-fn">showPerson</span>() <span class="tok-kw">const</span></span><span class="cl">    {</span><span class="cl">        m_B = <span class="tok-num">100</span>; <span class="tok-com">// ✓ 在常函数里也能改</span></span><span class="cl">    }</span><span class="cl">};</span><span class="cl"> </span><span class="cl"><span class="tok-kw">int</span> <span class="tok-fn">main</span>()</span><span class="cl">{</span><span class="cl">    <span class="tok-kw">const</span> <span class="tok-type">Person</span> p; <span class="tok-com">// 常对象</span></span><span class="cl">    p.<span class="tok-fn">showPerson</span>(); <span class="tok-com">// ✓ 调用常函数</span></span><span class="cl">    p.m_B = <span class="tok-num">200</span>;   <span class="tok-com">// ✓ 在常对象中也能改</span></span><span class="cl">    <span class="tok-kw">return</span> <span class="tok-num">0</span>;</span><span class="cl">}</span></code></pre>
+            </div>
+            <div class="code-takeaway"><span class="takeaway-label">划重点</span><p><code>mutable</code> 只给这一个成员开例外：它既能在常函数里改，也能在常对象上改；同班的 <code>m_A</code> 依旧只读，规则没有被整体放宽。</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 04 · 三个生活比喻 ============ -->
+  <section class="section analogy-section" id="analogies" aria-labelledby="analogyTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">04</span> 换个说法 · 三个生活比喻</p>
+        <h2 class="section-title" id="analogyTitle">记不住术语的时候，<span class="hl">想想生活</span>。</h2>
+        <p class="section-lede">三个小场景，把今天最容易绕晕的三处规则翻译成人话。读完再回实验台，你会发现每条判定都有迹可循。</p>
+      </div>
+      <div class="analogy-grid">
+        <article class="analogy-card">
+          <div class="analogy-ribbon">
+            <span class="analogy-tag"><svg class="ico" aria-hidden="true"><use href="#i-book"></use></svg> 常函数</span>
+            <span class="analogy-no">SCENE 01</span>
+          </div>
+          <h3>文档的只读模式</h3>
+          <p class="analogy-scene">场景 / 把文档切成只读，再开一栏批注</p>
+          <p>把一份文档切成<b>只读模式</b>：还能翻页、搜索，但正文 <code>m_A</code> 不能编辑。不过，如果某一栏事先标了“允许批注”，只有那一栏还能写。功能没少，只是写入权被收了。</p>
+          <div class="analogy-map">
+            <div class="analogy-map-row"><code>m_A</code><span>→</span><b>正文：只读，不能改</b></div>
+            <div class="analogy-map-row"><code>m_B (mutable)</code><span>→</span><b>允许批注的那一栏</b></div>
+            <div class="analogy-map-row"><code>showPerson() const</code><span>→</span><b>只读模式本身</b></div>
+          </div>
+        </article>
+        <article class="analogy-card">
+          <div class="analogy-ribbon">
+            <span class="analogy-tag"><svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg> 常对象</span>
+            <span class="analogy-no">SCENE 02</span>
+          </div>
+          <h3>博物馆的展柜</h3>
+          <p class="analogy-scene">场景 / 隔着玻璃看展，只在留言簿上签名</p>
+          <p>常对象像一只<b>博物馆展柜</b>：只能隔着玻璃看。普通展品 <code>m_A</code> 不能碰；展柜旁那本留言簿 <code>m_B</code> 是 mutable，可以签名。而且展柜只接待“只读参观票”（常函数）——拿普通工作票的 <code>func()</code> 连进场都不行，哪怕它本来什么也不打算碰。</p>
+          <div class="analogy-map">
+            <div class="analogy-map-row"><code>const Person p</code><span>→</span><b>博物馆展柜</b></div>
+            <div class="analogy-map-row"><code>func()</code><span>→</span><b>普通工作票：进不了场</b></div>
+            <div class="analogy-map-row"><code>m_B (mutable)</code><span>→</span><b>可签名的留言簿</b></div>
+          </div>
+        </article>
+        <article class="analogy-card">
+          <div class="analogy-ribbon">
+            <span class="analogy-tag"><svg class="ico" aria-hidden="true"><use href="#i-key"></use></svg> this 双锁</span>
+            <span class="analogy-no">SCENE 03</span>
+          </div>
+          <h3>房卡与请勿触碰牌</h3>
+          <p class="analogy-scene">场景 / 一张房卡，一道门牌，一间 mini bar</p>
+          <p><code>this</code> 像一张<b>只能开自己房间的房卡</b>：它不能改去开隔壁（指向锁，普通函数就自带）。常函数等于在门口挂上“请勿触碰”牌（内容锁），房里的东西只看不碰；唯独贴了 mutable 的 mini bar，是允许取用的特例。</p>
+          <div class="analogy-map">
+            <div class="analogy-map-row"><code>this</code><span>→</span><b>你的房卡</b></div>
+            <div class="analogy-map-row"><code>Person* const this</code><span>→</span><b>房卡 + “仅限本房”（指向锁）</b></div>
+            <div class="analogy-map-row"><code>const Person* const this</code><span>→</span><b>再加“请勿触碰”（内容锁）</b></div>
+            <div class="analogy-map-row"><code>m_B (mutable)</code><span>→</span><b>贴了特批条的 mini bar</b></div>
+          </div>
+        </article>
+      </div>
+      <p class="analogy-footnote"><svg class="ico" aria-hidden="true"><use href="#i-spark"></use></svg><span><b>小提醒：</b>比喻只负责帮你记住方向。写代码遇到拿不准的组合，回到上面的实验台点一下，看两道门怎么说。</span></p>
+    </div>
+  </section>
+
+  <!-- ============ 05 · 随堂小测 ============ -->
+  <section class="section quiz-section" id="quiz" aria-labelledby="quizTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">05</span> 检验 · 四道选择题</p>
+        <h2 class="section-title" id="quizTitle">最后四题，把 const 的脾气<span class="hl">摸清</span>。</h2>
+        <p class="section-lede">四道单选，覆盖今天的每个岔路口。选完立刻批改，并告诉你其余选项错在哪；全部答完可以一键重做。</p>
+      </div>
+
+      <div class="quiz-grid" id="quizList">
+        <article class="quiz-card" data-quiz="q1">
+          <div class="quiz-top">
+            <span class="quiz-no">Q1</span><span class="quiz-topic">调用门</span>
+            <span class="quiz-state" data-state>未作答</span>
+          </div>
+          <h3 class="quiz-q" id="q1-title">已知 <code>void showPerson() const</code> 和普通成员 <code>m_A</code>，下列说法正确的是？</h3>
+          <div class="quiz-options" role="group" aria-labelledby="q1-title">
+            <button type="button" class="quiz-opt" data-opt="A"><span class="opt-key">A</span><span class="opt-text">只有普通对象才能调用常函数</span></button>
+            <button type="button" class="quiz-opt" data-opt="B"><span class="opt-key">B</span><span class="opt-text">常对象可以调用普通函数，只要函数体是空的</span></button>
+            <button type="button" class="quiz-opt" data-opt="C"><span class="opt-key">C</span><span class="opt-text">常对象可以调用常函数，普通对象也可以调用它</span></button>
+            <button type="button" class="quiz-opt" data-opt="D"><span class="opt-key">D</span><span class="opt-text">常对象可以执行 <code>p.m_A = 100;</code>，直接修改普通成员</span></button>
+          </div>
+          <div class="quiz-feedback" id="q1-feedback" role="status" aria-live="polite" hidden></div>
+        </article>
+
+        <article class="quiz-card" data-quiz="q2">
+          <div class="quiz-top">
+            <span class="quiz-no">Q2</span><span class="quiz-topic">写入门</span>
+            <span class="quiz-state" data-state>未作答</span>
+          </div>
+          <h3 class="quiz-q" id="q2-title">已知 <code>const Person p;</code>，<code>m_A</code> 是普通成员，<code>m_B</code> 被声明为 <code>mutable</code>。下列哪一句能通过编译？</h3>
+          <div class="quiz-options" role="group" aria-labelledby="q2-title">
+            <button type="button" class="quiz-opt" data-opt="A"><span class="opt-key">A</span><span class="opt-text"><code>p.m_A = 100;</code></span></button>
+            <button type="button" class="quiz-opt" data-opt="B"><span class="opt-key">B</span><span class="opt-text"><code>p.m_B = 100;</code></span></button>
+            <button type="button" class="quiz-opt" data-opt="C"><span class="opt-key">C</span><span class="opt-text"><code>p.m_A = p.m_B = 0;</code></span></button>
+            <button type="button" class="quiz-opt" data-opt="D"><span class="opt-key">D</span><span class="opt-text"><code>mutable</code> 会让 <code>m_A</code> 和 <code>m_B</code> 一起变成可改</span></button>
+          </div>
+          <div class="quiz-feedback" id="q2-feedback" role="status" aria-live="polite" hidden></div>
+        </article>
+
+        <article class="quiz-card" data-quiz="q3">
+          <div class="quiz-top">
+            <span class="quiz-no">Q3</span><span class="quiz-topic">this 双锁</span>
+            <span class="quiz-state" data-state>未作答</span>
+          </div>
+          <h3 class="quiz-q" id="q3-title">关于常函数 <code>void showPerson() const</code> 里的 <code>this</code>，哪句话是对的？</h3>
+          <div class="quiz-options" role="group" aria-labelledby="q3-title">
+            <button type="button" class="quiz-opt" data-opt="A"><span class="opt-key">A</span><span class="opt-text"><code>this</code> 的类型是 <code>Person*</code>，可以改指向</span></button>
+            <button type="button" class="quiz-opt" data-opt="B"><span class="opt-key">B</span><span class="opt-text">常函数里可以改 <code>this</code> 的指向，只是不能改成员</span></button>
+            <button type="button" class="quiz-opt" data-opt="C"><span class="opt-key">C</span><span class="opt-text">本质是 <code>const Person* const this</code>，指向和内容都不能改</span></button>
+            <button type="button" class="quiz-opt" data-opt="D"><span class="opt-key">D</span><span class="opt-text">函数后的 <code>const</code> 修饰返回值，与 <code>this</code> 无关</span></button>
+          </div>
+          <div class="quiz-feedback" id="q3-feedback" role="status" aria-live="polite" hidden></div>
+        </article>
+
+        <article class="quiz-card" data-quiz="q4">
+          <div class="quiz-top">
+            <span class="quiz-no">Q4</span><span class="quiz-topic">mutable 特批</span>
+            <span class="quiz-state" data-state>未作答</span>
+          </div>
+          <h3 class="quiz-q" id="q4-title">关于 <code>mutable</code>，下列哪一项说法正确？</h3>
+          <div class="quiz-options" role="group" aria-labelledby="q4-title">
+            <button type="button" class="quiz-opt" data-opt="A"><span class="opt-key">A</span><span class="opt-text">一个成员加了 <code>mutable</code>，类里所有成员在常函数中就都能改</span></button>
+            <button type="button" class="quiz-opt" data-opt="B"><span class="opt-key">B</span><span class="opt-text"><code>mutable</code> 能让常对象调用任意普通成员函数</span></button>
+            <button type="button" class="quiz-opt" data-opt="C"><span class="opt-key">C</span><span class="opt-text">它只给被修饰的成员开例外：在常函数和常对象中都可改</span></button>
+            <button type="button" class="quiz-opt" data-opt="D"><span class="opt-key">D</span><span class="opt-text">加了 <code>mutable</code>，<code>this</code> 的指向锁就解开了</span></button>
+          </div>
+          <div class="quiz-feedback" id="q4-feedback" role="status" aria-live="polite" hidden></div>
+        </article>
+      </div>
+
+      <div class="quiz-summary" id="quizSummary">
+        <div class="summary-main">
+          <span class="summary-kicker">YOUR SCORE · 本次得分</span>
+          <p class="summary-title" id="summaryTitle">四道题，等你来试。</p>
+          <p class="summary-desc" id="summaryDesc">每题只有一个正确选项；选完立刻锁定并给出解释。别怕选错，解释比分数更重要。</p>
+        </div>
+        <div class="summary-score" aria-label="答对题数"><span id="scoreNow">0</span><span class="score-denom">/ 4</span></div>
+        <button type="button" class="btn-retry" id="retryQuiz"><svg class="ico" aria-hidden="true"><use href="#i-reset"></use></svg> 重做小测</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <span class="footer-seal" aria-hidden="true">35</span>
+      <div><strong>常函数与常对象</strong><small>把 this 锁稳，把 mutable 用对。</small></div>
+    </div>
+    <div class="footer-tags" aria-label="本课关键词">
+      <span>const 成员函数</span><span>this</span><span>mutable</span><span>常对象</span><span>调用权限</span>
+    </div>
+    <a class="to-top" href="#top">回到顶部 <svg class="ico" aria-hidden="true"><use href="#i-up"></use></svg></a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     00 · 小工具
+     ============================================================ */
+  const $ = (selector, scope) => (scope || document).querySelector(selector);
+  const $$ = (selector, scope) => Array.from((scope || document).querySelectorAll(selector));
+  const icon = (id) => '<svg class="ico" aria-hidden="true"><use href="#' + id + '"></use></svg>';
+  const pad3 = (n) => ('000' + n).slice(-3);
+
+  /* ============================================================
+     01 · 顶部阅读进度条 + 章节导航高亮
+     ============================================================ */
+  function initScrollFx() {
+    const bar = $('#scrollBar');
+    const header = $('.site-header');
+    const links = $$('.chapter-nav .nav-link');
+    const targets = links.map((link) => {
+      const href = link.getAttribute('href') || '';
+      return href.charAt(0) === '#' ? document.getElementById(href.slice(1)) : null;
+    });
+    let ticking = false;
+    const raf = window.requestAnimationFrame
+      ? window.requestAnimationFrame.bind(window)
+      : function (callback) { return window.setTimeout(callback, 16); };
+
+    function update() {
+      ticking = false;
+      const root = document.documentElement;
+      const y = window.pageYOffset || root.scrollTop || 0;
+      const max = root.scrollHeight - window.innerHeight;
+      const ratio = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+      if (bar) bar.style.width = (ratio * 100).toFixed(2) + '%';
+
+      let activeIndex = -1;
+      const headerHeight = header ? header.offsetHeight : 68;
+      const probe = headerHeight + Math.min(150, window.innerHeight * 0.25);
+      targets.forEach((section, index) => {
+        if (section && section.getBoundingClientRect().top <= probe) activeIndex = index;
+      });
+      if (links.length && max > 0 && y >= max - 2) activeIndex = links.length - 1;
+      links.forEach((link, index) => {
+        const isActive = index === activeIndex;
+        link.classList.toggle('is-active', isActive);
+        if (isActive) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    }
+
+    function requestTick() {
+      if (!ticking) {
+        ticking = true;
+        raf(update);
+      }
+    }
+
+    window.addEventListener('scroll', requestTick, { passive: true });
+    window.addEventListener('resize', requestTick);
+    update();
+  }
+
+  /* ============================================================
+     02 · this 双锁图解：普通函数 / 常函数
+     ============================================================ */
+  function initLocks() {
+    const stage = $('#lockStage');
+    if (!stage) return;
+    const buttons = $$('[data-lock-mode]', stage);
+    const live = $('#lockLive');
+
+    function setMode(mode, announce) {
+      const isConst = mode === 'const';
+      stage.classList.toggle('is-const', isConst);
+      buttons.forEach((button) => {
+        const pressed = button.dataset.lockMode === mode;
+        button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+      });
+      if (announce && live) {
+        live.textContent = isConst
+          ? '已切换为常成员函数：this 的类型是 const Person* const this，指向锁与内容锁都已上锁；m_A 只读，m_B 凭 mutable 特批可写。'
+          : '已切换为普通成员函数：this 的类型是 Person* const this，只有指向锁；m_A、m_B 都可写。';
+      }
+    }
+
+    buttons.forEach((button) => {
+      button.addEventListener('click', () => setMode(button.dataset.lockMode, true));
+    });
+    setMode('const', false);
+  }
+
+  /* ============================================================
+     03 · 三段示例代码：标签页切换（鼠标 + 键盘）
+     ============================================================ */
+  function initCodeTabs() {
+    const tabs = $$('[data-code-tab]');
+    if (!tabs.length) return;
+
+    function activate(tab, moveFocus) {
+      tabs.forEach((item) => {
+        const selected = item === tab;
+        item.classList.toggle('is-active', selected);
+        item.setAttribute('aria-selected', selected ? 'true' : 'false');
+        item.tabIndex = selected ? 0 : -1;
+        const panel = document.getElementById(item.getAttribute('aria-controls'));
+        if (panel) panel.hidden = !selected;
+      });
+      if (moveFocus) tab.focus();
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => activate(tab, false));
+      tab.addEventListener('keydown', (event) => {
+        let next = -1;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + tabs.length) % tabs.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = tabs.length - 1;
+        if (next === -1) return;
+        event.preventDefault();
+        activate(tabs[next], true);
+      });
+    });
+    activate(tabs[0], false);
+  }
+
+  /* ============================================================
+     04 · 常量世界实验台：2 × 2 × 2 = 8 种组合
+     ============================================================ */
+  function initLab() {
+    const root = $('#lab');
+    if (!root) return;
+    const choiceButtons = $$('.choice[data-group]', root);
+    const presetButtons = $$('[data-preset]', root);
+    const invokeBtn = $('#invokeBtn', root);
+    const resetBtn = $('#resetBtn', root);
+    const invokeLabel = $('#invokeLabel', root);
+    const receiptNo = $('#receiptNo', root);
+    const scenario = $('#scenario', root);
+    const thisType = $('#thisType', root);
+    const resultPanel = $('.result-panel', root);
+    const verdictBox = $('#verdictBox', root);
+    const verdictChip = $('#verdictChip', root);
+    const verdictTitle = $('#verdictTitle', root);
+    const verdictReason = $('#verdictReason', root);
+    const callGate = $('#gateCall', root);
+    const writeGate = $('#gateWrite', root);
+    if (!choiceButtons.length || !invokeBtn || !verdictBox || !callGate || !writeGate) return;
+
+    const PRESETS = {
+      d1: { object: 'const', fn: 'const', member: 'a' },
+      d2: { object: 'const', fn: 'normal', member: 'a' },
+      d3: { object: 'normal', fn: 'const', member: 'a' },
+      d4: { object: 'const', fn: 'const', member: 'b' }
+    };
+
+    const RESULTS = {
+      'normal|normal|a': {
+        tone: 'ok', chip: '通过 · 放行',
+        title: '普通对象调用普通函数：放行',
+        reason: 'this 的类型是 Person* const this：指向被锁住，但内容没有锁；所以普通成员 m_A 可以直接写入。'
+      },
+      'normal|normal|b': {
+        tone: 'ok', chip: '通过 · 放行',
+        title: '普通对象调用普通函数：放行',
+        reason: 'this 是 Person* const this，内容没有锁；m_B 可以写。它虽是 mutable，但这次没用到特批。'
+      },
+      'normal|const|a': {
+        tone: 'bad', chip: '拒绝 · 写入门',
+        title: '编译失败：常函数里改不了 m_A',
+        reason: '调用门通过了——普通对象也能调用常函数。但进入函数后 this 变为 const Person* const this，内容锁生效：m_A 是普通成员，只读。'
+      },
+      'normal|const|b': {
+        tone: 'ok', chip: '通过 · mutable 特批',
+        title: '编译通过：mutable 成员特批放行',
+        reason: '普通对象可以调用常函数；this 已是 const Person* const this，内容锁生效。但 m_B 被 mutable 标记，是唯一获准修改的成员。'
+      },
+      'const|normal|a': {
+        tone: 'bad', chip: '拒绝 · 调用门',
+        title: '编译失败：常对象不能调用普通函数',
+        reason: '普通函数的 this 形参是 Person* const this，而常对象只允许 const Person* const 来指它。调用门先拒绝，还没轮到写成员；mutable 只解内容锁，不解调用门。'
+      },
+      'const|normal|b': {
+        tone: 'bad', chip: '拒绝 · 调用门',
+        title: '编译失败：常对象不能调用普通函数',
+        reason: '普通函数的 this 形参是 Person* const this，而常对象只允许 const Person* const 来指它。调用门先拒绝，还没轮到写成员；mutable 只解内容锁，不解调用门。'
+      },
+      'const|const|a': {
+        tone: 'bad', chip: '拒绝 · 写入门',
+        title: '编译失败：常对象里的 m_A 只读',
+        reason: '常对象调用常函数，调用门通过；但 this 是 const Person* const this，内容锁生效，m_A 是普通成员，不能改。'
+      },
+      'const|const|b': {
+        tone: 'ok', chip: '通过 · mutable 特批',
+        title: '编译通过：常对象也能改 m_B',
+        reason: '常对象只放行常函数，这次调用合法；this 是 const Person* const this，内容锁也在，但 m_B 有 mutable 特批，所以可以改。常对象不等于“一个字节都不能动”。'
+      }
+    };
+
+    let state = Object.assign({}, PRESETS.d1);
+    let runs = 0;
+
+    function matchesPreset(preset) {
+      return preset.object === state.object && preset.fn === state.fn && preset.member === state.member;
+    }
+
+    function syncControls() {
+      choiceButtons.forEach((button) => {
+        const selected = state[button.dataset.group] === button.dataset.value;
+        button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      });
+      presetButtons.forEach((button) => {
+        const preset = PRESETS[button.dataset.preset];
+        const selected = Boolean(preset) && matchesPreset(preset);
+        button.classList.toggle('is-active', selected);
+        button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      });
+    }
+
+    function buildScenario() {
+      const prefix = state.object === 'const' ? '<span class="sc-const">const</span> ' : '';
+      const fn = state.fn === 'const'
+        ? '<span class="sc-fn">showPerson</span><span class="sc-const">() const</span>'
+        : '<span class="sc-fn">func</span><span class="sc-obj">()</span>';
+      const member = state.member === 'b'
+        ? '<span class="sc-mut">m_B</span>'
+        : '<span class="sc-mem">m_A</span>';
+      return prefix + '<span class="sc-obj">Person p;</span> <span class="sc-obj">p.</span>' + fn +
+        ' <span class="sc-obj">→ 函数内</span> ' + member + ' = 100;';
+    }
+
+    function buildThisType() {
+      return state.fn === 'const'
+        ? '<span class="this-lock">const</span> Person* const this'
+        : 'Person* const this';
+    }
+
+    function setGate(gate, kind, verdict, tag, desc) {
+      if (!gate) return;
+      gate.classList.remove('is-wait', 'is-ok', 'is-bad', 'is-skip');
+      gate.classList.add('is-' + kind);
+      const iconHost = $('.gate-icon', gate);
+      if (iconHost) iconHost.innerHTML = icon(kind === 'ok' ? 'i-check' : kind === 'bad' ? 'i-x' : 'i-minus');
+      const verdictText = $('.gate-verdict-text', gate);
+      const tagText = $('.gate-tag', gate);
+      const descText = $('.gate-desc', gate);
+      if (verdictText) verdictText.textContent = verdict;
+      if (tagText) tagText.textContent = tag;
+      if (descText) descText.textContent = desc;
+    }
+
+    function resetReceipt() {
+      setGate(callGate, 'wait', '待检', '调用者身份', '先看这个对象，能不能调用这个函数。');
+      setGate(writeGate, 'wait', '待检', '内容锁', '跨过调用门后，再看这次写入有没有越权。');
+      verdictBox.dataset.tone = 'idle';
+      verdictChip.innerHTML = icon('i-minus') + ' 待调用';
+      verdictTitle.textContent = '还没有发起调用';
+      verdictReason.textContent = '选好三组条件，点「调用成员函数」，回执会出现在这里。';
+      resultPanel.classList.remove('is-fresh');
+      invokeLabel.innerHTML = state.fn === 'const'
+        ? '调用 <code>showPerson() const</code>'
+        : '调用 <code>func()</code>';
+      thisType.innerHTML = buildThisType();
+      scenario.innerHTML = buildScenario();
+      syncControls();
+    }
+
+    function evaluate() {
+      const { object, fn, member } = state;
+      const callPass = !(object === 'const' && fn === 'normal');
+
+      if (!callPass) {
+        setGate(callGate, 'bad', '拒绝', '常对象 × 普通函数',
+          '常对象不能调用普通函数：普通函数的 this 是 Person* const，接不住 const 对象。');
+        setGate(writeGate, 'skip', '未检', '调用未成立',
+          '调用门没过，编译器不会继续检查写入。mutable 只解内容锁，不解调用门。');
+      } else {
+        let callTag;
+        let callDesc;
+        if (fn === 'normal') {
+          callTag = '普通对象 × 普通函数';
+          callDesc = '普通对象调用普通函数：this 是 Person* const this，只有指向锁。';
+        } else if (object === 'normal') {
+          callTag = '普通对象 × 常函数';
+          callDesc = '普通对象也可以调用常函数；进入后 this 变为 const Person* const this，多了一道内容锁。';
+        } else {
+          callTag = '常对象 × 常函数';
+          callDesc = '常对象只能调用常函数；调用门放行，this 是 const Person* const this。';
+        }
+        setGate(callGate, 'ok', '放行', callTag, callDesc);
+
+        if (member === 'b') {
+          setGate(writeGate, 'ok', '放行', fn === 'const' ? 'mutable 特批' : '无内容锁',
+            fn === 'const'
+              ? 'm_B 有 mutable 特批：即使 this 带着内容锁，也允许修改它。'
+              : '当前是普通函数，this 没有内容锁；m_B 本来就可写。');
+        } else if (fn === 'normal') {
+          setGate(writeGate, 'ok', '放行', '无内容锁',
+            '普通函数没有给 this 加内容锁，m_A 可以直接修改。');
+        } else {
+          setGate(writeGate, 'bad', '拒绝', '内容锁生效',
+            '内容锁生效：m_A 是普通成员，不在 mutable 特批名单里，只能读。');
+        }
+      }
+
+      return RESULTS[object + '|' + fn + '|' + member] || {
+        tone: 'bad', chip: '组合无效', title: '没有这个实验组合',
+        reason: '请重新选择对象、函数与成员。'
+      };
+    }
+
+    function invoke() {
+      const result = evaluate();
+      runs += 1;
+      receiptNo.textContent = pad3(runs);
+      verdictBox.dataset.tone = result.tone;
+      verdictChip.innerHTML = icon(result.tone === 'ok' ? 'i-check' : 'i-x') + ' ' + result.chip;
+      verdictTitle.textContent = result.title;
+      verdictReason.textContent = result.reason;
+      resultPanel.classList.remove('is-fresh');
+      void resultPanel.offsetWidth;
+      resultPanel.classList.add('is-fresh');
+    }
+
+    choiceButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const group = button.dataset.group;
+        const value = button.dataset.value;
+        if (!group || state[group] === value) return;
+        state[group] = value;
+        resetReceipt();
+      });
+    });
+
+    presetButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const preset = PRESETS[button.dataset.preset];
+        if (!preset) return;
+        state = Object.assign({}, preset);
+        resetReceipt();
+      });
+    });
+
+    invokeBtn.addEventListener('click', invoke);
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        state = Object.assign({}, PRESETS.d1);
+        runs = 0;
+        if (receiptNo) receiptNo.textContent = '000';
+        resetReceipt();
+      });
+    }
+
+    resetReceipt();
+  }
+
+  /* ============================================================
+     05 · 随堂小测：四道单选，选后锁定并逐项解释
+     ============================================================ */
+  const quizData = {
+    q1: {
+      correct: 'C',
+      right: '常对象只能调用常函数，但普通对象既能调用普通函数，也能调用常函数。常函数的 <code>const</code> 只是给 <code>this</code> 加了内容锁，并没有规定“只有常对象才能调用”。',
+      others: {
+        A: '说反了。普通对象完全可以调用常函数；真正受限的是常对象，它不能调用普通函数。',
+        B: '不行。常对象不能调用普通函数，和函数体是不是空的无关——编译器只看这个函数有没有 <code>const</code> 承诺。',
+        D: '常对象里的普通成员 <code>m_A</code> 是只读的，直接写会报错：“表达式必须是可修改的左值”。只有 <code>mutable</code> 成员例外。'
+      }
+    },
+    q2: {
+      correct: 'B',
+      right: '<code>const Person p;</code> 后，<code>m_A</code> 是只读的，不能写；但 <code>m_B</code> 被声明为 <code>mutable</code>，常对象中依然可改，所以 <code>p.m_B = 100;</code> 能通过编译。',
+      others: {
+        A: '<code>m_A</code> 是普通成员。常对象里它是只读的，写它报错：“表达式必须是可修改的左值”。',
+        C: '表达式从右往左算：先写 <code>p.m_B = 0</code> 是合法的，但结果还要赋给只读的 <code>p.m_A</code>，照样报错。',
+        D: '<code>mutable</code> 只修饰声明在它前面的那个成员。<code>m_B</code> 有特批，<code>m_A</code> 没有，不会“全家一起解锁”。'
+      }
+    },
+    q3: {
+      correct: 'C',
+      right: '常函数本质上是把隐式参数 <code>this</code> 的类型变成 <code>const Person* const this</code>：左边的 <code>const</code> 锁住指向的内容（成员），右边的 <code>const</code> 锁住指针本身（不能改指向）。',
+      others: {
+        A: '普通成员函数里的 <code>this</code> 才近似 <code>Person* const this</code>（指向内容可改）。常函数还多一层 <code>const Person*</code>，内容也不能改。',
+        B: '<code>this</code> 本身本来就不能改指向（<code>Person* const</code>），不是常函数才不能；常函数真正新增的限制是“指向的内容也只读”。',
+        D: '放在函数头后面的 <code>const</code> 修饰的是隐式参数 <code>this</code>，不是返回值。修饰返回值要把 <code>const</code> 写在返回类型前面/旁边。'
+      }
+    },
+    q4: {
+      correct: 'C',
+      right: '<code>mutable</code> 是“逐个成员发特批”：被它修饰的成员在常函数、常对象中都可改；同班的 <code>m_A</code> 和其他成员不受影响，<code>this</code> 的指向锁也不会松动。',
+      others: {
+        A: '<code>mutable</code> 只作用于被它修饰的那个成员，不会让所有成员都变可改；<code>m_A</code> 仍然是只读的。',
+        B: '常对象能不能调用某函数，只看该函数是不是常函数；<code>mutable</code> 修饰的是数据成员，不会改变成员函数的调用资格。',
+        D: '<code>this</code> 的指向锁来自 <code>Person* const</code>，从普通函数起就存在；<code>mutable</code> 只对数据成员开写权限例外，不移动这把锁。'
+      }
+    }
+  };
+
+  function initQuiz() {
+    const cards = $$('.quiz-card[data-quiz]');
+    if (!cards.length) return;
+    const total = cards.length;
+    const scoreNow = $('#scoreNow');
+    const summaryTitle = $('#summaryTitle');
+    const summaryDesc = $('#summaryDesc');
+    const retryBtn = $('#retryQuiz');
+    let answers = {};
+
+    function buildFeedback(data, picked, isCorrect) {
+      const head = isCorrect
+        ? '<div class="fb-head">' + icon('i-check') + '<span>答对了，这一关稳过。</span><span class="fb-answer">答案 ' + data.correct + '</span></div>'
+        : '<div class="fb-head">' + icon('i-x') + '<span>差一点，正确答案是 ' + data.correct + '。</span><span class="fb-answer">答案 ' + data.correct + '</span></div>';
+      let html = head;
+      if (isCorrect) {
+        html += '<p>' + data.right + '</p>';
+      } else {
+        html += '<p><b>你选的 ' + picked + '：</b>' + (data.others[picked] || '') + '</p>';
+        html += '<p><b>正确选项 ' + data.correct + '：</b>' + data.right + '</p>';
+      }
+      const rest = Object.keys(data.others).filter((key) => key !== data.correct && (isCorrect || key !== picked));
+      if (rest.length) {
+        html += '<div class="fb-others">' + rest.map((key) => '<p><b>' + key + ' ✗</b> ' + data.others[key] + '</p>').join('') + '</div>';
+      }
+      return html;
+    }
+
+    function updateSummary() {
+      const answered = Object.keys(answers).length;
+      const correct = Object.keys(answers).filter((qid) => answers[qid] === quizData[qid].correct).length;
+      if (scoreNow) scoreNow.textContent = String(correct);
+      if (!summaryTitle || !summaryDesc) return;
+
+      if (answered === 0) {
+        summaryTitle.textContent = '四道题，等你来试。';
+        summaryDesc.textContent = '每题只有一个正确选项；选完立刻锁定并给出解释。别怕选错，解释比分数更重要。';
+      } else if (answered < total) {
+        summaryTitle.textContent = '已答 ' + answered + ' 题，目前答对 ' + correct + ' 题。';
+        summaryDesc.textContent = '还剩 ' + (total - answered) + ' 题。无论对错都看一眼解析，再继续下一题。';
+      } else {
+        let title;
+        if (correct === total) title = '四题全对，const 的脾气摸清了。';
+        else if (correct === total - 1) title = '只差一题满分，回头把错题解析再看一遍。';
+        else if (correct >= 2) title = '基础已经在了，回实验台把八种组合再点一遍。';
+        else title = '别急，回实验台亲手点几次，比死记更牢。';
+        summaryTitle.textContent = title;
+        summaryDesc.textContent = '四道题都看了解析。点「重做小测」再练一次，也可以回实验台自己试组合。';
+      }
+    }
+
+    function resetOneCard(card) {
+      card.classList.remove('is-done');
+      const stateLabel = $('[data-state]', card);
+      if (stateLabel) {
+        stateLabel.textContent = '未作答';
+        stateLabel.classList.remove('is-right', 'is-wrong');
+      }
+      $$('.quiz-opt', card).forEach((option) => {
+        option.disabled = false;
+        option.classList.remove('is-correct', 'is-picked-wrong', 'is-muted');
+      });
+      const feedback = $('.quiz-feedback', card);
+      if (feedback) {
+        feedback.hidden = true;
+        feedback.innerHTML = '';
+        feedback.classList.remove('is-right', 'is-wrong');
+      }
+    }
+
+    cards.forEach((card) => {
+      const qid = card.dataset.quiz;
+      const data = quizData[qid];
+      if (!data) return;
+      const options = $$('.quiz-opt', card);
+
+      options.forEach((option) => {
+        option.addEventListener('click', () => {
+          if (answers[qid]) return;
+          const picked = option.dataset.opt;
+          if (!picked) return;
+          answers[qid] = picked;
+          const isCorrect = picked === data.correct;
+
+          card.classList.add('is-done');
+          const stateLabel = $('[data-state]', card);
+          if (stateLabel) {
+            stateLabel.textContent = isCorrect ? '答对了' : '答错了';
+            stateLabel.classList.add(isCorrect ? 'is-right' : 'is-wrong');
+          }
+          options.forEach((item) => {
+            const key = item.dataset.opt;
+            item.disabled = true;
+            item.classList.toggle('is-correct', key === data.correct);
+            item.classList.toggle('is-picked-wrong', key === picked && !isCorrect);
+            item.classList.toggle('is-muted', key !== data.correct && key !== picked);
+          });
+          const feedback = $('.quiz-feedback', card);
+          if (feedback) {
+            feedback.innerHTML = buildFeedback(data, picked, isCorrect);
+            feedback.classList.remove('is-right', 'is-wrong');
+            feedback.classList.add(isCorrect ? 'is-right' : 'is-wrong');
+            feedback.hidden = false;
+          }
+          updateSummary();
+        });
+      });
+    });
+
+    if (retryBtn) {
+      retryBtn.addEventListener('click', () => {
+        answers = {};
+        cards.forEach(resetOneCard);
+        updateSummary();
+        const firstOption = $('.quiz-opt', cards[0]);
+        if (firstOption) firstOption.focus();
+      });
+    }
+  }
+
+  /* ============================================================
+     06 · 启动
+     ============================================================ */
+  initScrollFx();
+  initLocks();
+  initCodeTabs();
+  initLab();
+  initQuiz();
+})();
+</script>
+</body>
+</html>

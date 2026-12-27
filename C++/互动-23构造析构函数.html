@@ -1,0 +1,2596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>有始有终 · 构造函数与析构函数｜C++ 第 23 课</title>
+<meta name="description" content="给零基础初学者的 C++ 互动课件：通过生命周期观察窗、生活比喻、语法对照、Person 代码示例与五道即时解析题，理解构造函数、析构函数及编译器自动调用的时机。">
+<style>
+/* ============================================================
+   01 · 设计变量与基础
+   ============================================================ */
+:root{
+  --paper:#f3eddf;
+  --paper-deep:#ebe2cf;
+  --cream:#fcf8ee;
+  --white:#fffdf7;
+  --ink:#14261f;
+  --ink-soft:#2d4037;
+  --muted:#59685f;
+  --line:rgba(20,38,31,.14);
+  --line-strong:rgba(20,38,31,.29);
+  --teal:#105e51;
+  --teal-deep:#0c372f;
+  --mint:#d4e6d7;
+  --mint-light:#e9f1e4;
+  --coral:#ea6548;
+  --coral-deep:#9d3a27;
+  --yellow:#f2c14e;
+  --butter:#f8e6b7;
+  --sage:#e4ecdf;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"JetBrains Mono","Cascadia Code","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --font-serif:"Songti SC","STSong","SimSun",serif;
+  --header-h:68px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:88px;-webkit-text-size-adjust:100%;}
+body{
+  margin:0;background-color:var(--paper);
+  background-image:radial-gradient(rgba(20,38,31,.065) .65px,transparent .75px);
+  background-size:12px 12px;
+  color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.75;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:clip;
+}
+h1,h2,h3,h4,p,figure,blockquote,ol,ul,dl,dd{margin:0;}
+ol,ul{padding:0;list-style:none;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+a{color:inherit;}
+button{font:inherit;color:inherit;cursor:pointer;}
+svg{display:block;max-width:100%;}
+code,kbd,pre{font-family:var(--font-mono);}
+code{font-size:.9em;}
+[hidden]{display:none !important;}
+::selection{background:var(--coral);color:var(--ink);}
+:focus-visible{outline:3px solid var(--coral);outline-offset:4px;border-radius:10px;}
+.wrap{width:min(1160px,calc(100% - 48px));margin-inline:auto;}
+.sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+p code,li code,summary code,.section-title code,.quiz-question code,.run-caption code,.feedback code,.result-main code{
+  background:rgba(16,94,81,.09);color:#0a4a40;padding:.08em .36em;border-radius:5px;white-space:nowrap;font-size:.88em;
+}
+.section{position:relative;padding:clamp(66px,8vw,108px) 0;}
+
+/* ============================================================
+   02 · 阅读进度与顶部导航
+   ============================================================ */
+.read-progress{position:fixed;inset:0 0 auto 0;height:3px;background:rgba(20,38,31,.07);z-index:700;pointer-events:none;}
+#readBar{display:block;width:0;height:100%;border-radius:0 3px 3px 0;background:linear-gradient(90deg,var(--teal),var(--yellow),var(--coral));transition:width .08s linear;}
+.site-header{position:sticky;top:0;z-index:500;background:rgba(243,237,223,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);}
+.nav-shell{width:min(1230px,calc(100% - 40px));min-height:var(--header-h);margin-inline:auto;display:flex;align-items:center;gap:20px;}
+.brand{display:inline-flex;align-items:center;gap:10px;flex-shrink:0;text-decoration:none;color:var(--ink);}
+.brand-mark{width:36px;height:36px;flex-shrink:0;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:11px;background:var(--teal-deep);color:var(--yellow);box-shadow:2.5px 2.5px 0 var(--ink);font-family:var(--font-mono);font-size:27px;font-weight:800;line-height:1;transform:rotate(-3deg);}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;}
+.brand-text strong{font-size:15px;font-weight:850;letter-spacing:.07em;white-space:nowrap;}
+.brand-text small{margin-top:3px;font-family:var(--font-mono);font-size:8px;font-weight:650;letter-spacing:.12em;color:var(--muted);}
+.chapter-nav{margin-left:auto;display:flex;align-items:center;gap:2px;min-width:0;}
+.nav-link{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;text-decoration:none;color:var(--ink-soft);font-size:12.5px;font-weight:650;white-space:nowrap;transition:background .2s,color .2s;}
+.nav-link:hover{background:rgba(20,38,31,.07);}
+.nav-num{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.02em;opacity:.55;}
+.nav-link.is-active{background:var(--ink);color:var(--cream);}
+.nav-link.is-active .nav-num{color:var(--yellow);opacity:1;}
+.header-tag{display:inline-flex;align-items:center;flex-shrink:0;padding:5px 10px;border:1px solid var(--line-strong);border-radius:999px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.11em;color:var(--muted);white-space:nowrap;}
+.skip-link{position:fixed;left:14px;top:-80px;z-index:1000;background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+
+/* ============================================================
+   03 · 首屏 HERO
+   ============================================================ */
+.hero{position:relative;overflow:clip;padding:clamp(42px,5.5vw,76px) 0 clamp(64px,7vw,94px);}
+.hero-ornament{position:absolute;border-radius:50%;pointer-events:none;z-index:0;}
+.hero-ornament-a{width:570px;height:570px;right:-190px;top:-220px;background:radial-gradient(circle,rgba(242,193,78,.42),rgba(242,193,78,0) 66%);}
+.hero-ornament-b{width:400px;height:400px;left:-260px;bottom:-240px;background:radial-gradient(circle,rgba(16,94,81,.22),rgba(16,94,81,0) 70%);}
+.hero::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--line-strong) 18%,var(--line-strong) 82%,transparent);}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.06fr) minmax(360px,.94fr);align-items:center;gap:clamp(28px,5vw,62px);}
+.hero-copy{min-width:0;}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:7px 8px;padding:6px 13px 6px 10px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(252,248,238,.72);font-size:11.5px;font-weight:700;letter-spacing:.035em;color:var(--teal-deep);}
+.kicker-dot{display:block;width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(234,101,72,.14);}
+.kicker-slash{color:var(--line-strong);font-weight:400;}
+.kicker-en{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+.hero h1{margin-top:19px;line-height:.96;}
+.hero-pre{display:block;margin-bottom:12px;font-family:var(--font-body);font-size:13px;font-weight:750;letter-spacing:.23em;color:var(--teal);}
+.hero-big{display:block;font-weight:900;font-size:clamp(98px,13.1vw,168px);letter-spacing:-.065em;line-height:.95;}
+.hero-mark{display:inline-block;margin-left:.015em;}
+.hero-mark.coral{color:var(--coral);}
+.hero-mark.teal{color:var(--teal);}
+.hero-sub{margin-top:20px;font-size:clamp(20px,2.15vw,28px);font-weight:750;line-height:1.65;letter-spacing:.005em;}
+.hero-highlight{display:inline;background:linear-gradient(transparent 61%,var(--yellow) 61%,var(--yellow) 91%,transparent 91%);padding:0 .06em;box-decoration-break:clone;-webkit-box-decoration-break:clone;}
+.hero-lead{margin-top:18px;max-width:545px;font-size:15.5px;line-height:1.92;color:var(--ink-soft);}
+.hero-actions{margin-top:25px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:49px;padding:10px 21px;border:1.5px solid var(--ink);border-radius:999px;font-size:14px;font-weight:750;line-height:1.4;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background .2s,color .2s;}
+.btn-primary{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--coral);}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral);}
+.btn-primary .arrow{display:inline-block;transition:transform .2s;}
+.btn-primary:hover .arrow{transform:translateX(3px);}
+.btn-quiet{display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:7px 1px;border-bottom:1.5px solid var(--ink);border-radius:0;text-decoration:none;font-size:13.5px;font-weight:700;color:var(--ink);transition:color .2s,border-color .2s;}
+.btn-quiet:hover{color:var(--coral-deep);border-color:var(--coral);}
+.hero-tags{margin-top:28px;display:flex;flex-wrap:wrap;gap:9px 25px;padding-top:16px;border-top:1px dashed var(--line-strong);max-width:510px;}
+.hero-tags li{display:flex;align-items:baseline;gap:7px;font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.01em;white-space:nowrap;}
+.hero-tags strong{font-family:var(--font-mono);font-size:20px;font-weight:800;color:var(--ink);line-height:1.2;}
+.hero-art{position:relative;justify-self:end;width:100%;max-width:470px;padding:24px 20px 27px;min-width:0;}
+.ticket-ghost{position:absolute;inset:34px 4px 28px 30px;border:2px solid var(--ink);border-radius:25px;background:var(--teal);transform:rotate(-5deg);box-shadow:5px 6px 0 rgba(20,38,31,.24);}
+.ticket{position:relative;background:var(--cream);border:2px solid var(--ink);border-radius:25px;box-shadow:8px 9px 0 var(--ink);transform:rotate(2deg);overflow:hidden;}
+.ticket-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;background:var(--ink);color:var(--cream);font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.1em;}
+.ticket-no{color:var(--yellow);white-space:nowrap;}
+.ticket-stage{position:relative;min-height:285px;padding:16px 18px 4px;display:flex;align-items:flex-end;justify-content:center;background:radial-gradient(circle at 50% 47%,rgba(255,253,247,.92) 0 34%,transparent 34.5%),linear-gradient(160deg,var(--mint-light),#f8ebc8);overflow:hidden;}
+.ticket-stage::before{content:"";position:absolute;width:198px;height:198px;border-radius:50%;border:1.5px dashed rgba(20,38,31,.23);left:50%;top:48%;transform:translate(-50%,-50%);}
+.ticket-stage::after{content:"~";position:absolute;right:16px;top:12px;font-family:var(--font-mono);font-weight:800;font-size:62px;line-height:1;color:rgba(20,38,31,.09);}
+.ticket-stage-copy{position:absolute;top:15px;left:20px;display:flex;flex-direction:column;gap:1px;z-index:2;}
+.ticket-overline{font-size:9.5px;font-weight:700;letter-spacing:.16em;color:var(--muted);}
+.ticket-stage-copy strong{font-family:var(--font-mono);font-size:15px;font-weight:800;color:var(--ink);line-height:1.4;}
+.hero-cat{position:relative;z-index:1;width:min(228px,58%);height:auto;margin-bottom:-2px;}
+.cat-eye{transform-box:fill-box;transform-origin:center;}
+.hero-cat .cat-eye{animation:catBlink 5.8s ease-in-out infinite;}
+.ticket-quote{position:absolute;z-index:3;padding:7px 11px;border:1.5px solid var(--ink);border-radius:14px 14px 14px 4px;background:var(--white);font-size:12px;font-weight:750;line-height:1.35;box-shadow:2.5px 3px 0 var(--ink);white-space:nowrap;}
+.ticket-quote.q-hello{top:72px;left:14px;transform:rotate(-3deg);}
+.ticket-quote.q-bye{right:10px;bottom:52px;background:var(--coral);border-radius:14px 14px 4px 14px;transform:rotate(3deg);}
+.ticket-bottom{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;padding:15px 20px 13px;border-top:2px dashed var(--line-strong);background:var(--white);}
+.ticket-half{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.ticket-half:last-child{text-align:right;align-items:flex-end;}
+.ticket-role{font-size:9.5px;font-weight:700;color:var(--muted);letter-spacing:.035em;line-height:1.65;}
+.ticket-half strong{font-size:22px;font-weight:900;line-height:1.38;}
+.ticket-half small{font-size:11px;font-weight:650;color:var(--ink-soft);line-height:1.55;}
+.ticket-divider{width:0;border-left:1.5px dashed var(--line-strong);margin:2px 0;}
+.ticket-serial{padding:8px 20px 11px;background:var(--white);font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.18em;color:var(--muted);text-align:center;}
+.hero-sticker{position:absolute;z-index:4;display:inline-flex;flex-direction:column;align-items:center;gap:1px;padding:8px 12px;border:1.5px solid var(--ink);border-radius:12px;box-shadow:2.5px 3px 0 var(--ink);font-size:12px;font-weight:800;line-height:1.35;text-align:center;white-space:nowrap;}
+.hero-sticker small{font-size:9px;font-weight:650;letter-spacing:.03em;line-height:1.45;}
+.sticker-one{top:2px;right:-5px;background:var(--yellow);transform:rotate(5deg);}
+.sticker-two{bottom:7px;left:-8px;background:var(--mint);transform:rotate(-5deg);}
+
+/* ============================================================
+   04 · 通用 SECTION 标题
+   ============================================================ */
+.section-head{max-width:760px;margin-bottom:clamp(30px,4vw,46px);}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:11.5px;font-weight:700;letter-spacing:.1em;color:var(--teal);}
+.eyebrow-no{display:inline-flex;align-items:center;justify-content:center;min-width:31px;padding:3px 7px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.05em;line-height:1.5;}
+.section-title{margin-top:14px;font-size:clamp(32px,4.1vw,50px);font-weight:850;line-height:1.28;letter-spacing:-.022em;}
+.section-title .hl{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.section-title .hl::after{content:"";position:absolute;z-index:-1;left:-2px;right:-3px;bottom:.07em;height:.34em;border-radius:2px;background:var(--yellow);transform:rotate(-1.1deg);}
+.section-title .hl.coral::after{background:var(--coral);opacity:.84;}
+.section-title .hl.mint::after{background:#b6d5c1;}
+.section-title .hl.light::after{background:rgba(255,253,247,.2);}
+.section-lede{margin-top:15px;max-width:700px;font-size:clamp(14.5px,1.25vw,16px);line-height:1.9;color:var(--muted);}
+.section-lede strong{color:var(--ink);font-weight:750;}
+.mini-label{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.11em;color:var(--teal);}
+
+/* ============================================================
+   05 · 三个生活比喻
+   ============================================================ */
+.life-section{overflow:clip;}
+.life-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:36px;align-items:stretch;}
+.life-card{position:relative;display:flex;flex-direction:column;gap:15px;min-width:0;padding:23px 23px 21px;background:var(--cream);border:2px solid var(--ink);border-radius:24px;box-shadow:5px 6px 0 var(--ink);transition:transform .22s ease,box-shadow .22s ease;}
+.life-card:nth-child(1){background:#fbf4e5;}
+.life-card:nth-child(2){background:#e8f0e1;}
+.life-card:nth-child(3){background:#f9eacb;}
+.life-card:hover{transform:translate(-3px,-3px);box-shadow:8px 9px 0 var(--ink);}
+.life-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+.life-index{display:inline-flex;align-items:center;gap:8px;margin-top:3px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted);line-height:1.5;}
+.life-index b{display:inline-flex;align-items:center;justify-content:center;min-width:29px;padding:2px 6px;border-radius:6px;background:var(--ink);color:var(--yellow);font-size:9.5px;letter-spacing:.05em;}
+.life-icon{width:68px;height:68px;flex:0 0 auto;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:18px;box-shadow:3px 4px 0 var(--ink);transform:rotate(3deg);}
+.life-icon svg{width:48px;height:48px;stroke:currentColor;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;}
+.life-card:nth-child(1) .life-icon{background:var(--yellow);transform:rotate(-3deg);}
+.life-card:nth-child(2) .life-icon{background:#b9d9c4;transform:rotate(2deg);}
+.life-card:nth-child(3) .life-icon{background:#f4b6a4;transform:rotate(-2deg);}
+.life-card h3{font-size:clamp(21px,2vw,25px);font-weight:850;line-height:1.38;letter-spacing:-.01em;}
+.life-card > p{font-size:14px;line-height:1.88;color:var(--ink-soft);}
+.life-map{margin-top:auto;padding-top:14px;border-top:1px dashed var(--line-strong);display:flex;flex-direction:column;gap:7px;}
+.life-map span{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:650;line-height:1.65;color:var(--ink-soft);}
+.life-map i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:23px;height:23px;flex:0 0 auto;border-radius:7px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1;}
+.life-bridge{position:relative;margin-top:36px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:18px 38px;padding:clamp(23px,3vw,34px);color:var(--cream);background:radial-gradient(circle at 90% 5%,rgba(242,193,78,.16),transparent 35%),linear-gradient(135deg,#0e3f36,#0b2b24);border:2px solid var(--ink);border-radius:26px;box-shadow:7px 8px 0 var(--coral);overflow:hidden;}
+.life-bridge::after{content:"~";position:absolute;right:22px;bottom:-52px;font-family:var(--font-mono);font-size:196px;font-weight:800;line-height:1;color:rgba(251,247,236,.055);pointer-events:none;}
+.life-bridge > *{position:relative;z-index:1;}
+.bridge-lead .mini-label{color:var(--yellow);}
+.bridge-lead h3{margin-top:9px;font-size:clamp(23px,2.4vw,29px);font-weight:850;line-height:1.42;color:var(--cream);}
+.bridge-lead p{margin-top:7px;font-size:13px;line-height:1.85;color:rgba(251,247,236,.72);}
+.bridge-pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:stretch;}
+.bridge-item{display:flex;flex-direction:column;gap:1px;min-width:0;padding:12px 15px;border:1px solid rgba(251,247,236,.21);border-radius:15px;background:rgba(251,247,236,.06);}
+.bridge-when{font-size:10.5px;color:rgba(251,247,236,.6);letter-spacing:.04em;line-height:1.6;}
+.bridge-item strong{font-size:21px;font-weight:850;color:var(--yellow);line-height:1.45;}
+.bridge-item small{font-size:12px;color:rgba(251,247,236,.83);line-height:1.65;}
+.bridge-arrow{align-self:center;color:rgba(251,247,236,.55);font-size:19px;}
+.bridge-foot{grid-column:2;display:flex;flex-wrap:wrap;gap:7px 17px;font-size:12px;font-weight:650;color:rgba(251,247,236,.8);}
+.bridge-foot span{display:inline-flex;align-items:center;gap:6px;}
+.bridge-foot span::before{content:"✦";color:var(--yellow);font-size:8px;}
+
+/* ============================================================
+   06 · 语法卡
+   ============================================================ */
+.grammar-section{background:linear-gradient(180deg,#eee5d3 0%,#f2eadb 100%);border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:clip;}
+.grammar-section::before{content:"~";position:absolute;right:-22px;top:18px;font-family:var(--font-mono);font-size:clamp(200px,30vw,420px);font-weight:800;line-height:1;color:rgba(20,38,31,.04);pointer-events:none;transform:rotate(-8deg);}
+.grammar-section .wrap{position:relative;z-index:1;}
+.grammar-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:stretch;}
+.rule-card{display:flex;flex-direction:column;min-width:0;background:var(--cream);border:2px solid var(--ink);border-radius:26px;overflow:hidden;box-shadow:7px 8px 0 var(--ink);}
+.rule-card-head{position:relative;display:flex;align-items:center;gap:14px;padding:19px 23px;border-bottom:2px solid var(--ink);overflow:hidden;}
+.rule-ctor .rule-card-head{background:var(--coral);color:var(--ink);}
+.rule-dtor .rule-card-head{background:var(--teal-deep);color:var(--cream);}
+.rule-card-head::after{content:"";position:absolute;width:150px;height:150px;border-radius:50%;right:-48px;top:-82px;background:rgba(255,253,247,.12);pointer-events:none;}
+.rule-stamp{position:relative;z-index:1;width:54px;height:54px;flex:0 0 auto;display:grid;place-items:center;border:1.5px solid currentColor;border-radius:16px;font-size:25px;font-weight:900;line-height:1;transform:rotate(-4deg);background:rgba(255,253,247,.13);}
+.rule-title{position:relative;z-index:1;min-width:0;}
+.rule-en{display:block;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.14em;line-height:1.5;opacity:.8;}
+.rule-title h3{font-size:clamp(26px,2.7vw,32px);font-weight:900;line-height:1.3;letter-spacing:-.01em;}
+.rule-motto{position:relative;z-index:1;margin-left:auto;font-size:11px;line-height:1.7;font-weight:650;text-align:right;opacity:.9;white-space:nowrap;}
+.rule-body{padding:21px 23px 23px;display:flex;flex-direction:column;gap:17px;flex:1;}
+.rule-code{border:1.5px solid var(--ink);border-radius:16px;overflow:hidden;box-shadow:3px 4px 0 var(--ink);}
+.code-window{background:#0c211c;color:#e9efdf;}
+.code-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 14px;background:#0a1c18;border-bottom:1px solid rgba(255,253,247,.12);font-family:var(--font-mono);font-size:9.5px;letter-spacing:.04em;color:rgba(255,253,247,.62);}
+.code-head-left{display:flex;align-items:center;gap:10px;min-width:0;}
+.code-file{color:var(--yellow);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.code-lang{color:rgba(255,253,247,.48);font-size:9px;letter-spacing:.08em;white-space:nowrap;}
+.code-pre{margin:0;padding:12px 0;overflow-x:auto;font-family:var(--font-mono);font-size:12.5px;line-height:1.8;scrollbar-width:thin;scrollbar-color:rgba(251,247,236,.25) transparent;tab-size:4;}
+.code-pre code{display:block;font-family:inherit;font-size:inherit;}
+.rule-code .code-pre{font-size:12px;line-height:1.78;padding:10px 0;}
+.numbered-code .code-line{display:flex;align-items:baseline;width:max-content;min-width:100%;padding:1px 16px 1px 0;border-left:3px solid transparent;white-space:pre;}
+.numbered-code .ln{flex:0 0 38px;width:38px;padding-right:11px;text-align:right;font-size:10.5px;color:rgba(233,239,223,.28);user-select:none;-webkit-user-select:none;}
+.numbered-code .src{white-space:pre;}
+.rule-list{display:flex;flex-direction:column;}
+.rule-list li{display:flex;align-items:flex-start;gap:11px;padding:9px 0;border-top:1px dashed var(--line);}
+.rule-list li:first-child{border-top:0;padding-top:0;}
+.rule-num{flex:0 0 auto;width:24px;height:24px;display:grid;place-items:center;margin-top:2px;border-radius:8px;background:rgba(20,38,31,.08);font-family:var(--font-mono);font-size:9.5px;font-weight:700;line-height:1;color:var(--ink);}
+.rule-text{min-width:0;}
+.rule-text strong{display:block;font-size:14px;font-weight:800;line-height:1.62;color:var(--ink);}
+.rule-text p{margin-top:1px;font-size:12.8px;line-height:1.75;color:var(--muted);}
+.rule-text p code{white-space:nowrap;}
+.rule-callout{margin-top:auto;display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border:1px dashed rgba(20,38,31,.37);border-radius:13px;background:var(--butter);font-size:12.2px;line-height:1.75;color:var(--ink-soft);}
+.rule-dtor .rule-callout{background:#dcebd9;}
+.callout-label{flex:0 0 auto;display:inline-flex;padding:1px 7px;border-radius:999px;background:var(--ink);color:var(--yellow);font-size:9.5px;font-weight:700;letter-spacing:.04em;line-height:1.75;white-space:nowrap;}
+.common-band{margin-top:26px;display:grid;grid-template-columns:auto 1fr;gap:12px 24px;align-items:center;padding:19px 23px;background:var(--white);border:1.5px solid var(--ink);border-radius:20px;box-shadow:4px 5px 0 var(--ink);}
+.common-lead{display:flex;flex-direction:column;gap:2px;}
+.common-lead strong{font-size:17px;font-weight:850;line-height:1.45;}
+.common-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;}
+.common-tags li{padding:4px 11px;border:1.5px solid var(--ink);border-radius:999px;background:var(--butter);font-size:11.5px;font-weight:700;line-height:1.65;white-space:nowrap;}
+.common-note{grid-column:1/-1;display:flex;align-items:flex-start;gap:9px;padding-top:12px;border-top:1px dashed var(--line-strong);font-size:12.5px;line-height:1.82;color:var(--ink-soft);}
+.note-icon{flex:0 0 auto;width:22px;height:22px;display:grid;place-items:center;margin-top:2px;border-radius:50%;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1;}
+.memory-line{margin-top:20px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 10px;text-align:center;font-size:13px;font-weight:650;color:var(--ink-soft);}
+.memory-tag{display:inline-flex;align-items:center;padding:3px 10px;border-radius:7px;background:var(--ink);color:var(--yellow);font-size:10px;font-weight:700;letter-spacing:.08em;line-height:1.8;transform:rotate(-2deg);}
+.memory-line em{font-style:normal;color:var(--ink);font-weight:800;}
+
+/* ============================================================
+   07 · 核心实验：生命周期观察窗
+   ============================================================ */
+.lab-section{position:relative;overflow:clip;color:var(--cream);background:radial-gradient(circle at 86% 4%,rgba(242,193,78,.17),transparent 28%),radial-gradient(circle at 4% 92%,rgba(234,101,72,.16),transparent 30%),linear-gradient(158deg,#0b2b25 0%,#103c33 55%,#0b2d26 100%);}
+.lab-section::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,247,236,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,247,236,.045) 1px,transparent 1px);background-size:46px 46px;-webkit-mask-image:radial-gradient(ellipse at 62% 22%,#000 0%,transparent 70%);mask-image:radial-gradient(ellipse at 62% 22%,#000 0%,transparent 70%);}
+.lab-section .wrap{position:relative;z-index:1;}
+.lab-section .eyebrow{color:var(--yellow);}
+.lab-section .eyebrow-no{background:var(--yellow);color:var(--ink);}
+.lab-section .section-title{color:#fff8e9;}
+.lab-section .section-title .hl::after{background:var(--coral);opacity:.95;}
+.lab-section .section-lede{color:rgba(251,247,236,.74);}
+.lab-section .section-lede strong{color:var(--yellow);}
+.lab-section :focus-visible{outline-color:var(--yellow);}
+.lab-shell{position:relative;border:2px solid #051612;border-radius:26px;background:var(--cream);color:var(--ink);box-shadow:10px 11px 0 var(--yellow),0 30px 72px rgba(0,0,0,.3);overflow:hidden;}
+.lab-bar{display:flex;align-items:center;flex-wrap:wrap;gap:9px 14px;min-height:52px;padding:8px 16px;background:#0a1c18;color:var(--cream);border-bottom:2px solid #051612;}
+.win-dots{display:flex;gap:6px;flex:0 0 auto;}
+.win-dots i{display:block;width:10px;height:10px;border-radius:50%;background:var(--coral);}
+.win-dots i:nth-child(2){background:var(--yellow);}
+.win-dots i:nth-child(3){background:#79bba4;}
+.lab-file{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:11.5px;font-weight:600;letter-spacing:.02em;color:rgba(251,247,236,.9);white-space:nowrap;}
+.cpp-badge{font-size:8px;letter-spacing:.05em;color:var(--yellow);padding:1px 5px;border:1px solid rgba(242,193,78,.35);border-radius:4px;background:rgba(242,193,78,.12);font-family:var(--font-mono);line-height:1.6;}
+.mode-switch{margin-left:auto;display:inline-flex;align-items:center;gap:3px;padding:3px;border:1px solid rgba(251,247,236,.18);border-radius:999px;background:rgba(251,247,236,.07);}
+.mode-btn{border:0;background:transparent;color:rgba(251,247,236,.72);padding:6px 12px;border-radius:999px;font-size:11.5px;font-weight:650;line-height:1.5;white-space:nowrap;transition:background .2s,color .2s;}
+.mode-btn:hover{color:var(--cream);}
+.mode-btn.is-active{background:var(--yellow);color:var(--ink);}
+.lab-grid{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);min-height:560px;}
+.lab-code-pane{display:flex;flex-direction:column;min-width:0;background:#0b1d18;color:#e9efdf;border-right:1.5px solid var(--ink);}
+.pane-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px 8px;}
+.pane-kicker{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;line-height:1.6;color:rgba(233,239,223,.46);}
+.pane-file{font-size:10.5px;font-weight:650;line-height:1.6;color:var(--yellow);}
+.lab-code-scroll{overflow-x:auto;padding:2px 0 10px;scrollbar-width:thin;scrollbar-color:rgba(251,247,236,.22) transparent;}
+.lab-code-pre{margin:0;padding:0;overflow:visible;font-family:var(--font-mono);font-size:12.3px;line-height:1.72;scrollbar-width:thin;}
+.lab-code-pre .numbered-code .code-line{padding:1.5px 18px 1.5px 0;transition:background .2s,border-color .2s;}
+.lab-code-pre .numbered-code .ln{flex-basis:37px;width:37px;padding-right:10px;font-size:10.5px;}
+.lab-code-pre .code-line.is-active{background:rgba(242,193,78,.14);border-left-color:var(--yellow);}
+.lab-code-pre .code-line.is-active .ln{color:var(--yellow);}
+.implicit-ghost{margin:5px 17px 12px;padding:10px 13px;border:1px dashed rgba(242,193,78,.55);border-radius:13px;background:rgba(242,193,78,.07);}
+.ghost-head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin-bottom:5px;font-size:10px;font-weight:650;line-height:1.7;letter-spacing:.03em;color:var(--yellow);}
+.ghost-head span:last-child{font-family:var(--font-mono);color:rgba(251,247,236,.5);}
+.ghost-code{margin:0;font-family:var(--font-mono);font-size:12px;line-height:1.85;color:#e9efdf;overflow-x:auto;scrollbar-width:thin;}
+.ghost-code code{display:block;font-family:inherit;font-size:inherit;white-space:pre;width:max-content;min-width:100%;}
+.implicit-ghost p{margin-top:6px;font-size:11.3px;line-height:1.72;color:rgba(251,247,236,.65);}
+.lab-caption{margin:auto 18px 15px;padding-top:11px;border-top:1px dashed rgba(251,247,236,.16);font-size:12px;line-height:1.76;color:rgba(251,247,236,.67);}
+.lab-caption strong{color:var(--yellow);font-weight:650;}
+.lab-stage-pane{min-width:0;display:flex;flex-direction:column;padding:15px 18px 16px;background:#f7f1e4;}
+.stage{flex:1;display:flex;flex-direction:column;min-width:0;}
+.stage-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:1px 3px 10px;}
+.stage .pane-kicker{color:var(--muted);}
+.step-badge{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;line-height:1.5;color:var(--muted);padding:3px 8px;border:1px solid var(--line-strong);border-radius:999px;white-space:nowrap;}
+.scope{flex:1;min-height:292px;display:flex;flex-direction:column;position:relative;border:1.5px solid var(--ink);border-radius:18px;background:radial-gradient(circle at 50% 45%,#fffdf7 0 34%,transparent 34.6%),linear-gradient(160deg,#f9f5e9,#eef0dc);overflow:hidden;box-shadow:3px 4px 0 rgba(20,38,31,.18);transition:border-color .25s,background .25s;}
+.scope::before{content:"";position:absolute;inset:8px;border:1px dashed rgba(20,38,31,.13);border-radius:12px;pointer-events:none;}
+.stage[data-step="3"] .scope{border-color:var(--coral-deep);}
+.stage[data-step="4"] .scope{border-style:dashed;}
+.scope-label{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 13px;background:rgba(20,38,31,.06);border-bottom:1px dashed rgba(20,38,31,.17);font-size:10.5px;color:var(--muted);line-height:1.6;}
+.scope-label code{font-size:11.5px;font-weight:700;color:var(--ink);}
+.scope-label span{font-size:9.5px;letter-spacing:.1em;}
+.scope-body{position:relative;z-index:1;flex:1;min-height:222px;display:flex;align-items:center;justify-content:center;padding:12px 14px 8px;}
+.empty-obj,.gone-obj{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px;text-align:center;}
+.empty-plus{width:54px;height:54px;display:grid;place-items:center;margin-bottom:3px;border:1.5px dashed var(--line-strong);border-radius:50%;background:rgba(255,253,247,.52);color:var(--muted);font-size:24px;line-height:1;}
+.empty-obj strong,.gone-obj strong{font-size:16px;font-weight:800;line-height:1.6;}
+.empty-obj small,.gone-obj small{max-width:270px;font-size:11.5px;line-height:1.75;color:var(--muted);}
+.empty-obj small code{white-space:nowrap;background:rgba(16,94,81,.08);padding:.06em .3em;border-radius:4px;color:#0a493f;}
+.gone-ring{width:64px;height:64px;display:grid;place-items:center;margin-bottom:3px;border:2px dashed var(--line-strong);border-radius:50%;background:rgba(255,253,247,.6);font-family:var(--font-mono);font-size:27px;line-height:1;color:var(--muted);}
+.scope-foot{position:relative;z-index:1;display:flex;align-items:center;gap:7px;padding:8px 13px;border-top:1px dashed rgba(20,38,31,.17);background:rgba(255,253,247,.46);font-size:10.5px;font-weight:600;line-height:1.65;color:var(--muted);}
+.scope-dot{width:7px;height:7px;flex:0 0 auto;border-radius:50%;background:#9aab9f;}
+.stage[data-step="1"] .scope-dot,.stage[data-step="2"] .scope-dot{background:#2b9c7d;box-shadow:0 0 0 4px rgba(43,156,125,.14);}
+.stage[data-step="3"] .scope-dot{background:var(--coral);box-shadow:0 0 0 4px rgba(234,101,72,.14);}
+.cat-scene{position:relative;width:100%;min-height:235px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-top:50px;}
+.cat-art-wrap{position:relative;z-index:1;width:min(176px,56%);display:flex;justify-content:center;filter:drop-shadow(0 10px 8px rgba(20,38,31,.08));}
+.cat-svg{width:100%;height:auto;overflow:visible;}
+.stage-cat{width:100%;}
+.speech{position:absolute;z-index:4;top:2px;left:50%;padding:8px 12px;border:1.5px solid var(--ink);border-radius:15px 15px 15px 4px;background:var(--white);box-shadow:2.5px 3px 0 var(--ink);font-size:13.5px;font-weight:750;line-height:1.35;white-space:nowrap;animation:bubbleIn .34s cubic-bezier(.2,.85,.3,1.25) both;}
+.speech::after{content:"";position:absolute;left:16px;bottom:-7px;width:10px;height:10px;background:inherit;border-right:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);transform:rotate(45deg);}
+.speech-hello{--tilt:-2deg;background:var(--white);transform:translateX(-50%) rotate(var(--tilt));}
+.speech-bye{--tilt:2deg;background:var(--coral);transform:translateX(-50%) rotate(var(--tilt));}
+.speech-bye::after{background:var(--coral);}
+.speech-quiet{--tilt:0deg;top:9px;max-width:calc(100% - 20px);border-style:dashed;border-radius:14px;background:rgba(255,253,247,.65);box-shadow:none;color:var(--muted);font-size:12px;font-weight:650;text-align:center;white-space:normal;transform:translateX(-50%) rotate(0deg);}
+.speech-quiet::after{display:none;}
+.obj-id{display:inline-flex;align-items:center;gap:6px;margin-top:2px;font-size:11px;font-weight:650;line-height:1.6;color:var(--ink-soft);}
+.obj-id::before{content:"";width:6px;height:6px;border-radius:50%;background:#2b9c7d;}
+.obj-id code{font-size:11.5px;font-weight:700;color:var(--ink);}
+.stage[data-step="1"] .cat-scene{animation:catArrive .38s cubic-bezier(.2,.8,.25,1.15) both;}
+.stage[data-step="2"] .cat-art-wrap{animation:catBreathe 2.4s ease-in-out infinite;transform-origin:50% 100%;}
+.stage[data-step="2"] .cat-eye{animation:catBlink 3.4s ease-in-out infinite;}
+.stage[data-step="2"] .obj-id::before{box-shadow:0 0 0 4px rgba(43,156,125,.15);}
+.stage[data-step="3"] .cat-art-wrap{opacity:.93;}
+.stage-status{display:flex;align-items:flex-start;gap:10px;min-height:74px;margin-top:11px;padding:10px 13px;border:1.5px solid var(--ink);border-radius:14px;background:var(--white);box-shadow:3px 4px 0 rgba(20,38,31,.18);}
+.status-kicker{flex:0 0 auto;display:inline-flex;align-items:center;margin-top:2px;padding:2px 8px;border-radius:6px;background:var(--ink);color:var(--yellow);font-size:9.5px;font-weight:700;letter-spacing:.06em;line-height:1.7;}
+.status-copy{min-width:0;}
+.status-copy strong{display:block;font-size:14px;font-weight:850;line-height:1.55;}
+.status-copy p{margin-top:2px;font-size:11.8px;line-height:1.7;color:var(--muted);}
+.console{margin-top:11px;border:1.5px solid var(--ink);border-radius:15px;overflow:hidden;background:#0b201b;color:#e7ecd9;box-shadow:3px 4px 0 rgba(20,38,31,.22);}
+.console-head{display:flex;justify-content:space-between;align-items:center;padding:7px 13px;border-bottom:1px dashed rgba(251,247,236,.15);font-family:var(--font-mono);font-size:9.5px;font-weight:650;letter-spacing:.08em;line-height:1.6;color:rgba(233,239,223,.56);}
+.console-led{display:inline-flex;align-items:center;gap:6px;color:#8fd4b9;}
+.console-led i{display:block;width:6px;height:6px;border-radius:50%;background:#77cdb0;}
+.console-body{min-height:68px;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:8px 13px 9px;font-family:var(--font-mono);font-size:12px;line-height:1.8;}
+.console-line{display:flex;align-items:baseline;gap:8px;color:#f2eddd;}
+.console-prompt{color:var(--yellow);font-weight:700;}
+.console-placeholder{color:rgba(233,239,223,.38);}
+.console-ghost{color:#aabcb0;}
+.console-ghost .console-prompt{color:rgba(242,193,78,.55);}
+.lab-controlbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 16px;padding:14px 18px;border-top:2px solid var(--ink);background:#f3eddf;}
+.counters{display:flex;align-items:center;flex-wrap:wrap;gap:8px 11px;}
+.counter{display:inline-flex;align-items:center;gap:6px;padding:5px 11px 5px 7px;border:1.5px solid var(--ink);border-radius:999px;background:var(--white);font-size:11.5px;font-weight:650;line-height:1.5;white-space:nowrap;}
+.counter-tag{padding:2px 8px;border-radius:999px;font-size:9.5px;font-weight:700;line-height:1.6;}
+.tag-ctor{background:var(--coral);color:var(--ink);}
+.tag-dtor{background:var(--teal-deep);color:var(--cream);}
+.counter strong{min-width:13px;font-family:var(--font-mono);font-size:16px;font-weight:800;line-height:1;text-align:center;}
+.counter small{font-size:9.5px;color:var(--muted);}
+.counter.is-bump strong{animation:countPop .28s ease;}
+.counter-hint{font-size:10px;line-height:1.6;color:var(--muted);}
+.transport{display:flex;align-items:center;flex-wrap:wrap;gap:7px;}
+.lab-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:7px 13px;border:1.5px solid var(--ink);border-radius:999px;background:var(--white);color:var(--ink);font-size:12px;font-weight:700;line-height:1.35;white-space:nowrap;transition:transform .18s,box-shadow .18s,background .18s,opacity .18s;}
+.lab-btn:hover:not(:disabled){transform:translateY(-2px);}
+.lab-btn:disabled{opacity:.36;cursor:not-allowed;}
+.lab-btn-ghost{background:transparent;}
+.lab-btn-play{background:var(--butter);}
+.lab-btn-play.is-playing{background:var(--yellow);}
+.lab-btn-next{background:var(--ink);color:var(--cream);box-shadow:3px 3px 0 var(--coral);}
+.lab-btn-next:hover:not(:disabled){box-shadow:4px 5px 0 var(--coral);}
+.lab-timeline{padding:14px 18px 17px;border-top:1px solid var(--line);background:var(--cream);}
+.timeline-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px 12px;margin-bottom:4px;}
+.lab-timeline .pane-kicker{color:var(--muted);}
+.timeline-hint{font-size:9.5px;line-height:1.6;color:var(--muted);}
+.timeline-track{height:4px;margin:8px 10% 13px;border-radius:999px;background:rgba(20,38,31,.1);overflow:hidden;}
+#timelineProgress{display:block;width:0;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--teal),var(--yellow),var(--coral));transition:width .32s ease;}
+.timeline-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;}
+.timeline-node{width:100%;display:flex;flex-direction:column;align-items:center;gap:5px;padding:3px 2px;border:0;border-radius:10px;background:transparent;color:var(--muted);text-align:center;}
+.node-dot{width:27px;height:27px;display:grid;place-items:center;border:1.5px solid var(--line-strong);border-radius:50%;background:var(--white);color:var(--muted);font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1;transition:transform .2s,background .2s,border-color .2s,color .2s,box-shadow .2s;}
+.timeline-node:hover .node-dot{transform:translateY(-2px);}
+.node-copy{display:flex;flex-direction:column;gap:1px;line-height:1.45;}
+.node-copy strong{font-size:11px;font-weight:700;color:var(--ink-soft);}
+.node-copy small{font-size:9px;line-height:1.55;color:var(--muted);}
+.timeline-node.is-done .node-dot{background:var(--mint);border-color:var(--ink);color:var(--ink);}
+.timeline-node.is-done .node-copy strong{color:var(--ink);}
+.timeline-node.is-active .node-dot{background:var(--yellow);border-color:var(--ink);color:var(--ink);box-shadow:2px 2px 0 var(--ink);transform:translateY(-2px);}
+.timeline-node.is-active .node-copy strong{color:var(--ink);font-weight:850;}
+.timeline-node.is-active .node-copy small{color:var(--ink-soft);}
+.lab-notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-top:24px;}
+.lab-note{display:flex;align-items:flex-start;gap:11px;padding:13px 15px;border:1px solid rgba(251,247,236,.16);border-radius:16px;background:rgba(251,247,236,.055);}
+.lab-note > span{flex:0 0 auto;margin-top:2px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--yellow);line-height:1.8;}
+.lab-note p{font-size:12px;line-height:1.82;color:rgba(251,247,236,.68);}
+.lab-note p strong{color:var(--cream);font-weight:750;}
+
+/* ============================================================
+   08 · Person 示例
+   ============================================================ */
+.person-section{overflow:clip;}
+.person-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:24px;align-items:start;}
+.person-code{border:2px solid var(--ink);border-radius:22px;overflow:hidden;box-shadow:7px 8px 0 var(--ink);min-width:0;}
+.person-code .code-head{padding:11px 16px;background:#091b16;border-bottom:1.5px solid #061410;font-size:10px;}
+.person-code .code-head-left{gap:14px;}
+.copy-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid rgba(251,247,236,.24);border-radius:999px;background:rgba(251,247,236,.07);color:var(--cream);font-size:10px;font-weight:650;line-height:1.4;white-space:nowrap;transition:background .2s,border-color .2s;}
+.copy-btn:hover{background:rgba(242,193,78,.16);border-color:rgba(242,193,78,.5);}
+.copy-btn:focus-visible{outline-color:var(--yellow);}
+.person-code .code-pre{padding:13px 0 15px;font-size:12.5px;line-height:1.78;}
+.person-code .numbered-code .ln{flex-basis:42px;width:42px;padding-right:13px;}
+.code-foot{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:10px 16px;border-top:1px dashed rgba(251,247,236,.15);font-size:10px;line-height:1.65;color:rgba(233,239,223,.56);}
+.foot-dot{width:6px;height:6px;flex:0 0 auto;border-radius:50%;background:#77cdb0;box-shadow:0 0 0 3px rgba(119,205,176,.12);}
+.person-side{display:flex;flex-direction:column;gap:15px;min-width:0;}
+.run-card{padding:16px 18px 16px;border:2px solid var(--ink);border-radius:20px;background:var(--ink);color:#ecf0df;box-shadow:5px 6px 0 var(--coral);}
+.run-head{display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px dashed rgba(251,247,236,.18);font-family:var(--font-mono);font-size:10px;font-weight:650;line-height:1.7;color:rgba(251,247,236,.6);}
+.run-head code{margin-left:auto;font-size:9.5px;color:var(--yellow);white-space:nowrap;}
+.run-dot{width:7px;height:7px;flex:0 0 auto;border-radius:50%;background:#7bcdb0;}
+.run-output{padding:11px 0 8px;font-family:var(--font-mono);font-size:13px;font-weight:600;line-height:2.05;}
+.run-line{display:flex;align-items:baseline;gap:9px;color:var(--cream);}
+.run-line-second{color:var(--yellow);}
+.run-prompt{color:var(--coral);font-weight:700;opacity:.9;}
+.run-caption{padding-top:9px;border-top:1px dashed rgba(251,247,236,.16);font-size:12px;line-height:1.8;color:rgba(251,247,236,.7);}
+.run-caption code{background:rgba(251,247,236,.1);color:var(--yellow);white-space:nowrap;}
+.person-notes{display:flex;flex-direction:column;gap:8px;}
+.person-note{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1.5px solid var(--line-strong);border-radius:14px;background:var(--white);}
+.pn-num{flex:0 0 auto;width:25px;height:25px;display:grid;place-items:center;margin-top:2px;border-radius:8px;background:var(--teal);color:var(--cream);font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1;}
+.person-note strong{display:block;font-size:13px;font-weight:800;line-height:1.6;}
+.person-note p{margin-top:1px;font-size:12px;line-height:1.78;color:var(--muted);}
+.extra-details{margin-top:22px;border:1.5px solid var(--ink);border-radius:18px;background:#f8edce;overflow:hidden;}
+.extra-details summary{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:14px 18px;list-style:none;cursor:pointer;font-size:13px;font-weight:750;line-height:1.7;}
+.extra-details summary::-webkit-details-marker{display:none;}
+.extra-details summary::before{content:"＋";flex:0 0 auto;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:14px;line-height:1;}
+.extra-details[open] summary::before{content:"−";}
+.extra-tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.06em;line-height:1.8;}
+.extra-body{padding:0 18px 16px 50px;font-size:12.8px;line-height:1.9;color:var(--ink-soft);}
+.extra-body strong{font-weight:750;color:var(--ink);}
+
+/* ============================================================
+   09 · 作用域时机
+   ============================================================ */
+.timing-section{background:linear-gradient(180deg,#e4ecdf 0%,#e9efe2 100%);border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;}
+.timing-section::before{content:"";position:absolute;right:-130px;top:36px;width:380px;height:380px;border-radius:50%;border:1px dashed rgba(20,38,31,.15);pointer-events:none;}
+.timing-section .wrap{position:relative;z-index:1;}
+.timing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:stretch;}
+.timing-card{display:flex;flex-direction:column;min-width:0;padding:21px 22px 20px;border:2px solid var(--ink);border-radius:24px;background:var(--cream);box-shadow:5px 6px 0 var(--ink);}
+.timing-card-b{background:#fff9ed;}
+.timing-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:9px 13px;margin-bottom:14px;}
+.timing-kicker{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.09em;line-height:1.7;color:var(--teal);}
+.timing-head h3{margin-top:4px;font-size:clamp(20px,2vw,24px);font-weight:850;line-height:1.4;}
+.timing-verdict{display:inline-flex;align-items:center;padding:4px 10px;border:1.5px solid var(--ink);border-radius:999px;font-size:10.5px;font-weight:700;line-height:1.6;white-space:nowrap;}
+.timing-card-a .timing-verdict{background:var(--mint);}
+.timing-card-b .timing-verdict{background:var(--butter);}
+.event-list{display:flex;flex-direction:column;margin:2px 0 14px;}
+.event{position:relative;display:flex;align-items:flex-start;gap:10px;padding-bottom:12px;}
+.event:last-child{padding-bottom:0;}
+.event::before{content:"";position:absolute;left:12px;top:26px;bottom:-2px;width:1.5px;background:repeating-linear-gradient(to bottom,var(--line-strong) 0 4px,transparent 4px 8px);}
+.event:last-child::before{display:none;}
+.event-no{position:relative;z-index:1;flex:0 0 auto;width:25px;height:25px;display:grid;place-items:center;margin-top:1px;border:1.5px solid var(--ink);border-radius:50%;background:var(--white);font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1;}
+.event.is-key .event-no{background:var(--yellow);}
+.event.is-key.event-dtor .event-no{background:var(--coral);}
+.event-text{min-width:0;}
+.event-text strong{display:block;font-size:13px;font-weight:800;line-height:1.65;}
+.event-text small{display:block;font-size:11.8px;line-height:1.72;color:var(--muted);}
+.terminal-mini{margin-top:auto;padding:10px 13px;border-radius:14px;background:var(--ink);color:var(--cream);overflow:hidden;}
+.mini-term-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;font-family:var(--font-mono);font-size:9px;font-weight:650;letter-spacing:.06em;line-height:1.6;color:rgba(251,247,236,.52);}
+.mini-term-warn{color:var(--yellow);}
+.terminal-mini p{display:flex;align-items:baseline;gap:8px;font-family:var(--font-mono);font-size:11.8px;font-weight:600;line-height:1.9;color:var(--cream);}
+.terminal-mini p > span:first-child{color:var(--yellow);}
+.terminal-mini p em{font-family:var(--font-body);font-style:normal;font-size:10px;font-weight:600;line-height:1.6;color:var(--yellow);margin-left:3px;}
+.terminal-mini .ghost-line{color:#c4d1c5;}
+.terminal-mini .ghost-line em{border-bottom:1px dashed rgba(242,193,78,.55);}
+.timing-key{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:15px 22px;margin-top:26px;padding:21px 25px;border:2px solid var(--ink);border-radius:22px;background:var(--ink);color:var(--cream);box-shadow:6px 7px 0 var(--coral);overflow:hidden;}
+.key-mark{position:absolute;left:15px;top:-20px;font-family:Georgia,"Times New Roman",serif;font-size:96px;line-height:1;color:rgba(242,193,78,.2);pointer-events:none;}
+.timing-key p{position:relative;z-index:1;flex:1;min-width:250px;font-size:13px;line-height:1.9;color:rgba(251,247,236,.78);}
+.timing-key p strong{color:var(--cream);font-weight:800;}
+.timing-key p em{font-style:normal;color:var(--yellow);font-weight:700;border-bottom:1px dashed rgba(242,193,78,.5);}
+.key-stamp{position:relative;z-index:1;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 14px;border:1.5px solid var(--yellow);border-radius:14px;background:rgba(242,193,78,.08);color:var(--yellow);font-size:10.5px;font-weight:650;line-height:1.5;text-align:center;transform:rotate(-3deg);}
+.key-stamp strong{font-size:17px;font-weight:900;letter-spacing:.02em;line-height:1.45;}
+
+/* ============================================================
+   10 · 口诀与测验
+   ============================================================ */
+.recap-section{padding:36px 0;background:var(--ink);color:var(--cream);}
+.recap-wrap{display:grid;grid-template-columns:minmax(0,.6fr) minmax(0,1.4fr);align-items:center;gap:20px 38px;}
+.recap-title .mini-label{color:var(--yellow);}
+.recap-title h2{margin-top:6px;font-size:clamp(23px,2.5vw,31px);font-weight:850;line-height:1.4;}
+.recap-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;}
+.recap-list li{display:flex;align-items:flex-start;gap:9px;padding:11px 12px;border:1px solid rgba(251,247,236,.16);border-radius:14px;background:rgba(251,247,236,.055);}
+.recap-list li > span{flex:0 0 auto;margin-top:3px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;line-height:1.8;color:var(--yellow);}
+.recap-list div{font-size:11.8px;line-height:1.8;color:rgba(251,247,236,.75);}
+.recap-list strong{color:var(--cream);font-weight:750;}
+.quiz-section{background:radial-gradient(circle at 94% 8%,rgba(242,193,78,.24),transparent 23%),var(--paper);overflow:clip;}
+.quiz-head{max-width:740px;}
+.quiz-shell{position:relative;border:2px solid var(--ink);border-radius:26px;background:var(--cream);box-shadow:8px 9px 0 var(--ink);overflow:hidden;scroll-margin-top:104px;}
+.quiz-top{display:flex;align-items:center;flex-wrap:wrap;gap:9px 16px;padding:13px 21px;background:#f2ead9;border-bottom:1.5px dashed var(--line-strong);}
+.quiz-top-left{display:flex;align-items:center;flex-wrap:wrap;gap:6px 15px;}
+.quiz-top .mini-label{color:var(--teal);}
+.quiz-progress-text{font-size:11.5px;font-weight:650;line-height:1.6;color:var(--muted);}
+.quiz-progress-text strong{font-family:var(--font-mono);font-size:13.5px;color:var(--ink);}
+.quiz-dots{display:flex;align-items:center;gap:5px;margin-left:auto;}
+.quiz-dot{width:28px;height:28px;display:grid;place-items:center;padding:0;border:1.5px solid var(--line-strong);border-radius:50%;background:var(--white);color:var(--muted);font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1;transition:transform .18s,background .18s,border-color .18s,color .18s,box-shadow .18s;}
+.quiz-dot:hover{transform:translateY(-2px);border-color:var(--ink);}
+.quiz-dot.is-current{border-color:var(--ink);background:var(--yellow);color:var(--ink);box-shadow:2px 2px 0 var(--ink);}
+.quiz-dot.is-correct{background:var(--teal);border-color:var(--ink);color:var(--cream);}
+.quiz-dot.is-wrong{background:var(--coral);border-color:var(--ink);color:var(--ink);}
+.quiz-dot.is-correct.is-current,.quiz-dot.is-wrong.is-current{box-shadow:2px 2px 0 var(--ink);}
+.quiz-score{font-size:11.5px;font-weight:650;line-height:1.6;color:var(--muted);white-space:nowrap;}
+.quiz-score strong{font-family:var(--font-mono);font-size:20px;font-weight:800;line-height:1;color:var(--ink);}
+.quiz-score span{font-size:10px;color:var(--muted);}
+.quiz-view{padding:clamp(19px,3.1vw,33px);}
+.quiz-card{animation:quizIn .26s ease both;}
+.quiz-tags{display:flex;align-items:center;flex-wrap:wrap;gap:7px 10px;margin-bottom:10px;}
+.quiz-tag{display:inline-flex;align-items:center;gap:7px;padding:3px 10px;border:1.5px solid var(--ink);border-radius:999px;background:var(--butter);font-size:10px;font-weight:700;letter-spacing:.035em;line-height:1.65;}
+.quiz-tag-no{display:inline-flex;padding:1px 5px;border-radius:4px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:9px;letter-spacing:.02em;line-height:1.7;}
+.quiz-type{font-size:10px;font-weight:600;line-height:1.7;color:var(--muted);}
+.quiz-question{max-width:920px;font-size:clamp(18.5px,2.1vw,24px);font-weight:850;line-height:1.56;letter-spacing:-.008em;}
+.quiz-question:focus{outline:none;}
+.quiz-snippet{margin:15px 0 0;padding:12px 15px;border:1.5px solid var(--ink);border-radius:15px;background:#0b1f1a;color:#e9efdf;font-family:var(--font-mono);font-size:12px;line-height:1.72;overflow-x:auto;scrollbar-width:thin;scrollbar-color:rgba(251,247,236,.24) transparent;}
+.quiz-snippet code{display:block;width:max-content;min-width:100%;font-family:inherit;font-size:inherit;white-space:pre;}
+.quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px;}
+.quiz-opt{display:flex;align-items:flex-start;gap:10px;width:100%;min-width:0;min-height:56px;padding:12px 13px;border:1.5px solid var(--line-strong);border-radius:15px;background:var(--white);color:var(--ink);text-align:left;line-height:1.65;transition:transform .18s,border-color .18s,box-shadow .18s,background .18s,opacity .18s;}
+.quiz-opt:hover:not(:disabled){transform:translateY(-2px);border-color:var(--ink);box-shadow:3px 3px 0 var(--ink);}
+.quiz-opt:disabled{cursor:default;}
+.quiz-opt:focus-visible{outline-color:var(--teal);}
+.opt-letter{flex:0 0 auto;width:28px;height:28px;display:grid;place-items:center;margin-top:1px;border:1.5px solid var(--line-strong);border-radius:9px;background:#f6f0e3;color:var(--ink-soft);font-family:var(--font-mono);font-size:10.5px;font-weight:700;line-height:1;}
+.opt-body{flex:1;min-width:0;font-size:13px;font-weight:600;}
+.opt-body > code:not(.opt-code){font-family:var(--font-mono);font-size:.9em;background:rgba(16,94,81,.08);color:#0a493f;padding:.1em .35em;border-radius:5px;white-space:nowrap;}
+.opt-code{display:block;margin:-3px 0;padding:7px 9px;border-radius:9px;background:#0b1f1a;color:#e9efdf;font-family:var(--font-mono);font-size:11.5px;font-weight:500;line-height:1.65;white-space:pre;overflow-x:auto;scrollbar-width:thin;}
+.opt-out{display:inline-block;padding:2px 10px;border:1px dashed var(--line-strong);border-radius:8px;background:#f8f2e5;font-family:var(--font-mono);font-size:14.5px;font-weight:700;letter-spacing:.11em;line-height:1.7;}
+.quiz-opt.is-correct{border-color:var(--teal-deep);background:#e0efe2;box-shadow:3px 3px 0 var(--teal-deep);}
+.quiz-opt.is-correct .opt-letter{background:var(--teal-deep);border-color:var(--teal-deep);color:var(--cream);}
+.quiz-opt.is-wrong{border-color:var(--coral-deep);background:#fbe3da;box-shadow:3px 3px 0 var(--coral-deep);}
+.quiz-opt.is-wrong .opt-letter{background:var(--coral);border-color:var(--ink);color:var(--ink);}
+.quiz-opt.is-muted{opacity:.6;}
+.quiz-feedback{margin-top:15px;padding:13px 15px;border:1.5px solid var(--ink);border-radius:16px;background:#eff5e9;scroll-margin-top:102px;}
+.quiz-feedback.is-no{background:#fdf0e8;border-color:var(--coral-deep);}
+.quiz-feedback:focus{outline:none;}
+.feedback-top{display:flex;align-items:center;flex-wrap:wrap;gap:7px 12px;margin-bottom:6px;}
+.feedback-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--teal-deep);color:var(--cream);font-size:10.5px;font-weight:750;line-height:1.7;}
+.quiz-feedback.is-no .feedback-badge{background:var(--coral-deep);}
+.feedback-pick{font-size:10px;font-weight:650;line-height:1.7;letter-spacing:.04em;color:var(--muted);}
+.feedback-reason{font-size:13px;font-weight:650;line-height:1.85;color:var(--ink);}
+.feedback-rule{display:flex;align-items:flex-start;gap:9px;margin-top:9px;padding-top:9px;border-top:1px dashed var(--line-strong);font-size:12px;line-height:1.85;color:var(--ink-soft);}
+.feedback-rule > span{flex:0 0 auto;padding:1px 8px;border-radius:6px;background:rgba(20,38,31,.08);font-size:9.5px;font-weight:700;line-height:1.8;white-space:nowrap;}
+.feedback-rule p{min-width:0;}
+.quiz-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px 13px;margin-top:17px;padding-top:14px;border-top:1px dashed var(--line-strong);}
+.quiz-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:8px 16px;border:1.5px solid var(--ink);border-radius:999px;background:var(--white);color:var(--ink);font-size:12px;font-weight:750;line-height:1.4;text-decoration:none;white-space:nowrap;transition:transform .18s,box-shadow .18s,opacity .18s,background .18s;}
+.quiz-btn:hover:not(:disabled){transform:translateY(-2px);}
+.quiz-btn:disabled{opacity:.36;cursor:not-allowed;}
+.quiz-btn-primary{background:var(--ink);color:var(--cream);box-shadow:3px 4px 0 var(--coral);}
+.quiz-btn-primary:hover:not(:disabled){box-shadow:4px 5px 0 var(--coral);}
+.quiz-btn-ghost{background:transparent;}
+.quiz-btn:focus-visible{outline-color:var(--teal);}
+.quiz-hint{flex:1;min-width:110px;font-size:11px;line-height:1.7;text-align:center;color:var(--muted);}
+.quiz-result{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px 30px;}
+.result-kicker{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.12em;line-height:1.7;color:var(--teal);}
+.result-main h3{margin-top:7px;font-size:clamp(25px,3.1vw,37px);font-weight:900;line-height:1.32;letter-spacing:-.02em;}
+.result-main h3:focus{outline:none;}
+.result-desc{max-width:640px;margin-top:10px;font-size:13.5px;line-height:1.9;color:var(--muted);}
+.result-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px;}
+.score-seal{position:relative;width:148px;height:148px;flex:0 0 auto;display:grid;place-items:center;border-radius:50%;background:conic-gradient(var(--coral) calc(var(--pct) * 1%),#e7deca 0);box-shadow:5px 6px 0 var(--ink);}
+.score-seal::before{content:"";position:absolute;inset:10px;border:1.5px solid var(--ink);border-radius:50%;background:var(--cream);}
+.score-seal > div{position:relative;z-index:1;display:flex;align-items:baseline;gap:2px;font-family:var(--font-mono);line-height:1;}
+.score-seal strong{font-size:48px;font-weight:800;letter-spacing:-.06em;}
+.score-seal div span{font-size:15px;font-weight:700;color:var(--muted);}
+.score-seal small{position:absolute;z-index:1;left:0;right:0;bottom:28px;text-align:center;font-size:9.5px;font-weight:650;letter-spacing:.15em;color:var(--muted);line-height:1.5;}
+.result-review{margin-top:22px;padding-top:16px;border-top:1.5px dashed var(--line-strong);}
+.review-head{margin-bottom:8px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.09em;line-height:1.7;color:var(--muted);}
+.review-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;}
+.review-btn{width:100%;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:9px 10px;border:1.5px solid var(--line-strong);border-radius:12px;background:var(--white);text-align:left;transition:transform .18s,border-color .18s;}
+.review-btn:hover{transform:translateY(-2px);border-color:var(--ink);}
+.rv-top{display:flex;align-items:center;justify-content:space-between;gap:7px;width:100%;}
+.rv-no{font-family:var(--font-mono);font-size:9.5px;font-weight:700;line-height:1.6;color:var(--muted);}
+.review-status{width:19px;height:19px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-size:10px;font-weight:800;line-height:1;}
+.review-btn.is-ok .review-status{background:var(--teal);color:var(--cream);}
+.review-btn.is-no .review-status{background:var(--coral);color:var(--ink);}
+.review-btn strong{font-size:11px;font-weight:700;line-height:1.55;color:var(--ink);}
+.noscript-note{padding:20px;font-size:13px;line-height:1.8;color:var(--muted);}
+
+/* ============================================================
+   11 · 代码着色、页脚、动画与响应式
+   ============================================================ */
+.tok-keyword,.tok-op{color:#ffad8f;}
+.tok-type,.tok-class{color:#96ddcf;}
+.tok-builtin{color:#f4cf7b;}
+.tok-fn{color:#f7d687;}
+.tok-string{color:#c9e4a6;}
+.tok-number{color:#ffc09e;}
+.tok-comment{color:#83968c;font-style:italic;}
+.tok-pre{color:#a9c8b9;}
+.tok-punc{color:#d9e1d8;}
+.tok-tilde{color:#ffd166;font-weight:800;}
+.site-footer{padding:27px 0;background:var(--ink);color:rgba(251,247,236,.62);border-top:4px solid var(--yellow);}
+.footer-wrap{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px 24px;}
+.footer-brand{display:inline-flex;align-items:center;gap:9px;color:var(--cream);font-size:12px;font-weight:750;letter-spacing:.05em;text-decoration:none;}
+.footer-brand span:first-child{font-family:var(--font-mono);font-size:17px;line-height:1;color:var(--yellow);}
+.footer-note{font-size:11px;line-height:1.8;color:rgba(251,247,236,.52);}
+.footer-top-link{font-size:11px;font-weight:650;line-height:1.7;color:var(--yellow);text-decoration:none;border-bottom:1px solid rgba(242,193,78,.4);padding-bottom:1px;}
+.site-footer :focus-visible{outline-color:var(--yellow);}
+
+@keyframes catBlink{0%,43%,47%,100%{transform:scaleY(1);}45%{transform:scaleY(.1);}}
+@keyframes catBreathe{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-3px) scale(1.012);}}
+@keyframes catArrive{0%{opacity:0;transform:translateY(15px) scale(.87);}70%{opacity:1;transform:translateY(-3px) scale(1.025);}100%{opacity:1;transform:none;}}
+@keyframes bubbleIn{from{opacity:0;transform:translateX(-50%) translateY(8px) scale(.9) rotate(var(--tilt,0deg));}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1) rotate(var(--tilt,0deg));}}
+@keyframes countPop{0%{transform:scale(1);}45%{transform:scale(1.45);color:var(--coral);}100%{transform:scale(1);}}
+@keyframes quizIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+@media (max-width:1080px){
+  .header-tag{display:none;}
+  .nav-link{padding:6px 8px;font-size:12px;}
+  .hero-big{font-size:clamp(96px,13.5vw,156px);}
+}
+@media (max-width:980px){
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:32px;}
+  .hero-copy{max-width:760px;}
+  .hero-art{justify-self:center;max-width:475px;margin-top:2px;}
+  .hero-pre{font-size:12.5px;}
+  .person-grid{grid-template-columns:minmax(0,1fr);}
+  .person-side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;}
+  .person-notes{height:100%;}
+  .recap-wrap{grid-template-columns:minmax(0,1fr);gap:15px;}
+}
+@media (max-width:900px){
+  .life-grid{grid-template-columns:minmax(0,1fr);max-width:640px;margin-inline:auto;}
+  .life-bridge{grid-template-columns:minmax(0,1fr);gap:16px;}
+  .bridge-foot{grid-column:auto;}
+  .grammar-grid{grid-template-columns:minmax(0,1fr);}
+  .common-band{grid-template-columns:minmax(0,1fr);gap:10px;}
+  .common-tags{justify-content:flex-start;}
+  .lab-grid{grid-template-columns:minmax(0,1fr);min-height:0;}
+  .lab-code-pane{border-right:0;border-bottom:1.5px solid var(--ink);}
+  .lab-notes{grid-template-columns:minmax(0,1fr);gap:10px;}
+  .timing-grid{grid-template-columns:minmax(0,1fr);}
+  .recap-list{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .review-list{grid-template-columns:repeat(3,minmax(0,1fr));}
+}
+@media (max-width:760px){
+  html{scroll-padding-top:110px;}
+  .nav-shell{flex-wrap:wrap;min-height:0;padding:9px 0 7px;gap:3px 12px;width:calc(100% - 32px);}
+  .brand-text small{display:none;}
+  .chapter-nav{order:3;width:100%;margin-left:0;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;}
+  .chapter-nav::-webkit-scrollbar{display:none;}
+  .nav-link{padding:5px 9px;}
+  .hero-tags{gap:8px 19px;}
+  .quiz-options{grid-template-columns:minmax(0,1fr);}
+  .quiz-result{grid-template-columns:minmax(0,1fr);}
+  .score-seal{justify-self:center;order:-1;width:128px;height:128px;}
+  .score-seal strong{font-size:42px;}
+  .score-seal small{bottom:23px;}
+  .quiz-hint{order:3;flex-basis:100%;text-align:left;}
+  .quiz-actions .quiz-btn-ghost{margin-right:auto;}
+  .person-side{grid-template-columns:minmax(0,1fr);}
+  .node-copy small{display:none;}
+  .timeline-track{margin-inline:6%;}
+}
+@media (max-width:620px){
+  .wrap{width:calc(100% - 32px);}
+  .section{padding:58px 0;}
+  .section-title{font-size:clamp(29px,8.1vw,38px);}
+  .section-lede{font-size:14px;}
+  .hero{padding-top:34px;padding-bottom:54px;}
+  .hero-kicker{font-size:10.5px;padding-right:10px;}
+  .kicker-en{display:none;}
+  .hero-big{font-size:clamp(92px,26vw,122px);}
+  .hero-pre{font-size:11.5px;letter-spacing:.18em;margin-bottom:10px;}
+  .hero-sub{font-size:20px;margin-top:17px;}
+  .hero-lead{font-size:14.5px;margin-top:15px;}
+  .hero-actions{margin-top:21px;gap:8px 16px;}
+  .btn{min-height:46px;font-size:13px;padding:9px 17px;}
+  .btn-quiet{font-size:12.5px;min-height:42px;}
+  .hero-tags{margin-top:22px;gap:8px 16px;}
+  .hero-art{padding:20px 12px 23px;}
+  .ticket-stage{min-height:258px;padding-inline:10px;}
+  .hero-cat{width:min(210px,60%);}
+  .ticket-stage-copy{top:13px;left:17px;}
+  .ticket-quote{font-size:11px;padding:6px 9px;}
+  .ticket-quote.q-hello{top:64px;left:9px;}
+  .ticket-quote.q-bye{bottom:47px;right:8px;}
+  .ticket-top{padding:10px 16px;font-size:8px;letter-spacing:.07em;}
+  .ticket-bottom{padding:13px 16px 12px;gap:9px;}
+  .ticket-half strong{font-size:20px;}
+  .ticket-half small{font-size:10px;}
+  .ticket-serial{padding:7px 16px 10px;font-size:8px;}
+  .sticker-one{right:-3px;top:0;font-size:11px;padding:7px 10px;}
+  .sticker-two{left:-4px;bottom:4px;font-size:11px;padding:7px 10px;}
+  .life-card{padding:20px 19px 19px;gap:13px;}
+  .life-card h3{font-size:22px;}
+  .life-card > p{font-size:13.5px;}
+  .life-bridge{padding:21px 18px;box-shadow:5px 6px 0 var(--coral);}
+  .bridge-item{padding:10px 11px;}
+  .bridge-item strong{font-size:18px;}
+  .rule-card-head{padding:16px 17px;gap:12px;}
+  .rule-stamp{width:48px;height:48px;border-radius:14px;font-size:22px;}
+  .rule-motto{display:none;}
+  .rule-body{padding:17px 17px 19px;gap:15px;}
+  .rule-code .code-pre{font-size:11.4px;}
+  .rule-list li{padding:8px 0;}
+  .rule-text strong{font-size:13.5px;}
+  .rule-text p{font-size:12.5px;}
+  .common-band{padding:16px 16px;}
+  .memory-line{font-size:12px;gap:7px 8px;}
+  .lab-bar{padding:8px 12px;gap:7px 10px;}
+  .mode-switch{margin-left:0;}
+  .pane-top{padding:13px 16px 7px;}
+  .lab-stage-pane{padding:13px 12px 13px;}
+  .lab-code-pre{font-size:11.8px;}
+  .lab-code-pre .numbered-code .code-line{padding-right:14px;}
+  .implicit-ghost{margin-inline:12px;}
+  .lab-caption{margin-inline:15px;}
+  .scope-body{padding:10px 10px 6px;min-height:216px;}
+  .cat-art-wrap{width:min(164px,56%);}
+  .cat-scene{min-height:226px;padding-top:48px;}
+  .speech{font-size:12.5px;padding:7px 10px;}
+  .speech-bye{font-size:14px;}
+  .stage-status{padding:9px 11px;gap:8px;}
+  .status-copy strong{font-size:13.2px;}
+  .status-copy p{font-size:11.3px;}
+  .lab-controlbar{padding:12px 12px;gap:10px;}
+  .counters{gap:6px 7px;}
+  .counter{padding-right:9px;font-size:10.5px;}
+  .counter-hint{flex-basis:100%;padding-left:2px;}
+  .transport{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:7px;}
+  .lab-btn{width:100%;min-height:40px;font-size:11.5px;}
+  .lab-timeline{padding:12px 10px 13px;}
+  .timeline-list{gap:1px;}
+  .timeline-node{padding-inline:0;gap:4px;}
+  .node-dot{width:25px;height:25px;font-size:9.5px;}
+  .node-copy strong{font-size:10.5px;letter-spacing:-.02em;}
+  .timeline-track{margin:7px 10% 12px;}
+  .lab-notes{gap:8px;}
+  .lab-note{padding:11px 12px;}
+  .person-code .code-pre{font-size:11.5px;}
+  .person-code .code-head{padding:9px 12px;}
+  .copy-btn{padding:4px 8px;font-size:9.5px;}
+  .run-card{padding:14px 14px 14px;}
+  .run-output{font-size:12px;}
+  .extra-details summary{padding:12px 13px;font-size:12.5px;}
+  .extra-body{padding:0 13px 14px 14px;}
+  .timing-card{padding:18px 16px 17px;}
+  .timing-key{padding:18px 17px;gap:14px;}
+  .timing-key p{min-width:0;flex-basis:100%;font-size:12.5px;}
+  .key-stamp{margin-left:auto;}
+  .recap-list{grid-template-columns:minmax(0,1fr);gap:8px;}
+  .recap-list li{padding:10px 12px;}
+  .recap-list div{font-size:12px;}
+  .quiz-top{padding:12px 14px;gap:8px 10px;}
+  .quiz-dots{gap:4px;margin-left:0;}
+  .quiz-dot{width:26px;height:26px;font-size:9.5px;}
+  .quiz-score{margin-left:auto;}
+  .quiz-view{padding:18px 15px 19px;}
+  .quiz-question{font-size:19px;}
+  .quiz-snippet{font-size:11.3px;padding:11px 12px;}
+  .quiz-opt{padding:11px 11px;}
+  .opt-code{font-size:11px;}
+  .feedback-rule{flex-direction:column;gap:5px;}
+  .feedback-rule > span{align-self:flex-start;}
+  .review-list{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .footer-wrap{flex-direction:column;align-items:flex-start;gap:7px;}
+  .footer-note{max-width:100%;}
+  .extra-details summary{gap:7px;}
+}
+@media (max-width:390px){
+  .hero-big{font-size:92px;}
+  .brand-text strong{font-size:14px;}
+  .ticket-quote.q-hello{top:62px;left:4px;}
+  .ticket-quote.q-bye{bottom:44px;right:3px;}
+  .rule-text p{font-size:12.2px;}
+  .node-copy strong{font-size:10px;}
+  .key-stamp{margin-inline:auto;}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important;}
+}
+</style>
+</head>
+<body>
+<div class="read-progress" aria-hidden="true"><span id="readBar"></span></div>
+<a class="skip-link" href="#mainContent">跳到正文</a>
+
+<header class="site-header" id="siteHeader">
+  <div class="nav-shell">
+    <a class="brand" href="#top" aria-label="有始有终 · 回到页首">
+      <span class="brand-mark" aria-hidden="true">~</span>
+      <span class="brand-text"><strong>有始有终</strong><small>C++ OBJECT NOTES</small></span>
+    </a>
+    <nav class="chapter-nav" aria-label="本课章节">
+      <a class="nav-link" href="#life" data-section="life"><span class="nav-num">01</span>生活</a>
+      <a class="nav-link" href="#grammar" data-section="grammar"><span class="nav-num">02</span>语法</a>
+      <a class="nav-link" href="#lab" data-section="lab"><span class="nav-num">03</span>观察窗</a>
+      <a class="nav-link" href="#person" data-section="person"><span class="nav-num">04</span>Person</a>
+      <a class="nav-link" href="#timing" data-section="timing"><span class="nav-num">05</span>时机</a>
+      <a class="nav-link" href="#quiz" data-section="quiz"><span class="nav-num">06</span>小测</a>
+    </nav>
+    <span class="header-tag">LESSON 23</span>
+  </div>
+</header>
+
+<main id="mainContent">
+
+  <!-- ==========================================================
+       首屏：有始有终
+       ========================================================== -->
+  <section class="hero" id="top" aria-labelledby="heroTitle">
+    <div class="hero-ornament hero-ornament-a" aria-hidden="true"></div>
+    <div class="hero-ornament hero-ornament-b" aria-hidden="true"></div>
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="hero-kicker">
+          <span class="kicker-dot" aria-hidden="true"></span>
+          <span>黑马 C++ · 第 23 课</span>
+          <span class="kicker-slash" aria-hidden="true">/</span>
+          <span class="kicker-en">CONSTRUCTOR &amp; DESTRUCTOR</span>
+        </p>
+        <h1 id="heroTitle">
+          <span class="hero-pre">关于对象的一生</span>
+          <span class="hero-big">有始<span class="hero-mark coral">，</span><br>有终<span class="hero-mark teal">。</span></span>
+        </h1>
+        <p class="hero-sub">构造函数与析构函数，<br>让每个对象<span class="hero-highlight">来有初始化，走有清理。</span></p>
+        <p class="hero-lead">你不必亲口叫它们。对象一出生，它自动来；对象将销毁，它自动到。这一课，我们一起读懂它们在时间轴上留下的两次回声。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#lab"><span>打开生命周期观察窗</span><span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn-quiet" href="#life">先看生活里的三个比喻 <span aria-hidden="true">↘</span></a>
+        </div>
+        <ul class="hero-tags" aria-label="本课关键数字">
+          <li><strong>2</strong><span>个自动时刻</span></li>
+          <li><strong>1</strong><span>个波浪号</span></li>
+          <li><strong>5</strong><span>道收尾小测</span></li>
+        </ul>
+      </div>
+
+      <aside class="hero-art" aria-label="对象 mimi 的登场票根：出生时构造函数自动初始化，销毁前析构函数自动做清理">
+        <div class="ticket-ghost" aria-hidden="true"></div>
+        <div class="ticket" aria-hidden="true">
+          <div class="ticket-top">
+            <span>OBJECT THEATRE · 演出票根</span>
+            <span class="ticket-no">NO. 0023</span>
+          </div>
+          <div class="ticket-stage">
+            <div class="ticket-stage-copy">
+              <span class="ticket-overline">今晚主角</span>
+              <strong>Cat mimi</strong>
+            </div>
+            <span class="ticket-quote q-hello">你好我是小猫</span>
+            <span class="ticket-quote q-bye">拜拜</span>
+            <svg class="cat-svg hero-cat" viewBox="0 0 260 230" aria-hidden="true" focusable="false">
+              <ellipse cx="130" cy="219" rx="86" ry="10" fill="#14261f" opacity=".13"/>
+              <path d="M183 179 C225 184 243 156 228 133 C219 119 199 125 205 142" fill="none" stroke="#14261f" stroke-width="21" stroke-linecap="round"/>
+              <path d="M183 179 C225 184 243 156 228 133 C219 119 199 125 205 142" fill="none" stroke="#e88456" stroke-width="15" stroke-linecap="round"/>
+              <path d="M78 152 C78 124 101 108 130 108 C159 108 182 124 182 152 L182 194 C182 210 161 218 130 218 C99 218 78 210 78 194 Z" fill="#e88456" stroke="#14261f" stroke-width="3.5" stroke-linejoin="round"/>
+              <ellipse cx="130" cy="179" rx="36" ry="32" fill="#fff0d2"/>
+              <ellipse cx="97" cy="212" rx="24" ry="10" fill="#f4a471" stroke="#14261f" stroke-width="3"/>
+              <ellipse cx="163" cy="212" rx="24" ry="10" fill="#f4a471" stroke="#14261f" stroke-width="3"/>
+              <path d="M68 84 L61 22 Q60 16 66 20 L112 49 Z" fill="#e88456" stroke="#14261f" stroke-width="3.5" stroke-linejoin="round"/>
+              <path d="M192 84 L199 22 Q200 16 194 20 L148 49 Z" fill="#e88456" stroke="#14261f" stroke-width="3.5" stroke-linejoin="round"/>
+              <path d="M75 65 L72 37 L94 51 Z" fill="#f3ad9c"/>
+              <path d="M185 65 L188 37 L166 51 Z" fill="#f3ad9c"/>
+              <path d="M57 100 C57 66 84 46 130 46 C176 46 203 66 203 100 C203 137 176 160 130 160 C84 160 57 137 57 100 Z" fill="#f39c65" stroke="#14261f" stroke-width="3.5"/>
+              <path d="M116 52 Q118 64 122 70 M130 48 Q130 61 130 69 M144 52 Q142 64 138 70" fill="none" stroke="#b95135" stroke-width="5.5" stroke-linecap="round"/>
+              <g class="cat-eye">
+                <ellipse cx="98" cy="103" rx="7.5" ry="9.5" fill="#14261f"/>
+                <circle cx="100.5" cy="100" r="2.3" fill="#fff8e8"/>
+              </g>
+              <g class="cat-eye">
+                <ellipse cx="162" cy="103" rx="7.5" ry="9.5" fill="#14261f"/>
+                <circle cx="164.5" cy="100" r="2.3" fill="#fff8e8"/>
+              </g>
+              <ellipse cx="118" cy="124" rx="16" ry="12.5" fill="#fff0d2"/>
+              <ellipse cx="142" cy="124" rx="16" ry="12.5" fill="#fff0d2"/>
+              <path d="M124 114 Q130 110 136 114 Q134 120 130 121 Q126 120 124 114 Z" fill="#d9604e" stroke="#14261f" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M130 121 Q130 130 121 130 M130 121 Q130 130 139 130" fill="none" stroke="#14261f" stroke-width="2.5" stroke-linecap="round"/>
+              <ellipse cx="80" cy="124" rx="12" ry="6.5" fill="#e96a55" opacity=".52"/>
+              <ellipse cx="180" cy="124" rx="12" ry="6.5" fill="#e96a55" opacity=".52"/>
+              <path d="M77 115 L51 108 M76 126 L49 129 M183 115 L209 108 M184 126 L211 129" fill="none" stroke="#14261f" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="ticket-bottom">
+            <div class="ticket-half">
+              <span class="ticket-role">开场 / 构造函数</span>
+              <strong>初始化</strong>
+              <small>出生时自动调用 ×1</small>
+            </div>
+            <div class="ticket-divider"></div>
+            <div class="ticket-half">
+              <span class="ticket-role">终场 / 析构函数</span>
+              <strong>做清理</strong>
+              <small>销毁前自动调用 ×1</small>
+            </div>
+          </div>
+          <div class="ticket-serial">BEGIN → LIVE → END</div>
+        </div>
+        <span class="hero-sticker sticker-one">自动到场<small>不用你喊</small></span>
+        <span class="hero-sticker sticker-two">每个对象<small>各来一次</small></span>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       01 · 从生活里借答案
+       ========================================================== -->
+  <section class="section life-section" id="life" aria-labelledby="lifeTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">01</span><span>从生活里借答案</span></p>
+        <h2 class="section-title" id="lifeTitle">开始时安顿，<span class="hl">结束时收拾</span>。</h2>
+        <p class="section-lede">C++ 的面向对象来自生活。手机、酒店、舞台都有同一种秩序：<strong>用之前，先把状态准备好；结束前，把该收的收好。</strong>少了初始化，结果未知；少了清理，可能留下安全隐患。</p>
+      </header>
+
+      <div class="life-grid">
+        <article class="life-card">
+          <div class="life-card-top">
+            <span class="life-index"><b>01</b>日常开场</span>
+            <span class="life-icon" aria-hidden="true">
+              <svg viewBox="0 0 64 64" focusable="false"><rect x="17" y="5" width="30" height="54" rx="7"/><path d="M27 12h10"/><circle cx="32" cy="50" r="2.2"/><path d="M25 28l5 5 9-11"/></svg>
+            </span>
+          </div>
+          <h3>新机先设置，旧机先清空</h3>
+          <p>新手机要先设好语言、时区，才算进入顺手的“出厂状态”。新机到手如果没这些设置，用起来是什么样，完全未知。转手或停用前，也要清掉照片、账号这些隐私数据，而不是直接交出去。</p>
+          <div class="life-map">
+            <span><i>入</i>开箱设置 → 初始化</span>
+            <span><i>出</i>转手清空 → 清理</span>
+          </div>
+        </article>
+
+        <article class="life-card">
+          <div class="life-card-top">
+            <span class="life-index"><b>02</b>短暂停留</span>
+            <span class="life-icon" aria-hidden="true">
+              <svg viewBox="0 0 64 64" focusable="false"><circle cx="21" cy="24" r="10"/><path d="M28 32l23 23M43 47l7-7M36 40l6-6"/></svg>
+            </span>
+          </div>
+          <h3>入住先登记，退房再交还</h3>
+          <p>住进酒店，先登记、拿房卡，房间才真正属于你；离开时交还房卡、结清账目。入住只有一次，退房也只有一次。开始时把手续办妥，结束时把账目和物品收清。</p>
+          <div class="life-map">
+            <span><i>入</i>入住登记 → 初始化</span>
+            <span><i>出</i>退房交还 → 清理</span>
+          </div>
+        </article>
+
+        <article class="life-card">
+          <div class="life-card-top">
+            <span class="life-index"><b>03</b>好戏开场</span>
+            <span class="life-icon" aria-hidden="true">
+              <svg viewBox="0 0 64 64" focusable="false"><path d="M7 11h50M12 11v41c8 2 15 0 20-7 5 7 12 9 20 7V11"/><path d="M32 22l2.2 5.4 5.8.4-4.4 3.8 1.4 5.6-5-3.2-5 3.2 1.4-5.6-4.4-3.8 5.8-.4z"/></svg>
+            </span>
+          </div>
+          <h3>开演前布景，散场后清台</h3>
+          <p>大幕拉开前，灯光、道具和音响应先到位；演出结束、观众离场后，再把舞台收拾干净，等待下一场。开场只有一次准备，终场也只有一次收尾。</p>
+          <div class="life-map">
+            <span><i>入</i>开演布景 → 初始化</span>
+            <span><i>出</i>散场清台 → 清理</span>
+          </div>
+        </article>
+      </div>
+
+      <div class="life-bridge">
+        <div class="bridge-lead">
+          <span class="mini-label">翻成 C++</span>
+          <h3>对象也有自己的“出厂”和“清场”。</h3>
+          <p>这两件事，分别交给两个由编译器自动调用的特殊成员函数。</p>
+        </div>
+        <div class="bridge-pair">
+          <div class="bridge-item">
+            <span class="bridge-when">对象出生时</span>
+            <strong>构造函数</strong>
+            <small>初始化成员属性</small>
+          </div>
+          <span class="bridge-arrow" aria-hidden="true">→</span>
+          <div class="bridge-item">
+            <span class="bridge-when">对象销毁前</span>
+            <strong>析构函数</strong>
+            <small>执行清理收尾</small>
+          </div>
+        </div>
+        <div class="bridge-foot"><span>不用手动调用</span><span>每个对象各一次</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       02 · 语法卡
+       ========================================================== -->
+  <section class="section grammar-section" id="grammar" aria-labelledby="grammarTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">02</span><span>语法速写</span></p>
+        <h2 class="section-title" id="grammarTitle">一对双胞胎，<span class="hl coral">三处不一样</span>。</h2>
+        <p class="section-lede">它们都叫“类名”，都没有返回值；一个负责开场，一个负责收尾。把两张卡片对照着看：<strong>参数、重载、用途</strong>，是它们最常被混淆的三处不同。</p>
+      </header>
+
+      <div class="grammar-grid">
+        <article class="rule-card rule-ctor" aria-labelledby="ctorHeading">
+          <div class="rule-card-head">
+            <span class="rule-stamp" aria-hidden="true">入</span>
+            <div class="rule-title">
+              <span class="rule-en">CONSTRUCTOR</span>
+              <h3 id="ctorHeading">构造函数</h3>
+            </div>
+            <p class="rule-motto">对象出生时<br>自动来初始化</p>
+          </div>
+          <div class="rule-body">
+            <div class="rule-code code-window">
+              <div class="code-head">
+                <span class="code-file"><span style="color:var(--coral)">●</span> 构造函数 · 写法</span>
+                <span class="code-lang">C++</span>
+              </div>
+              <pre class="code-pre"><code data-code="grammarCtor" data-numbered aria-label="构造函数语法示例"></code></pre>
+            </div>
+            <ul class="rule-list">
+              <li>
+                <span class="rule-num" aria-hidden="true">01</span>
+                <div class="rule-text"><strong>没有返回值</strong><p>定义时不写返回类型，连 <code>void</code> 也不写。</p></div>
+              </li>
+              <li>
+                <span class="rule-num" aria-hidden="true">02</span>
+                <div class="rule-text"><strong>函数名与类名相同</strong><p>类叫 <code>Person</code>，构造函数就叫 <code>Person</code>。</p></div>
+              </li>
+              <li>
+                <span class="rule-num" aria-hidden="true">03</span>
+                <div class="rule-text"><strong>可以有参数</strong><p>因此可以重载：同一个类能有多个构造函数，只要参数表不同。</p></div>
+              </li>
+              <li>
+                <span class="rule-num" aria-hidden="true">04</span>
+                <div class="rule-text"><strong>创建对象时自动调用，且只一次</strong><p>只创建对象就会触发，例如 <code>Person p;</code>，不用手动调用。</p></div>
+              </li>
+              <li>
+                <span class="rule-num" aria-hidden="true">05</span>
+                <div class="rule-text"><strong>用途：初始化属性</strong><p>给成员属性赋初值、做准备，让对象一出生就有确定的状态。</p></div>
+              </li>
+            </ul>
+            <p class="rule-callout"><span class="callout-label">用途</span><span>在对象刚创建时，完成成员属性的初始化赋值。</span></p>
+          </div>
+        </article>
+
+        <article class="rule-card rule-dtor" aria-labelledby="dtorHeading">
+          <div class="rule-card-head">
+            <span class="rule-stamp" aria-hidden="true">出</span>
+            <div class="rule-title">
+              <span class="rule-en">DESTRUCTOR</span>
+              <h3 id="dtorHeading">析构函数</h3>
+            </div>
+            <p class="rule-motto">对象销毁前<br>自动来做清理</p>
+          </div>
+          <div class="rule-body">
+            <div class="rule-code code-window">
+              <div class="code-head">
+                <span class="code-file"><span style="color:#7ed3b7">●</span> 析构函数 · 写法</span>
+                <span class="code-lang">C++</span>
+              </div>
+              <pre class="code-pre"><code data-code="grammarDtor" data-numbered aria-label="析构函数语法示例"></code></pre>
+            </div>
+            <ul class="rule-list">
+              <li>
+                <span class="rule-num" aria-hidden="true">01</span>
+                <div class="rule-text"><strong>同样不写返回值</strong><p>不写返回类型，也不写 <code>void</code>。</p></div>
+              </li>
+              <li>
+                <span class="rule-num" aria-hidden="true">02</span>
+                <div class="rule-text"><strong>~ 加类名</strong><p>和类同名，但名称前多一个波浪号 <code>~</code>（数字 1 左边那个键）。</p></div>
+              </li>
+              <li>
+                <span class="rule-num" aria-hidden="true">03</span>
+                <div class="rule-text"><strong>不能有参数</strong><p>因此不能重载，一个类只有一个析构函数。</p></div>
+              </li>
+              <li>
+                <span class="rule-num" aria-hidden="true">04</span>
+                <div class="rule-text"><strong>对象销毁前自动调用，且只一次</strong><p>在对象被销毁之前触发，不需要手动调用。</p></div>
+              </li>
+              <li>
+                <span class="rule-num" aria-hidden="true">05</span>
+                <div class="rule-text"><strong>用途：清理收尾</strong><p>完成收尾、释放资源等清理工作，让对象离开得干净。</p></div>
+              </li>
+            </ul>
+            <p class="rule-callout"><span class="callout-label">用途</span><span>在对象销毁前，执行清理与收尾工作。</span></p>
+          </div>
+        </article>
+      </div>
+
+      <div class="common-band">
+        <div class="common-lead">
+          <span class="mini-label">两边都成立</span>
+          <strong>四个共识，一条提醒</strong>
+        </div>
+        <ul class="common-tags" aria-label="构造与析构的共同点">
+          <li>不写返回值</li>
+          <li>不写 void</li>
+          <li>编译器自动调用</li>
+          <li>每个对象各一次</li>
+        </ul>
+        <p class="common-note"><span class="note-icon" aria-hidden="true">!</span><span>示例都写在 <code>public:</code> 下。讲稿提醒：构造和析构要处在公共作用域，类外才访问得到，对象才能正常创建，并在销毁时自动完成收尾。</span></p>
+      </div>
+
+      <p class="memory-line"><span class="memory-tag">顺手记</span><span><em>构造带参数，析构带波浪；</em>同名无返回，自动各一次。</span></p>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       03 · 核心实验：生命周期观察窗
+       ========================================================== -->
+  <section class="section lab-section" id="lab" aria-labelledby="labTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">03</span><span>核心实验 · 生命周期观察窗</span></p>
+        <h2 class="section-title" id="labTitle">别喊它，<span class="hl">时间到了它自己来</span>。</h2>
+        <p class="section-lede">只写一句 <strong>Cat mimi;</strong>，然后沿着五步时间轴，看一个小猫对象从无到有、再回到无。注意控制台：<strong>哪些话是没人手动调用、却自己出现的？</strong>再切到「编译器兜底」，听听同一段生命里的“无声版本”。</p>
+      </header>
+
+      <div class="lab-shell" id="labShell" data-mode="custom" data-step="0">
+        <div class="lab-bar">
+          <div class="win-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="lab-file"><span class="cpp-badge">CPP</span><span>life_of_cat.cpp</span></div>
+          <div class="mode-switch" role="group" aria-label="切换构造与析构函数的来源">
+            <button type="button" class="mode-btn is-active" data-mode="custom" aria-pressed="true">我写的 Cat</button>
+            <button type="button" class="mode-btn" data-mode="implicit" aria-pressed="false">编译器兜底</button>
+          </div>
+        </div>
+
+        <div class="lab-grid">
+          <section class="lab-code-pane" aria-label="当前演示的 C++ 代码">
+            <div class="pane-top">
+              <span class="pane-kicker">CODE / 演示代码</span>
+              <span class="pane-file" id="paneSourceLabel">手写构造与析构</span>
+            </div>
+            <div class="lab-code-scroll">
+              <pre class="code-pre lab-code-pre"><code id="labCode" class="numbered-code" aria-label="小猫对象的演示代码"></code></pre>
+            </div>
+            <div class="implicit-ghost" id="implicitGhost" hidden>
+              <div class="ghost-head"><span>编译器补上的空实现（示意）</span><span>不用你写</span></div>
+              <pre class="ghost-code"><code id="ghostCode"></code></pre>
+              <p>函数体里一行代码也没有：不打印，也不额外清理。</p>
+            </div>
+            <p class="lab-caption" id="labCaption">你写了，编译器就用你的版本。</p>
+          </section>
+
+          <section class="lab-stage-pane" aria-label="对象生命周期观察窗">
+            <div class="stage" id="lifeStage" data-step="0" data-mode="custom">
+              <div class="stage-top">
+                <span class="pane-kicker">LIFE WINDOW / 生命周期观察窗</span>
+                <span class="step-badge" id="stageStepBadge">STEP 0 / 4</span>
+              </div>
+
+              <div class="scope">
+                <div class="scope-label">
+                  <code>void test01()</code>
+                  <span>作用域</span>
+                </div>
+                <div class="scope-body">
+                  <div class="empty-obj" id="emptyObj">
+                    <span class="empty-plus" aria-hidden="true">＋</span>
+                    <strong>这里还没有对象</strong>
+                    <small>点「下一步」，让 <code>Cat mimi;</code> 发生。</small>
+                  </div>
+
+                  <div class="cat-scene" id="catScene" hidden>
+                    <div class="speech speech-hello" id="helloBubble">你好我是小猫</div>
+                    <div class="speech speech-bye" id="byeBubble">拜拜</div>
+                    <div class="speech speech-quiet" id="quietBubble">（空实现，没有台词）</div>
+                    <div class="cat-art-wrap">
+                      <svg class="cat-svg stage-cat" viewBox="0 0 260 230" aria-hidden="true" focusable="false">
+                        <ellipse cx="130" cy="219" rx="86" ry="10" fill="#14261f" opacity=".13"/>
+                        <path d="M183 179 C225 184 243 156 228 133 C219 119 199 125 205 142" fill="none" stroke="#14261f" stroke-width="21" stroke-linecap="round"/>
+                        <path d="M183 179 C225 184 243 156 228 133 C219 119 199 125 205 142" fill="none" stroke="#e88456" stroke-width="15" stroke-linecap="round"/>
+                        <path d="M78 152 C78 124 101 108 130 108 C159 108 182 124 182 152 L182 194 C182 210 161 218 130 218 C99 218 78 210 78 194 Z" fill="#e88456" stroke="#14261f" stroke-width="3.5" stroke-linejoin="round"/>
+                        <ellipse cx="130" cy="179" rx="36" ry="32" fill="#fff0d2"/>
+                        <ellipse cx="97" cy="212" rx="24" ry="10" fill="#f4a471" stroke="#14261f" stroke-width="3"/>
+                        <ellipse cx="163" cy="212" rx="24" ry="10" fill="#f4a471" stroke="#14261f" stroke-width="3"/>
+                        <path d="M68 84 L61 22 Q60 16 66 20 L112 49 Z" fill="#e88456" stroke="#14261f" stroke-width="3.5" stroke-linejoin="round"/>
+                        <path d="M192 84 L199 22 Q200 16 194 20 L148 49 Z" fill="#e88456" stroke="#14261f" stroke-width="3.5" stroke-linejoin="round"/>
+                        <path d="M75 65 L72 37 L94 51 Z" fill="#f3ad9c"/>
+                        <path d="M185 65 L188 37 L166 51 Z" fill="#f3ad9c"/>
+                        <path d="M57 100 C57 66 84 46 130 46 C176 46 203 66 203 100 C203 137 176 160 130 160 C84 160 57 137 57 100 Z" fill="#f39c65" stroke="#14261f" stroke-width="3.5"/>
+                        <path d="M116 52 Q118 64 122 70 M130 48 Q130 61 130 69 M144 52 Q142 64 138 70" fill="none" stroke="#b95135" stroke-width="5.5" stroke-linecap="round"/>
+                        <g class="cat-eye">
+                          <ellipse cx="98" cy="103" rx="7.5" ry="9.5" fill="#14261f"/>
+                          <circle cx="100.5" cy="100" r="2.3" fill="#fff8e8"/>
+                        </g>
+                        <g class="cat-eye">
+                          <ellipse cx="162" cy="103" rx="7.5" ry="9.5" fill="#14261f"/>
+                          <circle cx="164.5" cy="100" r="2.3" fill="#fff8e8"/>
+                        </g>
+                        <ellipse cx="118" cy="124" rx="16" ry="12.5" fill="#fff0d2"/>
+                        <ellipse cx="142" cy="124" rx="16" ry="12.5" fill="#fff0d2"/>
+                        <path d="M124 114 Q130 110 136 114 Q134 120 130 121 Q126 120 124 114 Z" fill="#d9604e" stroke="#14261f" stroke-width="2" stroke-linejoin="round"/>
+                        <path d="M130 121 Q130 130 121 130 M130 121 Q130 130 139 130" fill="none" stroke="#14261f" stroke-width="2.5" stroke-linecap="round"/>
+                        <ellipse cx="80" cy="124" rx="12" ry="6.5" fill="#e96a55" opacity=".52"/>
+                        <ellipse cx="180" cy="124" rx="12" ry="6.5" fill="#e96a55" opacity=".52"/>
+                        <path d="M77 115 L51 108 M76 126 L49 129 M183 115 L209 108 M184 126 L211 129" fill="none" stroke="#14261f" stroke-width="2.4" stroke-linecap="round"/>
+                      </svg>
+                    </div>
+                    <span class="obj-id"><code>Cat mimi</code></span>
+                  </div>
+
+                  <div class="gone-obj" id="goneObj" hidden>
+                    <div class="gone-ring" aria-hidden="true">∅</div>
+                    <strong>对象已销毁</strong>
+                    <small>mimi 离开作用域，所占空间被回收。</small>
+                  </div>
+                </div>
+                <div class="scope-foot"><span class="scope-dot" aria-hidden="true"></span><span id="scopeFoot">作用域尚未打开</span></div>
+              </div>
+
+              <div class="stage-status" role="status" aria-live="polite" aria-atomic="true">
+                <span class="status-kicker">此刻</span>
+                <div class="status-copy">
+                  <strong id="stageTitle">准备开演</strong>
+                  <p id="stageDesc">test01() 还没开始，作用域里什么都没有。</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="console" aria-label="程序控制台输出">
+              <div class="console-head"><span>控制台输出</span><span class="console-led"><i aria-hidden="true"></i>stdout</span></div>
+              <div class="console-body" id="consoleOutput" aria-live="polite" aria-atomic="true"><div class="console-line console-placeholder"><span class="console-prompt">›</span><span>等待程序开始执行…</span></div></div>
+            </div>
+          </section>
+        </div>
+
+        <div class="lab-controlbar">
+          <div class="counters" aria-label="自动调用次数">
+            <span class="counter"><span class="counter-tag tag-ctor">构造调用</span><strong id="ctorCount">0</strong><small>次</small></span>
+            <span class="counter"><span class="counter-tag tag-dtor">析构调用</span><strong id="dtorCount">0</strong><small>次</small></span>
+            <span class="counter-hint">每个对象各 1 次，不用手动喊</span>
+          </div>
+          <div class="transport" aria-label="时间轴播放控制">
+            <button type="button" class="lab-btn lab-btn-ghost" id="resetLabBtn">↺ 重来</button>
+            <button type="button" class="lab-btn lab-btn-ghost" id="prevStepBtn">← 上一步</button>
+            <button type="button" class="lab-btn lab-btn-play" id="autoPlayBtn" aria-pressed="false">▶ 自动播放</button>
+            <button type="button" class="lab-btn lab-btn-next" id="nextStepBtn">下一步 →</button>
+          </div>
+        </div>
+
+        <div class="lab-timeline">
+          <div class="timeline-head">
+            <span class="pane-kicker">TIMELINE / 时间轴</span>
+            <span class="timeline-hint">点击站点也可以直接跳转</span>
+          </div>
+          <div class="timeline-track" aria-hidden="true"><span id="timelineProgress"></span></div>
+          <ol class="timeline-list" id="timelineList" aria-label="对象一生时间轴">
+            <li><button type="button" class="timeline-node is-active" data-goto="0" aria-current="step"><span class="node-dot">1</span><span class="node-copy"><strong>入场前</strong><small>还没创建对象</small></span></button></li>
+            <li><button type="button" class="timeline-node" data-goto="1"><span class="node-dot">2</span><span class="node-copy"><strong>出生</strong><small>构造自动调用</small></span></button></li>
+            <li><button type="button" class="timeline-node" data-goto="2"><span class="node-dot">3</span><span class="node-copy"><strong>活着</strong><small>对象留在作用域</small></span></button></li>
+            <li><button type="button" class="timeline-node" data-goto="3"><span class="node-dot">4</span><span class="node-copy"><strong>出作用域</strong><small>析构自动调用</small></span></button></li>
+            <li><button type="button" class="timeline-node" data-goto="4"><span class="node-dot">5</span><span class="node-copy"><strong>已销毁</strong><small>一次完整生命周期</small></span></button></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="lab-notes">
+        <div class="lab-note"><span>01</span><p><strong>没有手写调用。</strong>代码里找不到任何构造或析构的调用语句，它们只凭“对象出生 / 离开”触发。</p></div>
+        <div class="lab-note"><span>02</span><p><strong>各只来一次。</strong>计数始终只从 0 走到 1；同一个对象不会反复构造，也不会反复析构。</p></div>
+        <div class="lab-note"><span>03</span><p><strong>空实现 ≠ 没调用。</strong>切到「编译器兜底」，调用次数照常变化，只是函数体空、没输出。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       04 · Person 课堂示例
+       ========================================================== -->
+  <section class="section person-section" id="person" aria-labelledby="personTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">04</span><span>回到课堂代码</span></p>
+        <h2 class="section-title" id="personTitle">只写一句 <span class="hl mint"><code>Person p;</code></span>，两句话自己出现。</h2>
+        <p class="section-lede">下面是讲稿里的 <strong>Person</strong> 示例，已把转写错字整理成可编译版本。注意看 <code>test01()</code>：它从头到尾<strong>只创建了对象</strong>，没有手动调用任何函数。</p>
+      </header>
+
+      <div class="person-grid">
+        <div class="code-window person-code">
+          <div class="code-head">
+            <div class="code-head-left">
+              <div class="win-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+              <span class="code-file">person.cpp</span>
+            </div>
+            <button type="button" class="copy-btn" id="copyPersonBtn" data-copy="person" aria-label="复制 Person 示例代码"><span aria-hidden="true">⧉</span> 复制代码</button>
+          </div>
+          <pre class="code-pre"><code data-code="person" data-numbered aria-label="Person 类和 test01 示例代码"></code></pre>
+          <div class="code-foot"><span class="foot-dot" aria-hidden="true"></span><span>只创建对象，没有手动调用 · 已用本机 g++ 编译实测</span></div>
+        </div>
+
+        <aside class="person-side" aria-label="Person 示例的运行结果与观察">
+          <div class="run-card">
+            <div class="run-head"><span class="run-dot" aria-hidden="true"></span><span>运行结果</span><code>g++ person.cpp -o person</code></div>
+            <div class="run-output">
+              <div class="run-line"><span class="run-prompt" aria-hidden="true">›</span><span>Person 构造函数的调用</span></div>
+              <div class="run-line run-line-second"><span class="run-prompt" aria-hidden="true">›</span><span>Person 析构函数的调用</span></div>
+            </div>
+            <p class="run-caption">第一行来自创建 <code>p</code>；第二行来自离开 <code>test01()</code>。两行之间，就是对象活着的时间。</p>
+          </div>
+          <div class="person-notes">
+            <div class="person-note">
+              <span class="pn-num" aria-hidden="true">1</span>
+              <div><strong>创建即触发</strong><p><code>Person p;</code> 创建对象时，<code>Person()</code> 自动运行，打印第一行。</p></div>
+            </div>
+            <div class="person-note">
+              <span class="pn-num" aria-hidden="true">2</span>
+              <div><strong>离开作用域时收尾</strong><p><code>test01()</code> 结束，局部对象 <code>p</code> 被销毁；销毁前，<code>~Person()</code> 自动运行。</p></div>
+            </div>
+            <div class="person-note">
+              <span class="pn-num" aria-hidden="true">3</span>
+              <div><strong>零次手动调用</strong><p>代码里没有 <code>p.Person()</code>，也没有 <code>p.~Person()</code>，两句话照样出现。</p></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <details class="extra-details">
+        <summary><span class="extra-tag">再想一步</span>如果我只写构造函数，不写析构函数，第二行还会出现吗？</summary>
+        <div class="extra-body"><p>不会打印第二行，但析构<strong>仍然会发生</strong>：编译器补上一个空的析构函数，在 <code>p</code> 销毁前自动调用。它只是“空实现”，所以既没有输出，也没有额外清理动作。<strong>反过来，只写析构而不写构造，编译器也会补上一个空构造函数。</strong>记住：不写就补空实现，写了就用你的；调用照常发生。</p></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       05 · 作用域与析构时机
+       ========================================================== -->
+  <section class="section timing-section" id="timing" aria-labelledby="timingTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">05</span><span>最容易误会的地方</span></p>
+        <h2 class="section-title" id="timingTitle">把对象搬进 <code>main</code>，<span class="hl coral">析构去哪了？</span></h2>
+        <p class="section-lede">老师把 <code>Person p;</code> 从 <code>test01()</code> 挪进 <code>main()</code> 后，运行时只看见构造函数的输出。别急：<strong>析构不是没发生，是还没轮到它。</strong></p>
+      </header>
+
+      <div class="timing-grid">
+        <article class="timing-card timing-card-a" aria-labelledby="timingA">
+          <div class="timing-head">
+            <div>
+              <span class="timing-kicker">场景 A / 在 test01() 里</span>
+              <h3 id="timingA">对象先走，析构跟着来</h3>
+            </div>
+            <span class="timing-verdict">两行都看得见</span>
+          </div>
+          <ol class="event-list">
+            <li class="event">
+              <span class="event-no" aria-hidden="true">1</span>
+              <div class="event-text"><strong>main() 调用 test01()</strong><small>进入 test01 的作用域。</small></div>
+            </li>
+            <li class="event is-key">
+              <span class="event-no" aria-hidden="true">2</span>
+              <div class="event-text"><strong>执行 Person p;</strong><small>构造自动调用，打印第一行。</small></div>
+            </li>
+            <li class="event">
+              <span class="event-no" aria-hidden="true">3</span>
+              <div class="event-text"><strong>test01() 执行到结尾</strong><small>马上离开作用域，p 即将被销毁。</small></div>
+            </li>
+            <li class="event is-key event-dtor">
+              <span class="event-no" aria-hidden="true">4</span>
+              <div class="event-text"><strong>销毁前，析构自动调用</strong><small>打印第二行，然后返回 main()。</small></div>
+            </li>
+          </ol>
+          <div class="terminal-mini">
+            <div class="mini-term-head"><span>控制台 · 看得见两句</span><span>完整收尾</span></div>
+            <p><span>›</span> Person 构造函数的调用</p>
+            <p><span>›</span> Person 析构函数的调用</p>
+          </div>
+        </article>
+
+        <article class="timing-card timing-card-b" aria-labelledby="timingB">
+          <div class="timing-head">
+            <div>
+              <span class="timing-kicker">场景 B / 在 main() 里</span>
+              <h3 id="timingB">对象留到散场，析构来得很晚</h3>
+            </div>
+            <span class="timing-verdict">第二行可能一闪而过</span>
+          </div>
+          <ol class="event-list">
+            <li class="event is-key">
+              <span class="event-no" aria-hidden="true">1</span>
+              <div class="event-text"><strong>进入 main()，执行 Person p;</strong><small>构造自动调用，打印第一行。</small></div>
+            </li>
+            <li class="event">
+              <span class="event-no" aria-hidden="true">2</span>
+              <div class="event-text"><strong>p 留在 main 的作用域里</strong><small>程序继续运行，对象还活着。</small></div>
+            </li>
+            <li class="event">
+              <span class="event-no" aria-hidden="true">3</span>
+              <div class="event-text"><strong>停在“请按任意键继续…”</strong><small>还没离开作用域，析构还没有轮到。</small></div>
+            </li>
+            <li class="event is-key event-dtor">
+              <span class="event-no" aria-hidden="true">4</span>
+              <div class="event-text"><strong>按键后 main 收尾，销毁 p</strong><small>析构此刻才自动调用，执行第二行。</small></div>
+            </li>
+            <li class="event">
+              <span class="event-no" aria-hidden="true">5</span>
+              <div class="event-text"><strong>程序结束，控制台窗口关闭</strong><small>第二行可能只闪一下，甚至来不及看清。</small></div>
+            </li>
+          </ol>
+          <div class="terminal-mini">
+            <div class="mini-term-head"><span>你看到的 · 窗口即将关闭</span><span class="mini-term-warn">不是没调用</span></div>
+            <p><span>›</span> Person 构造函数的调用</p>
+            <p class="ghost-line"><span>›</span> Person 析构函数的调用<em>可能一闪而过</em></p>
+          </div>
+        </article>
+      </div>
+
+      <div class="timing-key">
+        <span class="key-mark" aria-hidden="true">“</span>
+        <p><strong>析构不是“用完就立刻调用”，而是“对象销毁前自动调用”。</strong><code>Person p;</code> 是局部对象（通常位于栈区），在哪个作用域里创建，离开那个作用域时就会被销毁。对象放在 <code>test01()</code> 里，离开它就销毁；放在 <code>main()</code> 里，要等 <code>main</code> 收尾才轮到它。窗口关得太快，不代表析构没发生。完整的节拍始终没变：<em>构造 1 次 → 活着 → 析构 1 次</em>，变的只是析构发生的时刻。</p>
+        <div class="key-stamp"><span>不是没调用</span><strong>只是更晚</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       口诀与测验
+       ========================================================== -->
+  <section class="recap-section" aria-label="本课三句话总结">
+    <div class="wrap recap-wrap">
+      <div class="recap-title">
+        <span class="mini-label">CHECKPOINT</span>
+        <h2>进小测前，<br>带上这三句。</h2>
+      </div>
+      <ol class="recap-list">
+        <li><span>01</span><div><strong>出生：</strong>构造函数自动初始化，可有参数，可重载。</div></li>
+        <li><span>02</span><div><strong>离开：</strong>析构函数在销毁前自动清理，无参数，不可重载。</div></li>
+        <li><span>03</span><div><strong>没写：</strong>编译器补空实现；写了就用你的。调用各一次。</div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section quiz-section" id="quiz" aria-labelledby="quizTitle">
+    <div class="wrap">
+      <header class="section-head quiz-head">
+        <p class="eyebrow"><span class="eyebrow-no">06</span><span>五题收尾</span></p>
+        <h2 class="section-title" id="quizTitle">把“自动”和“时机”，<span class="hl">真的弄懂</span>。</h2>
+        <p class="section-lede">每次只答一题，选好立刻看解释。答错不扣分，只把容易混淆的地方照亮；五题都作答后，会有一张属于你的成绩回执。</p>
+      </header>
+
+      <div class="quiz-shell" id="quizShell" data-view="question">
+        <div class="quiz-top" id="quizTop">
+          <div class="quiz-top-left">
+            <span class="mini-label">QUIZ / 小测</span>
+            <span class="quiz-progress-text" id="quizProgressLabel">第 <strong>1</strong> / 5 题</span>
+          </div>
+          <div class="quiz-dots" id="quizDots" aria-label="题目进度"></div>
+          <div class="quiz-score" aria-label="当前答对题数">答对 <strong id="quizScore">0</strong> <span>/ 5</span></div>
+        </div>
+        <div class="quiz-view" id="quizView"></div>
+        <noscript><p class="noscript-note">小测需要开启 JavaScript 才能作答，请启用后刷新页面。</p></noscript>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-wrap">
+    <a class="footer-brand" href="#top"><span aria-hidden="true">~</span><span>有始有终 · C++ 第 23 课</span></a>
+    <p class="footer-note">个人学习整理 · 构造函数与析构函数 · 单文件离线互动课件</p>
+    <a class="footer-top-link" href="#top">回到页首 ↑</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  function $(selector, root) {
+    return (root || document).querySelector(selector);
+  }
+
+  function $$(selector, root) {
+    return Array.prototype.slice.call((root || document).querySelectorAll(selector));
+  }
+
+  function pad2(number) {
+    return String(number).padStart(2, '0');
+  }
+
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function focusWithoutScroll(element) {
+    if (!element) return;
+    try {
+      element.focus({ preventScroll: true });
+    } catch (error) {
+      element.focus();
+    }
+  }
+
+  /* ==========================================================
+     一、代码数据与自绘语法高亮
+     ========================================================== */
+
+  var PERSON_CODE = [
+    '#include <iostream>',
+    'using namespace std;',
+    '',
+    'class Person {',
+    'public:',
+    '    Person() {',
+    '        cout << "Person 构造函数的调用" << endl;',
+    '    }',
+    '',
+    '    ~Person() {',
+    '        cout << "Person 析构函数的调用" << endl;',
+    '    }',
+    '};',
+    '',
+    'void test01() {',
+    '    Person p;',
+    '}',
+    '',
+    'int main() {',
+    '    test01();',
+    '    return 0;',
+    '}'
+  ].join('\n');
+
+  var CTOR_SYNTAX = [
+    'class Person {',
+    'public:',
+    '    Person() {            // 无参构造',
+    '        // 在这里初始化属性',
+    '    }',
+    '    Person(int age) {     // 带参构造，可重载',
+    '    }',
+    '};',
+    '',
+    'void test() {',
+    '    Person p;             // 创建时自动调用，且只一次',
+    '}'
+  ].join('\n');
+
+  var DTOR_SYNTAX = [
+    'class Person {',
+    'public:',
+    '    ~Person() {           // 类名前加一个 ~',
+    '        // 在这里做清理收尾',
+    '    }',
+    '};',
+    '',
+    'void test() {',
+    '    Person p;             // 销毁前自动调用，且只一次',
+    '}'
+  ].join('\n');
+
+  var CAT_CUSTOM_CODE = [
+    '#include <iostream>',
+    'using namespace std;',
+    '',
+    'class Cat {',
+    'public:',
+    '    Cat() {',
+    '        cout << "你好我是小猫" << endl;',
+    '    }',
+    '    ~Cat() {',
+    '        cout << "拜拜" << endl;',
+    '    }',
+    '};',
+    '',
+    'void test01() {',
+    '    Cat mimi;',
+    '}',
+    '',
+    'int main() {',
+    '    test01();',
+    '    return 0;',
+    '}'
+  ].join('\n');
+
+  var CAT_IMPLICIT_CODE = [
+    '#include <iostream>',
+    'using namespace std;',
+    '',
+    'class Cat {',
+    'public:',
+    '    // 没有手写构造与析构',
+    '};',
+    '',
+    'void test01() {',
+    '    Cat mimi;',
+    '}',
+    '',
+    'int main() {',
+    '    test01();',
+    '    return 0;',
+    '}'
+  ].join('\n');
+
+  var GHOST_CODE = [
+    'Cat() {}',
+    '~Cat() {}'
+  ].join('\n');
+
+  var KEYWORDS = new Set([
+    'class', 'public', 'private', 'protected', 'return', 'using', 'namespace',
+    'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'default', 'break',
+    'continue', 'new', 'delete', 'this', 'true', 'false', 'nullptr', 'struct',
+    'typedef', 'typename', 'template', 'operator', 'friend', 'static', 'const',
+    'constexpr', 'inline', 'virtual', 'explicit', 'mutable', 'extern', 'sizeof',
+    'try', 'catch', 'throw', 'union', 'enum', 'volatile', 'register', 'goto'
+  ]);
+
+  var TYPES = new Set([
+    'int', 'void', 'char', 'bool', 'float', 'double', 'long', 'short',
+    'unsigned', 'signed', 'auto', 'wchar_t', 'size_t', 'string'
+  ]);
+
+  var BUILTINS = new Set(['std', 'cout', 'cerr', 'clog', 'cin', 'endl']);
+  var CLASS_NAMES = new Set(['Person', 'Cat']);
+  var OPERATORS = new Set([
+    '=', '+', '-', '*', '/', '%', '<', '>', '<<', '>>', '<=', '>=', '==',
+    '!=', '&&', '||', '!', '&', '|', '^', '++', '--', '+=', '-=', '*=', '/=',
+    '::', '->', '?'
+  ]);
+
+  var TOKEN_RE = /(\/\/.*$)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|(\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_]\w*\b)|(~)|(<<|>>|::|->|==|!=|<=|>=|&&|\|\||\+\+|--|\+=|-=|\*=|\/=|[{}()\[\];,.:?=+\-*\/%<>!&|^])/g;
+
+  function highlightLine(line) {
+    if (/^\s*#/.test(line)) {
+      return '<span class="tok-pre">' + escapeHtml(line) + '</span>';
+    }
+
+    var html = '';
+    var last = 0;
+    var prevSig = '';
+    var match;
+    TOKEN_RE.lastIndex = 0;
+
+    while ((match = TOKEN_RE.exec(line)) !== null) {
+      if (match.index > last) {
+        html += escapeHtml(line.slice(last, match.index));
+      }
+
+      var token = match[0];
+      var cls = '';
+
+      if (match[1]) {
+        html += '<span class="tok-comment">' + escapeHtml(token) + '</span>';
+        last = TOKEN_RE.lastIndex;
+        break;
+      } else if (match[2] || match[3]) {
+        cls = 'tok-string';
+        prevSig = token;
+      } else if (match[4]) {
+        cls = 'tok-number';
+        prevSig = token;
+      } else if (match[5]) {
+        var rest = line.slice(TOKEN_RE.lastIndex);
+        var followedByParen = /^\s*\(/.test(rest);
+        if (TYPES.has(token)) {
+          cls = 'tok-type';
+        } else if (KEYWORDS.has(token)) {
+          cls = 'tok-keyword';
+        } else if (BUILTINS.has(token)) {
+          cls = 'tok-builtin';
+        } else if (CLASS_NAMES.has(token)) {
+          cls = (followedByParen || prevSig === '~' || prevSig === '::') ? 'tok-fn' : 'tok-class';
+        } else {
+          cls = followedByParen ? 'tok-fn' : 'tok-ident';
+        }
+        prevSig = token;
+      } else if (match[6]) {
+        cls = 'tok-tilde';
+        prevSig = '~';
+      } else if (match[7]) {
+        cls = OPERATORS.has(token) ? 'tok-op' : 'tok-punc';
+        prevSig = token;
+      }
+
+      if (cls) {
+        html += '<span class="' + cls + '">' + escapeHtml(token) + '</span>';
+      } else {
+        html += escapeHtml(token);
+      }
+      last = TOKEN_RE.lastIndex;
+    }
+
+    if (last < line.length) {
+      html += escapeHtml(line.slice(last));
+    }
+    return html || ' ';
+  }
+
+  function highlightCode(code) {
+    return String(code).split('\n').map(highlightLine).join('\n');
+  }
+
+  function numberedHtml(code) {
+    return String(code).split('\n').map(function (line, index) {
+      return '<span class="code-line"><span class="ln" aria-hidden="true">' + pad2(index + 1) +
+        '</span><span class="src">' + highlightLine(line) + '</span></span>';
+    }).join('');
+  }
+
+  function renderCodeBlocks() {
+    var codeNodes = $$('code[data-code]');
+    codeNodes.forEach(function (node) {
+      var key = node.getAttribute('data-code');
+      var source = '';
+      if (key === 'person') source = PERSON_CODE;
+      else if (key === 'grammarCtor') source = CTOR_SYNTAX;
+      else if (key === 'grammarDtor') source = DTOR_SYNTAX;
+      else if (key === 'lifeCtor') source = CAT_CUSTOM_CODE;
+      else if (key === 'lifeImplicit') source = CAT_IMPLICIT_CODE;
+      if (key === 'lifeCtor' || key === 'lifeImplicit') {
+        node.innerHTML = numberedHtml(source);
+      } else if (node.hasAttribute('data-numbered')) {
+        node.innerHTML = numberedHtml(source);
+      } else {
+        node.innerHTML = highlightCode(source);
+      }
+    });
+  }
+
+  /* ==========================================================
+     二、核心交互：生命周期观察窗
+     ========================================================== */
+
+  var LAB_TOTAL = 4;
+  var LAB_AUTOPLAY_DELAY = 1250;
+
+  var LAB = {
+    custom: {
+      code: CAT_CUSTOM_CODE,
+      sourceLabel: '手写构造与析构',
+      caption: '你写了构造与析构，编译器就采用你的版本。两句话只在对应的时刻各出现一次。',
+      steps: [
+        {
+          title: '准备开演',
+          desc: 'test01() 还没开始，作用域里什么都没有。点「下一步」，让 Cat mimi; 发生。',
+          foot: '作用域尚未打开',
+          view: 'empty',
+          bubble: null,
+          outputs: null,
+          ctor: 0,
+          dtor: 0,
+          activeLines: []
+        },
+        {
+          title: '对象出生，构造自动报到',
+          desc: '执行 Cat mimi;，对象一创建，Cat() 就被自动调用——只此一次。',
+          foot: '作用域已打开 · mimi 在这里出生',
+          view: 'cat',
+          bubble: 'hello',
+          outputs: ['你好我是小猫'],
+          ctor: 1,
+          dtor: 0,
+          activeLines: [6, 7, 8, 15]
+        },
+        {
+          title: 'mimi 活着，构造不再重来',
+          desc: '对象还留在 test01() 的作用域里。它活着，但构造函数不会再运行第二次。',
+          foot: '作用域中 · mimi 存活中',
+          view: 'cat',
+          bubble: null,
+          outputs: ['你好我是小猫'],
+          ctor: 1,
+          dtor: 0,
+          activeLines: [15]
+        },
+        {
+          title: '离开作用域，析构自动收尾',
+          desc: 'test01() 即将结束，mimi 被销毁。销毁前，~Cat() 自动调用——也只此一次。',
+          foot: '离开作用域 · 正在析构',
+          view: 'cat',
+          bubble: 'bye',
+          outputs: ['你好我是小猫', '拜拜'],
+          ctor: 1,
+          dtor: 1,
+          activeLines: [9, 10, 11, 16]
+        },
+        {
+          title: '一进一出，恰好各一次',
+          desc: '对象销毁完成，test01() 返回 main。一路看下来：构造 1 次、析构 1 次，全程没有手动调用。',
+          foot: 'test01() 已结束 · 对象不在作用域中',
+          view: 'gone',
+          bubble: null,
+          outputs: ['你好我是小猫', '拜拜'],
+          ctor: 1,
+          dtor: 1,
+          activeLines: [19]
+        }
+      ]
+    },
+    implicit: {
+      code: CAT_IMPLICIT_CODE,
+      sourceLabel: '空类：没有手写构造与析构',
+      caption: '你没写，编译器就补上两个空实现。调用照样发生，只是函数体里什么也没有，控制台也就没有输出。',
+      steps: [
+        {
+          title: '换成一个空类',
+          desc: 'Cat 里没有手写构造和析构。编译器准备补上两个空实现：Cat() {} 与 ~Cat() {}。',
+          foot: '作用域尚未打开',
+          view: 'empty',
+          bubble: null,
+          outputs: null,
+          ctor: 0,
+          dtor: 0,
+          activeLines: []
+        },
+        {
+          title: '对象照常出生，只是没有台词',
+          desc: '执行 Cat mimi;，编译器补的 Cat() {} 照样自动调用。函数体是空的，所以控制台不输出任何内容。',
+          foot: '作用域已打开 · mimi 在这里出生',
+          view: 'cat',
+          bubble: 'quiet',
+          outputs: [],
+          ctor: 1,
+          dtor: 0,
+          activeLines: [10]
+        },
+        {
+          title: 'mimi 安静地活着',
+          desc: '对象仍留在作用域里。空构造函数已经执行过，不会再运行第二次。',
+          foot: '作用域中 · mimi 存活中',
+          view: 'cat',
+          bubble: null,
+          outputs: [],
+          ctor: 1,
+          dtor: 0,
+          activeLines: [10]
+        },
+        {
+          title: '析构照样来，只是静悄悄',
+          desc: '离开 test01() 前，mimi 销毁之前，编译器补的析构函数 ~Cat() {} 自动调用。函数体为空，所以控制台没有新输出。',
+          foot: '离开作用域 · 正在析构',
+          view: 'cat',
+          bubble: 'quiet',
+          outputs: [],
+          ctor: 1,
+          dtor: 1,
+          activeLines: [11]
+        },
+        {
+          title: '空实现，不等于没调用',
+          desc: 'mimi 已销毁。构造、析构各自动执行了 1 次，只是两者都是空实现，什么也没有输出。',
+          foot: 'test01() 已结束 · 对象不在作用域中',
+          view: 'gone',
+          bubble: null,
+          outputs: [],
+          ctor: 1,
+          dtor: 1,
+          activeLines: [14]
+        }
+      ]
+    }
+  };
+
+  var labMode = 'custom';
+  var labStep = 0;
+  var labTimer = null;
+  var lastCounts = { ctor: 0, dtor: 0 };
+
+  var labShell = $('#labShell');
+  var labCode = $('#labCode');
+  var implicitGhost = $('#implicitGhost');
+  var ghostCode = $('#ghostCode');
+  var paneSourceLabel = $('#paneSourceLabel');
+  var labCaption = $('#labCaption');
+  var lifeStage = $('#lifeStage');
+  var stageStepBadge = $('#stageStepBadge');
+  var emptyObj = $('#emptyObj');
+  var catScene = $('#catScene');
+  var helloBubble = $('#helloBubble');
+  var byeBubble = $('#byeBubble');
+  var quietBubble = $('#quietBubble');
+  var goneObj = $('#goneObj');
+  var scopeFoot = $('#scopeFoot');
+  var stageTitle = $('#stageTitle');
+  var stageDesc = $('#stageDesc');
+  var consoleOutput = $('#consoleOutput');
+  var ctorCount = $('#ctorCount');
+  var dtorCount = $('#dtorCount');
+  var resetLabBtn = $('#resetLabBtn');
+  var prevStepBtn = $('#prevStepBtn');
+  var autoPlayBtn = $('#autoPlayBtn');
+  var nextStepBtn = $('#nextStepBtn');
+  var timelineProgress = $('#timelineProgress');
+  var timelineNodes = $$('.timeline-node');
+  var modeButtons = $$('.mode-btn');
+
+  function renderConsole(outputs) {
+    if (outputs === null) {
+      consoleOutput.innerHTML = '<div class="console-line console-placeholder"><span class="console-prompt">›</span><span>等待程序开始执行…</span></div>';
+    } else if (outputs.length === 0) {
+      consoleOutput.innerHTML = '<div class="console-line console-placeholder"><span class="console-prompt">›</span><span>（没有任何输出）</span></div>';
+    } else {
+      consoleOutput.innerHTML = outputs.map(function (line) {
+        return '<div class="console-line"><span class="console-prompt" aria-hidden="true">›</span><span>' + escapeHtml(line) + '</span></div>';
+      }).join('');
+    }
+  }
+
+  function bumpCounter(element) {
+    var counter = element.closest('.counter');
+    if (!counter) return;
+    counter.classList.remove('is-bump');
+    // 读取布局属性以重启计数弹出动画。
+    void counter.offsetWidth;
+    counter.classList.add('is-bump');
+  }
+
+  function updateAutoButton() {
+    var playing = labTimer !== null;
+    autoPlayBtn.classList.toggle('is-playing', playing);
+    autoPlayBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+    autoPlayBtn.textContent = playing ? '⏸ 暂停' : (labStep >= LAB_TOTAL ? '↻ 再放一遍' : '▶ 自动播放');
+  }
+
+  function updateTriggerButtons() {
+    prevStepBtn.disabled = labStep === 0;
+    nextStepBtn.disabled = labStep === LAB_TOTAL;
+    resetLabBtn.disabled = labStep === 0;
+    updateAutoButton();
+  }
+
+  function markActiveCodeLines(activeLines) {
+    var active = new Set(activeLines || []);
+    $$('.code-line', labCode).forEach(function (lineElement, index) {
+      lineElement.classList.toggle('is-active', active.has(index + 1));
+    });
+  }
+
+  function applyLab() {
+    var modeData = LAB[labMode];
+    var state = modeData.steps[labStep];
+
+    labShell.setAttribute('data-mode', labMode);
+    labShell.setAttribute('data-step', String(labStep));
+    lifeStage.setAttribute('data-mode', labMode);
+    lifeStage.setAttribute('data-step', String(labStep));
+
+    paneSourceLabel.textContent = modeData.sourceLabel;
+    labCaption.textContent = modeData.caption;
+    markActiveCodeLines(state.activeLines);
+
+    stageStepBadge.textContent = 'STEP ' + labStep + ' / ' + LAB_TOTAL;
+    stageTitle.textContent = state.title;
+    stageDesc.textContent = state.desc;
+    scopeFoot.textContent = state.foot;
+
+    emptyObj.hidden = state.view !== 'empty';
+    catScene.hidden = state.view !== 'cat';
+    goneObj.hidden = state.view !== 'gone';
+
+    helloBubble.hidden = state.bubble !== 'hello';
+    byeBubble.hidden = state.bubble !== 'bye';
+    quietBubble.hidden = state.bubble !== 'quiet';
+
+    renderConsole(state.outputs);
+
+    ctorCount.textContent = String(state.ctor);
+    dtorCount.textContent = String(state.dtor);
+    if (state.ctor !== lastCounts.ctor) {
+      if (state.ctor > lastCounts.ctor) bumpCounter(ctorCount);
+      lastCounts.ctor = state.ctor;
+    }
+    if (state.dtor !== lastCounts.dtor) {
+      if (state.dtor > lastCounts.dtor) bumpCounter(dtorCount);
+      lastCounts.dtor = state.dtor;
+    }
+
+    timelineProgress.style.width = (labStep / LAB_TOTAL * 100) + '%';
+    timelineNodes.forEach(function (node, index) {
+      node.classList.toggle('is-active', index === labStep);
+      node.classList.toggle('is-done', index < labStep);
+      if (index === labStep) {
+        node.setAttribute('aria-current', 'step');
+      } else {
+        node.removeAttribute('aria-current');
+      }
+    });
+
+    updateTriggerButtons();
+  }
+
+  function setLabStep(step) {
+    labStep = Math.max(0, Math.min(LAB_TOTAL, step));
+    applyLab();
+  }
+
+  function stopAutoplay() {
+    if (labTimer !== null) {
+      window.clearInterval(labTimer);
+      labTimer = null;
+    }
+    updateAutoButton();
+  }
+
+  function toggleAutoplay() {
+    if (labTimer !== null) {
+      stopAutoplay();
+      return;
+    }
+    if (labStep >= LAB_TOTAL) {
+      setLabStep(0);
+    }
+    labTimer = window.setInterval(function () {
+      if (labStep >= LAB_TOTAL) {
+        stopAutoplay();
+        return;
+      }
+      setLabStep(labStep + 1);
+      if (labStep >= LAB_TOTAL) {
+        stopAutoplay();
+      }
+    }, LAB_AUTOPLAY_DELAY);
+    updateAutoButton();
+  }
+
+  function syncModeButtons() {
+    modeButtons.forEach(function (button) {
+      var active = button.getAttribute('data-mode') === labMode;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function switchLabMode(mode) {
+    if (!LAB[mode] || mode === labMode) return;
+    stopAutoplay();
+    labMode = mode;
+    syncModeButtons();
+    labCode.innerHTML = numberedHtml(LAB[mode].code);
+    implicitGhost.hidden = labMode !== 'implicit';
+    applyLab();
+  }
+
+  function initLab() {
+    if (!labShell) return;
+    ghostCode.innerHTML = highlightCode(GHOST_CODE);
+    labCode.innerHTML = numberedHtml(LAB.custom.code);
+    implicitGhost.hidden = true;
+    syncModeButtons();
+    applyLab();
+
+    modeButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        switchLabMode(button.getAttribute('data-mode'));
+      });
+    });
+
+    resetLabBtn.addEventListener('click', function () {
+      stopAutoplay();
+      setLabStep(0);
+    });
+
+    prevStepBtn.addEventListener('click', function () {
+      if (labStep === 0) return;
+      stopAutoplay();
+      setLabStep(labStep - 1);
+    });
+
+    nextStepBtn.addEventListener('click', function () {
+      if (labStep >= LAB_TOTAL) return;
+      stopAutoplay();
+      setLabStep(labStep + 1);
+    });
+
+    autoPlayBtn.addEventListener('click', toggleAutoplay);
+
+    timelineNodes.forEach(function (node) {
+      node.addEventListener('click', function () {
+        var target = Number(node.getAttribute('data-goto'));
+        if (!Number.isInteger(target) || target < 0 || target > LAB_TOTAL) return;
+        stopAutoplay();
+        setLabStep(target);
+      });
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) stopAutoplay();
+    });
+  }
+
+  /* ==========================================================
+     三、复制 Person 示例代码
+     ========================================================== */
+
+  function copyText(text) {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      return navigator.clipboard.writeText(text).then(function () {
+        return true;
+      }).catch(function () {
+        return legacyCopy(text);
+      });
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+
+  function legacyCopy(text) {
+    var textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.top = '0';
+    textarea.style.left = '-9999px';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    var copied = false;
+    try {
+      copied = typeof document.execCommand === 'function' && document.execCommand('copy');
+    } catch (error) {
+      copied = false;
+    }
+    document.body.removeChild(textarea);
+    return copied;
+  }
+
+  function initCopy() {
+    var button = $('#copyPersonBtn');
+    if (!button) return;
+    var copyTimer = null;
+    var defaultHtml = '<span aria-hidden="true">⧉</span> 复制代码';
+    var defaultLabel = '复制 Person 示例代码';
+
+    button.addEventListener('click', function () {
+      copyText(PERSON_CODE).then(function (copied) {
+        button.innerHTML = copied ? '✓ 已复制' : '复制失败，请手动选择';
+        button.setAttribute('aria-label', copied ? '已复制 Person 示例代码' : '复制失败，请手动选择代码');
+        if (copyTimer !== null) window.clearTimeout(copyTimer);
+        copyTimer = window.setTimeout(function () {
+          button.innerHTML = defaultHtml;
+          button.setAttribute('aria-label', defaultLabel);
+          copyTimer = null;
+        }, 2200);
+      });
+    });
+  }
+
+  /* ==========================================================
+     四、五题小测
+     ========================================================== */
+
+  var QUIZ = [
+    {
+      tag: '两者的共同规则',
+      type: '单选 · 规则辨析',
+      review: '共同规则',
+      question: '下面哪一项，同时符合构造函数和析构函数的规则？',
+      options: [
+        '都不写返回值，连 <code>void</code> 也不写',
+        '都要在类名前加一个 <code>~</code>',
+        '都可以带参数，因此都可以重载',
+        '都在对象销毁前由我们手动调用'
+      ],
+      correct: 0,
+      explanation: '构造函数 <code>Person()</code> 与析构函数 <code>~Person()</code> 都没有返回值，也不写 <code>void</code>。这一点两者完全一样。',
+      rule: '同名、无返回值、不写 void；析构还多一个 <code>~</code>，并且不能有参数。',
+      wrong: {
+        1: '加 <code>~</code> 的是析构函数；构造函数直接用类名，前面没有波浪号。',
+        2: '只有构造函数可以有参数、可以重载；析构函数不能有参数，所以不能重载。',
+        3: '两者都是编译器自动调用的：构造在对象创建时，析构在对象销毁前，不需要手动调用。'
+      }
+    },
+    {
+      tag: '析构函数写法',
+      type: '单选 · 代码识别',
+      review: '析构写法',
+      question: '关于析构函数，下面哪种写法是正确的？',
+      options: [
+        '<code class="opt-code">~Person() { }</code>',
+        '<code class="opt-code">void ~Person() { }</code>',
+        '<code class="opt-code">~Person(int a) { }</code>',
+        '<code class="opt-code">Person~() { }</code>'
+      ],
+      correct: 0,
+      explanation: '析构函数名由 <code>~</code> 和类名组成，写成 <code>~Person()</code>；它不写返回值，也不能有参数。',
+      rule: '析构函数：<code>~类名() { }</code>。没有返回类型、没有 <code>void</code>、没有参数。',
+      wrong: {
+        1: '多了 <code>void</code>。析构函数不写返回类型，连 <code>void</code> 也不能写。',
+        2: '带了参数 <code>int a</code>。析构函数不能有参数，因此不能重载。',
+        3: '波浪号位置不对。它要写在类名前面，正确写法是 <code>~Person()</code>。'
+      }
+    },
+    {
+      tag: '自动各一次',
+      type: '单选 · 读程序写输出',
+      review: '输出顺序',
+      question: '运行下面的程序，输出的顺序是什么？',
+      snippet: [
+        '#include <iostream>',
+        'using namespace std;',
+        '',
+        'class Cat {',
+        'public:',
+        '    Cat()  { cout << "喵"; }',
+        '    ~Cat() { cout << "拜"; }',
+        '};',
+        '',
+        'void test01() {',
+        '    Cat mimi;',
+        '}',
+        '',
+        'int main() {',
+        '    test01();',
+        '    return 0;',
+        '}'
+      ].join('\n'),
+      options: [
+        '<code>拜喵</code>',
+        '<code>喵喵拜拜</code>',
+        '<code>喵拜</code>',
+        '<code>喵</code>'
+      ],
+      correct: 2,
+      explanation: '<code>Cat mimi;</code> 创建对象时，构造函数自动输出“喵”；<code>test01()</code> 结束、对象销毁前，析构函数自动输出“拜”。各一次，所以是“喵拜”。',
+      rule: '构造先、析构后；同一个对象各自动调用一次。',
+      wrong: {
+        0: '顺序反了。构造在对象出生时先发生，析构要等到对象销毁前。',
+        1: '次数不对。同一个对象只构造一次、析构一次，不会各执行两遍。',
+        3: '漏了析构函数。“拜”会在 <code>test01()</code> 结束、对象销毁前自动输出。'
+      }
+    },
+    {
+      tag: '析构到底在什么时候',
+      type: '单选 · 情境判断',
+      review: '析构时机',
+      question: '把 <code>Person p;</code> 从 <code>test01()</code> 挪进 <code>main()</code>，并保留“按任意键继续”的暂停提示。运行后最可能观察到什么？',
+      options: [
+        '只看到构造那一行；析构函数根本没有被调用',
+        '先看到构造那一行；按键结束程序时，析构那一行才出现，甚至一闪而过',
+        '析构那一行先出现，构造那一行后出现',
+        '构造和析构都不出现，因为对象不在 test01() 里'
+      ],
+      correct: 1,
+      explanation: '<code>p</code> 是 <code>main()</code> 里的局部对象，要等 <code>main</code> 收尾、销毁 <code>p</code> 前才调用析构；控制台窗口随后关闭，所以第二行可能来不及看清。它发生了，只是来得晚。',
+      rule: '析构是在“对象销毁前”自动调用；对象在哪个作用域结束，它就在那里收尾。',
+      wrong: {
+        0: '不是没调用，是还没轮到。按键后 main 收尾、销毁 p 时，析构会自动调用。',
+        2: '顺序始终是构造在前、析构在后：先出生，后离开。',
+        3: '自动调用不依赖 test01()。对象被创建就会构造，离开所在作用域被销毁时就会析构。'
+      }
+    },
+    {
+      tag: '编译器兜底',
+      type: '单选 · 概念判断',
+      review: '编译器兜底',
+      question: '下面的 <code>Cat</code> 既没有手写构造函数，也没有手写析构函数。执行 <code>Cat mimi;</code> 时，下列说法正确的是？',
+      snippet: [
+        'class Cat {',
+        'public:',
+        '};'
+      ].join('\n'),
+      options: [
+        '不能创建对象，因为缺少构造函数，编译会失败',
+        '编译器自动补上空的构造函数和空的析构函数；两者仍会被自动调用，只是没有输出',
+        '编译器只补构造函数；析构函数必须自己写',
+        '编译器会自动生成打印“你好我是小猫”的构造函数'
+      ],
+      correct: 1,
+      explanation: '没写构造和析构时，编译器会各提供一个空实现，函数体里没有代码。对象照样创建、销毁，它们也照样自动调用；只是什么都不做，也不会输出。',
+      rule: '不写就补空实现，写了就用你的；无论哪种，调用都不会少。',
+      wrong: {
+        0: '编译器会补上默认构造函数，<code>Cat mimi;</code> 可以正常创建对象。',
+        2: '析构函数也会自动补上，不必手写；只是函数体为空。',
+        3: '编译器补的是空实现，不会替你打印任何内容。'
+      }
+    }
+  ];
+
+  var QUIZ_LETTERS = ['A', 'B', 'C', 'D'];
+  var quizState = {
+    index: 0,
+    answers: QUIZ.map(function () { return null; }),
+    view: 'question'
+  };
+
+  var quizShell = $('#quizShell');
+  var quizTop = $('#quizTop');
+  var quizProgressLabel = $('#quizProgressLabel');
+  var quizDots = $('#quizDots');
+  var quizScore = $('#quizScore');
+  var quizView = $('#quizView');
+
+  function quizScoreValue() {
+    return quizState.answers.reduce(function (total, answer, index) {
+      return total + (answer === QUIZ[index].correct ? 1 : 0);
+    }, 0);
+  }
+
+  function allAnswered() {
+    return quizState.answers.every(function (answer) { return answer !== null; });
+  }
+
+  function dotsHtml() {
+    return QUIZ.map(function (question, index) {
+      var answer = quizState.answers[index];
+      var current = quizState.view === 'question' && index === quizState.index;
+      var classes = 'quiz-dot';
+      var status = '未作答';
+      if (answer !== null) {
+        if (answer === question.correct) {
+          classes += ' is-correct';
+          status = '答对';
+        } else {
+          classes += ' is-wrong';
+          status = '答错';
+        }
+      }
+      if (current) classes += ' is-current';
+      return '<button type="button" class="' + classes + '" data-goto="' + index + '" aria-label="第 ' +
+        (index + 1) + ' 题：' + status + (current ? '，当前题' : '') + '"' +
+        (current ? ' aria-current="true"' : '') + '>' + (index + 1) + '</button>';
+    }).join('');
+  }
+
+  function questionHtml() {
+    var index = quizState.index;
+    var question = QUIZ[index];
+    var answer = quizState.answers[index];
+    var answered = answer !== null;
+
+    var optionsHtml = question.options.map(function (optionHtml, optionIndex) {
+      var classes = 'quiz-opt';
+      var extra = '';
+      if (answered) {
+        if (optionIndex === question.correct) {
+          classes += ' is-correct';
+          extra = '<span class="sr-only">（正确答案）</span>';
+        }
+        if (optionIndex === answer && optionIndex !== question.correct) {
+          classes += ' is-wrong';
+          extra = '<span class="sr-only">（你的选择，答错了）</span>';
+        }
+        if (optionIndex !== answer && optionIndex !== question.correct) {
+          classes += ' is-muted';
+        }
+      }
+      return '<button type="button" class="' + classes + '" data-opt="' + optionIndex + '"' +
+        (answered ? ' disabled' : '') + '>' +
+        '<span class="opt-letter" aria-hidden="true">' + QUIZ_LETTERS[optionIndex] + '</span>' +
+        '<span class="opt-body">' + optionHtml + extra + '</span>' +
+        '</button>';
+    }).join('');
+
+    var feedbackHtml = '';
+    if (answered) {
+      var correct = answer === question.correct;
+      var feedbackReason = correct
+        ? question.explanation
+        : (question.wrong[answer] || '这个选项不符合本课规则。') + ' 正确答案是 ' + QUIZ_LETTERS[question.correct] + '。' + question.explanation;
+      feedbackHtml =
+        '<div class="quiz-feedback' + (correct ? '' : ' is-no') + '" id="quizFeedback" tabindex="-1" role="status" aria-live="polite">' +
+          '<div class="feedback-top">' +
+            '<span class="feedback-badge">' + (correct ? '✓ 答对了' : '✕ 这题没选对') + '</span>' +
+            '<span class="feedback-pick">你的选择：' + QUIZ_LETTERS[answer] + (correct ? ' · 就是它' : ' · 正确答案：' + QUIZ_LETTERS[question.correct]) + '</span>' +
+          '</div>' +
+          '<p class="feedback-reason">' + feedbackReason + '</p>' +
+          '<div class="feedback-rule"><span>规律</span><p>' + question.rule + '</p></div>' +
+        '</div>';
+    }
+
+    var allDone = allAnswered();
+    var hint = !answered
+      ? '选一个答案，马上看解析'
+      : (allDone ? '五题已作答，可以查看回执，也可以点上方题号回看。' : '本题已作答，点「下一题」继续。');
+    var nextLabel = allDone ? '查看成绩单 →' : '下一题 →';
+
+    var snippetHtml = question.snippet
+      ? '<pre class="quiz-snippet"><code>' + highlightCode(question.snippet) + '</code></pre>'
+      : '';
+
+    return '<div class="quiz-card">' +
+      '<div class="quiz-tags">' +
+        '<span class="quiz-tag"><span class="quiz-tag-no">Q' + pad2(index + 1) + '</span>' + question.tag + '</span>' +
+        '<span class="quiz-type">' + question.type + '</span>' +
+      '</div>' +
+      '<h3 class="quiz-question" id="quizQuestion" tabindex="-1">' + question.question + '</h3>' +
+      snippetHtml +
+      '<div class="quiz-options" role="group" aria-labelledby="quizQuestion">' + optionsHtml + '</div>' +
+      feedbackHtml +
+      '<div class="quiz-actions">' +
+        '<button type="button" class="quiz-btn quiz-btn-ghost" id="prevQBtn"' + (index === 0 ? ' disabled' : '') + '>← 上一题</button>' +
+        '<span class="quiz-hint">' + hint + '</span>' +
+        '<button type="button" class="quiz-btn quiz-btn-primary" id="nextQBtn"' + (!answered ? ' disabled' : '') + '>' + nextLabel + '</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function resultCopy(score) {
+    var wrongCount = QUIZ.length - score;
+    if (score === QUIZ.length) {
+      return {
+        title: '全对！对象的起与止，你都接住了。',
+        desc: '五道题全部答对。构造、析构、空实现和析构时机，这条时间轴已经连成一条线。可以放心去下一课了。'
+      };
+    }
+    if (score === 4) {
+      return {
+        title: '很棒，只差最后一块拼图。',
+        desc: '答对 4 题，只差 1 题。核心规律你已经握住了；点下面答错的那一题，看看卡在哪一处，再回观察窗走一遍就能补齐。'
+      };
+    }
+    if (score === 3) {
+      return {
+        title: '主干已经立住，再拧紧两处。',
+        desc: '答对 3 题，还有 ' + wrongCount + ' 处需要再拧紧。先看看下面答错的题，再回观察窗走一遍，然后重测一次。'
+      };
+    }
+    return {
+      title: '别急，把节拍再听一遍。',
+      desc: '答对 ' + score + ' 题。先别背结论，回到观察窗：一步一步看对象出生、活着、出作用域，再留意空实现和 main 里的析构时机。把节拍听懂了，小测自然就顺了。'
+    };
+  }
+
+  function resultHtml(score) {
+    var copy = resultCopy(score);
+    var percent = Math.round(score / QUIZ.length * 100);
+    var reviews = QUIZ.map(function (question, index) {
+      var answer = quizState.answers[index];
+      var ok = answer === question.correct;
+      return '<button type="button" class="review-btn ' + (ok ? 'is-ok' : 'is-no') + '" data-review="' + index +
+        '" aria-label="回看第 ' + (index + 1) + ' 题，' + (ok ? '答对' : '答错') + '：' + question.review + '">' +
+        '<span class="rv-top"><span class="rv-no">Q' + (index + 1) + '</span><span class="review-status" aria-hidden="true">' + (ok ? '✓' : '✕') + '</span></span>' +
+        '<strong>' + question.review + '</strong>' +
+        '</button>';
+    }).join('');
+
+    return '<div class="quiz-card">' +
+      '<div class="quiz-result">' +
+        '<div class="result-main">' +
+          '<span class="result-kicker">CHECKPOINT REPORT / 小测回执</span>' +
+          '<h3 id="quizResultHeading" tabindex="-1">' + copy.title + '</h3>' +
+          '<p class="result-desc">' + copy.desc + '</p>' +
+          '<div class="result-actions">' +
+            '<button type="button" class="quiz-btn quiz-btn-primary" id="retryQuizBtn">↺ 再测一次</button>' +
+            '<a class="quiz-btn quiz-btn-ghost" href="#lab">回观察窗走一遍</a>' +
+          '</div>' +
+        '</div>' +
+        '<div class="score-seal" style="--pct:' + percent + '" role="img" aria-label="答对 ' + score + ' 题，共 ' + QUIZ.length + ' 题">' +
+          '<div><strong>' + score + '</strong><span>/' + QUIZ.length + '</span></div>' +
+          '<small>SCORE</small>' +
+        '</div>' +
+      '</div>' +
+      '<div class="result-review">' +
+        '<div class="review-head">逐题回看 · 点一题看解析</div>' +
+        '<div class="review-list">' + reviews + '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderQuiz(focusSelector) {
+    if (!quizShell) return;
+    var isResult = quizState.view === 'result';
+    var score = quizScoreValue();
+
+    quizShell.setAttribute('data-view', quizState.view);
+    quizTop.hidden = isResult;
+    quizScore.textContent = String(score);
+    quizProgressLabel.innerHTML = isResult
+      ? '<strong>' + QUIZ.length + '</strong> / ' + QUIZ.length + ' 题已作答'
+      : '第 <strong>' + (quizState.index + 1) + '</strong> / ' + QUIZ.length + ' 题';
+    quizDots.innerHTML = dotsHtml();
+    quizView.innerHTML = isResult ? resultHtml(score) : questionHtml();
+
+    if (focusSelector) {
+      focusWithoutScroll($(focusSelector, quizView));
+    }
+  }
+
+  function chooseQuizOption(optionIndex) {
+    if (quizState.view !== 'question') return;
+    var question = QUIZ[quizState.index];
+    if (!question || quizState.answers[quizState.index] !== null) return;
+    if (!Number.isInteger(optionIndex) || optionIndex < 0 || optionIndex >= question.options.length) return;
+    quizState.answers[quizState.index] = optionIndex;
+    renderQuiz('#quizFeedback');
+  }
+
+  function initQuiz() {
+    if (!quizShell) return;
+
+    quizView.addEventListener('click', function (event) {
+      var button = event.target.closest ? event.target.closest('button') : null;
+      if (!button || button.disabled || !quizView.contains(button)) return;
+
+      if (button.getAttribute('data-opt') !== null) {
+        chooseQuizOption(Number(button.getAttribute('data-opt')));
+        return;
+      }
+
+      if (button.id === 'prevQBtn') {
+        if (quizState.index > 0) {
+          quizState.index -= 1;
+          quizState.view = 'question';
+          renderQuiz('#quizQuestion');
+        }
+        return;
+      }
+
+      if (button.id === 'nextQBtn') {
+        if (allAnswered()) {
+          quizState.view = 'result';
+          renderQuiz('#quizResultHeading');
+        } else if (quizState.index < QUIZ.length - 1) {
+          quizState.index += 1;
+          quizState.view = 'question';
+          renderQuiz('#quizQuestion');
+        }
+        return;
+      }
+
+      if (button.id === 'retryQuizBtn') {
+        quizState.answers = QUIZ.map(function () { return null; });
+        quizState.index = 0;
+        quizState.view = 'question';
+        renderQuiz('#quizQuestion');
+        return;
+      }
+
+      if (button.getAttribute('data-review') !== null) {
+        var reviewIndex = Number(button.getAttribute('data-review'));
+        if (Number.isInteger(reviewIndex) && reviewIndex >= 0 && reviewIndex < QUIZ.length) {
+          quizState.index = reviewIndex;
+          quizState.view = 'question';
+          renderQuiz('#quizQuestion');
+        }
+      }
+    });
+
+    quizDots.addEventListener('click', function (event) {
+      var dot = event.target.closest ? event.target.closest('.quiz-dot') : null;
+      if (!dot) return;
+      var index = Number(dot.getAttribute('data-goto'));
+      if (!Number.isInteger(index) || index < 0 || index >= QUIZ.length) return;
+      quizState.index = index;
+      quizState.view = 'question';
+      renderQuiz('#quizQuestion');
+    });
+
+    renderQuiz();
+  }
+
+  /* ==========================================================
+     五、导航高亮与阅读进度
+     ========================================================== */
+
+  var readBar = $('#readBar');
+  var navLinks = $$('.nav-link');
+  var SECTION_IDS = ['life', 'grammar', 'lab', 'person', 'timing', 'quiz'];
+
+  function updateScrollUI() {
+    var doc = document.documentElement;
+    var scrollTop = window.pageYOffset || doc.scrollTop || document.body.scrollTop || 0;
+    var maxScroll = Math.max(0, (doc.scrollHeight || document.body.scrollHeight || 0) - (window.innerHeight || doc.clientHeight || 0));
+    var ratio = maxScroll > 0 ? Math.max(0, Math.min(1, scrollTop / maxScroll)) : 0;
+    if (readBar) readBar.style.width = (ratio * 100).toFixed(2) + '%';
+
+    var activeId = '';
+    var probe = scrollTop + Math.min((window.innerHeight || 800) * 0.34, 250);
+    SECTION_IDS.forEach(function (id) {
+      var section = document.getElementById(id);
+      if (!section) return;
+      var top = section.getBoundingClientRect().top + scrollTop;
+      if (top <= probe) activeId = id;
+    });
+    if (maxScroll > 0 && scrollTop >= maxScroll - 4) activeId = 'quiz';
+
+    navLinks.forEach(function (link) {
+      var active = link.getAttribute('data-section') === activeId;
+      link.classList.toggle('is-active', active);
+      if (active) {
+        link.setAttribute('aria-current', 'true');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  function initScrollUI() {
+    if (readBar === null) return;
+    window.addEventListener('scroll', updateScrollUI, { passive: true });
+    window.addEventListener('resize', updateScrollUI);
+    updateScrollUI();
+  }
+
+  /* ==========================================================
+     六、启动
+     ========================================================== */
+
+  renderCodeBlocks();
+  initLab();
+  initCopy();
+  initQuiz();
+  initScrollUI();
+})();
+</script>
+</body>
+</html>

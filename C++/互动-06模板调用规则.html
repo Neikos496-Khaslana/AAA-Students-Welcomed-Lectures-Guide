@@ -1,0 +1,2333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>同名不同命 · 普通函数与函数模板调用规则｜C++ 第 06 课</title>
+<meta name="description" content="给 C++ 零基础初学者的互动课件：用可步进调用调度台、四个生活比喻和五道小测，吃透普通函数与函数模板的调用规则、空模板参数列表、模板重载与更好的匹配。单文件离线可用。">
+<style>
+/* ================================================================
+   01 · 设计变量与基础
+   ================================================================ */
+:root{
+  --paper:#f2ebd8;
+  --paper-deep:#eae0c8;
+  --cream:#fbf7ea;
+  --card:#fffdf6;
+  --ink:#18231e;
+  --ink-2:#2c3b32;
+  --muted:#57665c;
+  --line:rgba(24,35,30,.15);
+  --line-2:rgba(24,35,30,.32);
+  --coral:#e2593d;
+  --coral-deep:#b23b23;
+  --coral-ink:#a03520;
+  --coral-soft:#f9ded3;
+  --teal:#14796b;
+  --teal-deep:#0c3b34;
+  --teal-ink:#0b4c42;
+  --mint:#d9ebe1;
+  --mint-soft:#eaf4ec;
+  --yellow:#f2c653;
+  --yellow-soft:#f9ecc6;
+  --sky:#bcdcdf;
+  --night:#0c2924;
+  --night-2:#113a32;
+  --paper-shadow:5px 6px 0 var(--ink);
+  --header-h:68px;
+  --font-body:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"JetBrains Mono","Cascadia Code","SFMono-Regular","Consolas","Liberation Mono",monospace;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 20px);-webkit-text-size-adjust:100%;}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:16px;line-height:1.78;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:clip;
+}
+h1,h2,h3,h4,p,figure,blockquote{margin:0;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+ol,ul{margin:0;padding:0;list-style:none;}
+a{color:inherit;}
+button{font:inherit;color:inherit;cursor:pointer;}
+code,pre,kbd{font-family:var(--font-mono);}
+svg{display:block;max-width:100%;}
+[hidden]{display:none !important;}
+::selection{background:var(--coral);color:#fff9f0;}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;}
+p code,li code,.sec-lede code,.rule-text code,.trap-lead code,.trap-answer code,.trap-steps p code,.verdict .v-text code,.q-stem code,.q-feedback code{
+  font-family:var(--font-mono);font-size:.88em;font-weight:600;
+  background:rgba(20,121,107,.1);color:var(--teal-ink);
+  padding:.08em .36em;border-radius:5px;white-space:nowrap;
+}
+.sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.wrap{width:min(1140px,calc(100% - 44px));margin-inline:auto;}
+.skip-link{position:fixed;left:14px;top:-90px;z-index:1000;background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+
+/* ================================================================
+   02 · 阅读进度与顶部导航
+   ================================================================ */
+.read-progress{position:fixed;inset:0 0 auto 0;height:3px;z-index:800;background:rgba(24,35,30,.08);pointer-events:none;}
+.read-progress i{display:block;width:0;height:100%;background:linear-gradient(90deg,var(--coral),var(--yellow));transition:width .08s linear;}
+.topbar{
+  position:sticky;top:0;z-index:600;height:var(--header-h);
+  background:rgba(242,235,216,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.topbar-inner{width:min(1220px,calc(100% - 36px));height:100%;margin-inline:auto;display:flex;align-items:center;gap:20px;}
+.brand{display:inline-flex;align-items:center;gap:10px;flex-shrink:0;text-decoration:none;}
+.brand-seal{width:38px;height:38px;flex-shrink:0;display:grid;place-items:center;background:var(--ink);color:var(--yellow);border-radius:12px;font-family:var(--font-mono);font-size:14px;font-weight:800;letter-spacing:.02em;box-shadow:2px 2px 0 var(--coral);transform:rotate(-4deg);}
+.brand-words{display:flex;flex-direction:column;line-height:1.12;}
+.brand-words strong{font-size:15px;font-weight:800;letter-spacing:.07em;white-space:nowrap;}
+.brand-words small{margin-top:3px;font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.13em;color:var(--muted);white-space:nowrap;}
+.topnav{margin-left:auto;display:flex;align-items:center;gap:2px;}
+.topnav a{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border-radius:999px;text-decoration:none;font-size:13px;font-weight:700;color:var(--ink-2);white-space:nowrap;transition:background .2s,color .2s;}
+.topnav a b{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.04em;color:var(--muted);transition:color .2s;}
+.topnav a:hover{background:rgba(24,35,30,.07);}
+.topnav a.is-active{background:var(--ink);color:var(--cream);}
+.topnav a.is-active b{color:var(--yellow);}
+.nav-short{display:none;}
+.topmark{flex-shrink:0;padding:5px 9px;border:1px solid var(--line-2);border-radius:999px;font-family:var(--font-mono);font-size:9.5px;font-weight:600;letter-spacing:.14em;color:var(--muted);white-space:nowrap;}
+
+/* ================================================================
+   03 · 首屏 HERO
+   ================================================================ */
+.hero{
+  position:relative;overflow:clip;
+  padding:clamp(36px,5.2vw,70px) 0 clamp(42px,5vw,60px);
+  background:
+    radial-gradient(circle at 89% 8%,rgba(242,198,83,.42),transparent 33%),
+    radial-gradient(circle at 4% 94%,rgba(226,89,61,.13),transparent 31%),
+    var(--paper);
+}
+.hero::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(24,35,30,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(24,35,30,.05) 1px,transparent 1px);
+  background-size:34px 34px;
+  -webkit-mask-image:radial-gradient(ellipse at 42% 46%,#000 8%,transparent 72%);
+  mask-image:radial-gradient(ellipse at 42% 46%,#000 8%,transparent 72%);
+}
+.hero::after{
+  content:"<>";position:absolute;right:3%;bottom:-9%;z-index:0;
+  font-family:var(--font-mono);font-size:clamp(150px,24vw,330px);font-weight:800;line-height:1;
+  color:transparent;-webkit-text-stroke:1.5px rgba(24,35,30,.065);pointer-events:none;user-select:none;
+}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.06fr) minmax(320px,.94fr);align-items:center;gap:clamp(26px,4.5vw,60px);}
+.hero-copy{min-width:0;}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;padding:6px 13px 6px 10px;border:1px solid var(--line-2);border-radius:999px;background:rgba(251,247,234,.78);font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--teal-ink);}
+.hero-kicker > i{display:block;width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(226,89,61,.16);}
+.hero-kicker .kslash{color:var(--line-2);font-weight:400;}
+.hero-kicker .kless{font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+.hero-title{margin-top:18px;font-size:clamp(64px,10.2vw,134px);font-weight:900;line-height:.94;letter-spacing:-.055em;}
+.hero-title .ht-row{display:block;}
+.hero-title .ht-mark{color:var(--coral);}
+.hero-title .ht-dot{color:var(--ink);}
+.hero-sub{margin-top:20px;font-size:clamp(22px,2.55vw,34px);font-weight:800;line-height:1.46;letter-spacing:-.012em;}
+.hero-sub code{font-family:var(--font-mono);font-size:.86em;font-weight:800;background:var(--ink);color:var(--yellow);padding:.03em .42em;border-radius:8px;white-space:nowrap;letter-spacing:-.03em;box-shadow:3px 3px 0 var(--coral);}
+.hero-lead{margin-top:20px;max-width:545px;font-size:clamp(15.5px,1.3vw,17px);font-weight:500;line-height:1.88;color:var(--ink-2);}
+.hero-lead strong{font-weight:800;color:var(--ink);background:linear-gradient(transparent 64%,var(--yellow) 64%,var(--yellow) 94%,transparent 94%);padding:0 .08em;}
+.hero-actions{margin-top:24px;display:flex;align-items:center;flex-wrap:wrap;gap:12px 14px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 22px;border:1.5px solid var(--ink);border-radius:999px;font-size:14.5px;font-weight:750;text-decoration:none;white-space:nowrap;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,background .18s ease,color .18s ease;}
+.btn-dark{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--coral);}
+.btn-dark:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral);}
+.btn-dark .arr{display:inline-block;transition:transform .18s ease;}
+.btn-dark:hover .arr{transform:translateX(3px);}
+.btn-line{background:transparent;color:var(--ink);border-color:var(--ink);}
+.btn-line:hover{background:var(--yellow);}
+.hero-meta{margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.hero-meta li{display:inline-flex;align-items:center;}
+.hero-meta li + li::before{content:"✦";margin:0 10px;font-size:8px;color:var(--coral);}
+
+/* 首屏票据 */
+.hero-stage{position:relative;justify-self:end;width:100%;max-width:520px;padding:8px 6px 16px;}
+.ticket{position:relative;padding-bottom:18px;background:var(--card);border:2px solid var(--ink);border-radius:20px;box-shadow:10px 11px 0 var(--ink);transform:rotate(-1.6deg);transition:transform .35s ease;}
+.hero-stage:hover .ticket{transform:rotate(-.4deg) translateY(-3px);}
+.ticket-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:var(--ink);color:var(--cream);border-radius:16px 16px 0 0;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.14em;}
+.ticket-head span:last-child{color:var(--yellow);white-space:nowrap;}
+.ticket-call{padding:18px 20px 0;}
+.tc-args{display:flex;flex-wrap:wrap;gap:6px;font-family:var(--font-mono);font-size:11.5px;font-weight:600;}
+.tc-args span{padding:3px 8px;border-radius:6px;background:var(--yellow-soft);border:1px solid rgba(24,35,30,.16);}
+.tc-args span:nth-child(2){background:var(--mint);}
+.tc-code{margin-top:9px;font-family:var(--font-mono);font-size:clamp(25px,3.3vw,36px);font-weight:800;letter-spacing:-.045em;line-height:1.25;white-space:nowrap;}
+.tc-paren{color:var(--coral);}
+.tc-vs{display:grid;gap:8px;margin:15px 20px 0;}
+.tc-cand{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 10px;padding:9px 12px;border:1.5px solid var(--line-2);border-radius:12px;background:var(--cream);}
+.tc-kind{font-size:11px;font-weight:800;letter-spacing:.04em;padding:2px 8px;border-radius:999px;white-space:nowrap;}
+.tc-ordinary .tc-kind{background:var(--coral-soft);color:var(--coral-ink);}
+.tc-tpl .tc-kind{background:var(--mint);color:var(--teal-ink);}
+.tc-match{justify-self:end;font-size:11px;font-weight:650;color:var(--muted);text-align:right;line-height:1.5;}
+.tc-cand code{grid-column:1/-1;font-family:var(--font-mono);font-size:11.5px;font-weight:600;color:var(--ink-2);letter-spacing:-.02em;line-height:1.65;white-space:normal;overflow-wrap:anywhere;}
+.tc-ordinary{border-color:var(--coral);background:#fff8f3;box-shadow:2px 2px 0 var(--coral);}
+.tc-tpl{opacity:.82;}
+.tc-tpl .tc-match{color:var(--teal-ink);}
+.ticket-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 20px 0;padding-top:12px;border-top:1.5px dashed var(--line-2);font-size:13px;font-weight:750;line-height:1.6;}
+.ticket-foot i{font-style:normal;color:var(--coral);margin:0 3px;}
+.ticket-foot b{color:var(--coral-deep);font-weight:850;}
+.tf-rule{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.1em;color:var(--muted);white-space:nowrap;}
+.stamp{position:absolute;right:-14px;top:136px;width:88px;height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:2.5px solid var(--coral);border-radius:50%;background:rgba(255,253,246,.96);color:var(--coral-ink);font-size:19px;font-weight:900;letter-spacing:.06em;line-height:1.1;text-align:center;transform:rotate(11deg);box-shadow:inset 0 0 0 3px var(--card),inset 0 0 0 4.5px var(--coral),3px 5px 0 rgba(24,35,30,.16);}
+.stamp small{display:block;font-size:8px;font-weight:800;letter-spacing:.04em;}
+.sticker{position:absolute;left:-18px;bottom:-15px;padding:8px 12px;background:var(--yellow);border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 4px 0 var(--ink);font-size:12px;font-weight:800;line-height:1.45;transform:rotate(3deg);}
+.sticker b{font-family:var(--font-mono);font-size:13px;font-weight:800;}
+
+/* 跑马灯 */
+.ticker{position:relative;z-index:2;overflow:hidden;margin-top:-4px;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);background:var(--ink);color:var(--cream);padding:11px 0;}
+.ticker-track{display:flex;width:max-content;animation:tickerMove 38s linear infinite;}
+.ticker-group{display:flex;align-items:center;gap:26px;padding-right:26px;font-family:var(--font-mono);font-size:12px;font-weight:600;letter-spacing:.01em;white-space:nowrap;}
+.ticker-group .tk{display:inline-flex;align-items:center;gap:8px;}
+.ticker-group .tk b{color:var(--yellow);font-weight:700;}
+.ticker-group .tk i{font-style:normal;color:var(--coral);font-size:13px;}
+.ticker-group .tk.tk-soft{color:rgba(251,247,234,.68);}
+.tk-plus{font-size:9px;color:rgba(251,247,234,.3);letter-spacing:.1em;}
+@keyframes tickerMove{to{transform:translateX(-50%);}}
+
+/* ================================================================
+   04 · 通用 SECTION 标题
+   ================================================================ */
+.section{position:relative;padding:clamp(62px,8vw,104px) 0;}
+.sec-head{max-width:790px;margin-bottom:clamp(28px,3.8vw,44px);}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:750;letter-spacing:.12em;color:var(--teal);}
+.eyebrow .no{display:inline-flex;align-items:center;justify-content:center;min-width:32px;padding:3px 8px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.06em;line-height:1.5;}
+.sec-title{margin-top:15px;font-size:clamp(31px,4.2vw,52px);font-weight:900;line-height:1.22;letter-spacing:-.03em;}
+.sec-title .hl{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.sec-title .hl::after{content:"";position:absolute;z-index:-1;left:-3px;right:-4px;bottom:.08em;height:.34em;border-radius:2px;background:var(--yellow);transform:rotate(-1.1deg);}
+.sec-lede{margin-top:16px;max-width:700px;font-size:clamp(15px,1.3vw,17px);line-height:1.9;color:var(--muted);}
+.sec-lede strong{color:var(--ink);font-weight:750;}
+
+/* ================================================================
+   05 · 四条规则卡
+   ================================================================ */
+.rules{padding-top:clamp(48px,6vw,76px);}
+.rule-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;}
+.rule-card{position:relative;display:flex;flex-direction:column;overflow:hidden;padding:clamp(20px,2.4vw,30px) clamp(18px,2.4vw,30px) 22px;background:var(--card);border:1.5px solid var(--ink);border-radius:24px;box-shadow:var(--paper-shadow);transition:transform .22s ease,box-shadow .22s ease;}
+.rule-card::before{content:"";position:absolute;inset:0 0 auto 0;height:7px;background:var(--rc,var(--coral));}
+.rule-card:hover{transform:translate(-2px,-2px);box-shadow:8px 9px 0 var(--ink);}
+.rule-1{--rc:var(--coral);}
+.rule-2{--rc:var(--yellow);}
+.rule-3{--rc:var(--sky);}
+.rule-4{--rc:var(--teal);}
+.rule-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px;}
+.rule-no{font-family:var(--font-mono);font-size:10.5px;font-weight:800;letter-spacing:.1em;color:var(--muted);}
+.rule-tag{flex-shrink:0;padding:3px 10px;border:1px solid var(--line-2);border-radius:999px;background:var(--cream);font-size:11px;font-weight:750;letter-spacing:.04em;color:var(--ink-2);white-space:nowrap;}
+.rule-card h3{margin-top:13px;font-size:clamp(22px,2.2vw,29px);font-weight:900;line-height:1.36;letter-spacing:-.012em;}
+.rule-card h3 .kw{color:var(--coral-deep);}
+.rule-card h3 code{font-family:var(--font-mono);font-size:.84em;font-weight:800;background:var(--ink);color:var(--yellow);padding:0 .32em;border-radius:7px;letter-spacing:-.02em;white-space:nowrap;}
+.rule-text{margin-top:10px;font-size:14.5px;line-height:1.84;color:var(--ink-2);}
+.rule-text strong{font-weight:800;color:var(--ink);}
+.rule-code{margin-top:15px;overflow:hidden;background:#10201b;border:1.5px solid #06120f;border-radius:14px;}
+.rule-code pre.code{padding:13px 15px;font-size:12px;line-height:1.82;}
+.rule-result{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:13px;font-size:12.5px;}
+.out-label{flex-shrink:0;padding:2px 6px;border:1px solid var(--line-2);border-radius:5px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);white-space:nowrap;}
+.rule-result .arrow{color:var(--coral);font-weight:800;}
+.rule-result code{font-family:var(--font-mono);font-size:12.5px;font-weight:750;color:var(--ink);background:var(--yellow-soft);padding:.12em .5em;border-radius:6px;white-space:nowrap;}
+.rule-why{margin-top:11px;padding-top:11px;border-top:1px dashed var(--line-2);font-size:13.5px;line-height:1.82;color:var(--muted);}
+.rule-why strong{font-weight:800;color:var(--ink);}
+.try-btn{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;margin-top:14px;padding:6px 0 4px;border:0;border-bottom:1.5px solid var(--ink);background:none;font-size:13px;font-weight:750;line-height:1.5;color:var(--ink);text-align:left;transition:color .18s ease,border-color .18s ease,gap .18s ease;}
+.try-btn:hover{color:var(--coral-deep);border-color:var(--coral);gap:11px;}
+
+/* 加餐 / 顺口溜 */
+.rule-note{display:flex;align-items:flex-start;gap:14px;margin-top:22px;padding:17px 20px;background:var(--yellow-soft);border:1.5px dashed var(--ink);border-radius:16px;font-size:13.8px;line-height:1.86;color:var(--ink-2);}
+.note-badge{flex-shrink:0;margin-top:2px;padding:3px 9px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.08em;white-space:nowrap;}
+.rule-note p + p{margin-top:7px;}
+.rule-note p strong{font-weight:800;color:var(--ink);}
+.mnemonic{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;margin-top:22px;padding:16px 22px;background:var(--ink);color:var(--cream);border-radius:18px;box-shadow:5px 6px 0 var(--coral);transform:rotate(-.22deg);}
+.mnemonic-label{flex-shrink:0;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--yellow);white-space:nowrap;}
+.mnemonic p{font-size:clamp(14px,1.45vw,17px);font-weight:750;line-height:1.85;letter-spacing:.01em;}
+.mnemonic p b{color:var(--yellow);font-weight:800;}
+.mnemonic p i{font-style:normal;color:var(--coral);margin:0 6px;}
+
+/* ================================================================
+   06 · 代码窗口与语法着色（全部由自绘 span 完成）
+   ================================================================ */
+.code-window{overflow:hidden;background:#10201b;border:1.5px solid #06120f;border-radius:16px;box-shadow:4px 5px 0 rgba(24,35,30,.2);}
+.code-bar{display:flex;align-items:center;gap:8px;padding:9px 14px;background:#0b1714;border-bottom:1px solid rgba(251,247,234,.08);font-family:var(--font-mono);font-size:10px;letter-spacing:.03em;color:rgba(251,247,234,.55);}
+.code-bar .dots{display:inline-flex;gap:4px;margin-right:4px;}
+.code-bar .dots i{display:block;width:8px;height:8px;border-radius:50%;background:var(--coral);}
+.code-bar .dots i:nth-child(2){background:var(--yellow);}
+.code-bar .dots i:nth-child(3){background:#79b89d;}
+.code-bar .fname{color:rgba(251,247,234,.84);font-weight:600;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.code-bar .copy{margin-left:auto;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border:1px solid rgba(251,247,234,.18);border-radius:7px;background:rgba(251,247,234,.06);font-family:var(--font-mono);font-size:10px;font-weight:600;color:rgba(251,247,234,.82);white-space:nowrap;transition:background .18s ease,color .18s ease,border-color .18s ease;}
+.code-bar .copy:hover{background:var(--yellow);border-color:var(--yellow);color:var(--ink);}
+.code-bar .copy.is-done{background:#7fc7a5;border-color:#7fc7a5;color:var(--ink);}
+pre.code{margin:0;padding:14px 18px 16px;overflow-x:auto;font-family:var(--font-mono);font-size:12.5px;line-height:1.86;color:#e8e1d0;white-space:pre;tab-size:4;scrollbar-width:thin;scrollbar-color:rgba(251,247,234,.22) transparent;}
+pre.code code{font:inherit;font-weight:inherit;color:inherit;background:none;padding:0;white-space:inherit;letter-spacing:0;}
+pre.code .cl{position:relative;display:block;padding-left:3.2em;}
+pre.code .ln{position:absolute;left:0;width:2.2em;text-align:right;color:rgba(232,225,208,.28);font-size:11px;user-select:none;-webkit-user-select:none;}
+.tok-kw{color:#f5cc63;}
+.tok-type{color:#8fd3c0;}
+.tok-fn{color:#8ecbe8;}
+.tok-str{color:#ffab93;}
+.tok-char{color:#ffab93;}
+.tok-num{color:#f0b66b;}
+.tok-com{color:#81958a;font-style:italic;}
+.tok-pre{color:#e7a3c4;}
+.tok-lib{color:#9bd3df;}
+.tok-punc{color:#cbd6cd;}
+.tok-op{color:#f0c36a;}
+
+/* 完整示例 */
+.fullcode{margin-top:30px;}
+.fullcode-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:6px 20px;margin-bottom:15px;}
+.fullcode-head h3{font-size:clamp(22px,2.4vw,30px);font-weight:900;line-height:1.35;letter-spacing:-.015em;}
+.fullcode-head h3 .fc-sub{display:inline-block;margin-left:6px;font-size:12px;font-weight:650;letter-spacing:0;color:var(--muted);}
+.fullcode-head > p{font-size:12px;line-height:1.7;color:var(--muted);}
+.fullcode-head > p code{font-size:.94em;background:rgba(24,35,30,.08);padding:.06em .34em;border-radius:4px;white-space:nowrap;}
+.fullcode-grid{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,.68fr);align-items:start;gap:20px;}
+.fullcode-grid .code-window{border-radius:18px;box-shadow:7px 8px 0 var(--ink);}
+.fullcode-grid pre.code{padding:14px 16px 18px;font-size:12.2px;line-height:1.8;}
+.code-side{display:flex;flex-direction:column;gap:14px;min-width:0;}
+.out-card{padding:18px 18px 16px;background:var(--card);border:1.5px solid var(--ink);border-radius:18px;box-shadow:4px 5px 0 var(--ink);}
+.out-card h4{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted);}
+.out-list{margin-top:8px;}
+.out-list li{display:grid;grid-template-columns:auto 1fr;gap:0 11px;padding:9px 0;border-bottom:1px dashed var(--line-2);}
+.out-list li:last-child{border-bottom:0;padding-bottom:2px;}
+.out-list .on{grid-row:span 2;align-self:start;margin-top:1px;font-family:var(--font-mono);font-size:10.5px;font-weight:700;color:var(--coral-deep);white-space:nowrap;}
+.out-list .or{font-size:13.5px;font-weight:800;line-height:1.5;color:var(--ink);}
+.out-list .oc{font-family:var(--font-mono);font-size:10.5px;font-weight:500;line-height:1.65;color:var(--muted);overflow-wrap:anywhere;}
+.out-card .note{margin-top:10px;font-size:12px;line-height:1.75;color:var(--muted);}
+
+
+/* ================================================================
+   07 · 可玩调度台（深色控制室）
+   ================================================================ */
+.lab{
+  position:relative;overflow:clip;padding:clamp(62px,8vw,104px) 0;color:var(--cream);
+  background:
+    radial-gradient(circle at 86% 4%,rgba(242,198,83,.16),transparent 30%),
+    radial-gradient(circle at 5% 96%,rgba(226,89,61,.16),transparent 30%),
+    linear-gradient(160deg,#0b2722 0%,#103a32 55%,#0b2a24 100%);
+}
+.lab::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(251,247,234,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,247,234,.045) 1px,transparent 1px);
+  background-size:42px 42px;
+  -webkit-mask-image:radial-gradient(ellipse at 62% 26%,#000 5%,transparent 72%);
+  mask-image:radial-gradient(ellipse at 62% 26%,#000 5%,transparent 72%);
+}
+.lab .wrap{position:relative;z-index:1;}
+.lab .eyebrow{color:var(--yellow);}
+.lab .eyebrow .no{background:var(--yellow);color:var(--ink);}
+.lab .sec-title{color:#fff8e9;}
+.lab .sec-title .hl::after{height:.3em;background:var(--coral);opacity:.95;}
+.lab .sec-lede{color:rgba(251,247,234,.74);}
+.lab .sec-lede strong{color:var(--yellow);}
+.lab .sec-lede code{background:rgba(251,247,234,.1);color:var(--yellow);}
+.lab-shell{position:relative;overflow:hidden;background:var(--cream);color:var(--ink);border:2px solid #06120f;border-radius:26px;box-shadow:10px 11px 0 var(--yellow),0 30px 70px rgba(0,0,0,.35);}
+.lab-shell.is-flash{animation:labFlash .9s ease;}
+@keyframes labFlash{
+  0%{box-shadow:10px 11px 0 var(--yellow),0 30px 70px rgba(0,0,0,.35);}
+  35%{box-shadow:10px 11px 0 var(--coral),0 0 0 8px rgba(242,198,83,.3),0 30px 70px rgba(0,0,0,.35);}
+  100%{box-shadow:10px 11px 0 var(--yellow),0 30px 70px rgba(0,0,0,.35);}
+}
+.lab-chrome{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 18px;background:var(--ink);color:var(--cream);border-bottom:2px solid #06120f;}
+.win-dots{display:inline-flex;flex-shrink:0;gap:6px;}
+.win-dots i{display:block;width:10px;height:10px;border-radius:50%;background:var(--coral);}
+.win-dots i:nth-child(2){background:var(--yellow);}
+.win-dots i:nth-child(3){background:#7fb9a0;}
+.lab-title{min-width:0;overflow:hidden;text-overflow:ellipsis;font-family:var(--font-mono);font-size:11.5px;font-weight:600;letter-spacing:.02em;color:rgba(251,247,234,.88);white-space:nowrap;}
+.lab-title span{margin-left:6px;font-family:var(--font-body);letter-spacing:.02em;color:rgba(251,247,234,.48);}
+.lab-mode{display:inline-flex;flex-shrink:0;align-items:center;gap:7px;margin-left:auto;font-size:10.5px;color:rgba(251,247,234,.6);white-space:nowrap;}
+.lab-mode i{display:block;width:6px;height:6px;border-radius:50%;background:#80cfaa;box-shadow:0 0 0 4px rgba(128,207,170,.14);}
+.lab-grid{display:grid;grid-template-columns:318px minmax(0,1fr);min-height:560px;}
+
+/* 左侧：布置调用 */
+.setup{display:flex;flex-direction:column;gap:15px;min-width:0;padding:20px 18px;background:var(--paper-deep);border-right:1.5px solid var(--ink);}
+.pane-title{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:850;letter-spacing:.01em;line-height:1.5;}
+.pane-no{display:inline-grid;flex-shrink:0;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:700;}
+.presets{display:flex;flex-wrap:wrap;gap:6px;}
+.presets-label{width:100%;margin-bottom:0;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--muted);}
+.presets button{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid var(--line-2);border-radius:999px;background:var(--cream);font-size:11px;font-weight:650;line-height:1.6;color:var(--ink-2);transition:background .18s ease,color .18s ease,border-color .18s ease;}
+.presets button b{font-family:var(--font-mono);font-weight:700;}
+.presets button:hover{background:var(--yellow);border-color:var(--ink);}
+.presets button.is-on{background:var(--ink);color:var(--cream);border-color:var(--ink);}
+.presets button.is-on b{color:var(--yellow);}
+.ctrl{min-width:0;}
+.ctrl-label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:11.5px;font-weight:750;letter-spacing:.02em;color:var(--ink-2);line-height:1.5;}
+.ctrl-label small{font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.07em;color:var(--muted);}
+.opt-list{display:grid;gap:5px;}
+.opt-list.cols-2{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+.opt{display:flex;align-items:center;gap:9px;width:100%;padding:7px 10px;border:1.5px solid var(--line-2);border-radius:10px;background:var(--cream);font-size:11.5px;font-weight:650;line-height:1.5;color:var(--ink);text-align:left;transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease;}
+.opt:hover{border-color:var(--ink);transform:translateX(1px);}
+.opt .dot{display:inline-grid;flex-shrink:0;place-items:center;width:13px;height:13px;border:1.5px solid var(--line-2);border-radius:50%;}
+.opt .dot::after{content:"";width:5px;height:5px;border-radius:50%;background:transparent;}
+.opt .ot{flex:1;min-width:0;}
+.opt .ot code{font-family:var(--font-mono);font-size:11px;font-weight:700;color:inherit;background:none;padding:0;white-space:normal;overflow-wrap:anywhere;letter-spacing:-.02em;}
+.opt .oh{flex-shrink:0;font-family:var(--font-mono);font-size:9px;font-weight:600;color:var(--muted);white-space:nowrap;letter-spacing:-.02em;}
+.opt[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--cream);box-shadow:3px 3px 0 var(--coral);}
+.opt[aria-pressed="true"] .dot{border-color:var(--yellow);}
+.opt[aria-pressed="true"] .dot::after{background:var(--yellow);}
+.opt[aria-pressed="true"] .oh{color:rgba(251,247,234,.58);}
+.opt-list.cols-2 .opt{padding:7px 8px;gap:7px;font-size:11px;}
+.opt-list.cols-2 .opt .ot code{font-size:10.5px;}
+.setup-hint{margin-top:auto;padding-top:12px;border-top:1px dashed var(--line-2);font-size:11.5px;line-height:1.75;color:var(--muted);}
+.setup-hint code{font-family:var(--font-mono);font-size:.92em;font-weight:650;background:rgba(24,35,30,.07);color:var(--ink-2);padding:.06em .3em;border-radius:4px;white-space:nowrap;}
+
+/* 右侧：调度舞台 */
+.stage{display:flex;flex-direction:column;gap:13px;min-width:0;padding:18px 20px 20px;background:var(--cream);}
+.stepper{display:flex;align-items:center;gap:6px;overflow-x:auto;margin:0;padding-bottom:2px;scrollbar-width:none;}
+.stepper::-webkit-scrollbar{display:none;}
+.stepper li{display:inline-flex;flex-shrink:0;align-items:center;gap:6px;padding:4px 10px 4px 5px;border:1px solid var(--line-2);border-radius:999px;background:rgba(251,247,234,.5);font-size:11px;font-weight:650;line-height:1.6;color:var(--muted);white-space:nowrap;transition:background .2s ease,color .2s ease,border-color .2s ease;}
+.stepper .sn{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:rgba(24,35,30,.08);font-family:var(--font-mono);font-size:9.5px;font-weight:700;color:var(--muted);}
+.stepper li.is-done{background:var(--cream);border-color:var(--line-2);color:var(--ink-2);}
+.stepper li.is-done .sn{background:var(--ink);color:var(--yellow);}
+.stepper li.is-now{background:var(--ink);border-color:var(--ink);color:var(--cream);box-shadow:2px 2px 0 var(--coral);}
+.stepper li.is-now .sn{background:var(--yellow);color:var(--ink);}
+.call-card{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:11px 14px;background:var(--card);border:1.5px solid var(--ink);border-radius:14px;box-shadow:3px 4px 0 var(--ink);}
+.call-meta{flex-shrink:0;padding-right:13px;border-right:1px dashed var(--line-2);font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.11em;line-height:1.5;color:var(--muted);}
+.call-meta b{display:block;margin-top:3px;font-family:var(--font-mono);font-size:10px;font-weight:650;letter-spacing:-.02em;color:var(--ink);white-space:nowrap;}
+.call-main{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1;}
+.call-code{overflow-x:auto;font-family:var(--font-mono);font-size:clamp(19px,2.2vw,24px);font-weight:800;letter-spacing:-.035em;line-height:1.35;white-space:nowrap;scrollbar-width:none;}
+.call-code::-webkit-scrollbar{display:none;}
+.call-code .tok-fn{color:var(--ink);font-weight:800;}
+.call-code .tok-punc{color:var(--coral);}
+.call-code .tok-num{color:var(--coral-deep);}
+.call-chips{display:flex;flex-wrap:wrap;gap:5px;}
+.arg-chip{padding:1px 7px;border:1px solid var(--line-2);border-radius:999px;background:var(--cream);font-family:var(--font-mono);font-size:9.5px;font-weight:700;line-height:1.65;color:var(--ink-2);white-space:nowrap;}
+.arg-chip.ty-int{background:var(--yellow-soft);}
+.arg-chip.ty-char{background:var(--mint);}
+
+/* 候选函数卡 */
+.cand-list{display:grid;gap:8px;}
+.cand{position:relative;display:flex;align-items:flex-start;gap:11px;padding:11px 13px;background:var(--card);border:1.5px solid var(--line-2);border-radius:13px;transition:opacity .25s ease,border-color .25s ease,background .25s ease,transform .25s ease,box-shadow .25s ease;}
+.cand-idx{display:inline-grid;flex-shrink:0;place-items:center;width:25px;height:25px;margin-top:1px;border-radius:8px;background:rgba(24,35,30,.07);font-family:var(--font-mono);font-size:9.5px;font-weight:700;color:var(--muted);}
+.cand-body{flex:1;min-width:0;}
+.cand-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px;}
+.cand-kind{padding:1px 8px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.02em;line-height:1.65;white-space:nowrap;}
+.cand-ordinary .cand-kind{background:var(--coral-soft);color:var(--coral-ink);}
+.cand-tpl .cand-kind{background:var(--mint);color:var(--teal-ink);}
+.cand-mini{padding:0 6px;border:1px dashed var(--coral);border-radius:5px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.02em;line-height:1.7;color:var(--coral-deep);white-space:nowrap;}
+.cand-sig{display:block;margin-top:3px;font-family:var(--font-mono);font-size:11.5px;font-weight:600;line-height:1.7;letter-spacing:-.015em;color:var(--ink-2);white-space:normal;overflow-wrap:anywhere;}
+.cand-sig .tok-kw{color:var(--coral-deep);}
+.cand-sig .tok-type{color:var(--teal-ink);}
+.cand-sig .tok-fn{color:var(--ink);font-weight:750;}
+.cand-sig .tok-punc{color:var(--muted);}
+.cand-sig .tok-op{color:var(--coral-deep);}
+.cand-sig .tok-num{color:var(--coral-deep);}
+.cand-state{margin-top:4px;font-size:11.5px;line-height:1.68;color:var(--muted);}
+.cand-state b{font-weight:750;color:var(--ink);}
+.cand-status{flex-shrink:0;align-self:center;padding:3px 7px;border:1px solid var(--line-2);border-radius:6px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.04em;line-height:1.6;color:var(--muted);white-space:nowrap;transition:background .2s ease,color .2s ease,border-color .2s ease;}
+.cand.is-pending{opacity:.7;border-style:dashed;}
+.cand.is-out{opacity:.55;border-style:dashed;background:transparent;}
+.cand.is-out .cand-sig{text-decoration:line-through;text-decoration-color:rgba(24,35,30,.32);text-decoration-thickness:1px;}
+.cand.is-viable{border-color:var(--ink);opacity:1;}
+.cand.is-viable .cand-status{background:var(--yellow-soft);border-color:rgba(24,35,30,.2);color:var(--ink);}
+.cand.is-lost{opacity:.5;}
+.cand.is-win{border-color:var(--ink);background:#fffaf0;box-shadow:5px 6px 0 var(--coral);transform:translate(-2px,-2px);z-index:1;}
+.cand.is-win .cand-status{background:var(--coral);border-color:var(--ink);color:#fff;}
+.cand.is-win.is-hurt{background:#fff3ee;box-shadow:5px 6px 0 var(--coral-deep);}
+.cand.is-win.is-hurt .cand-status{background:var(--coral-deep);}
+.match{display:inline-flex;align-items:center;gap:3px;margin-right:5px;vertical-align:middle;}
+.match i{display:block;width:6px;height:6px;border-radius:50%;background:rgba(24,35,30,.16);}
+.match i.on{background:var(--coral);}
+.cand-tpl .match i.on{background:var(--teal);}
+
+/* 判词与实例化 */
+.verdict{padding:12px 15px 13px;background:var(--paper);border:1.5px solid var(--line-2);border-left:5px solid var(--line-2);border-radius:14px;transition:background .25s ease,border-color .25s ease;}
+.verdict .v-step{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;line-height:1.6;color:var(--muted);}
+.verdict .v-step em{font-style:normal;color:var(--coral-deep);}
+.verdict .v-title{margin-top:4px;font-size:clamp(16px,1.7vw,20px);font-weight:900;line-height:1.5;letter-spacing:-.015em;}
+.verdict .v-title code{font-family:var(--font-mono);font-size:.88em;font-weight:750;letter-spacing:-.02em;background:rgba(24,35,30,.08);color:var(--ink);padding:.05em .34em;border-radius:6px;white-space:nowrap;}
+.verdict .v-title mark{background:linear-gradient(transparent 55%,var(--yellow) 55%,var(--yellow) 92%,transparent 92%);color:inherit;padding:0 .1em;}
+.verdict .v-text{margin-top:4px;font-size:13.5px;line-height:1.85;color:var(--ink-2);}
+.verdict .v-text strong{font-weight:800;color:var(--ink);}
+.verdict[data-tone="info"]{background:var(--mint-soft);border-color:rgba(20,121,107,.35);border-left-color:var(--teal);}
+.verdict[data-tone="win"]{background:#fff7e0;border-color:var(--ink);border-left-color:var(--coral);}
+.verdict[data-tone="err"]{background:#fff0e9;border-color:var(--coral);border-left-color:var(--coral);}
+.verdict[data-tone="err"] .v-title mark{background:linear-gradient(transparent 55%,#ffc2b0 55%,#ffc2b0 92%,transparent 92%);}
+.inst{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:10px;font-family:var(--font-mono);font-size:11.5px;line-height:1.7;}
+.inst .il{flex-shrink:0;padding:1px 7px;border:1px solid var(--line-2);border-radius:5px;background:var(--cream);font-family:var(--font-body);font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--muted);white-space:nowrap;}
+.inst .it{font-family:var(--font-body);font-size:12px;font-weight:600;color:var(--muted);}
+.inst b{padding:1px 7px;border-radius:6px;background:var(--ink);color:var(--yellow);font-weight:700;white-space:nowrap;}
+.inst code{padding:2px 7px;border:1px solid var(--line-2);border-radius:6px;background:var(--cream);font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--ink);white-space:normal;overflow-wrap:anywhere;}
+.inst .iarr{font-weight:800;color:var(--coral);}
+.lab-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;}
+.ctl{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 16px;border:1.5px solid var(--ink);border-radius:999px;background:var(--cream);font-size:12.5px;font-weight:750;line-height:1.5;color:var(--ink);white-space:nowrap;transition:transform .16s ease,box-shadow .16s ease,background .16s ease,opacity .16s ease,color .16s ease;}
+.ctl:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink);}
+.ctl:disabled{opacity:.36;cursor:not-allowed;}
+.ctl-go{margin-left:auto;background:var(--ink);color:var(--cream);box-shadow:3px 4px 0 var(--coral);}
+.ctl-go:hover:not(:disabled){box-shadow:4px 5px 0 var(--coral);}
+.ctl-text{border-color:transparent;background:transparent;color:var(--muted);padding-inline:10px;}
+.ctl-text:hover:not(:disabled){box-shadow:none;transform:none;background:rgba(24,35,30,.06);color:var(--ink);}
+
+/* 终端 */
+.terminal-wrap{background:#091713;color:#e8e1d0;border-top:2px solid #06120f;}
+.term-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:10px 18px 0;font-family:var(--font-mono);font-size:10px;line-height:1.6;color:rgba(232,225,208,.45);}
+.term-title{display:inline-flex;align-items:center;gap:6px;font-weight:600;letter-spacing:.03em;color:rgba(232,225,208,.72);}
+.term-title i{display:block;width:6px;height:6px;border-radius:50%;background:#7fc7a5;}
+.term-cmd{color:rgba(232,225,208,.42);}
+.terminal{min-height:92px;margin:0;padding:9px 18px 17px;overflow-x:auto;font-family:var(--font-mono);font-size:12px;line-height:1.88;color:#e8e1d0;white-space:pre-wrap;overflow-wrap:anywhere;transition:background .25s ease;}
+.terminal .t-muted{color:rgba(232,225,208,.45);}
+.terminal .t-cmd{color:var(--yellow);}
+.terminal .t-ok{color:#94d9b5;font-weight:600;}
+.terminal .t-err{color:#ff9f84;font-weight:600;}
+.terminal .t-dim{color:rgba(232,225,208,.55);}
+.terminal .t-note{color:var(--yellow);}
+.terminal.is-ok{background:#0a1a15;}
+.terminal.is-err{background:#1b0f0c;}
+
+
+/* ================================================================
+   08 · 四个生活比喻
+   ================================================================ */
+.stories{background:linear-gradient(180deg,var(--paper) 0%,#f6efdf 100%);border-top:1px solid var(--line);}
+.story-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;}
+.story{position:relative;display:flex;flex-direction:column;overflow:hidden;padding:22px 22px 20px;background:var(--card);border:1.5px solid var(--ink);border-radius:22px;box-shadow:var(--paper-shadow);transition:transform .22s ease,box-shadow .22s ease;}
+.story:hover{transform:translateY(-3px) rotate(-.25deg);box-shadow:7px 8px 0 var(--ink);}
+.story:nth-child(even):hover{transform:translateY(-3px) rotate(.25deg);}
+.story::after{content:attr(data-no);position:absolute;right:8px;top:-20px;font-family:var(--font-mono);font-size:88px;font-weight:800;line-height:1;color:rgba(24,35,30,.045);pointer-events:none;user-select:none;}
+.story-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.story-no{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--muted);}
+.story-map{flex-shrink:0;padding:2px 9px;border:1px solid var(--line-2);border-radius:999px;background:var(--yellow-soft);font-size:11px;font-weight:750;line-height:1.7;white-space:nowrap;}
+.story-glyph{position:relative;z-index:1;display:flex;align-items:center;flex-wrap:wrap;gap:7px 9px;margin-top:14px;padding:9px 11px;border:1px dashed var(--line-2);border-radius:12px;background:var(--cream);font-family:var(--font-mono);font-size:10.5px;font-weight:650;line-height:1.6;color:var(--ink-2);}
+.glyph-window .gw-item{padding:3px 8px;border:1px solid var(--line-2);border-radius:7px;background:var(--card);white-space:nowrap;}
+.glyph-window .gw-item.on{border-color:var(--coral);background:var(--coral-soft);font-weight:750;}
+.glyph-window .gw-arrow{font-size:14px;font-weight:800;color:var(--coral);}
+.glyph-sign .gs-big{display:inline-grid;place-items:center;min-height:30px;padding:0 9px;border-radius:8px;background:var(--ink);color:var(--yellow);font-size:17px;font-weight:800;letter-spacing:.03em;}
+.glyph-pattern .gp-item{padding:3px 8px;border:1px solid var(--line-2);border-radius:7px;background:var(--card);white-space:nowrap;}
+.glyph-convert .gc-bad{padding:3px 8px;border:1px solid rgba(226,89,61,.32);border-radius:7px;background:var(--coral-soft);color:var(--coral-ink);white-space:nowrap;}
+.glyph-convert .gc-good{padding:3px 8px;border:1px solid rgba(20,121,107,.32);border-radius:7px;background:var(--mint);color:var(--teal-ink);white-space:nowrap;}
+.story h3{position:relative;z-index:1;margin-top:14px;font-size:clamp(20px,2.15vw,26px);font-weight:900;line-height:1.42;letter-spacing:-.012em;}
+.story h3 code{font-family:var(--font-mono);font-size:.84em;font-weight:800;background:var(--ink);color:var(--yellow);padding:0 .32em;border-radius:7px;word-break:keep-all;}
+.story p{position:relative;z-index:1;margin:8px 0 14px;font-size:14px;line-height:1.9;color:var(--ink-2);}
+.story p code{font-family:var(--font-mono);font-size:.88em;font-weight:650;background:rgba(20,121,107,.1);color:var(--teal-ink);padding:.07em .34em;border-radius:5px;white-space:nowrap;}
+.story-tie{position:relative;z-index:1;display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;margin-top:auto;padding-top:11px;border-top:1px dashed var(--line-2);font-size:11.5px;color:var(--muted);}
+.story-tie span{font-weight:700;letter-spacing:.02em;white-space:nowrap;}
+.story-tie code{font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--teal-ink);background:var(--mint-soft);padding:2px 7px;border-radius:6px;white-space:nowrap;}
+
+/* ================================================================
+   09 · 老师挖的坑 + 实战忠告
+   ================================================================ */
+.trap{background:linear-gradient(180deg,#f7f0e1 0%,var(--paper) 100%);border-top:1px solid var(--line);}
+.trap-grid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);align-items:start;gap:26px;}
+.trap-lead{font-size:clamp(17px,1.8vw,20px);font-weight:800;line-height:1.75;letter-spacing:-.005em;}
+.trap-lead .ta-no{display:inline-block;color:var(--coral-deep);font-weight:900;}
+.trap-answer{margin-top:14px;padding:13px 17px;border-left:5px solid var(--coral);border-radius:0 14px 14px 0;background:var(--coral-soft);font-size:14px;line-height:1.86;color:var(--ink-2);}
+.trap-answer strong{font-weight:850;color:var(--ink);}
+.trap-steps{display:grid;gap:11px;margin-top:16px;}
+.trap-steps li{display:flex;align-items:flex-start;gap:12px;}
+.ts-no{display:inline-grid;flex-shrink:0;place-items:center;width:28px;height:28px;margin-top:2px;border-radius:9px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:11px;font-weight:800;}
+.trap-steps b{display:block;font-size:14px;font-weight:800;line-height:1.6;}
+.trap-steps p{font-size:13.5px;line-height:1.85;color:var(--muted);}
+.trap-steps p code{white-space:normal;overflow-wrap:anywhere;}
+.trap-key{margin-top:14px;padding:11px 15px;border:1.5px dashed var(--ink);border-radius:13px;background:var(--yellow-soft);font-size:13.5px;font-weight:750;line-height:1.82;}
+.trap-code{display:flex;flex-direction:column;gap:13px;min-width:0;}
+.trap-code .code-window{border-radius:16px;box-shadow:6px 7px 0 var(--ink);}
+.trap-code pre.code{padding:13px 15px 15px;font-size:12px;line-height:1.8;}
+.error-box{padding:12px 15px 13px;overflow-x:auto;border:1.5px solid #06120f;border-radius:14px;background:#1b0f0c;font-family:var(--font-mono);font-size:11.5px;line-height:1.9;color:#ffb09a;}
+.error-box .eb-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-bottom:5px;font-size:9.5px;font-weight:600;letter-spacing:.06em;color:rgba(255,220,210,.5);}
+.error-box > span{display:block;white-space:pre-wrap;overflow-wrap:anywhere;}
+.error-box .t-err{color:#ffa58b;font-weight:600;}
+.error-box .t-dim{color:rgba(255,220,210,.52);}
+.advice{position:relative;display:flex;align-items:flex-start;gap:16px;overflow:hidden;margin-top:24px;padding:18px 22px;border-radius:18px;background:var(--ink);color:var(--cream);box-shadow:5px 6px 0 var(--coral);}
+.advice::after{content:"!";position:absolute;right:14px;bottom:-34px;font-family:var(--font-mono);font-size:120px;font-weight:800;line-height:1;color:rgba(251,247,234,.06);pointer-events:none;}
+.advice-label{flex-shrink:0;margin-top:3px;padding:3px 10px;border-radius:7px;background:var(--yellow);color:var(--ink);font-size:11px;font-weight:800;letter-spacing:.08em;line-height:1.7;white-space:nowrap;}
+.advice p{position:relative;z-index:1;font-size:14.5px;line-height:1.88;color:rgba(251,247,234,.88);}
+.advice p b{color:var(--yellow);font-weight:800;}
+
+/* ================================================================
+   10 · 小测
+   ================================================================ */
+.quiz{background:linear-gradient(180deg,var(--paper) 0%,#efe6d1 100%);border-top:1px solid var(--line);}
+.score-board{display:flex;align-items:center;flex-wrap:wrap;gap:9px 14px;margin-bottom:18px;padding:11px 16px;background:var(--card);border:1.5px solid var(--ink);border-radius:16px;box-shadow:4px 5px 0 var(--ink);}
+.score-label{font-size:12.5px;font-weight:750;line-height:1.6;color:var(--ink-2);}
+.score-dots{display:inline-flex;gap:5px;}
+.score-dots i{display:block;width:14px;height:14px;border:1.5px solid var(--line-2);border-radius:50%;background:var(--cream);transition:background .25s ease,border-color .25s ease,transform .25s ease;}
+.score-dots i.is-ok{background:var(--teal);border-color:var(--ink);transform:scale(1.08);}
+.score-dots i.is-bad{background:var(--coral);border-color:var(--ink);}
+.score-text{margin-left:auto;font-family:var(--font-mono);font-size:11px;font-weight:700;line-height:1.6;color:var(--ink-2);white-space:nowrap;}
+.score-text b{font-size:14px;color:var(--coral-deep);}
+.quiz-list{display:grid;gap:18px;}
+.q-card{position:relative;padding:clamp(18px,2.4vw,28px);background:var(--card);border:1.5px solid var(--ink);border-radius:22px;box-shadow:var(--paper-shadow);}
+.q-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;}
+.q-no{display:inline-grid;place-items:center;min-width:36px;padding:3px 8px;border-radius:7px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:11px;font-weight:800;letter-spacing:.04em;line-height:1.6;}
+.q-tag{padding:2px 9px;border:1px solid var(--line-2);border-radius:999px;background:var(--cream);font-size:11px;font-weight:750;line-height:1.65;color:var(--ink-2);white-space:nowrap;}
+.q-kind{margin-left:auto;font-family:var(--font-mono);font-size:9.5px;font-weight:600;letter-spacing:.08em;color:var(--muted);}
+.q-stem{margin-top:12px;font-size:clamp(16px,1.65vw,19px);font-weight:800;line-height:1.72;letter-spacing:-.005em;}
+.q-code{margin-top:12px;}
+.q-code .code-window{border-radius:14px;box-shadow:none;}
+.q-code pre.code{padding:12px 15px;font-size:12px;line-height:1.8;}
+.q-opts{display:grid;gap:8px;margin-top:14px;}
+.q-opt{display:flex;align-items:flex-start;gap:10px;width:100%;padding:10px 12px;border:1.5px solid var(--line-2);border-radius:12px;background:var(--cream);font-size:13.5px;font-weight:500;line-height:1.72;color:var(--ink-2);text-align:left;transition:border-color .18s ease,background .18s ease,transform .18s ease,box-shadow .18s ease,opacity .18s ease;}
+.q-opt:hover:not(:disabled){border-color:var(--ink);background:var(--card);transform:translateX(2px);}
+.q-opt .ol{display:inline-grid;flex-shrink:0;place-items:center;width:24px;height:24px;margin-top:1px;border:1.5px solid var(--line-2);border-radius:7px;background:var(--card);font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1;color:var(--ink-2);}
+.q-opt .ot{flex:1;min-width:0;}
+.q-opt code{font-family:var(--font-mono);font-size:.88em;font-weight:650;background:rgba(24,35,30,.07);color:var(--ink);padding:.05em .32em;border-radius:5px;white-space:nowrap;}
+.q-opt:disabled{cursor:default;}
+.q-opt.is-correct{border-color:var(--teal);background:var(--mint-soft);color:var(--ink);box-shadow:3px 3px 0 var(--teal);}
+.q-opt.is-correct .ol{background:var(--teal);border-color:var(--teal);color:#fff;}
+.q-opt.is-wrong{border-color:var(--coral);background:#fff0e9;box-shadow:3px 3px 0 var(--coral);}
+.q-opt.is-wrong .ol{background:var(--coral);border-color:var(--coral);color:#fff;}
+.q-opt.is-dim{opacity:.48;}
+.q-feedback{margin-top:13px;padding:13px 15px;border:1.5px solid var(--line-2);border-radius:13px;background:var(--paper);font-size:13.5px;line-height:1.85;color:var(--ink-2);}
+.q-feedback:focus{outline-offset:4px;}
+.q-feedback[data-tone="ok"]{background:var(--mint-soft);border-color:rgba(20,121,107,.45);border-left:5px solid var(--teal);}
+.q-feedback[data-tone="bad"]{background:#fff2ec;border-color:rgba(226,89,61,.45);border-left:5px solid var(--coral);}
+.fb-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;font-size:14px;font-weight:800;line-height:1.6;color:var(--ink);}
+.fb-mark{display:inline-grid;flex-shrink:0;place-items:center;width:22px;height:22px;border-radius:50%;font-family:var(--font-mono);font-size:12px;font-weight:800;line-height:1;}
+.q-feedback[data-tone="ok"] .fb-mark{background:var(--teal);color:#fff;}
+.q-feedback[data-tone="bad"] .fb-mark{background:var(--coral);color:#fff;}
+.fb-why{margin-top:6px;}
+.fb-why b{font-weight:800;color:var(--ink);}
+.fb-take{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line-2);font-size:12.8px;line-height:1.8;color:var(--muted);}
+.fb-take b{font-weight:800;color:var(--teal-ink);}
+.fb-actions{margin-top:9px;}
+.q-retry{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border:1px solid var(--line-2);border-radius:999px;background:var(--card);font-size:11.5px;font-weight:700;line-height:1.6;color:var(--ink-2);transition:background .18s ease,border-color .18s ease;}
+.q-retry:hover{background:var(--yellow);border-color:var(--ink);}
+.quiz-finish{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px 24px;margin-top:20px;padding:22px 24px;border-radius:22px;background:var(--ink);color:var(--cream);box-shadow:7px 8px 0 var(--coral);}
+.qf-kicker{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--yellow);}
+.quiz-finish h3{margin-top:5px;font-size:clamp(20px,2.4vw,28px);font-weight:900;line-height:1.4;}
+.quiz-finish p{max-width:580px;margin-top:5px;font-size:13.5px;line-height:1.82;color:rgba(251,247,234,.76);}
+.finish-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;}
+.quiz-finish .btn{min-height:42px;padding:8px 18px;background:var(--yellow);border-color:var(--ink);box-shadow:3px 4px 0 var(--coral);font-size:13px;}
+.quiz-finish .btn:hover{transform:translate(-1px,-1px);box-shadow:4px 5px 0 var(--coral);}
+.finish-link{padding-bottom:2px;border-bottom:1px solid rgba(242,198,83,.45);font-size:12.5px;font-weight:700;color:var(--yellow);text-decoration:none;white-space:nowrap;}
+.finish-link:hover{color:var(--cream);border-color:var(--cream);}
+
+/* ================================================================
+   11 · 页脚
+   ================================================================ */
+.footer{padding:30px 0 36px;border-top:2px solid var(--ink);background:var(--ink);color:rgba(251,247,234,.66);}
+.footer-inner{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;}
+.footer strong{display:block;font-size:13.5px;font-weight:750;line-height:1.6;color:var(--cream);}
+.footer p{max-width:760px;margin-top:5px;font-size:11.5px;line-height:1.85;}
+.footer a{display:inline-flex;align-items:center;gap:6px;padding-bottom:2px;border-bottom:1px solid rgba(242,198,83,.42);font-size:11.5px;font-weight:700;color:var(--yellow);text-decoration:none;white-space:nowrap;}
+.footer a:hover{color:var(--cream);border-color:var(--cream);}
+
+/* ================================================================
+   12 · 响应式
+   ================================================================ */
+@media (max-width:1220px){
+  .topmark{display:none;}
+}
+@media (max-width:1060px){
+  .hero-grid{grid-template-columns:1fr;gap:34px;}
+  .hero-stage{justify-self:center;max-width:540px;}
+  .fullcode-grid{grid-template-columns:1fr;}
+  .lab-grid{grid-template-columns:282px minmax(0,1fr);}
+}
+@media (max-width:940px){
+  .rule-grid{grid-template-columns:1fr;}
+  .story-grid{grid-template-columns:1fr;}
+  .trap-grid{grid-template-columns:1fr;gap:22px;}
+  .lab-grid{grid-template-columns:1fr;min-height:0;}
+  .setup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px 18px;border-right:0;border-bottom:1.5px solid var(--ink);}
+  .setup > .pane-title,.setup > .presets,.setup > .setup-hint{grid-column:1/-1;}
+  .setup-hint{margin-top:0;}
+}
+@media (max-width:900px){
+  .topnav a b{display:none;}
+  .topnav a{padding:7px 9px;font-size:12.5px;}
+}
+@media (max-width:680px){
+  :root{--header-h:60px;}
+  .wrap{width:calc(100% - 32px);}
+  .topbar-inner{width:calc(100% - 24px);gap:8px;}
+  .brand-seal{width:32px;height:32px;border-radius:10px;font-size:12px;}
+  .brand-words small{display:none;}
+  .brand-words strong{font-size:13px;}
+  .nav-long{display:none;}
+  .nav-short{display:inline;}
+  .topnav a{padding:6px 7px;font-size:12px;}
+  .hero-kicker{font-size:11.5px;}
+  .hero-sub br{display:none;}
+  .stamp{right:-4px;top:130px;width:72px;height:72px;font-size:16px;}
+  .stamp small{font-size:7px;}
+  .sticker{left:-4px;bottom:-14px;padding:7px 10px;font-size:11px;}
+  .ticket-head{padding:11px 14px;font-size:9.5px;}
+  .ticket-call{padding:15px 15px 0;}
+  .tc-vs{margin:12px 15px 0;}
+  .ticket-foot{margin:12px 15px 0;font-size:12.5px;}
+  .lab-shell{border-radius:20px;box-shadow:7px 8px 0 var(--yellow);}
+  .lab-chrome{padding:0 12px;}
+  .lab-title span{display:none;}
+  .lab-mode{font-size:9.5px;}
+  .stage{padding:15px 12px 16px;}
+  .setup{display:flex;padding:16px 12px;}
+  .fullcode-head h3 .fc-sub{display:block;margin-left:0;}
+  .fullcode-grid .code-window{box-shadow:5px 6px 0 var(--ink);}
+  .fullcode-grid pre.code{font-size:11.2px;padding:12px 13px 15px;}
+  .rule-code pre.code{font-size:11.2px;padding:12px 13px;}
+  .mnemonic{padding:14px 16px;}
+  .rule-note{padding:14px 15px;gap:10px;}
+  .trap-code pre.code{font-size:11.2px;}
+  .q-card{border-radius:18px;}
+  .quiz-finish{padding:18px;}
+  .advice{flex-direction:column;gap:8px;padding:16px 17px;}
+  .footer{padding:24px 0 28px;}
+}
+@media (max-width:480px){
+  .hero-actions .btn{flex:1 1 auto;}
+  .hero-meta{font-size:11.5px;}
+  .hero-meta li + li::before{margin:0 7px;}
+  .tc-code{font-size:24px;}
+  .stamp{top:124px;width:64px;height:64px;font-size:14px;border-width:2px;}
+  .story{padding:18px 15px 16px;}
+  .story-glyph{font-size:10px;}
+  .q-opt{padding:9px 10px;font-size:13px;}
+  .score-text{margin-left:0;}
+  .ctl{padding:8px 12px;font-size:12px;}
+  .ctl-text{padding-inline:6px;}
+  .out-card{padding:15px 13px;}
+  .trap-answer{font-size:13.5px;}
+  .mnemonic p{font-size:13.5px;}
+  .fullcode-head > p{font-size:11.5px;}
+  .lab-mode{display:none;}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;}
+  .ticker-track{animation:none;}
+  .ticker{overflow-x:auto;}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="read-progress" aria-hidden="true"><i id="readBar"></i></div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top" aria-label="C++ 调度台，回到顶部">
+      <span class="brand-seal" aria-hidden="true">06</span>
+      <span class="brand-words"><strong>C++ 调度台</strong><small>TEMPLATE · LESSON 06</small></span>
+    </a>
+    <nav class="topnav" aria-label="本课章节">
+      <a href="#rules"><b>01</b><span class="nav-long">四条规则</span><span class="nav-short">规则</span></a>
+      <a href="#lab"><b>02</b><span class="nav-long">调度台</span><span class="nav-short">调度台</span></a>
+      <a href="#stories"><b>03</b><span class="nav-long">打个比方</span><span class="nav-short">比喻</span></a>
+      <a href="#trap"><b>04</b><span class="nav-long">一个坑</span><span class="nav-short">陷阱</span></a>
+      <a href="#quiz"><b>05</b><span class="nav-long">小测</span><span class="nav-short">小测</span></a>
+    </nav>
+    <span class="topmark" aria-hidden="true">同名 · 不同命</span>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="top" aria-labelledby="heroTitle">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="hero-kicker"><i aria-hidden="true"></i> C++ 入门 <span class="kslash">/</span> 第 06 课 <span class="kslash">/</span> <span class="kless">普通函数 × 函数模板</span></p>
+        <h1 class="hero-title" id="heroTitle"><span class="ht-row">同名，</span><span class="ht-row">不同<span class="ht-mark">命</span><span class="ht-dot">。</span></span></h1>
+        <p class="hero-sub">一个 <code>myPrint</code>，两位候选人。<br>编译器到底先叫谁？</p>
+        <p class="hero-lead">普通函数和函数模板可以同名共存。可当同一个调用递到编译器面前，它不会掷骰子——<strong>它按一套固定的优先级选人</strong>。这一课，我们把老师讲的 4 条调用规则拆开、放进一个能一步步走的调度台里，看清楚每一次“谁上场”。</p>
+        <div class="hero-actions">
+          <a class="btn btn-dark" href="#lab">直接进调度台 <span class="arr" aria-hidden="true">→</span></a>
+          <a class="btn btn-line" href="#rules">先背四条口诀</a>
+        </div>
+        <ul class="hero-meta">
+          <li>4 条规则</li><li>1 个可玩调度台</li><li>4 个生活比喻</li><li>5 道小测</li>
+        </ul>
+      </div>
+      <div class="hero-stage">
+        <div class="ticket" role="img" aria-label="示意图：用两个 int 调用 myPrint 时，普通函数和函数模板都能接住；匹配度打平时，普通函数胜出。">
+          <div class="ticket-head"><span>CALL TICKET</span><span>NO.06 · myPrint</span></div>
+          <div class="ticket-call">
+            <div class="tc-args"><span>int a = 10</span><span>int b = 20</span></div>
+            <div class="tc-code">myPrint<span class="tc-paren">(</span>a, b<span class="tc-paren">)</span>;</div>
+          </div>
+          <div class="tc-vs">
+            <div class="tc-cand tc-ordinary">
+              <span class="tc-kind">普通函数</span>
+              <span class="tc-match">精确匹配 · 非模板</span>
+              <code>void myPrint(int a, int b)</code>
+            </div>
+            <div class="tc-cand tc-tpl">
+              <span class="tc-kind">函数模板</span>
+              <span class="tc-match">T = int · 也精确</span>
+              <code>template&lt;class T&gt; void myPrint(T a, T b)</code>
+            </div>
+          </div>
+          <div class="ticket-foot"><span>两者都能接 <i>→</i> <b>普通函数优先</b></span><span class="tf-rule">RULE 01</span></div>
+          <div class="stamp">胜出<small>本轮 · 普通函数</small></div>
+          <div class="sticker">举牌 <b>&lt;&gt;</b><br>可改派模板</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <div class="ticker-group">
+        <span class="tk"><b>myPrint(a, b)</b> <i>→</i> 普通函数</span><span class="tk-plus">✦</span>
+        <span class="tk"><b>myPrint&lt;&gt;(a, b)</b> <i>→</i> 函数模板</span><span class="tk-plus">✦</span>
+        <span class="tk"><b>myPrint(a, b, 100)</b> <i>→</i> 三参重载模板</span><span class="tk-plus">✦</span>
+        <span class="tk"><b>myPrint(c1, c2)</b> <i>→</i> 函数模板</span><span class="tk-plus">✦</span>
+        <span class="tk tk-soft"><b>4</b> 条规则 <i>→</i> <b>1</b> 个调度台</span><span class="tk-plus">✦</span>
+      </div>
+      <div class="ticker-group">
+        <span class="tk"><b>myPrint(a, b)</b> <i>→</i> 普通函数</span><span class="tk-plus">✦</span>
+        <span class="tk"><b>myPrint&lt;&gt;(a, b)</b> <i>→</i> 函数模板</span><span class="tk-plus">✦</span>
+        <span class="tk"><b>myPrint(a, b, 100)</b> <i>→</i> 三参重载模板</span><span class="tk-plus">✦</span>
+        <span class="tk"><b>myPrint(c1, c2)</b> <i>→</i> 函数模板</span><span class="tk-plus">✦</span>
+        <span class="tk tk-soft"><b>4</b> 条规则 <i>→</i> <b>1</b> 个调度台</span><span class="tk-plus">✦</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================ 01 · 四条规则 ============================ -->
+  <section class="rules section" id="rules" aria-labelledby="rulesTitle">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><span class="no">01</span> 四条规则 · THE RULES</p>
+        <h2 class="sec-title" id="rulesTitle">先把四条口诀<span class="hl">装进脑子</span></h2>
+        <p class="sec-lede">普通函数和函数模板可以同名共存，这本身就是函数重载允许的。老师把“到底调谁”总结成四条规范。它们都在回答同一个问题：<strong>这一声 <code>myPrint</code>，编译器把谁叫上场？</strong></p>
+      </header>
+
+      <div class="rule-grid">
+        <article class="rule-card rule-1" id="rule-1">
+          <div class="rule-top"><span class="rule-no">RULE 01 / 选人</span><span class="rule-tag">匹配打平，先普通</span></div>
+          <h3>都能接？先叫<span class="kw">普通函数</span></h3>
+          <p class="rule-text">普通函数和函数模板都能调用、匹配度也一样好时，编译器优先选<strong>普通函数</strong>。模板这次先坐冷板凳。</p>
+          <div class="rule-code"><pre class="code"><code data-code="rule1"></code></pre></div>
+          <div class="rule-result"><span class="out-label">屏幕输出</span><span class="arrow" aria-hidden="true">→</span><code>调用的普通函数</code></div>
+          <p class="rule-why"><strong>为什么？</strong>优先级规则里，非模板函数在“打平”时胜出。模板只是一张“按需造函数”的图纸；旁边已经站着一个现成的普通函数，编译器更愿意直接用它。</p>
+          <button type="button" class="try-btn" data-preset="r1">去调度台走一遍规则 ① <span aria-hidden="true">→</span></button>
+        </article>
+
+        <article class="rule-card rule-2" id="rule-2">
+          <div class="rule-top"><span class="rule-no">RULE 02 / 强制改派</span><span class="rule-tag">空模板参数列表</span></div>
+          <h3>就想走模板？名字后加 <code>&lt;&gt;</code></h3>
+          <p class="rule-text">不想让普通函数上场，就写 <code>myPrint&lt;&gt;(a, b)</code>：尖括号里<strong>什么都不写</strong>。这叫空模板参数列表，它告诉编译器：<strong>这一轮只看模板</strong>。T 仍由实参推导。</p>
+          <div class="rule-code"><pre class="code"><code data-code="rule2"></code></pre></div>
+          <div class="rule-result"><span class="out-label">屏幕输出</span><span class="arrow" aria-hidden="true">→</span><code>调用的模板</code></div>
+          <p class="rule-why"><strong>注意：</strong>空模板参数列表 <code>&lt;&gt;</code> 里要留空——别写类型、也别写 <code>void</code>；它负责“强制选模板”，不负责“指定 T 是什么”（想显式指定 T 的写法见下面加餐）。普通函数就算有完整函数体，也会被这对方括号请出场。</p>
+          <button type="button" class="try-btn" data-preset="r2">去调度台走一遍规则 ② <span aria-hidden="true">→</span></button>
+        </article>
+
+        <article class="rule-card rule-3" id="rule-3">
+          <div class="rule-top"><span class="rule-no">RULE 03 / 模板重载</span><span class="rule-tag">两个版型</span></div>
+          <h3>模板自己，也能<span class="kw">重载</span></h3>
+          <p class="rule-text">函数模板也可以发生重载：写一个收 2 个参数的模板，再写一个收 3 个参数的模板。<code>myPrint(a, b, 100)</code> 递进 3 个实参，只有三参版接得住，T 被推导为 <code>int</code>。</p>
+          <div class="rule-code"><pre class="code"><code data-code="rule3"></code></pre></div>
+          <div class="rule-result"><span class="out-label">屏幕输出</span><span class="arrow" aria-hidden="true">→</span><code>调用重载的模板</code></div>
+          <p class="rule-why"><strong>靠什么选？</strong>参数个数先把两参普通函数、两参模板都挡在门外。模板之间的重载，同样按实参去匹配。</p>
+          <button type="button" class="try-btn" data-preset="r3">去调度台走一遍规则 ③ <span aria-hidden="true">→</span></button>
+        </article>
+
+        <article class="rule-card rule-4" id="rule-4">
+          <div class="rule-top"><span class="rule-no">RULE 04 / 更好的匹配</span><span class="rule-tag">少一步转换，赢</span></div>
+          <h3>模板匹配得<span class="kw">更准</span>？模板上</h3>
+          <p class="rule-text">传进去的是两个 <code>char</code>。普通函数得先把它们<strong>隐式转换</strong>成 <code>int</code>；函数模板直接推导出 <code>T = char</code>，原样匹配。谁更省事，编译器就选谁——这次是模板。</p>
+          <div class="rule-code"><pre class="code"><code data-code="rule4"></code></pre></div>
+          <div class="rule-result"><span class="out-label">屏幕输出</span><span class="arrow" aria-hidden="true">→</span><code>调用的模板</code></div>
+          <p class="rule-why"><strong>和规则 ① 打架吗？</strong>不打架。规则 ④ 先比“谁匹配得更好”；只有<strong>打平</strong>时才轮到“普通函数优先”。这里模板是精确匹配，普通函数要绕一步转换，所以模板赢。</p>
+          <button type="button" class="try-btn" data-preset="r4">去调度台走一遍规则 ④ <span aria-hidden="true">→</span></button>
+        </article>
+      </div>
+
+      <aside class="rule-note" aria-label="加餐：模板的自动推导与显式指定">
+        <span class="note-badge">加餐</span>
+        <div>
+          <p><strong>模板的自动推导很严格。</strong>假设现在只留下函数模板（或调用时写了 <code>&lt;&gt;</code> 强制只看模板）：<code>myPrint(10, 'a')</code> 里的 <code>10</code> 是 <code>int</code>、<code>'a'</code> 是 <code>char</code>，<code>T</code> 不能同时是两者，模板的自动推导直接失败——它不会像普通函数那样，把 <code>'a'</code> 隐式转成 <code>int</code> 来凑合。若同名普通函数也在场，它仍可能接住这次调用。</p>
+          <p><strong>模板参数也能显式指定。</strong><code>myPrint&lt;int&gt;(10, 'a')</code> 把 <code>T</code> 钉死为 <code>int</code>，这时 <code>'a'</code> 才允许隐式转成 <code>int</code>；而本课的 <code>myPrint&lt;&gt;(a, b)</code> 是<strong>空</strong>模板参数列表，负责“强制走模板”，<code>T</code> 还交给推导。</p>
+        </div>
+      </aside>
+
+      <div class="mnemonic" role="note" aria-label="四句顺口溜">
+        <span class="mnemonic-label">带走这句顺口溜</span>
+        <p>都能接，<b>先普通</b><i>·</i>要走模板加 <b>&lt;&gt;</b><i>·</i>模板也能<b>重载</b><i>·</i>谁更准，<b>谁上场</b>。</p>
+      </div>
+
+      <div class="fullcode" id="full-example">
+        <div class="fullcode-head">
+          <h3>老师的完整示例 <span class="fc-sub">（错字已修 · 四段演示合成一个程序）</span></h3>
+          <p>g++ 16.2.0 · <code>-std=c++17</code> 实测编译运行通过</p>
+        </div>
+        <div class="fullcode-grid">
+          <div class="code-window">
+            <div class="code-bar">
+              <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="fname">myPrint.cpp</span>
+              <button type="button" class="copy" data-copy="#fullCode">复制代码</button>
+            </div>
+            <pre class="code"><code id="fullCode" data-code="full" data-lines="true"></code></pre>
+          </div>
+          <aside class="code-side">
+            <div class="out-card">
+              <h4>运行 ./myPrint 的四行输出</h4>
+              <ul class="out-list">
+                <li><span class="on">test01</span><span class="or">调用的普通函数</span><code class="oc">myPrint(a, b);</code></li>
+                <li><span class="on">test02</span><span class="or">调用的模板</span><code class="oc">myPrint&lt;&gt;(a, b);</code></li>
+                <li><span class="on">test03</span><span class="or">调用重载的模板</span><code class="oc">myPrint(a, b, 100);</code></li>
+                <li><span class="on">test04</span><span class="or">调用的模板</span><code class="oc">myPrint(c1, c2);</code></li>
+              </ul>
+              <p class="note">同一份代码里，四个调用点名同一个 <code>myPrint</code>，却打出了三种不同的话——名字可以重载，但选谁有规则。</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 02 · 调度台 ============================ -->
+  <section class="lab" id="lab" aria-labelledby="labTitle">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><span class="no">02</span> 可玩调度台 · THE DISPATCH DESK</p>
+        <h2 class="sec-title" id="labTitle">把调用丢进调度台，<br>看编译器<span class="hl">怎么选</span></h2>
+        <p class="sec-lede">左边布置这一次调用，右边<strong>一步一步放行</strong>。随时可以改实参类型、加不加 <code>&lt;&gt;</code>、普通函数有没有函数体；每一步都对应四条规则里的某一条。走完五步，终端会告诉你结果。</p>
+      </header>
+
+      <div class="lab-shell" id="labShell">
+        <div class="lab-chrome">
+          <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="lab-title">dispatch.cpp <span>· 调用规则模拟器</span></span>
+          <span class="lab-mode"><i aria-hidden="true"></i> 单文件 · 离线可玩</span>
+        </div>
+        <div class="lab-grid">
+          <aside class="setup" aria-label="调用设置">
+            <h3 class="pane-title"><span class="pane-no">A</span> 布置这次调用</h3>
+            <div class="presets" role="group" aria-label="课堂场景快速载入">
+              <span class="presets-label">课堂场景 · 一键载入</span>
+              <button type="button" data-preset="r1"><b>①</b> 二选一</button>
+              <button type="button" data-preset="r2"><b>②</b> 加个 &lt;&gt;</button>
+              <button type="button" data-preset="r3"><b>③</b> 三个实参</button>
+              <button type="button" data-preset="r4"><b>④</b> char 更准</button>
+              <button type="button" data-preset="trap"><b>⑤</b> 只有声明</button>
+            </div>
+            <div class="ctrl">
+              <p class="ctrl-label" id="argsLabel">实参类型 <small>ARGUMENTS</small></p>
+              <div class="opt-list" role="group" aria-labelledby="argsLabel">
+                <button type="button" class="opt" data-arg="int" aria-pressed="true"><span class="dot" aria-hidden="true"></span><span class="ot"><code>int a, int b</code></span><span class="oh">a=10, b=20</span></button>
+                <button type="button" class="opt" data-arg="char" aria-pressed="false"><span class="dot" aria-hidden="true"></span><span class="ot"><code>char c1, char c2</code></span><span class="oh">'a', 'b'</span></button>
+                <button type="button" class="opt" data-arg="int3" aria-pressed="false"><span class="dot" aria-hidden="true"></span><span class="ot"><code>int a, int b, 100</code></span><span class="oh">3 个实参</span></button>
+              </div>
+            </div>
+            <div class="ctrl">
+              <p class="ctrl-label" id="forceLabel">调用写法 <small>CALL SYNTAX</small></p>
+              <div class="opt-list cols-2" role="group" aria-labelledby="forceLabel">
+                <button type="button" class="opt" data-force="0" aria-pressed="true"><span class="dot" aria-hidden="true"></span><span class="ot"><code>myPrint(...)</code></span></button>
+                <button type="button" class="opt" data-force="1" aria-pressed="false"><span class="dot" aria-hidden="true"></span><span class="ot"><code>myPrint&lt;&gt;(...)</code></span></button>
+              </div>
+            </div>
+            <div class="ctrl">
+              <p class="ctrl-label" id="bodyLabel">普通函数的状态 <small>BODY?</small></p>
+              <div class="opt-list cols-2" role="group" aria-labelledby="bodyLabel">
+                <button type="button" class="opt" data-body="1" aria-pressed="true"><span class="dot" aria-hidden="true"></span><span class="ot">有函数体</span></button>
+                <button type="button" class="opt" data-body="0" aria-pressed="false"><span class="dot" aria-hidden="true"></span><span class="ot">只有声明</span></button>
+              </div>
+            </div>
+            <p class="setup-hint" id="setupHint"></p>
+          </aside>
+
+          <div class="stage" aria-label="调用决策流程">
+            <ol class="stepper" id="stepper" aria-label="决策步骤">
+              <li data-step="0"><span class="sn">1</span>发出调用</li>
+              <li data-step="1"><span class="sn">2</span>筛选候选</li>
+              <li data-step="2"><span class="sn">3</span>比较匹配</li>
+              <li data-step="3"><span class="sn">4</span>定案</li>
+              <li data-step="4"><span class="sn">5</span>运行</li>
+            </ol>
+            <div class="call-card">
+              <div class="call-meta">本次调用<b id="callDecl">int a = 10, b = 20;</b></div>
+              <div class="call-main">
+                <div class="call-code" id="callCode"></div>
+                <div class="call-chips" id="argChips"></div>
+              </div>
+            </div>
+            <div class="cand-list" id="candList"></div>
+            <div class="verdict" id="verdict" data-tone="neutral" aria-live="polite"></div>
+            <div class="lab-controls">
+              <button type="button" class="ctl" id="prevStep">← 上一步</button>
+              <button type="button" class="ctl ctl-text" id="resetLab">↺ 重来</button>
+              <button type="button" class="ctl ctl-go" id="nextStep">下一步 →</button>
+            </div>
+          </div>
+        </div>
+        <div class="terminal-wrap">
+          <div class="term-bar"><span class="term-title"><i aria-hidden="true"></i>terminal</span><span class="term-cmd">dispatch.cpp · g++ 16.2.0 · -std=c++17</span></div>
+          <pre class="terminal" id="terminal" aria-live="polite"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 03 · 生活比喻 ============================ -->
+  <section class="stories section" id="stories" aria-labelledby="storiesTitle">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><span class="no">03</span> 生活比喻 · EVERYDAY ANALOGIES</p>
+        <h2 class="sec-title" id="storiesTitle">四个生活场景，<span class="hl">装下四条规则</span></h2>
+        <p class="sec-lede">代码里的规则有点绕？先记住这四个画面，再回头看调度台，会顺很多。</p>
+      </header>
+
+      <div class="story-grid">
+        <article class="story" data-no="01">
+          <div class="story-top"><span class="story-no">SCENE 01 / 默认窗口</span><span class="story-map">对应规则 ①</span></div>
+          <div class="story-glyph glyph-window" aria-hidden="true">
+            <span class="gw-item">两枚 int</span><span class="gw-arrow">→</span><span class="gw-item on">A 号 · 普通函数</span><span class="gw-arrow">↘</span><span class="gw-item">B 号 · 模板</span>
+          </div>
+          <h3>办业务，先开<code>普通窗口</code></h3>
+          <p>大厅里并排两个窗口：A 号是“普通函数”，B 号是“模板”。你递进去两个 <code>int</code>，两边都说“能办”。按规则，这种打平的时候默认叫 A 号。想舍近求远去 B 号？得主动开口说一句——那就是规则 ② 的 <code>&lt;&gt;</code>。</p>
+          <div class="story-tie"><span>看代码时记住</span><code>都能接 → 先普通</code></div>
+        </article>
+
+        <article class="story" data-no="02">
+          <div class="story-top"><span class="story-no">SCENE 02 / 举牌指名</span><span class="story-map">对应规则 ②</span></div>
+          <div class="story-glyph glyph-sign" aria-hidden="true">
+            <span class="gs-big">&lt;&gt;</span><span>→</span><span>跳过普通窗口，只认模板窗口</span>
+          </div>
+          <h3>名字后面举块 <code>&lt;&gt;</code> 的牌子</h3>
+          <p>还是那个大厅。你想让模板办，就在名字后面举个空牌子 <code>myPrint&lt;&gt;(a, b)</code>。牌子本身没写任何类型，意思是“别叫普通函数了”；具体派哪个模板来，仍由你手里的实参去推导。</p>
+          <div class="story-tie"><span>看代码时记住</span><code>&lt;&gt; 留空 = 强制走模板</code></div>
+        </article>
+
+        <article class="story" data-no="03">
+          <div class="story-top"><span class="story-no">SCENE 03 / 裁缝铺两版型</span><span class="story-map">对应规则 ③</span></div>
+          <div class="story-glyph glyph-pattern" aria-hidden="true">
+            <span class="gp-item">2 个实参 → 两参版 T, T</span><span>｜</span><span class="gp-item">3 个实参 → 三参版 T, T, T</span>
+          </div>
+          <h3>裁缝铺里，<code>两版型</code>都挂出来</h3>
+          <p>模板裁缝铺可以挂两版型：两参版 <code>myPrint(T, T)</code> 和 三参版 <code>myPrint(T, T, T)</code>。拿两个实参进店，只有两参版接得住；递上三个实参，自然走到三参版。模板之间的重载，也按实参去对号。</p>
+          <div class="story-tie"><span>看代码时记住</span><code>模板自己也能重载</code></div>
+        </article>
+
+        <article class="story" data-no="04">
+          <div class="story-top"><span class="story-no">SCENE 04 / 柜员 vs 裁缝</span><span class="story-map">对应规则 ④</span></div>
+          <div class="story-glyph glyph-convert" aria-hidden="true">
+            <span class="gc-bad">普通柜员：char→int 先换零钱</span><span>vs</span><span class="gc-good">模板裁缝：T=char 原样收下</span><span>→</span><b>模板胜出</b>
+          </div>
+          <h3>只收整钱的柜员，<code>看料下剪</code>的裁缝</h3>
+          <p>你递进去两枚“字符” <code>char</code>。普通函数柜员只收 <code>int</code>，得先把 <code>char</code> 换成 <code>int</code>，多一道手续；模板裁缝看了一眼：这不就是 <code>char</code> 吗，<code>T = char</code>，原样收下。谁匹配得更准，谁就上场——这次是模板。</p>
+          <div class="story-tie"><span>看代码时记住</span><code>谁更准 → 谁上场</code></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 04 · 老师挖的坑 ============================ -->
+  <section class="trap section" id="trap" aria-labelledby="trapTitle">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><span class="no">04</span> 老师挖的坑 · THE TRAP</p>
+        <h2 class="sec-title" id="trapTitle">只写声明不写函数体，<span class="hl">会先赢后输</span></h2>
+      </header>
+
+      <div class="trap-grid">
+        <div>
+          <p class="trap-lead">如果普通函数<span class="ta-no">只有声明</span>、没有函数体，而模板有完整定义——<code>myPrint(a, b)</code> 会选谁？</p>
+          <div class="trap-answer"><strong>答案：还是普通函数。</strong>编译能通过，但它没有函数体可以执行，最后会倒在“链接”这一步。</div>
+          <ol class="trap-steps">
+            <li>
+              <span class="ts-no" aria-hidden="true">1</span>
+              <div><b>编译阶段：规则 ① 照常生效</b><p>两边都能匹配，匹配度相同 → 普通函数优先。编译器接下了这个调用，可它手里只有一句声明……行，先把调用处记下，函数体“回头补上”。</p></div>
+            </li>
+            <li>
+              <span class="ts-no" aria-hidden="true">2</span>
+              <div><b>链接阶段：发现“人没来”</b><p>最终要把普通函数的定义接进来，结果翻遍所有目标文件都没找到函数体 → 报 <code>LNK2019 / undefined reference</code>。转写稿里老师说的“无法解析的外部命令”，就是这个链接错误。</p></div>
+            </li>
+            <li>
+              <span class="ts-no" aria-hidden="true">3</span>
+              <div><b>怎么破？加个 <code>&lt;&gt;</code> 把模板请出来</b><p>调用改成 <code>myPrint&lt;&gt;(a, b)</code>：空模板参数列表强制只看模板，模板当场推导、当场实例化，程序就能跑起来。</p></div>
+            </li>
+          </ol>
+          <div class="trap-key">一句话：只声明没实现，编译器发现不了，链接器可不答应。要么补上函数体，要么用 <code>&lt;&gt;</code> 请模板。</div>
+        </div>
+
+        <div class="trap-code">
+          <div class="code-window">
+            <div class="code-bar">
+              <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="fname">trap_decl.cpp</span>
+              <button type="button" class="copy" data-copy="#trapCode">复制代码</button>
+            </div>
+            <pre class="code"><code id="trapCode" data-code="trap"></code></pre>
+          </div>
+          <div class="error-box" role="img" aria-label="报错信息：error LNK2019 无法解析的外部符号 void __cdecl myPrint(int,int)，该符号在函数 main 中被引用；fatal error LNK1120 1 个无法解析的外部命令">
+            <div class="eb-head"><span>ERROR · 链接阶段</span><span>MSVC x64 示意</span></div>
+            <span class="t-err">error LNK2019: 无法解析的外部符号</span>
+            <span class="t-err">"void __cdecl myPrint(int,int)"</span>
+            <span class="t-err">该符号在函数 main 中被引用</span>
+            <span class="t-dim">fatal error LNK1120: 1 个无法解析的外部命令</span>
+            <span class="t-dim"># MinGW 同一件事：undefined reference to 'myPrint(int, int)'</span>
+          </div>
+          <div class="code-window">
+            <div class="code-bar">
+              <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="fname">trap_forced.cpp · 加个 &lt;&gt; 就能跑</span>
+              <button type="button" class="copy" data-copy="#trapForcedCode">复制代码</button>
+            </div>
+            <pre class="code"><code id="trapForcedCode" data-code="trap2"></code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="advice" data-reveal>
+        <span class="advice-label">老师的忠告</span>
+        <p>既然提供了函数模板，就<b>最好不要再提供同名的普通函数</b>，否则容易出现二义性；如果两者同时存在，就必须把调用规则弄清楚。只想用模板时，就把普通函数从候选里拿掉，或者用 <b>&lt;&gt;</b> 明确告诉编译器“这次走模板”。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 05 · 小测 ============================ -->
+  <section class="quiz section" id="quiz" aria-labelledby="quizTitle">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><span class="no">05</span> 随堂小测 · CHECK YOURSELF</p>
+        <h2 class="sec-title" id="quizTitle">五道题，<span class="hl">检验一下真懂了没</span></h2>
+        <p class="sec-lede">每道题只有一次作答机会；选对选错都会告诉你为什么。实在想再试，可以点“重新作答”。</p>
+      </header>
+
+      <div class="score-board">
+        <span class="score-label">已答对</span>
+        <span class="score-dots" id="scoreDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="score-text" id="scoreText" aria-live="polite">0 / 5</span>
+      </div>
+
+      <div class="quiz-list" id="quizList">
+        <!-- Q1 -->
+        <article class="q-card" data-q="0" data-answer="B">
+          <div class="q-head"><span class="q-no">Q1</span><span class="q-tag">规则 ① · 打平</span><span class="q-kind">SINGLE CHOICE</span></div>
+          <h3 class="q-stem">普通函数和函数模板都能匹配，而且匹配程度一样好时，调用 <code>myPrint(a, b)</code>（<code>a</code>、<code>b</code> 都是 <code>int</code>）会选谁？</h3>
+          <div class="q-opts" role="group" aria-label="第 1 题选项">
+            <button type="button" class="q-opt" data-opt="A"><span class="ol">A</span><span class="ot">一定调用函数模板，因为模板更“先进”</span></button>
+            <button type="button" class="q-opt" data-opt="B"><span class="ol">B</span><span class="ot">优先调用普通函数</span></button>
+            <button type="button" class="q-opt" data-opt="C"><span class="ol">C</span><span class="ot">直接编译报错，因为同名不能共存</span></button>
+            <button type="button" class="q-opt" data-opt="D"><span class="ol">D</span><span class="ot">随机选一个，看编译器心情</span></button>
+          </div>
+          <div class="q-feedback" hidden tabindex="-1" role="status" aria-live="polite"></div>
+        </article>
+
+        <!-- Q2 -->
+        <article class="q-card" data-q="1" data-answer="C">
+          <div class="q-head"><span class="q-no">Q2</span><span class="q-tag">规则 ② · 强制走模板</span><span class="q-kind">SINGLE CHOICE</span></div>
+          <h3 class="q-stem">代码里同时有普通函数和函数模板，但这次你就是想让模板上场。下面哪种写法可以<strong>强制调用函数模板</strong>？</h3>
+          <div class="q-opts" role="group" aria-label="第 2 题选项">
+            <button type="button" class="q-opt" data-opt="A"><span class="ol">A</span><span class="ot"><code>myPrint(a, b);</code> 后面加个分号强调一下</span></button>
+            <button type="button" class="q-opt" data-opt="B"><span class="ol">B</span><span class="ot"><code>myPrint&lt;void&gt;(a, b)</code></span></button>
+            <button type="button" class="q-opt" data-opt="C"><span class="ol">C</span><span class="ot"><code>myPrint&lt;&gt;(a, b)</code></span></button>
+            <button type="button" class="q-opt" data-opt="D"><span class="ol">D</span><span class="ot"><code>template myPrint(a, b)</code></span></button>
+          </div>
+          <div class="q-feedback" hidden tabindex="-1" role="status" aria-live="polite"></div>
+        </article>
+
+        <!-- Q3 -->
+        <article class="q-card" data-q="2" data-answer="B">
+          <div class="q-head"><span class="q-no">Q3</span><span class="q-tag">规则 ④ · 更好的匹配</span><span class="q-kind">SINGLE CHOICE</span></div>
+          <h3 class="q-stem">普通函数 <code>void myPrint(int a, int b)</code> 与模板 <code>template&lt;class T&gt; void myPrint(T a, T b)</code> 同时存在。执行下面三行，屏幕会输出什么？</h3>
+          <div class="q-code">
+            <div class="code-window">
+              <div class="code-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="fname">q3.cpp</span></div>
+              <pre class="code"><code data-code="q3"></code></pre>
+            </div>
+          </div>
+          <div class="q-opts" role="group" aria-label="第 3 题选项">
+            <button type="button" class="q-opt" data-opt="A"><span class="ol">A</span><span class="ot">调用的普通函数，因为普通函数总是优先</span></button>
+            <button type="button" class="q-opt" data-opt="B"><span class="ol">B</span><span class="ot">调用的模板，因为 <code>char</code>→<code>int</code> 要绕一步转换，模板推导出 <code>T = char</code> 更准</span></button>
+            <button type="button" class="q-opt" data-opt="C"><span class="ol">C</span><span class="ot">编译错误，因为 <code>char</code> 不能传给 <code>int</code> 参数</span></button>
+            <button type="button" class="q-opt" data-opt="D"><span class="ol">D</span><span class="ot">两个都调用，输出两行</span></button>
+          </div>
+          <div class="q-feedback" hidden tabindex="-1" role="status" aria-live="polite"></div>
+        </article>
+
+        <!-- Q4 -->
+        <article class="q-card" data-q="3" data-answer="D">
+          <div class="q-head"><span class="q-no">Q4</span><span class="q-tag">老师的坑 · 只有声明</span><span class="q-kind">SINGLE CHOICE</span></div>
+          <h3 class="q-stem">下面这段代码会发生什么？</h3>
+          <div class="q-code">
+            <div class="code-window">
+              <div class="code-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="fname">q4.cpp</span></div>
+              <pre class="code"><code data-code="q4"></code></pre>
+            </div>
+          </div>
+          <div class="q-opts" role="group" aria-label="第 4 题选项">
+            <button type="button" class="q-opt" data-opt="A"><span class="ol">A</span><span class="ot">正常输出“调用的模板”，因为普通函数没有函数体</span></button>
+            <button type="button" class="q-opt" data-opt="B"><span class="ol">B</span><span class="ot">编译报错，因为普通函数缺少函数体</span></button>
+            <button type="button" class="q-opt" data-opt="C"><span class="ol">C</span><span class="ot">正常输出“调用的普通函数”</span></button>
+            <button type="button" class="q-opt" data-opt="D"><span class="ol">D</span><span class="ot">编译能通过，但链接失败：普通函数被优先选中，却找不到它的定义</span></button>
+          </div>
+          <div class="q-feedback" hidden tabindex="-1" role="status" aria-live="polite"></div>
+        </article>
+
+        <!-- Q5 -->
+        <article class="q-card" data-q="4" data-answer="C">
+          <div class="q-head"><span class="q-no">Q5</span><span class="q-tag">加餐 · 模板推导很严格</span><span class="q-kind">SINGLE CHOICE</span></div>
+          <h3 class="q-stem">这次只有函数模板，没有普通函数。调用 <code>myPrint(10, 'a')</code> 的结果是？</h3>
+          <div class="q-code">
+            <div class="code-window">
+              <div class="code-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="fname">q5.cpp</span></div>
+              <pre class="code"><code data-code="q5"></code></pre>
+            </div>
+          </div>
+          <div class="q-opts" role="group" aria-label="第 5 题选项">
+            <button type="button" class="q-opt" data-opt="A"><span class="ol">A</span><span class="ot">正常输出“调用的模板”，<code>T</code> 会自动转成 <code>int</code></span></button>
+            <button type="button" class="q-opt" data-opt="B"><span class="ol">B</span><span class="ot">正常输出“调用的模板”，<code>T</code> 会自动转成 <code>char</code></span></button>
+            <button type="button" class="q-opt" data-opt="C"><span class="ol">C</span><span class="ot">编译报错：<code>10</code> 是 <code>int</code>、<code>'a'</code> 是 <code>char</code>，<code>T</code> 推导冲突</span></button>
+            <button type="button" class="q-opt" data-opt="D"><span class="ol">D</span><span class="ot">编译报错：模板不能接收 <code>char</code> 类型的实参</span></button>
+          </div>
+          <div class="q-feedback" hidden tabindex="-1" role="status" aria-live="polite"></div>
+        </article>
+      </div>
+
+      <div class="quiz-finish" id="quizFinish" hidden>
+        <div>
+          <p class="qf-kicker">QUIZ COMPLETE</p>
+          <h3 id="qfTitle">五题全对，出师了！</h3>
+          <p id="qfBody">规则 ①②③④ 加老师的坑，你全都躲过去了。回调度台随便改改配置，确认自己真的会看。</p>
+        </div>
+        <div class="finish-actions">
+          <button type="button" class="btn" id="resetQuiz">再测一次 ↺</button>
+          <a class="finish-link" href="#lab">回调度台再走一遍 →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+  <!-- ============================ 页脚 ============================ -->
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div>
+        <strong>互动 06 · 普通函数与函数模板的调用规则</strong>
+        <p>个人学习整理：内容提炼自课程视频转写稿，同音错字（CIR、编写器、执形、变样、慕板、重栽、反回值、推演等）已按上下文修正；示例代码合并整理后经 g++ 16.2.0（-std=c++17）实际编译运行验证。本页为单文件离线课件，无任何外部依赖，仅用于个人复习。</p>
+      </div>
+      <a href="#top">回到顶部 ↑</a>
+    </div>
+  </footer>
+
+<script>
+/* ================================================================
+   00 · 代码数据（JS 字符串，避免与 HTML 语法冲突）
+   ================================================================ */
+var CODE = {
+  rule1: [
+    "// 普通函数与函数模板同名；这次实参都是 int",
+    "void myPrint(int a, int b) { cout << \"调用的普通函数\" << endl; }",
+    "template<class T> void myPrint(T a, T b) { cout << \"调用的模板\" << endl; }",
+    "",
+    "int main() {",
+    "    int a = 10, b = 20;",
+    "    myPrint(a, b);        // 都能匹配、一样准 → 普通函数优先",
+    "}"
+  ].join("\n"),
+
+  rule2: [
+    "// 普通函数照旧存在",
+    "void myPrint(int a, int b) { cout << \"调用的普通函数\" << endl; }",
+    "template<class T> void myPrint(T a, T b) { cout << \"调用的模板\" << endl; }",
+    "",
+    "int main() {",
+    "    int a = 10, b = 20;",
+    "    myPrint<>(a, b);      // 空模板参数列表 → 强制只走模板，T = int",
+    "}"
+  ].join("\n"),
+
+  rule3: [
+    "template<class T>",
+    "void myPrint(T a, T b) { cout << \"调用的模板\" << endl; }",
+    "",
+    "template<class T>",
+    "void myPrint(T a, T b, T c) { cout << \"调用重载的模板\" << endl; }",
+    "",
+    "int main() {",
+    "    int a = 10, b = 20;",
+    "    myPrint(a, b, 100);   // 三个实参 → 三参模板，T = int",
+    "}"
+  ].join("\n"),
+
+  rule4: [
+    "void myPrint(int a, int b) { cout << \"调用的普通函数\" << endl; }",
+    "template<class T> void myPrint(T a, T b) { cout << \"调用的模板\" << endl; }",
+    "",
+    "int main() {",
+    "    char c1 = 'a', c2 = 'b';",
+    "    myPrint(c1, c2);      // 模板 T = char 精确匹配，更准 → 模板赢",
+    "}"
+  ].join("\n"),
+
+  full: [
+    "#include<iostream>",
+    "using namespace std;",
+    "",
+    "// 普通函数与函数模板的调用规则",
+    "// 1. 如果函数模板和普通函数都能调用，优先调用普通函数",
+    "// 2. 可以通过空模板参数列表强制调用函数模板",
+    "// 3. 函数模板也可以发生重载",
+    "// 4. 如果函数模板可以产生更好的匹配，优先调用函数模板",
+    "",
+    "// 普通函数",
+    "void myPrint(int a, int b)",
+    "{",
+    "    cout << \"调用的普通函数\" << endl;",
+    "}",
+    "",
+    "// 函数模板",
+    "template<class T>",
+    "void myPrint(T a, T b)",
+    "{",
+    "    cout << \"调用的模板\" << endl;",
+    "}",
+    "",
+    "// 重载的函数模板（3 个参数）",
+    "template<class T>",
+    "void myPrint(T a, T b, T c)",
+    "{",
+    "    cout << \"调用重载的模板\" << endl;",
+    "}",
+    "",
+    "void test01()",
+    "{",
+    "    // 1. 函数模板和普通函数都能调用时，优先调用普通函数",
+    "    int a = 10;",
+    "    int b = 20;",
+    "    myPrint(a, b);       // 输出：调用的普通函数",
+    "}",
+    "",
+    "void test02()",
+    "{",
+    "    // 2. 通过空模板参数列表，强制调用函数模板",
+    "    int a = 10;",
+    "    int b = 20;",
+    "    myPrint<>(a, b);     // 输出：调用的模板",
+    "}",
+    "",
+    "void test03()",
+    "{",
+    "    // 3. 函数模板也可以发生重载",
+    "    int a = 10;",
+    "    int b = 20;",
+    "    myPrint(a, b, 100);  // 输出：调用重载的模板",
+    "}",
+    "",
+    "void test04()",
+    "{",
+    "    // 4. 如果函数模板可以产生更好的匹配，优先调用函数模板",
+    "    char c1 = 'a';",
+    "    char c2 = 'b';",
+    "    myPrint(c1, c2);     // 输出：调用的模板",
+    "}",
+    "",
+    "int main()",
+    "{",
+    "    test01();",
+    "    test02();",
+    "    test03();",
+    "    test04();",
+    "",
+    "    return 0;",
+    "}"
+  ].join("\n"),
+
+  trap: [
+    "#include<iostream>",
+    "using namespace std;",
+    "",
+    "void myPrint(int a, int b);   // 只有声明，没有函数体",
+    "",
+    "template<class T>",
+    "void myPrint(T a, T b)",
+    "{",
+    "    cout << \"调用的模板\" << endl;",
+    "}",
+    "",
+    "int main()",
+    "{",
+    "    int a = 10;",
+    "    int b = 20;",
+    "    myPrint(a, b);    // 仍优先选普通函数 → 链接时找不到定义",
+    "    return 0;",
+    "}"
+  ].join("\n"),
+
+  trap2: [
+    "#include<iostream>",
+    "using namespace std;",
+    "",
+    "void myPrint(int a, int b);   // 只有声明，没有函数体",
+    "",
+    "template<class T>",
+    "void myPrint(T a, T b)",
+    "{",
+    "    cout << \"调用的模板\" << endl;",
+    "}",
+    "",
+    "int main()",
+    "{",
+    "    int a = 10;",
+    "    int b = 20;",
+    "    myPrint<>(a, b);  // 空模板参数列表：走模板 → 编译、链接都通过",
+    "    return 0;",
+    "}"
+  ].join("\n"),
+
+  q3: [
+    "void myPrint(int a, int b) { cout << \"调用的普通函数\" << endl; }",
+    "template<class T> void myPrint(T a, T b) { cout << \"调用的模板\" << endl; }",
+    "",
+    "int main() {",
+    "    char c1 = 'a', c2 = 'b';",
+    "    myPrint(c1, c2);",
+    "}"
+  ].join("\n"),
+
+  q4: [
+    "void myPrint(int a, int b);   // 只有声明",
+    "",
+    "template<class T>",
+    "void myPrint(T a, T b) { cout << \"调用的模板\" << endl; }",
+    "",
+    "int main() {",
+    "    int a = 10, b = 20;",
+    "    myPrint(a, b);            // 选的仍是普通函数",
+    "}"
+  ].join("\n"),
+
+  q5: [
+    "template<class T>",
+    "void myPrint(T a, T b) { cout << \"调用的模板\" << endl; }",
+    "",
+    "int main() {",
+    "    myPrint(10, 'a');         // T 该是 int 还是 char？",
+    "}"
+  ].join("\n")
+};
+
+/* ================================================================
+   01 · 自绘语法高亮（逐字符扫描 → 自建 span，无第三方库）
+   ================================================================ */
+var TYPES = new Set(["int", "char", "bool", "float", "double", "void", "long", "short", "unsigned", "signed", "auto", "wchar_t", "size_t", "string", "T"]);
+var KEYWORDS = new Set(["class", "template", "typename", "const", "constexpr", "static", "return", "if", "else", "for", "while", "switch", "case", "break", "continue", "struct", "public", "private", "protected", "virtual", "using", "namespace", "new", "delete", "true", "false", "nullptr", "this", "sizeof", "typedef", "extern", "inline", "friend", "operator", "typeid", "try", "catch", "throw", "enum", "union", "mutable", "volatile", "explicit"]);
+var LIBNAMES = new Set(["cout", "cin", "cerr", "clog", "endl", "std"]);
+
+function escHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function tokSpan(cls, text) {
+  return '<span class="' + cls + '">' + escHtml(text) + "</span>";
+}
+function highlight(src) {
+  var out = "", i = 0, n = src.length;
+  while (i < n) {
+    var ch = src[i];
+    if (ch === "\n" || ch === " " || ch === "\t") { out += ch; i++; continue; }
+    // 行注释
+    if (ch === "/" && src[i + 1] === "/") {
+      var j = src.indexOf("\n", i); if (j === -1) j = n;
+      out += tokSpan("tok-com", src.slice(i, j)); i = j; continue;
+    }
+    // 块注释
+    if (ch === "/" && src[i + 1] === "*") {
+      var k = src.indexOf("*/", i + 2); k = k === -1 ? n : k + 2;
+      out += tokSpan("tok-com", src.slice(i, k)); i = k; continue;
+    }
+    // 字符串
+    if (ch === '"') {
+      var s = i + 1;
+      while (s < n && src[s] !== '"' && src[s] !== "\n") { if (src[s] === "\\") s++; s++; }
+      if (s < n && src[s] === '"') s++;
+      out += tokSpan("tok-str", src.slice(i, s)); i = s; continue;
+    }
+    // 字符字面量
+    if (ch === "'") {
+      var c = i + 1;
+      while (c < n && src[c] !== "'" && src[c] !== "\n") { if (src[c] === "\\") c++; c++; }
+      if (c < n && src[c] === "'") c++;
+      out += tokSpan("tok-char", src.slice(i, c)); i = c; continue;
+    }
+    // 预处理指令 #include 等
+    if (ch === "#") {
+      var d = i + 1;
+      while (d < n && /[A-Za-z_]/.test(src[d])) d++;
+      out += tokSpan("tok-pre", src.slice(i, d)); i = d; continue;
+    }
+    // #include 后面的 <iostream> 头文件名
+    if (ch === "<") {
+      var ls = src.lastIndexOf("\n", i - 1) + 1;
+      var linePrefix = src.slice(ls, i);
+      if (/^\s*#\s*include\s*$/.test(linePrefix)) {
+        var gt = src.indexOf(">", i);
+        if (gt !== -1 && gt - i < 40 && !/\s/.test(src.slice(i, gt))) {
+          out += tokSpan("tok-lib", src.slice(i, gt + 1)); i = gt + 1; continue;
+        }
+      }
+    }
+    // 数字
+    if (/[0-9]/.test(ch)) {
+      var e = i + 1;
+      while (e < n && /[0-9A-Fa-fxX']/.test(src[e])) e++;
+      out += tokSpan("tok-num", src.slice(i, e)); i = e; continue;
+    }
+    // 标识符：库名 / 类型 / 关键字 / 函数名（后面紧跟左括号）
+    if (/[A-Za-z_]/.test(ch)) {
+      var f = i + 1;
+      while (f < n && /[A-Za-z0-9_]/.test(src[f])) f++;
+      var w = src.slice(i, f);
+      var p = f;
+      while (p < n && (src[p] === " " || src[p] === "\t")) p++;
+      var cls = "";
+      if (LIBNAMES.has(w)) cls = "tok-lib";
+      else if (TYPES.has(w)) cls = "tok-type";
+      else if (KEYWORDS.has(w)) cls = "tok-kw";
+      else if (src[p] === "(") cls = "tok-fn";
+      out += cls ? tokSpan(cls, w) : escHtml(w);
+      i = f; continue;
+    }
+    // 标点与运算符
+    if ("{}()[];,.:".indexOf(ch) !== -1) { out += tokSpan("tok-punc", ch); i++; continue; }
+    if ("+-*/%=!&|^~?<>".indexOf(ch) !== -1) { out += tokSpan("tok-op", ch); i++; continue; }
+    out += escHtml(ch); i++;
+  }
+  return out;
+}
+
+// 带行号的版本（完整示例用）
+function highlightWithLines(src) {
+  var lines = src.split("\n");
+  return lines.map(function (line, idx) {
+    var no = String(idx + 1);
+    while (no.length < 2) no = "0" + no;
+    return '<span class="cl"><span class="ln">' + no + '</span><span class="lc">' + (highlight(line) || " ") + "</span></span>";
+  }).join("\n");
+}
+
+/* ================================================================
+   02 · 调用规则引擎（纯函数：不依赖 DOM，可直接在 Node 中测试）
+   规则优先级：
+     ① 匹配度相同 → 普通函数优先
+     ② 空模板参数列表 <> → 普通函数直接出局，只看模板
+     ③ 参数个数不符 / T 推导冲突 → 该候选出局
+     ④ 模板精确匹配而普通函数需隐式转换 → 模板优先
+   ================================================================ */
+var CALLS = {
+  int: {
+    key: "int", args: ["int", "int"], labels: ["int a", "int b"],
+    decl: "int a = 10, b = 20;", call: "a, b"
+  },
+  char: {
+    key: "char", args: ["char", "char"], labels: ["char c1", "char c2"],
+    decl: "char c1 = 'a', c2 = 'b';", call: "c1, c2"
+  },
+  int3: {
+    key: "int3", args: ["int", "int", "int"], labels: ["int a", "int b", "int 100"],
+    decl: "int a = 10, b = 20;   // 另加字面量 100", call: "a, b, 100"
+  }
+};
+
+var PRESETS = {
+  r1: { arg: "int", force: 0, body: 1 },
+  r2: { arg: "int", force: 1, body: 1 },
+  r3: { arg: "int3", force: 0, body: 1 },
+  r4: { arg: "char", force: 0, body: 1 },
+  trap: { arg: "int", force: 0, body: 0 }
+};
+
+function analyze(cfg) {
+  var call = CALLS[cfg.arg] || CALLS.int;
+  var n = call.args.length;
+  var force = !!cfg.force;
+  var body = !!cfg.body;
+  var cands = {};
+
+  // ---- 候选 A：普通函数 void myPrint(int a, int b) ----
+  var ord = {
+    key: "ordinary", kindLabel: "普通函数", mini: "非模板", sig: "void myPrint(int a, int b)",
+    state: "alive", reason: "", detail: "", compare: "", strength: "", rank: 0, t: "", inst: ""
+  };
+  if (force) {
+    ord.state = "filtered";
+    ord.reason = "被空模板参数列表 <> 排除";
+    ord.detail = "调用写成 myPrint<>(...)，普通函数不是模板，直接不参与候选。";
+    ord.compare = ord.detail;
+  } else if (n !== 2) {
+    ord.state = "filtered";
+    ord.reason = "参数个数不符";
+    ord.detail = "普通函数收 2 个形参，本次递进来 " + n + " 个实参。";
+    ord.compare = ord.detail;
+  } else {
+    ord.state = "alive";
+    ord.detail = "参数个数对得上（2 个），先留在候选里。";
+    if (call.args[0] === "int" && call.args[1] === "int") {
+      ord.strength = "exact"; ord.rank = 3;
+      ord.compare = "实参是 int、int，形参也是 int、int → 精确匹配，不需要任何转换。";
+    } else {
+      ord.strength = "convert"; ord.rank = 1;
+      ord.compare = "实参是 char、char，形参却是 int、int → 需要隐式转换（char → int），要多走一步。";
+    }
+  }
+  cands.ordinary = ord;
+
+  // ---- 候选 B：两参函数模板 template<class T> void myPrint(T a, T b) ----
+  var t2 = {
+    key: "tpl2", kindLabel: "函数模板", mini: "两参模板", sig: "template<class T> void myPrint(T a, T b)",
+    state: "alive", reason: "", detail: "", compare: "", strength: "", rank: 0, t: "", inst: ""
+  };
+  if (n !== 2) {
+    t2.state = "filtered";
+    t2.reason = "参数个数不符";
+    t2.detail = "两参模板收 2 个形参，本次递进来 " + n + " 个实参。";
+    t2.compare = t2.detail;
+  } else if (call.args[0] !== call.args[1]) {
+    t2.state = "filtered";
+    t2.reason = "T 推导冲突";
+    t2.detail = "同一个 T 被推导成 " + call.args[0] + " 和 " + call.args[1] + " 两种类型，推导失败（模板不做隐式转换）。";
+    t2.compare = t2.detail;
+  } else {
+    t2.state = "alive";
+    t2.t = call.args[0];
+    t2.strength = "exact"; t2.rank = 2;
+    t2.detail = "参数个数对得上（2 个），T 由实参推导。";
+    t2.compare = call.args[0] === "int"
+      ? "从实参推导出 T = int → 形参变成 int、int → 精确匹配。"
+      : "从实参推导出 T = char → 形参变成 char、char → 原样接住，精确匹配。";
+    t2.inst = "void myPrint<" + t2.t + ">(T a, T b)  →  void myPrint<" + t2.t + ">(" + t2.t + " a, " + t2.t + " b)";
+  }
+  cands.tpl2 = t2;
+
+  // ---- 候选 C：三参重载模板 template<class T> void myPrint(T a, T b, T c) ----
+  var t3 = {
+    key: "tpl3", kindLabel: "函数模板（重载）", mini: "三参模板", sig: "template<class T> void myPrint(T a, T b, T c)",
+    state: "alive", reason: "", detail: "", compare: "", strength: "", rank: 0, t: "", inst: ""
+  };
+  if (n !== 3) {
+    t3.state = "filtered";
+    t3.reason = "参数个数不符";
+    t3.detail = "三参模板收 3 个形参，本次递进来 " + n + " 个实参。";
+    t3.compare = t3.detail;
+  } else if (call.args[0] !== call.args[1] || call.args[1] !== call.args[2]) {
+    t3.state = "filtered";
+    t3.reason = "T 推导冲突";
+    t3.detail = "三个实参的类型不一致，同一个 T 推导失败。";
+    t3.compare = t3.detail;
+  } else {
+    t3.state = "alive";
+    t3.t = call.args[0];
+    t3.strength = "exact"; t3.rank = 2;
+    t3.detail = "参数个数对得上（3 个），T 由实参推导。";
+    t3.compare = "三个实参都是 " + t3.t + " → 推导出 T = " + t3.t + " → 三参版原样接住，精确匹配。";
+    t3.inst = "void myPrint<" + t3.t + ">(T a, T b, T c)  →  void myPrint<" + t3.t + ">(" + t3.t + " a, " + t3.t + " b, " + t3.t + " c)";
+  }
+  cands.tpl3 = t3;
+
+  // ---- 比较与定案 ----
+  var keys = ["ordinary", "tpl2", "tpl3"];
+  var alive = keys.filter(function (k) { return cands[k].state === "alive"; });
+  alive.sort(function (a, b) {
+    var d = cands[b].rank - cands[a].rank;
+    if (d !== 0) return d;
+    var ta = a === "ordinary" ? 0 : 1, tb = b === "ordinary" ? 0 : 1;
+    return ta - tb;
+  });
+  var chosen = alive.length ? alive[0] : null;
+  var outcome = "compile-error";
+  if (chosen === "ordinary") outcome = body ? "ok-ordinary" : "link-error";
+  else if (chosen === "tpl2" || chosen === "tpl3") outcome = "ok-template";
+
+  var output = null;
+  if (outcome === "ok-ordinary") output = "调用的普通函数";
+  else if (outcome === "ok-template") output = chosen === "tpl3" ? "调用重载的模板" : "调用的模板";
+
+  return {
+    cfg: { arg: cfg.arg, force: force, body: body },
+    call: call,
+    argsText: call.args.join("、"),
+    n: n,
+    cands: cands,
+    order: keys,
+    alive: alive,
+    chosen: chosen,
+    outcome: outcome,
+    output: output
+  };
+}
+
+/* 暴露给页面与 Node 测试 */
+globalThis.Ic06Engine = {
+  analyze: analyze, highlight: highlight, highlightWithLines: highlightWithLines,
+  CALLS: CALLS, PRESETS: PRESETS, CODE: CODE
+};
+
+/* ================================================================
+   03 · 页面交互（调度台步进 + 小测 + 导航）
+   ================================================================ */
+(function () {
+  "use strict";
+  var E = globalThis.Ic06Engine;
+  if (!E) return;
+
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function esc(s) { return escHtml(s); }
+
+  var els = {
+    labShell: document.getElementById("labShell"),
+    stepper: document.getElementById("stepper"),
+    callDecl: document.getElementById("callDecl"),
+    callCode: document.getElementById("callCode"),
+    argChips: document.getElementById("argChips"),
+    candList: document.getElementById("candList"),
+    verdict: document.getElementById("verdict"),
+    terminal: document.getElementById("terminal"),
+    prevStep: document.getElementById("prevStep"),
+    resetLab: document.getElementById("resetLab"),
+    nextStep: document.getElementById("nextStep"),
+    setupHint: document.getElementById("setupHint"),
+    readBar: document.getElementById("readBar"),
+    scoreDots: document.getElementById("scoreDots"),
+    scoreText: document.getElementById("scoreText"),
+    quizFinish: document.getElementById("quizFinish"),
+    qfTitle: document.getElementById("qfTitle"),
+    qfBody: document.getElementById("qfBody"),
+    resetQuiz: document.getElementById("resetQuiz"),
+    quizList: document.getElementById("quizList")
+  };
+
+  /* ---------- 0. 代码高亮渲染 + 复制按钮 ---------- */
+  $$("code[data-code]").forEach(function (el) {
+    var key = el.getAttribute("data-code");
+    if (!(key in CODE)) return;
+    el.innerHTML = el.hasAttribute("data-lines") ? highlightWithLines(CODE[key]) : highlight(CODE[key]);
+  });
+
+  function fallbackCopy(text, done) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "0";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (ok) done();
+    } catch (e) { /* 复制不可用时静默失败 */ }
+  }
+  $$(".copy").forEach(function (btn) {
+    var orig = btn.textContent;
+    btn.addEventListener("click", function () {
+      var sel = btn.getAttribute("data-copy");
+      var target = sel ? document.querySelector(sel) : null;
+      if (!target) return;
+      var key = target.getAttribute("data-code");
+      var text = (key && CODE[key]) ? CODE[key] : target.textContent;
+      var done = function () {
+        btn.textContent = "已复制 ✓";
+        btn.classList.add("is-done");
+        clearTimeout(btn._copyTimer);
+        btn._copyTimer = setTimeout(function () {
+          btn.textContent = orig;
+          btn.classList.remove("is-done");
+        }, 1600);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+      } else {
+        fallbackCopy(text, done);
+      }
+    });
+  });
+
+  /* ---------- 1. 调度台状态 ---------- */
+  var current = {
+    cfg: { arg: "int", force: 0, body: 1 },
+    step: 0,
+    res: null
+  };
+  var STEP_LABELS = ["发出调用", "筛选候选", "比较匹配", "定案", "运行"];
+
+  function shortName(k) {
+    return k === "ordinary" ? "普通函数" : k === "tpl2" ? "两参模板" : "三参模板";
+  }
+  function callExpr(res) {
+    return "myPrint" + (res.cfg.force ? "<>" : "") + "(" + res.call.call + ");";
+  }
+  function callHtml(res) {
+    var h = '<span class="tok-fn">myPrint</span>';
+    if (res.cfg.force) h += '<span class="tok-punc">&lt;&gt;</span>';
+    h += '<span class="tok-punc">(</span>' + esc(res.call.call) + '<span class="tok-punc">)</span><span class="tok-punc">;</span>';
+    return h;
+  }
+  function chipsHtml(res) {
+    return res.call.labels.map(function (label, i) {
+      return '<span class="arg-chip ty-' + res.call.args[i] + '">' + esc(label) + "</span>";
+    }).join("");
+  }
+
+  function hintText() {
+    var c = current.cfg;
+    var tip;
+    if (c.body === 0) {
+      if (c.force) tip = "普通函数已不在候选里，它有没有函数体都不影响结果。";
+      else if (c.arg === "char") tip = "这次普通函数会在“匹配度”上输掉——它有没有函数体，还重要吗？";
+      else if (c.arg === "int3") tip = "普通函数参数个数对不上；它缺不缺函数体，这次不影响。";
+      else tip = "普通函数只有声明、没有函数体：如果它被优先选中，会发生什么？";
+    } else if (c.force) {
+      if (c.arg === "int3") tip = "<> 跳过普通函数，再数一数：几个实参？哪个模板接得住？";
+      else if (c.arg === "char") tip = "<> 只负责跳过普通函数，T 还是从实参推导出来的。";
+      else tip = "<> 把普通函数请出场；尖括号里没写类型，T 仍由实参推导。";
+    } else if (c.arg === "char") {
+      tip = "char 交给普通函数，要先转成什么？谁更省事？";
+    } else if (c.arg === "int3") {
+      tip = "数一数：几个实参、几个形参？哪个模板对得上？";
+    } else {
+      tip = "两边都能接、一样准时，先问规则 ①。";
+    }
+    return "提示：" + tip;
+  }
+
+  function syncControls() {
+    $$("[data-arg]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-arg") === current.cfg.arg));
+    });
+    $$("[data-force]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(Number(b.getAttribute("data-force")) === current.cfg.force));
+    });
+    $$("[data-body]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(Number(b.getAttribute("data-body")) === current.cfg.body));
+    });
+    $$(".presets [data-preset]").forEach(function (b) {
+      var p = PRESETS[b.getAttribute("data-preset")];
+      if (!p) return;
+      var on = p.arg === current.cfg.arg && p.force === current.cfg.force && p.body === current.cfg.body;
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    if (els.setupHint) els.setupHint.innerHTML = hintText();
+  }
+
+  function flashLab() {
+    if (!els.labShell) return;
+    els.labShell.classList.remove("is-flash");
+    void els.labShell.offsetWidth;
+    els.labShell.classList.add("is-flash");
+    setTimeout(function () { els.labShell.classList.remove("is-flash"); }, 1000);
+  }
+
+  /* ---------- 2. 候选函数卡 ---------- */
+  function candCards(res, step) {
+    var idxMap = { ordinary: "A", tpl2: "B", tpl3: "C" };
+    return res.order.map(function (k) {
+      var c = res.cands[k];
+      var cls = ["cand", k === "ordinary" ? "cand-ordinary" : "cand-tpl"];
+      var status = "候场";
+      var stateText = "还没轮到它，先候场。";
+      if (step >= 1) {
+        if (c.state === "filtered") { cls.push("is-out"); status = "出局"; stateText = c.detail; }
+        else { cls.push("is-viable"); status = "候选"; stateText = c.detail; }
+      }
+      if (step >= 2 && c.state === "alive") {
+        status = c.strength === "exact" ? "精确匹配" : "需转换";
+        stateText = c.compare;
+      }
+      if (step >= 3 && c.state === "alive") {
+        if (res.chosen === k) {
+          cls.push("is-win");
+          if (res.outcome === "link-error") { cls.push("is-hurt"); status = "选中 · 缺定义"; }
+          else status = c.key === "ordinary" ? "胜出 · 普通函数" : "胜出 · 模板";
+        } else {
+          cls.push("is-lost");
+          status = "落选";
+        }
+        stateText = c.compare;
+      }
+      var body = '<div class="cand-head"><span class="cand-kind">' + c.kindLabel + '</span><span class="cand-mini">' + c.mini + "</span></div>"
+        + '<code class="cand-sig">' + highlight(c.sig) + "</code>"
+        + '<p class="cand-state">' + esc(stateText) + "</p>";
+      return '<div class="' + cls.join(" ") + '" data-cand="' + k + '">'
+        + '<span class="cand-idx" aria-hidden="true">' + idxMap[k] + "</span>"
+        + '<div class="cand-body">' + body + "</div>"
+        + '<span class="cand-status">' + status + "</span>"
+        + "</div>";
+    }).join("");
+  }
+
+  /* ---------- 3. 每一步的讲解 ---------- */
+  function stepZero(res) {
+    var txt = "这次递进去的实参类型是 <strong>" + esc(res.argsText) + "</strong>，共 " + res.n + " 个。候选池里有三位：普通函数、两参模板、三参模板。";
+    if (res.cfg.force) txt += " 注意：调用名后面写了 <code>&lt;&gt;</code>，这是<strong>空模板参数列表</strong>。";
+    return { tone: "info", title: "先把调用递进去：<code>" + esc(callExpr(res)) + "</code>", text: txt };
+  }
+
+  function stepOne(res) {
+    var aliveN = res.alive.length;
+    var outN = 3 - aliveN;
+    var title = outN === 0
+      ? "筛完一圈：三位候选<mark>全部留下</mark>"
+      : "筛完一圈：留下 <mark>" + aliveN + " 位</mark>，出局 " + outN + " 位";
+    var bits = res.order.filter(function (k) {
+      return !(res.cfg.force && k === "ordinary");
+    }).map(function (k) {
+      var c = res.cands[k];
+      return "<strong>" + shortName(k) + "</strong>" + (c.state === "alive" ? "留下" : "出局（" + esc(c.reason) + "）");
+    });
+    var lead = res.cfg.force
+      ? "空模板参数列表 <code>&lt;&gt;</code> 生效：普通函数被直接排除，这一轮只看模板。其余候选逐个核对："
+      : "编译器逐个核对参数个数与模板推导：";
+    return { tone: "info", title: title, text: lead + bits.join("；") + "。" };
+  }
+
+  function stepTwo(res) {
+    if (res.alive.length === 1) {
+      var only = res.alive[0];
+      return {
+        tone: "info",
+        title: "只剩一位候选：<mark>不用比，直接匹配</mark>",
+        text: "<strong>" + shortName(only) + "</strong>：" + esc(res.cands[only].compare) + " 对手们已经在筛选阶段出局了。"
+      };
+    }
+    var bits = res.alive.map(function (k) {
+      return "<strong>" + shortName(k) + "</strong>：" + esc(res.cands[k].compare);
+    });
+    return {
+      tone: "info",
+      title: "比一比匹配度：谁<mark>更接近实参</mark>？",
+      text: bits.join("<br>")
+    };
+  }
+
+  function decisionInfo(res) {
+    var c = res.cfg;
+    var chosen = res.chosen;
+    if (!chosen) {
+      return { tone: "err", title: "没有候选能匹配 → <mark>编译失败</mark>", text: "没有任何一个候选接得住这次调用，编译器直接报错。" };
+    }
+    if (res.outcome === "link-error") {
+      return {
+        tone: "err",
+        title: "规则 ①：普通函数胜出 → 但它<mark>没有函数体</mark>",
+        text: "两边都能精确匹配，打平时非模板优先，所以被选中的仍是<strong>普通函数</strong>。可它只有声明、没有定义：编译器先放行，链接器随后发现找不到函数体，报 <code>LNK2019</code>。想真正跑起来，要么补上函数体，要么改写成 <code>myPrint&lt;&gt;(a, b)</code>。"
+      };
+    }
+    if (res.outcome === "ok-ordinary") {
+      return {
+        tone: "win",
+        title: "规则 ①：都能接、一样准 → <mark>普通函数优先</mark>",
+        text: "普通函数和两参模板都是精确匹配，匹配度打平。规则 ① 说：这时候优先调用<strong>普通函数</strong>。模板这次不实例化，先休息。"
+      };
+    }
+    if (chosen === "tpl3") {
+      if (c.force) {
+        return {
+          tone: "win",
+          title: "规则 ② + ③：<code>&lt;&gt;</code> 强制只看模板，<mark>三参版接住</mark>",
+          text: "空模板参数列表把普通函数排除了；递进来 3 个实参，两参模板也接不住，只剩三参重载模板。T 由实参推导为 <strong>int</strong>。"
+        };
+      }
+      return {
+        tone: "win",
+        title: "规则 ③：模板自己也能重载 → <mark>三参版接住</mark>",
+        text: "递进来 3 个实参：普通函数和两参模板只收 2 个，先出局；只有三参重载模板个数对得上。T 从实参推导为 <strong>int</strong>。"
+      };
+    }
+    if (c.force) {
+      return {
+        tone: "win",
+        title: "规则 ②：空模板参数列表 → <mark>强制走模板</mark>",
+        text: "调用名后面的 <code>&lt;&gt;</code> 里什么都没写，它不指定具体类型，只表示“这次别叫普通函数”。两参模板接住调用，T 仍从实参推导为 <strong>" + esc(res.cands.tpl2.t) + "</strong>。"
+      };
+    }
+    return {
+      tone: "win",
+      title: "规则 ④：模板匹配得更准 → <mark>模板优先</mark>",
+      text: "普通函数要把 <code>char</code> 隐式转换成 <code>int</code>，多走一步；模板直接推导出 <strong>T = char</strong>，原样匹配。按“更好的匹配优先”，两参模板胜出——<strong>规则 ① 只管打平的情况</strong>。"
+    };
+  }
+
+  function stepFour(res) {
+    if (res.outcome === "ok-ordinary") {
+      return {
+        tone: "win",
+        title: "运行成功 → 屏幕打出「<mark>调用的普通函数</mark>」",
+        text: "对应示例里的 <code>test01</code>：普通函数和模板都能接、一样准时，先走普通函数。"
+      };
+    }
+    if (res.outcome === "ok-template") {
+      var c = res.cands[res.chosen];
+      var why;
+      if (res.chosen === "tpl3") why = res.cfg.force ? "空模板参数列表跳过普通函数，三参重载模板接住 3 个实参。" : "3 个实参只有三参重载模板接得住。";
+      else if (res.cfg.force) why = "空模板参数列表这次直接让模板上场，T 仍由实参推导。";
+      else why = "char 对 char 是精确匹配，比 char→int 的隐式转换更准。";
+      return {
+        tone: "win",
+        title: "运行成功 → 屏幕打出「<mark>" + res.output + "</mark>」",
+        text: "编译器用推导出的 <strong>T = " + esc(c.t) + "</strong> 把模板实例化成真正的函数，再调用它。" + why
+      };
+    }
+    if (res.outcome === "link-error") {
+      return {
+        tone: "err",
+        title: "链接失败 → <mark>找不到普通函数的定义</mark>",
+        text: "编译阶段放行了，链接阶段却翻不到 <code>void myPrint(int a, int b)</code> 的函数体，报 <code>LNK2019 / undefined reference</code>。规则 ① 照常生效：普通函数先被选中，然后“人没来”。把「调用写法」改成 <code>myPrint&lt;&gt;(...)</code>，或给普通函数补上函数体，就能过。"
+      };
+    }
+    return { tone: "err", title: "编译失败 → <mark>没有候选能匹配</mark>", text: "没有任何一个候选接得住这次调用，编译器直接报错。" };
+  }
+
+  function instHtml(res) {
+    if (!res.chosen) return "";
+    var c = res.cands[res.chosen];
+    if (!c || !c.inst) return "";
+    return '<div class="inst"><span class="il">模板实例化</span><span class="it">推导出</span><b>T = ' + esc(c.t) + '</b><span class="iarr">→</span><code>' + esc(c.inst) + "</code></div>";
+  }
+
+  /* ---------- 4. 终端 ---------- */
+  function terminalFor(res, step) {
+    var L = [];
+    var cls = "";
+    if (step === 0) {
+      L.push({ k: "t-cmd", t: "$ g++ dispatch.cpp -o dispatch" });
+      L.push({ k: "t-dim", t: "// 编译通过，生成 dispatch.exe" });
+      L.push({ k: "t-note", t: "[调度台] 收到调用：" + callExpr(res) });
+      L.push({ k: "", t: "实参类型：" + res.argsText + "（共 " + res.n + " 个）；模板写法：" + (res.cfg.force ? "myPrint<>(...)" : "myPrint(...)") });
+      L.push({ k: "t-dim", t: "[提示] 点「下一步」，让编译器开始筛选候选。" });
+    } else if (step === 1) {
+      res.order.forEach(function (k) {
+        var c = res.cands[k];
+        L.push({
+          k: c.state === "alive" ? "" : "t-dim",
+          t: "[筛选] " + shortName(k) + "：" + (c.state === "alive" ? "留下" : "出局（" + c.reason + "）")
+        });
+      });
+      L.push({ k: "t-dim", t: "[下一步] 比较留下候选的匹配度。" });
+    } else if (step === 2) {
+      res.alive.forEach(function (k) {
+        var c = res.cands[k];
+        var lab;
+        if (k === "ordinary") lab = c.strength === "exact" ? "精确匹配，无需转换" : "需要隐式转换（char → int），多一步";
+        else lab = "推导出 T = " + c.t + "，精确匹配";
+        L.push({ k: "", t: "[比较] " + shortName(k) + "：" + lab });
+      });
+      L.push({ k: "t-dim", t: "[下一步] 按优先级规则定案。" });
+    } else if (step === 3) {
+      if (res.outcome === "link-error") {
+        L.push({ k: "t-note", t: "[定案] 选中：普通函数（规则 ①：都能接、一样准，普通函数优先）" });
+        L.push({ k: "t-err", t: "[警告] 但普通函数只有声明，没有函数体 → 先记下，链接时再找它。" });
+        L.push({ k: "t-dim", t: "[下一步] 运行程序，看链接器怎么说。" });
+      } else if (res.outcome === "ok-ordinary") {
+        L.push({ k: "t-note", t: "[定案] 选中：普通函数（规则 ①：匹配度打平，非模板优先）" });
+        L.push({ k: "t-dim", t: "[下一步] 运行程序，看屏幕输出。" });
+      } else if (res.outcome === "ok-template") {
+        var c = res.cands[res.chosen];
+        var ruleTxt;
+        if (res.chosen === "tpl3") ruleTxt = res.cfg.force ? "规则 ② + ③：<> 强制走模板，三参版接住" : "规则 ③：函数模板重载，三参版接住 3 个实参";
+        else if (res.cfg.force) ruleTxt = "规则 ②：空模板参数列表 <> 强制走模板";
+        else ruleTxt = "规则 ④：T = " + c.t + " 精确匹配，比隐式转换更准";
+        L.push({ k: "t-note", t: "[定案] 选中：" + shortName(res.chosen) + "（" + ruleTxt + "）" });
+        L.push({ k: "t-ok", t: "[实例化] " + c.inst });
+        L.push({ k: "t-dim", t: "[下一步] 运行程序，看屏幕输出。" });
+      } else {
+        L.push({ k: "t-err", t: "[定案] 没有候选能匹配这次调用 → 编译失败。" });
+      }
+    } else {
+      if (res.outcome === "ok-ordinary" || res.outcome === "ok-template") {
+        cls = "is-ok";
+        L.push({ k: "t-cmd", t: "$ ./dispatch" });
+        L.push({ k: "t-ok", t: res.output });
+        L.push({ k: "t-dim", t: "# 程序正常结束，退出码 0" });
+      } else if (res.outcome === "link-error") {
+        cls = "is-err";
+        L.push({ k: "t-cmd", t: "$ g++ dispatch.cpp -o dispatch" });
+        L.push({ k: "t-dim", t: "# 编译通过（普通函数只有声明，编译器先记账）…" });
+        L.push({ k: "t-dim", t: "# 进入链接阶段：ld 去找 myPrint(int, int) 的定义…" });
+        L.push({ k: "t-err", t: "undefined reference to 'myPrint(int, int)'" });
+        L.push({ k: "t-err", t: "collect2.exe: error: ld returned 1 exit status" });
+        L.push({ k: "t-note", t: "[诊断] 规则 ① 仍然生效：普通函数被优先选中，可它只有声明，没有函数体可链接。" });
+        L.push({ k: "t-note", t: "[修复] 把调用改成 myPrint<>(a, b)，或给普通函数补上函数体。" });
+      } else {
+        cls = "is-err";
+        L.push({ k: "t-cmd", t: "$ g++ dispatch.cpp -o dispatch" });
+        L.push({ k: "t-err", t: "error: no matching function for call to 'myPrint(...)'" });
+        L.push({ k: "t-dim", t: "# 没有任何候选能接住这次调用。" });
+      }
+    }
+    return { state: cls, lines: L };
+  }
+
+  /* ---------- 5. 渲染 ---------- */
+  function render() {
+    var res = current.res;
+    var step = current.step;
+    els.callDecl.textContent = res.call.decl;
+    els.callCode.innerHTML = callHtml(res);
+    els.argChips.innerHTML = chipsHtml(res);
+    els.candList.innerHTML = candCards(res, step);
+
+    Array.prototype.forEach.call(els.stepper.children, function (li, i) {
+      li.classList.toggle("is-done", i < step);
+      li.classList.toggle("is-now", i === step);
+      if (i === step) li.setAttribute("aria-current", "step");
+      else li.removeAttribute("aria-current");
+    });
+
+    var info;
+    if (step === 0) info = stepZero(res);
+    else if (step === 1) info = stepOne(res);
+    else if (step === 2) info = stepTwo(res);
+    else if (step === 3) info = decisionInfo(res);
+    else info = stepFour(res);
+
+    els.verdict.setAttribute("data-tone", info.tone);
+    els.verdict.innerHTML = '<div class="v-step"><em>STEP 0' + (step + 1) + " / 05</em><span>" + STEP_LABELS[step] + "</span></div>"
+      + '<div class="v-title">' + info.title + "</div>"
+      + '<div class="v-text">' + info.text + "</div>"
+      + (step >= 3 ? instHtml(res) : "");
+
+    var term = terminalFor(res, step);
+    els.terminal.className = "terminal" + (term.state ? " " + term.state : "");
+    els.terminal.innerHTML = term.lines.map(function (l) {
+      return l.k ? '<span class="' + l.k + '">' + esc(l.t) + "</span>" : esc(l.t);
+    }).join("\n");
+
+    els.prevStep.disabled = step === 0;
+    els.nextStep.disabled = false;
+    els.nextStep.textContent = step === 0 ? "下一步：筛选候选 →"
+      : step === 1 ? "下一步：比较匹配 →"
+      : step === 2 ? "下一步：定案 →"
+      : step === 3 ? "下一步：运行程序 →"
+      : "↺ 再走一遍";
+  }
+
+  function applyCfg(cfg, opts) {
+    current.cfg = { arg: cfg.arg, force: cfg.force ? 1 : 0, body: cfg.body ? 1 : 0 };
+    current.step = 0;
+    current.res = E.analyze(current.cfg);
+    render();
+    syncControls();
+    if (opts && opts.flash) flashLab();
+  }
+
+  $$("[data-arg]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      applyCfg({ arg: b.getAttribute("data-arg"), force: current.cfg.force, body: current.cfg.body });
+    });
+  });
+  $$("[data-force]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      applyCfg({ arg: current.cfg.arg, force: Number(b.getAttribute("data-force")), body: current.cfg.body });
+    });
+  });
+  $$("[data-body]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      applyCfg({ arg: current.cfg.arg, force: current.cfg.force, body: Number(b.getAttribute("data-body")) });
+    });
+  });
+  $$("[data-preset]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var p = PRESETS[b.getAttribute("data-preset")];
+      if (!p) return;
+      applyCfg({ arg: p.arg, force: p.force, body: p.body }, { flash: true });
+      if (b.classList.contains("try-btn")) {
+        var lab = document.getElementById("lab");
+        if (lab) lab.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  });
+
+  els.nextStep.addEventListener("click", function () {
+    current.step = current.step < 4 ? current.step + 1 : 0;
+    render();
+  });
+  els.prevStep.addEventListener("click", function () {
+    if (current.step > 0) { current.step -= 1; render(); }
+  });
+  els.resetLab.addEventListener("click", function () {
+    current.step = 0;
+    render();
+  });
+
+  /* ---------- 6. 小测 ---------- */
+  var EXPLAIN = [
+    {
+      right: "普通函数和函数模板都能匹配、匹配度一样好时，规则 ① 让<strong>非模板的普通函数优先</strong>。模板这次连实例化都不会发生。",
+      take: "都能接、一样准 → 先叫普通函数。",
+      wrong: {
+        A: "模板并不会因为“更先进”就自动优先。规则 ① 恰恰相反：两边都能调用、匹配度相同时，普通函数才是被优先的那一个。",
+        C: "同名共存是允许的——这本身就是函数重载允许的。只有匹配度不同（例如传 char 参数）时，才会轮到模板。",
+        D: "编译器不掷骰子，它按固定优先级选人：先比匹配度，打平再看是不是模板。"
+      }
+    },
+    {
+      right: "想强制调用函数模板，就在函数名后面写一个<strong>空的尖括号</strong>：<code>myPrint&lt;&gt;(a, b)</code>。它叫空模板参数列表，会跳过普通函数；T 仍然由实参推导，不用你写。",
+      take: "改派模板：名字后面加一个空的 <>。",
+      wrong: {
+        A: "分号只是语句结束符，不改变候选。myPrint(a, b) 还是照常两个都看，普通函数优先。",
+        B: "尖括号里写的是模板参数（类型），void 并不表示“空”。本课教的是尖括号里什么都不写。",
+        D: "调用表达式前面加 template 不是合法语法；尖括号要写在函数名后面，不是写在前面。"
+      }
+    },
+    {
+      right: "普通函数要把 char 隐式转换成 int，多走一步；模板直接推导出 T = char，原样匹配。模板能产生<strong>更好的匹配</strong>，规则 ④ 让它胜出。",
+      take: "谁更准谁上场；规则 ① 只管打平的情况。",
+      wrong: {
+        A: "规则 ① 是“匹配度打平”时才优先普通函数。这次并不打平：普通函数需要 char→int 的隐式转换，模板却精确匹配 char。",
+        C: "char 可以隐式转换成 int，所以普通函数那一版其实能接；只是要绕一步，在比匹配度时输给了模板。如果真的不能转换，才会是编译错误。",
+        D: "一次调用只会选中一个最佳候选，不会同时执行两个，所以只输出一行。"
+      }
+    },
+    {
+      right: "普通函数只有声明、没有定义，但它的声明仍在候选池里，规则 ① 照样优先选它；模板因此不会被实例化。编译单个文件时编译器只核对声明、先放行，到链接阶段找不到 <code>myPrint(int, int)</code> 的函数体才报错：<code>LNK2019 / undefined reference</code>。",
+      take: "只声明不实现：编译能过，链接失败；补函数体或加 <>。",
+      wrong: {
+        A: "普通函数虽然没有函数体，但它的声明仍在候选池里。规则 ① 照样优先选它，模板不会被实例化——所以不会输出“调用的模板”。",
+        B: "只有声明没有定义的函数，编译单个文件时是允许的（编译器只检查声明）；报错发生在更后面的链接阶段，不是编译阶段。",
+        C: "程序根本走不到运行：普通函数只有声明，链接器找不到它的定义，会报 LNK2019 / undefined reference。"
+      }
+    },
+    {
+      right: "模板的自动推导要求同一个 T 只对应一种类型：<code>10</code> 是 <code>int</code>、<code>'a'</code> 是 <code>char</code>，T 推导冲突，编译器直接报错。想通过可以<strong>显式指定</strong>：<code>myPrint&lt;int&gt;(10, 'a')</code>（这时 'a' 才允许转成 int）；注意 <code>myPrint&lt;&gt;(10, 'a')</code> 仍是推导，照样失败。",
+      take: "模板不做隐式类型转换；可显式指定 myPrint<int>(...)。",
+      wrong: {
+        A: "只有模板时，编译器靠推导找 T；10 是 int、'a' 是 char，同一个 T 被推出两种类型，推导失败。它不会自作主张把 'a' 转成 int。",
+        B: "同理，编译器也不会自动把 10 转成 char。模板的自动推导要求每个 T 只对应一种类型。",
+        D: "模板当然能接收 char——myPrint('a', 'b') 就能正确推导出 T = char。这题错在 int 与 char 混着传。"
+      }
+    }
+  ];
+  var quiz = { states: [null, null, null, null, null] };
+
+  function updateScore() {
+    var answered = 0, ok = 0;
+    quiz.states.forEach(function (s) {
+      if (s !== null) answered++;
+      if (s === "ok") ok++;
+    });
+    Array.prototype.forEach.call(els.scoreDots.children, function (dot, i) {
+      dot.classList.toggle("is-ok", quiz.states[i] === "ok");
+      dot.classList.toggle("is-bad", quiz.states[i] === "bad");
+    });
+    els.scoreText.innerHTML = "<b>" + ok + "</b> / 5";
+    if (answered === 5) {
+      els.quizFinish.hidden = false;
+      if (ok === 5) {
+        els.qfTitle.textContent = "五题全对，出师了！";
+        els.qfBody.textContent = "规则 ①②③④ 加老师的坑，你全都躲过去了。回调度台随便改改配置，确认自己真的会看。";
+      } else if (ok === 4) {
+        els.qfTitle.textContent = "4 / 5，差一点就满分！";
+        els.qfBody.textContent = "错的那道题，上面已经写清楚原因；回调度台把对应场景再走一遍，下次就是 5 / 5。";
+      } else if (ok === 3) {
+        els.qfTitle.textContent = "3 / 5，底子不错，再抠一下细节";
+        els.qfBody.textContent = "最容易混的是规则 ① 和规则 ④ 的先后：先比匹配度，只有打平才轮到普通函数优先。回调度台点一遍预设 ① 和 ④ 对比看看。";
+      } else {
+        els.qfTitle.textContent = "别急，回调度台走两遍就顺了";
+        els.qfBody.textContent = "把调度台的五个课堂场景各点一遍，每一步都看清楚“谁出局、谁留下、为什么”。答案都在前面的规则卡里，看完再来点“再测一次”。";
+      }
+    } else {
+      els.quizFinish.hidden = true;
+    }
+  }
+
+  function resetQuestion(card) {
+    var qi = Number(card.getAttribute("data-q"));
+    quiz.states[qi] = null;
+    $$(".q-opt", card).forEach(function (o) {
+      o.disabled = false;
+      o.classList.remove("is-correct", "is-wrong", "is-dim");
+    });
+    var fb = $(".q-feedback", card);
+    if (fb) { fb.hidden = true; fb.innerHTML = ""; fb.removeAttribute("data-tone"); }
+    updateScore();
+  }
+
+  $$(".q-card").forEach(function (card) {
+    var qi = Number(card.getAttribute("data-q"));
+    var answer = card.getAttribute("data-answer");
+    var opts = $$(".q-opt", card);
+    var fb = $(".q-feedback", card);
+    opts.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (quiz.states[qi] !== null) return;
+        var chosen = btn.getAttribute("data-opt");
+        var ok = chosen === answer;
+        quiz.states[qi] = ok ? "ok" : "bad";
+        opts.forEach(function (o) {
+          o.disabled = true;
+          var v = o.getAttribute("data-opt");
+          if (v === answer) o.classList.add("is-correct");
+          if (v === chosen && !ok) o.classList.add("is-wrong");
+          if (!ok && v !== answer && v !== chosen) o.classList.add("is-dim");
+        });
+        var ex = EXPLAIN[qi];
+        fb.hidden = false;
+        if (ok) {
+          fb.setAttribute("data-tone", "ok");
+          fb.innerHTML = '<div class="fb-head"><span class="fb-mark" aria-hidden="true">✓</span>答对了！正确答案就是 ' + answer + "</div>"
+            + '<div class="fb-why"><b>为什么：</b>' + ex.right + "</div>"
+            + '<div class="fb-take"><b>带走：</b>' + ex.take + "</div>";
+        } else {
+          fb.setAttribute("data-tone", "bad");
+          fb.innerHTML = '<div class="fb-head"><span class="fb-mark" aria-hidden="true">✕</span>选错了：你选了 ' + chosen + "，正确答案是 " + answer + "</div>"
+            + '<div class="fb-why"><b>为什么 ' + chosen + " 不对：</b>" + (ex.wrong[chosen] || "这个选项不正确。") + "</div>"
+            + '<div class="fb-why"><b>正解 ' + answer + "：</b>" + ex.right + "</div>"
+            + '<div class="fb-take"><b>带走：</b>' + ex.take + "</div>";
+        }
+        fb.innerHTML += '<div class="fb-actions"><button type="button" class="q-retry">↺ 重新作答</button></div>';
+        updateScore();
+        try { fb.focus({ preventScroll: false }); } catch (e) { fb.focus(); }
+      });
+    });
+  });
+
+  els.quizList.addEventListener("click", function (ev) {
+    var t = ev.target;
+    var retry = t && t.closest ? t.closest(".q-retry") : null;
+    if (!retry) return;
+    var card = retry.closest(".q-card");
+    if (!card) return;
+    resetQuestion(card);
+    var first = $(".q-opt", card);
+    if (first) first.focus();
+  });
+
+  if (els.resetQuiz) {
+    els.resetQuiz.addEventListener("click", function () {
+      $$(".q-card").forEach(resetQuestion);
+      var quizSec = document.getElementById("quiz");
+      if (quizSec) quizSec.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
+  /* ---------- 7. 阅读进度 + 导航高亮 ---------- */
+  var sectionIds = ["rules", "lab", "stories", "trap", "quiz"];
+  var sectionEls = sectionIds.map(function (id) { return document.getElementById(id); }).filter(Boolean);
+  var navLinks = $$(".topnav a");
+  function onScroll() {
+    var doc = document.documentElement;
+    var sc = window.pageYOffset || doc.scrollTop || 0;
+    var max = doc.scrollHeight - window.innerHeight;
+    var pct = max > 0 ? Math.max(0, Math.min(100, sc / max * 100)) : 0;
+    if (els.readBar) els.readBar.style.width = pct.toFixed(2) + "%";
+    var cur = "";
+    sectionEls.forEach(function (s) {
+      if (s.getBoundingClientRect().top <= 130) cur = s.id;
+    });
+    navLinks.forEach(function (a) {
+      var on = a.getAttribute("href") === "#" + cur;
+      a.classList.toggle("is-active", on);
+      if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+    });
+  }
+  var ticking = false;
+  window.addEventListener("scroll", function () {
+    if (!ticking) {
+      ticking = true;
+      window.requestAnimationFrame(function () { ticking = false; onScroll(); });
+    }
+  }, { passive: true });
+  window.addEventListener("resize", onScroll);
+  onScroll();
+
+  /* ---------- 8. 轻量出现动画 ---------- */
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add("is-in"); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.18, rootMargin: "0px 0px -30px 0px" });
+    $$("[data-reveal]").forEach(function (el) { io.observe(el); });
+  } else {
+    $$("[data-reveal]").forEach(function (el) { el.classList.add("is-in"); });
+  }
+
+  /* ---------- 9. 启动 ---------- */
+  current.res = E.analyze(current.cfg);
+  render();
+  syncControls();
+  updateScore();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2085 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2d27">
+<meta name="description" content="C++ 继承 · 同名静态成员处理｜从零基础出发的单文件互动课件：四路访问路由器、双冒号拆解、同名函数隐藏演示与自测。">
+<title>同名，不同格｜C++ 继承 · 同名静态成员处理 · 互动课件</title>
+<style>
+/* ============================================================
+   同名，不同格 — C++ 第 50 讲互动课件
+   全部样式内联；仅使用系统字体，无任何外部资源
+   ============================================================ */
+:root{
+  --paper:#f3eddf;
+  --paper-deep:#e9e0cd;
+  --cream:#fbf6ea;
+  --white:#fffdf7;
+  --ink:#15251f;
+  --ink-2:#2c3c34;
+  --muted:#59675f;
+  --line:rgba(21,37,31,.14);
+  --line-strong:rgba(21,37,31,.28);
+  --teal:#0d7163;
+  --teal-deep:#0b3f37;
+  --teal-bright:#1b8d7c;
+  --mint:#d9e9df;
+  --mint-light:#eaf3ec;
+  --coral:#de5538;
+  --coral-deep:#a13a26;
+  --blush:#f8ddd2;
+  --yellow:#f2c14e;
+  --butter:#f8e8ba;
+  --butter-light:#fbf0d5;
+  --code-bg:#0b1a16;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"Cascadia Code","JetBrains Mono","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --header-h:66px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 24px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(rgba(21,37,31,.055) .7px, transparent .7px);background-size:15px 15px;color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,h4,p,ul,ol,figure,blockquote{margin:0}
+ul,ol{padding:0;list-style:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:inherit}
+svg{display:block;max-width:100%}
+code,kbd,pre{font-family:var(--font-mono)}
+code{font-size:.9em}
+b,strong{font-weight:700}
+[hidden]{display:none !important}
+::selection{background:var(--coral);color:#fff8ee}
+:focus-visible{outline:2.5px solid var(--coral);outline-offset:3px;border-radius:6px}
+.lab-section :focus-visible{outline-color:var(--yellow)}
+.sr-only{position:absolute !important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.wrap{width:min(1160px,calc(100% - 44px));margin-inline:auto}
+.hl-inline{background:linear-gradient(transparent 58%,var(--yellow) 58%);padding:0 2px}
+
+/* ---------- 跳到正文 ---------- */
+.skip-link{position:fixed;left:16px;top:-80px;z-index:1000;padding:10px 18px;border:2px solid var(--ink);border-radius:999px;background:var(--yellow);color:var(--ink);font-size:13px;font-weight:800;text-decoration:none;box-shadow:3px 4px 0 var(--ink);transition:top .2s ease}
+.skip-link:focus{top:14px}
+
+/* ---------- 顶部阅读进度 + 导航 ---------- */
+.scroll-progress{position:fixed;left:0;right:0;top:0;height:3px;z-index:600;background:rgba(21,37,31,.08);pointer-events:none}
+#progressBar{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--coral),var(--yellow));transition:width .08s linear}
+.site-header{position:sticky;top:0;z-index:500;background:rgba(243,237,223,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav-shell{width:min(1220px,calc(100% - 40px));min-height:var(--header-h);margin-inline:auto;display:flex;align-items:center;gap:18px}
+.brand{display:inline-flex;align-items:center;gap:10px;flex-shrink:0;text-decoration:none;line-height:1.2}
+.brand-mark{width:36px;height:36px;border:1.5px solid var(--ink);border-radius:10px;background:var(--teal-deep);box-shadow:2px 2px 0 var(--ink);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transform:rotate(-3deg);flex-shrink:0}
+.brand-mark i{display:block;height:3px;border-radius:2px;background:var(--cream)}
+.brand-mark i:nth-child(1){width:16px}
+.brand-mark i:nth-child(2){width:11px;background:var(--coral);margin-left:5px}
+.brand-mark i:nth-child(3){width:7px;background:var(--yellow);margin-left:9px}
+.brand-text{display:flex;flex-direction:column;gap:3px}
+.brand-text strong{font-size:15px;font-weight:900;letter-spacing:.02em;white-space:nowrap}
+.brand-text small{font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.13em;color:var(--muted);line-height:1;white-space:nowrap}
+.chapter-nav{margin-left:auto;display:flex;align-items:center;gap:1px}
+.nav-link{display:inline-flex;align-items:center;padding:8px 10px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.01em;color:var(--ink-2);text-decoration:none;white-space:nowrap;transition:background .2s ease,color .2s ease}
+.nav-link:hover{background:rgba(21,37,31,.07)}
+.nav-link .nav-num{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.02em;opacity:.5;margin-right:5px}
+.nav-link.is-active{background:var(--ink);color:var(--cream)}
+.nav-link.is-active .nav-num{color:var(--yellow);opacity:1}
+.header-cta{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;min-height:36px;padding:6px 14px;border:1.5px solid var(--ink);border-radius:999px;background:var(--yellow);color:var(--ink);font-size:12.5px;font-weight:800;text-decoration:none;white-space:nowrap;box-shadow:2.5px 3px 0 var(--ink);transition:transform .2s ease,box-shadow .2s ease}
+.header-cta:hover{transform:translate(-2px,-2px);box-shadow:4px 5px 0 var(--ink)}
+.header-cta span[aria-hidden]{font-family:var(--font-mono);font-size:14px;font-weight:800}
+
+/* ---------- 通用按钮 ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 20px;border:1.5px solid var(--ink);border-radius:999px;font-size:13.5px;font-weight:800;letter-spacing:.02em;text-decoration:none;cursor:pointer;white-space:nowrap;transition:transform .2s ease,box-shadow .2s ease,background .2s ease,color .2s ease}
+.btn-primary{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--coral)}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral)}
+.btn-primary:active{transform:translate(2px,2px);box-shadow:1px 2px 0 var(--coral)}
+.btn-primary span[aria-hidden]{color:var(--yellow);font-family:var(--font-mono);font-size:15px}
+.btn-quiet{padding:10px 4px;border-color:transparent;border-bottom:1.5px solid var(--ink);border-radius:0;color:var(--ink);box-shadow:none}
+.btn-quiet:hover{color:var(--teal-deep);border-color:var(--teal-deep)}
+.btn-quiet span[aria-hidden]{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+
+/* ---------- 首屏 ---------- */
+.hero{position:relative;overflow:clip;padding:clamp(34px,5vw,62px) 0 clamp(48px,6vw,82px)}
+.hero::before{content:"";position:absolute;right:-180px;top:-220px;width:580px;height:580px;border-radius:50%;background:radial-gradient(circle,rgba(242,193,78,.38),rgba(242,193,78,0) 66%);pointer-events:none}
+.hero::after{content:"m_A";position:absolute;left:-18px;bottom:-52px;font-family:var(--font-mono);font-size:clamp(150px,24vw,330px);font-weight:800;letter-spacing:-.09em;line-height:1;color:transparent;-webkit-text-stroke:1px rgba(21,37,31,.07);pointer-events:none;user-select:none;white-space:nowrap;z-index:0}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:center;gap:clamp(26px,4.5vw,56px)}
+.hero-copy{min-width:0}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:7px 8px;padding:6px 14px 6px 11px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(251,246,234,.82);font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--teal-deep);line-height:1.5}
+.kicker-pip{width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(222,85,56,.14);flex-shrink:0}
+.kicker-slash{color:var(--line-strong);font-weight:400}
+.kicker-lesson{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.08em;font-weight:700;color:var(--muted)}
+.hero-title{margin-top:18px;font-weight:900;line-height:.94;letter-spacing:-.05em;font-size:clamp(72px,10.2vw,126px)}
+.ht-row{display:flex;align-items:baseline;white-space:nowrap}
+.ht-row--second{margin-top:2px}
+.ht-han{display:inline-block;line-height:.98}
+.ht-han--coral{color:var(--coral)}
+.ht-comma{font-weight:900;color:var(--ink);margin-left:-.05em;position:relative;top:-.07em}
+.ht-han--mark{position:relative;z-index:0}
+.ht-han--mark::after{content:"";position:absolute;z-index:-1;left:.01em;right:-.02em;bottom:.04em;height:.33em;background:var(--yellow);border-radius:3px;transform:rotate(-1.6deg)}
+.hero-sub{margin-top:19px;font-size:clamp(20px,2vw,26px);font-weight:800;line-height:1.55;letter-spacing:.005em;color:var(--ink)}
+.hero-sub em{font-style:normal;color:var(--coral-deep)}
+.hero-sub code{display:inline-block;font-family:var(--font-mono);font-size:.83em;font-weight:800;line-height:1.45;color:var(--yellow);background:var(--ink);border-radius:8px;padding:2px 9px 3px;vertical-align:.06em;white-space:nowrap;letter-spacing:-.01em}
+.hero-lead{margin-top:14px;max-width:545px;font-size:clamp(15px,1.35vw,17px);line-height:1.9;color:var(--ink-2)}
+.hero-lead strong{font-weight:800;color:var(--ink);background:linear-gradient(transparent 62%,rgba(242,193,78,.7) 62%);padding:0 2px}
+.hero-actions{margin-top:24px;display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px}
+.hero-meta{margin-top:22px;display:flex;flex-wrap:wrap;gap:4px 0;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--muted)}
+.hero-meta span{display:inline-flex;align-items:center}
+.hero-meta span+span::before{content:"✦";margin:0 9px;font-size:8px;color:var(--coral);line-height:1}
+.hero-art{position:relative;width:100%;max-width:482px;justify-self:end;padding:16px 10px 18px 6px;min-width:0}
+.route-card{position:relative;border:2px solid var(--ink);border-radius:24px;background:var(--cream);box-shadow:9px 10px 0 var(--ink);padding:18px 18px 16px;transform:rotate(1.3deg)}
+.rc-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.1em;color:var(--muted);padding-bottom:10px;border-bottom:1px dashed var(--line-strong);line-height:1.6}
+.rc-led{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-body);font-size:10.5px;letter-spacing:0;color:var(--teal);font-weight:700}
+.rc-led i{width:7px;height:7px;border-radius:50%;background:var(--teal-bright);box-shadow:0 0 0 3px rgba(27,141,124,.15);flex-shrink:0}
+.rc-query{margin-top:12px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 8px;background:var(--ink);color:var(--cream);border-radius:13px;padding:9px 12px;font-family:var(--font-mono);font-size:11px;line-height:1.6}
+.rc-q-main{background:var(--yellow);color:var(--ink);padding:1px 9px;border-radius:6px;font-weight:800;font-size:14px;white-space:nowrap;letter-spacing:-.01em}
+.rc-q-op{opacity:.82;font-family:var(--font-body);font-weight:600;font-size:11px;letter-spacing:.02em}
+.rc-cells{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.rc-cell{position:relative;border:1.5px solid var(--ink);border-radius:15px;padding:11px 13px 10px;min-width:0}
+.rc-cell--son{background:var(--mint-light);box-shadow:3px 4px 0 var(--ink)}
+.rc-cell--base{background:var(--butter-light);border-style:dashed;border-color:rgba(21,37,31,.38)}
+.rc-cell-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
+.rc-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:999px;background:var(--white);border:1px solid var(--line-strong);color:var(--ink-2);font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.04em;line-height:1.55;white-space:nowrap}
+.rc-cell--son .rc-badge{background:var(--teal-deep);color:var(--cream);border-color:var(--ink)}
+.rc-flag{font-size:10px;font-weight:800;color:var(--coral-deep);letter-spacing:.02em;white-space:nowrap}
+.rc-cell--base .rc-flag{color:var(--muted);font-weight:700}
+.rc-value{display:flex;align-items:baseline;gap:8px;margin-top:1px;font-family:var(--font-mono)}
+.rc-value span{font-size:11.5px;font-weight:700;color:var(--muted)}
+.rc-value strong{font-size:36px;line-height:1.14;letter-spacing:-.04em;font-weight:800}
+.rc-cell--son .rc-value strong{color:var(--teal-deep)}
+.rc-cell--base .rc-value strong{color:var(--coral-deep);opacity:.62}
+.rc-foot{font-size:10.5px;line-height:1.6;color:var(--muted);margin-top:1px}
+.rc-key{margin-top:12px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 8px;font-size:11px;color:var(--muted);font-weight:600;line-height:1.7;text-align:center}
+.rc-key > span:first-child{font-family:var(--font-mono);font-size:9px;letter-spacing:.06em;color:var(--coral-deep);font-weight:700}
+.rc-key code{background:var(--yellow);color:var(--ink);border:1px solid var(--ink);border-radius:7px;padding:1px 9px;font-weight:800;font-size:12px;box-shadow:2px 2px 0 var(--ink);white-space:nowrap;line-height:1.6}
+.art-stamp{position:absolute;right:-6px;top:-24px;width:92px;height:92px;border-radius:50%;background:var(--yellow);border:2px solid var(--ink);box-shadow:3px 4px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1px;font-weight:900;transform:rotate(7deg);z-index:3;line-height:1.25}
+.art-stamp small{font-family:var(--font-mono);font-size:7.5px;letter-spacing:.08em;font-weight:700;color:var(--ink-2);line-height:1.4}
+.art-stamp strong{font-size:14.5px;font-weight:900;letter-spacing:.01em}
+
+/* ---------- 章节头 ---------- */
+.section{position:relative;padding:clamp(58px,7.8vw,96px) 0}
+.section-head{max-width:790px;margin-bottom:clamp(26px,3.6vw,42px)}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--teal);line-height:1.5}
+.eyebrow-no{display:inline-flex;align-items:center;justify-content:center;min-width:30px;padding:3px 7px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.05em;line-height:1.5}
+.section-title{margin-top:14px;font-size:clamp(30px,3.8vw,46px);font-weight:900;line-height:1.28;letter-spacing:-.025em;text-wrap:balance}
+.hl{position:relative;display:inline-block;z-index:0;white-space:nowrap}
+.hl::after{content:"";position:absolute;z-index:-1;left:-2px;right:-3px;bottom:.07em;height:.34em;border-radius:3px;background:var(--yellow);transform:rotate(-1deg)}
+.section-lede{margin-top:15px;max-width:710px;font-size:clamp(15px,1.25vw,16.5px);line-height:1.9;color:var(--muted)}
+.section-lede strong{color:var(--ink);font-weight:800}
+.section-lede code{background:rgba(21,37,31,.07);color:var(--teal-deep);padding:.04em .34em;border-radius:5px;font-size:.9em;white-space:nowrap;font-weight:700}
+
+/* ---------- 00 复习 ---------- */
+.review{padding-top:clamp(46px,6vw,72px)}
+.review::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--line-strong) 18%,var(--line-strong) 82%,transparent)}
+.review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.review-card{position:relative;border:1.5px solid var(--ink);border-radius:24px;padding:clamp(22px,2.8vw,32px);box-shadow:5px 6px 0 var(--ink);overflow:hidden;min-width:0}
+.review-card--var{background:var(--white)}
+.review-card--func{background:var(--mint-light)}
+.rc-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 10px;margin-bottom:13px;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.1em;color:var(--teal);font-weight:700;line-height:1.6}
+.fact-tag{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:var(--ink);color:var(--cream);font-family:var(--font-body);font-size:10.5px;font-weight:600;letter-spacing:.03em;line-height:1.55;white-space:nowrap}
+.review-card h3{font-size:clamp(21px,2.1vw,27px);line-height:1.45;font-weight:900;letter-spacing:-.015em}
+.share-visual{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:10px;margin:16px 0 6px;padding:12px 14px;border:1px dashed var(--line-strong);border-radius:15px;background:var(--cream)}
+.sv-stack{display:flex;flex-direction:column;gap:5px}
+.sv-stack span{font-family:var(--font-mono);font-size:10.5px;font-weight:700;padding:3px 9px;text-align:center;border:1.5px solid var(--ink);border-radius:8px;background:var(--white);box-shadow:1.5px 2px 0 var(--ink);white-space:nowrap;line-height:1.55}
+.sv-arrow{font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--teal);white-space:nowrap;text-align:center;line-height:1.4}
+.sv-arrow small{display:block;font-family:var(--font-body);font-size:9px;font-weight:600;color:var(--muted);letter-spacing:.02em;white-space:nowrap;margin-top:2px}
+.sv-cell{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1.5px solid var(--ink);border-radius:11px;padding:8px 12px;background:var(--yellow);box-shadow:2.5px 3px 0 var(--ink);min-width:0}
+.sv-cell small{display:block;font-family:var(--font-mono);font-size:9px;font-weight:700;color:var(--ink-2);line-height:1.5;letter-spacing:.02em;white-space:nowrap}
+.sv-cell strong{display:block;font-family:var(--font-mono);font-size:24px;font-weight:800;letter-spacing:-.04em;line-height:1.15}
+.sv-cell em{font-style:normal;font-size:9.5px;font-weight:700;color:var(--ink-2);white-space:nowrap;line-height:1.5;flex-shrink:0}
+.fact-list{margin:14px 0 0;display:flex;flex-direction:column;gap:12px}
+.fact-list li{display:flex;gap:11px;align-items:flex-start}
+.fl-no{flex:0 0 auto;width:23px;height:23px;margin-top:2px;display:inline-flex;align-items:center;justify-content:center;border-radius:7px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:11px;font-weight:700;line-height:1}
+.fact-list strong{display:block;font-size:14.5px;font-weight:800;line-height:1.55}
+.fact-list p{font-size:13px;line-height:1.78;color:var(--muted);margin-top:1px}
+.fact-list code{background:rgba(21,37,31,.07);color:var(--teal-deep);padding:.02em .32em;border-radius:4px;font-size:.92em;font-weight:600;white-space:nowrap}
+.fn-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 4px}
+.fn-fact{border:1.5px solid var(--ink);border-radius:13px;padding:10px 12px;min-width:0}
+.fn-fact > span{display:block;font-size:10px;font-weight:800;letter-spacing:.04em;line-height:1.6}
+.fn-fact strong{display:block;font-size:13px;font-weight:800;margin-top:1px;line-height:1.6}
+.fn-fact small{display:block;font-family:var(--font-mono);font-size:10px;color:var(--muted);margin-top:1px;line-height:1.6}
+.fn-fact--yes{background:var(--white);box-shadow:2.5px 3px 0 var(--teal)}
+.fn-fact--yes > span{color:var(--teal)}
+.fn-fact--no{background:var(--blush);border-style:dashed;border-color:var(--coral-deep)}
+.fn-fact--no > span{color:var(--coral-deep)}
+.review-q{grid-column:1/-1;display:flex;align-items:center;gap:14px 16px;flex-wrap:wrap;padding:16px 20px;border:1.5px solid var(--ink);border-radius:20px;background:var(--ink);color:var(--cream);box-shadow:5px 6px 0 var(--coral)}
+.rq-mark{flex:0 0 auto;width:42px;height:42px;border-radius:50%;background:var(--yellow);color:var(--ink);display:grid;place-items:center;font-family:var(--font-mono);font-weight:800;font-size:22px;border:1.5px solid var(--ink);transform:rotate(-6deg)}
+.review-q p{flex:1 1 320px;font-size:13.5px;line-height:1.8;color:rgba(251,246,234,.86)}
+.review-q p strong{color:var(--yellow);font-weight:700}
+.review-q p code{background:rgba(242,193,78,.16);color:var(--yellow);font-size:.9em;padding:.02em .32em;border-radius:4px;white-space:nowrap}
+.review-q a{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--yellow);text-decoration:none;border-bottom:1.5px solid rgba(242,193,78,.5);padding-bottom:1px;white-space:nowrap}
+.review-q a:hover{color:var(--white);border-color:var(--white)}
+
+/* ---------- 01 路由台（深色实验室） ---------- */
+.lab-section{position:relative;overflow:clip;color:var(--cream);padding:clamp(58px,7.5vw,92px) 0;background:radial-gradient(circle at 85% 6%,rgba(242,193,78,.16),transparent 28%),radial-gradient(circle at 5% 94%,rgba(222,85,56,.15),transparent 27%),linear-gradient(158deg,#0b2d27 0%,#103c34 56%,#0b2d27 100%)}
+.lab-section::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,246,234,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,246,234,.045) 1px,transparent 1px);background-size:42px 42px;-webkit-mask-image:radial-gradient(ellipse at 62% 30%,#000 5%,transparent 72%);mask-image:radial-gradient(ellipse at 62% 30%,#000 5%,transparent 72%)}
+.lab-section .wrap{position:relative;z-index:1}
+.lab-section .section-head{max-width:830px;margin-bottom:26px}
+.lab-section .eyebrow{color:var(--yellow)}
+.lab-section .eyebrow-no{background:var(--yellow);color:var(--ink)}
+.lab-section .section-title{color:#fff8ea}
+.lab-section .section-title .hl{color:#fff8ea}
+.lab-section .section-title .hl::after{background:var(--coral);height:.3em}
+.lab-section .section-lede{color:rgba(251,246,234,.76)}
+.lab-section .section-lede strong{color:var(--yellow);font-weight:700}
+.lab-section .section-lede code{background:rgba(251,246,234,.12);color:#fff8ea}
+.lab-shell{border:2px solid #061512;border-radius:26px;background:var(--cream);color:var(--ink);box-shadow:9px 10px 0 var(--yellow),0 26px 60px rgba(0,0,0,.28);overflow:hidden}
+.lab-chrome{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 16px;background:#0d211c;color:var(--cream);border-bottom:2px solid #061512}
+.window-dots{display:inline-flex;gap:6px;flex-shrink:0}
+.window-dots i{display:block;width:9px;height:9px;border-radius:50%;background:var(--coral)}
+.window-dots i:nth-child(2){background:var(--yellow)}
+.window-dots i:nth-child(3){background:#7dbb9f}
+.lab-file{font-family:var(--font-mono);font-size:11px;color:rgba(251,246,234,.88);display:inline-flex;align-items:center;gap:7px;letter-spacing:.02em;white-space:nowrap}
+.lab-file::before{content:"C++";font-size:8px;letter-spacing:.05em;color:var(--yellow);padding:1px 4px;border:1px solid rgba(242,193,78,.32);border-radius:4px;background:rgba(242,193,78,.13);line-height:1.5}
+.lab-run-tag{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:10.5px;color:rgba(251,246,234,.64);white-space:nowrap}
+.lab-run-tag i{width:6px;height:6px;border-radius:50%;background:#83c8a6;box-shadow:0 0 0 4px rgba(131,200,166,.12);flex-shrink:0}
+.lab-grid{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);align-items:stretch}
+.code-pane{position:relative;min-width:0;min-height:606px;background:var(--code-bg);color:#e9e2d3;border-right:1.5px solid var(--ink)}
+.code-pane-head{display:flex;align-items:center;justify-content:space-between;gap:12px;height:40px;padding:0 18px 0 20px;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.04em;color:rgba(233,226,211,.44);white-space:nowrap}
+.code-pane-head .active-file{color:var(--yellow);font-weight:600}
+.code-scroll{position:absolute;inset:40px 0 0 0;overflow:auto;padding:6px 0 18px;scrollbar-width:thin;scrollbar-color:rgba(251,246,234,.24) transparent;overscroll-behavior:contain}
+.code-scroll::-webkit-scrollbar{width:9px;height:9px}
+.code-scroll::-webkit-scrollbar-thumb{background:rgba(251,246,234,.2);border-radius:99px}
+.code-scroll::-webkit-scrollbar-track{background:transparent}
+.code{margin:0;font-family:var(--font-mono);font-size:12.5px;line-height:1.82;min-width:max-content;tab-size:4}
+.code > code{display:block;min-width:max-content}
+.code-line{display:flex;align-items:baseline;width:max-content;min-width:100%;padding:1px 24px 1px 0;border-left:3px solid transparent;white-space:pre;transition:background .25s ease,border-color .25s ease}
+.code-line .ln{flex:0 0 46px;width:46px;padding-right:12px;text-align:right;font-size:10.5px;color:rgba(233,226,211,.26);user-select:none;-webkit-user-select:none}
+.code-line .lc{white-space:pre}
+.code-line.is-hot{background:rgba(242,193,78,.13);border-left-color:var(--yellow)}
+.code-line.is-hot .ln{color:var(--yellow)}
+.tok-kw{color:#ffd06b}
+.tok-type{color:#8fd7c1}
+.tok-fn{color:#ff9d7f}
+.tok-str{color:#ead7a8}
+.tok-num{color:#ffb38f}
+.tok-com{color:#7f9b90}
+.tok-pre{color:#9ccfc2}
+.tok-obj{color:#cfd8ff}
+.tok-op{color:#e6b85c}
+.tok-var{color:#f4e7c3}
+.router-pane{min-width:0;padding:18px 20px 20px;display:flex;flex-direction:column;gap:12px;background:var(--cream)}
+.channel-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 10px}
+.channel-switch{display:inline-flex;padding:3px;border:1.5px solid var(--ink);border-radius:999px;background:var(--white);box-shadow:2px 2px 0 var(--ink);gap:2px}
+.channel-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:transparent;font-size:12px;font-weight:700;color:var(--ink-2);white-space:nowrap;line-height:1.6;transition:background .2s ease,color .2s ease}
+.channel-btn code{font-family:var(--font-mono);font-size:10.5px;font-weight:700;color:inherit;background:transparent;padding:0}
+.channel-btn .ch-dot{width:7px;height:7px;border-radius:50%;background:rgba(21,37,31,.22);flex-shrink:0;transition:background .2s ease}
+.channel-btn:hover{background:rgba(21,37,31,.06)}
+.channel-btn.is-active{background:var(--ink);color:var(--cream)}
+.channel-btn.is-active .ch-dot{background:var(--yellow)}
+.channel-btn.is-active code{color:var(--yellow)}
+.router-hint{font-family:var(--font-mono);font-size:9px;letter-spacing:.09em;color:var(--muted);white-space:nowrap;line-height:1.6}
+.route-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.route-tab{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px 8px;min-width:0;border:1.5px solid var(--ink);border-radius:14px;background:var(--white);cursor:pointer;text-align:left;box-shadow:2.5px 3px 0 var(--line-strong);transition:transform .2s ease,box-shadow .2s ease,background .2s ease,color .2s ease}
+.route-tab:hover{transform:translateY(-1px);box-shadow:3px 4px 0 var(--ink)}
+.route-tab .rt-top{display:flex;align-items:center;gap:7px;width:100%}
+.rt-no{font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.04em;padding:1px 5px;border-radius:5px;background:rgba(21,37,31,.08);color:var(--ink-2);line-height:1.6;flex-shrink:0}
+.rt-name{font-size:12.5px;font-weight:800;letter-spacing:.01em;white-space:nowrap;line-height:1.6}
+.rt-arrow{margin-left:auto;font-family:var(--font-mono);font-size:13px;opacity:.4;line-height:1}
+.rt-expr{font-family:var(--font-mono);font-size:12.5px;font-weight:700;color:var(--teal-deep);letter-spacing:-.01em;white-space:nowrap;line-height:1.65}
+.route-tab.is-active{background:var(--ink);color:var(--cream);border-color:var(--ink);box-shadow:3px 4px 0 var(--coral)}
+.route-tab.is-active .rt-no{background:rgba(251,246,234,.12);color:var(--yellow)}
+.route-tab.is-active .rt-expr{color:var(--yellow)}
+.route-tab.is-active .rt-arrow{opacity:1;color:var(--yellow)}
+.r-stage{position:relative;display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:32px;padding:18px 16px;border:1.5px dashed var(--line-strong);border-radius:18px;background-color:#f7f2e6;background-image:radial-gradient(rgba(21,37,31,.07) .7px,transparent .7px);background-size:14px 14px;overflow:hidden;isolation:isolate;flex:1}
+.r-arrows{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}
+.r-path{fill:none;stroke:#0f7b6a;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.r-packet{opacity:0}
+.r-origin{position:relative;z-index:2;display:flex;flex-direction:column;gap:2px;padding:9px 12px 9px;border:1.5px solid var(--ink);border-radius:14px;background:var(--ink);color:var(--cream);box-shadow:3px 4px 0 var(--coral);min-width:100px;max-width:100%}
+.r-label{font-size:9px;letter-spacing:.08em;font-weight:700;color:rgba(251,246,234,.58);white-space:nowrap;font-family:var(--font-body);line-height:1.5}
+.r-origin strong{font-family:var(--font-mono);font-size:16px;font-weight:800;color:var(--yellow);white-space:nowrap;line-height:1.55;letter-spacing:-.02em}
+.r-gate{position:relative;z-index:2;display:flex;flex-direction:column;gap:3px;padding:9px 12px;border:1.5px solid var(--ink);border-radius:14px;background:var(--white);box-shadow:3px 4px 0 var(--ink);min-width:120px;max-width:100%;transition:background .3s ease,box-shadow .3s ease,border-color .3s ease}
+.r-gate .r-label{color:var(--muted)}
+.gate-body{display:grid;grid-template-columns:auto 1fr;column-gap:6px;row-gap:0;align-items:center}
+.gate-led{width:8px;height:8px;border-radius:50%;background:#b7b8a9;grid-row:1;box-shadow:0 0 0 3px rgba(21,37,31,.06);transition:background .3s ease,box-shadow .3s ease}
+#rGateTitle{font-size:12px;font-weight:800;white-space:nowrap;line-height:1.55}
+#rGateSub{grid-column:2;font-size:10px;font-weight:600;color:var(--muted);line-height:1.55;white-space:nowrap}
+.r-gate.is-open{background:var(--butter);box-shadow:3px 4px 0 var(--coral)}
+.r-gate.is-open .gate-led{background:var(--coral);box-shadow:0 0 0 3px rgba(222,85,56,.16)}
+.r-gate.is-open #rGateTitle{color:var(--coral-deep)}
+.r-gate.is-open #rGateSub{color:var(--coral-deep)}
+.r-cells{position:relative;z-index:2;display:flex;flex-direction:column;gap:10px;min-width:0}
+.r-cell{position:relative;border:1.5px solid var(--ink);border-radius:15px;padding:10px 13px 9px;background:var(--white);overflow:hidden;min-width:0;opacity:.66;transition:opacity .3s ease,box-shadow .3s ease,transform .3s ease,border-color .3s ease,background .3s ease}
+.r-cell--son{background:var(--mint-light)}
+.r-cell--base{background:#fbf0e4;border-style:dashed;border-color:var(--line-strong)}
+.r-cell.is-hit{opacity:1}
+.r-cell--son.is-hit{transform:translateY(-2px);box-shadow:4px 5px 0 var(--ink)}
+.r-cell--base.is-hit{transform:translateY(-2px);box-shadow:4px 5px 0 var(--coral-deep);border-style:solid;border-color:var(--coral-deep)}
+.r-cell-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 6px;margin-bottom:3px}
+.r-badge{font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.03em;padding:2px 6px;border-radius:6px;background:var(--ink);color:var(--cream);white-space:nowrap;line-height:1.6}
+.r-cell--base .r-badge{background:var(--coral-deep)}
+.r-state{font-size:9.5px;font-weight:700;color:var(--muted);white-space:nowrap;line-height:1.6}
+.r-cell--son .r-state.is-hit-state{color:var(--teal)}
+.r-cell--base .r-state.is-hit-state{color:var(--coral-deep)}
+.r-cell-inner{transition:opacity .4s ease,filter .4s ease}
+.r-cell--base:not(.is-open) .r-cell-inner{opacity:.5;filter:blur(.9px)}
+.r-main{display:flex;align-items:baseline;gap:6px;font-family:var(--font-mono);white-space:nowrap}
+.r-mem{font-size:12px;font-weight:700;color:var(--muted)}
+.r-eq{font-size:12px;color:var(--muted)}
+.r-val{font-size:28px;line-height:1.18;font-weight:800;letter-spacing:-.04em;color:var(--ink)}
+.r-sub{font-size:10.5px;line-height:1.6;color:var(--muted);margin-top:2px}
+.r-main--fn .r-mem{font-size:17px;color:var(--ink);letter-spacing:-.02em;font-weight:800}
+.r-sub--out{color:var(--ink-2);font-size:10.5px}
+.r-sub--out b{font-weight:700;color:var(--teal-deep)}
+.r-cell--base .r-sub--out b{color:var(--coral-deep)}
+.r-cell-foot{font-size:10px;line-height:1.6;color:var(--muted);margin-top:5px;padding-top:5px;border-top:1px dashed var(--line)}
+.r-veil{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;padding:6px;background:repeating-linear-gradient(-45deg,rgba(247,235,208,.95) 0 9px,rgba(238,218,177,.95) 9px 18px);transition:transform .55s cubic-bezier(.65,0,.35,1),opacity .35s ease;pointer-events:none}
+.r-cell--base.is-open .r-veil{transform:translateY(-106%);opacity:0}
+.veil-tag{display:inline-flex;align-items:center;padding:2px 11px;border-radius:999px;background:var(--ink);color:var(--yellow);font-size:10.5px;font-weight:800;letter-spacing:.08em;line-height:1.7;box-shadow:2px 2px 0 rgba(21,37,31,.2);white-space:nowrap}
+.veil-line{font-size:10.5px;font-weight:700;color:var(--ink-2);line-height:1.65;white-space:nowrap}
+.r-console{background:#10231d;color:#e9e2d3;border-radius:14px;border:1.5px solid var(--ink);overflow:hidden;box-shadow:3px 4px 0 var(--ink)}
+.r-console-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 13px 5px;font-family:var(--font-mono);font-size:9px;letter-spacing:.03em;color:rgba(233,226,211,.48);border-bottom:1px solid rgba(251,246,234,.08);line-height:1.6}
+.term-dots{display:inline-flex;gap:4px;margin-right:2px;flex-shrink:0}
+.term-dots i{width:6px;height:6px;border-radius:50%;background:var(--coral)}
+.term-dots i:nth-child(2){background:var(--yellow)}
+.term-dots i:nth-child(3){background:#7dbb9f}
+.r-console-expr{margin-left:auto;color:rgba(233,226,211,.72);font-size:9.5px;white-space:nowrap}
+.r-console-out{display:flex;gap:8px;align-items:baseline;padding:7px 14px 9px;font-family:var(--font-mono);font-size:13.5px;font-weight:700;color:var(--yellow);line-height:1.6;min-height:42px;word-break:break-word}
+.r-console-out .prompt{color:var(--coral);font-size:12px;flex-shrink:0}
+.r-why{padding:11px 13px;border-left:3px solid var(--yellow);border-radius:0 12px 12px 0;background:rgba(242,193,78,.13);font-size:12.5px;line-height:1.8;color:var(--ink-2);min-height:88px}
+.r-why strong{font-weight:800;color:var(--ink)}
+.r-why code{background:rgba(21,37,31,.08);padding:.02em .3em;border-radius:4px;white-space:nowrap;font-size:.92em}
+.lab-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px;margin-top:20px}
+.lab-note{display:flex;align-items:flex-start;gap:9px;font-size:12.5px;line-height:1.85;color:rgba(251,246,234,.72)}
+.lab-note b{color:#fff8ea;font-weight:700}
+.note-mark{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-top:3px;border-radius:50%;background:rgba(242,193,78,.18);color:var(--yellow);font-family:var(--font-mono);font-size:11px;font-weight:700;line-height:1}
+.lab-note code{background:rgba(251,246,234,.1);color:var(--yellow);padding:.04em .32em;border-radius:4px;white-space:nowrap;font-size:.92em}
+
+/* ---------- 02 双冒号 ---------- */
+.colons-section{position:relative;overflow:clip;background:#f6e9c9;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);padding:clamp(58px,7.4vw,92px) 0}
+.colons-section::before{content:"::";position:absolute;right:1%;top:8px;font-family:var(--font-mono);font-size:clamp(180px,26vw,340px);line-height:1;font-weight:800;color:transparent;-webkit-text-stroke:1.5px rgba(21,37,31,.07);pointer-events:none;user-select:none}
+.colons-section .wrap{position:relative;z-index:1}
+.colons-section .section-lede{color:var(--ink-2)}
+.colon-card{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,.86fr);border:1.5px solid var(--ink);border-radius:24px;background:var(--white);box-shadow:7px 8px 0 var(--ink);overflow:hidden}
+.colon-stage{padding:clamp(24px,3.6vw,40px);border-right:1.5px solid var(--ink);background:var(--white);min-width:0}
+.colon-line{display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px 10px;padding-top:6px}
+.cg{display:flex;flex-direction:column;gap:5px;min-width:0}
+.cg-chars{display:flex;align-items:baseline;gap:1px;font-family:var(--font-mono);line-height:1;white-space:nowrap;font-size:clamp(28px,4.1vw,52px);font-weight:800;letter-spacing:-.04em}
+.cg--a .cg-chars{color:var(--teal-deep)}
+.cg--b .cg-chars{color:var(--coral-deep)}
+.cg--m .cg-chars{color:var(--ink)}
+.cg-op{font-weight:800;opacity:.9}
+.cg-bar{height:10px;border:2.5px solid var(--teal);border-top:0;border-radius:0 0 9px 9px}
+.cg--b .cg-bar{border-color:var(--coral)}
+.cg-pin{align-self:center;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--teal);color:#fff8ee;font-family:var(--font-mono);font-size:11px;font-weight:700;margin-top:6px;line-height:1;flex-shrink:0}
+.cg--b .cg-pin{background:var(--coral)}
+.cg--m{align-self:flex-start}
+.colon-legend{display:flex;flex-direction:column;gap:0;margin-top:24px}
+.cl{display:flex;gap:13px;padding:14px 0;border-top:1px dashed var(--line-strong)}
+.cl:first-child{border-top:0;padding-top:0}
+.cl-no{flex:0 0 auto;width:27px;height:27px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--teal);color:#fff8ee;font-family:var(--font-mono);font-size:12px;font-weight:700;margin-top:2px;line-height:1}
+.cl--b .cl-no{background:var(--coral)}
+.cl strong{display:block;font-size:14.5px;font-weight:800;line-height:1.55}
+.cl p{font-size:12.5px;line-height:1.8;color:var(--muted);margin-top:2px}
+.cl p code{background:rgba(21,37,31,.07);color:var(--teal-deep);padding:.02em .3em;border-radius:4px;font-size:.92em;white-space:nowrap}
+.cl p b{font-weight:800;color:var(--ink-2)}
+.colon-caption{margin:22px 0 0;padding:11px 14px;border:1.5px solid var(--ink);border-radius:12px;background:var(--butter);font-size:12.5px;line-height:1.8;color:var(--ink-2);box-shadow:2.5px 3px 0 var(--ink);display:flex;gap:9px;align-items:flex-start}
+.cc-arrow{font-family:var(--font-mono);font-weight:800;color:var(--coral-deep);flex-shrink:0;line-height:1.8}
+.colon-caption strong{color:var(--ink);font-weight:800}
+.colon-caption code{background:rgba(21,37,31,.08);padding:.02em .3em;border-radius:4px;font-size:.92em;white-space:nowrap}
+.colon-side{padding:clamp(22px,3vw,32px);background:var(--mint-light);min-width:0}
+.colon-side h3{font-size:19px;font-weight:900;letter-spacing:-.01em;line-height:1.5;margin-bottom:12px}
+.mini-route{display:block;padding:11px 12px;background:var(--white);border:1.5px solid var(--ink);border-radius:13px;margin-top:10px}
+.mr-top{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px}
+.mr-top > code{font-family:var(--font-mono);font-size:12.5px;font-weight:800;color:var(--ink);background:transparent;padding:0;white-space:nowrap;line-height:1.6;letter-spacing:-.01em}
+.mr-arrow{color:var(--muted);font-size:12px;line-height:1}
+.mr-dest{font-family:var(--font-mono);font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;margin-left:auto;line-height:1.65}
+.mr-dest--son{background:var(--mint);color:var(--teal-deep)}
+.mr-dest--base{background:var(--blush);color:var(--coral-deep)}
+.mini-route p{margin-top:4px;font-size:11.5px;line-height:1.72;color:var(--muted)}
+.mini-route p code{font-size:.95em;background:rgba(21,37,31,.06);padding:.02em .28em;border-radius:4px;white-space:nowrap;color:var(--ink-2)}
+.mini-route--note{background:var(--butter-light)}
+
+/* ---------- 03 同名函数·重载 ---------- */
+.overload-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:24px;align-items:start}
+.overload-visual{position:relative;background:var(--ink);color:var(--cream);border:2px solid var(--ink);border-radius:24px;padding:20px 18px 18px;overflow:hidden;box-shadow:6px 7px 0 var(--coral);min-width:0}
+.overload-visual::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(251,246,234,.07) 1px,transparent 1px);background-size:14px 14px;pointer-events:none}
+.overload-visual > *{position:relative;z-index:1}
+.ov-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;font-family:var(--font-mono);font-size:9px;letter-spacing:.08em;color:rgba(251,246,234,.54);margin-bottom:24px;line-height:1.6}
+.ov-head span:first-child{color:var(--yellow);font-weight:700}
+.ov-wall{display:flex;flex-direction:column}
+.ov-base-signs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;padding:0 8px;align-items:end}
+.ov-sign{display:flex;flex-direction:column;gap:2px;border:1.5px dashed rgba(21,37,31,.55);border-radius:13px;padding:12px 11px 15px;background:var(--butter);color:var(--ink);opacity:.62;min-width:0;transition:opacity .3s ease,box-shadow .3s ease,transform .3s ease,border-color .3s ease,background .3s ease}
+.ov-owner{font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.07em;color:#8a6a24;line-height:1.6;white-space:nowrap}
+.ov-name{font-family:var(--font-mono);font-size:14.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;line-height:1.55}
+.ov-desc{font-size:10px;font-weight:600;color:#6d5c36;line-height:1.65}
+.ov-fence{position:relative;z-index:2;margin:-17px 6px 0;display:flex;align-items:center;gap:12px;padding:17px 14px 12px;background:var(--mint);color:var(--ink);border:1.5px solid var(--ink);border-radius:14px;box-shadow:4px 5px 0 var(--coral);transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .35s ease,box-shadow .35s ease,background .3s ease;transform-origin:50% 0}
+.ov-fence .ov-owner{color:var(--teal)}
+.ov-fence-main{display:flex;flex-direction:column;line-height:1.3;min-width:0}
+.ov-fence-main strong{font-family:var(--font-mono);font-size:19px;font-weight:800;letter-spacing:-.03em;white-space:nowrap}
+.ov-fence-main small{font-size:10px;font-weight:600;color:var(--teal-deep);margin-top:2px;line-height:1.5}
+.ov-fence-ribbon{margin-left:auto;align-self:stretch;display:flex;align-items:center;padding:4px 8px;border-radius:8px;background:rgba(11,63,55,.1);font-size:9.5px;font-weight:700;color:var(--teal-deep);text-align:center;line-height:1.5;white-space:nowrap}
+.ov-fence-tape{position:absolute;top:-11px;left:14px;padding:1px 10px;border-radius:999px;background:var(--coral);color:#fff8ee;border:1.5px solid var(--ink);font-size:10px;font-weight:800;letter-spacing:.08em;line-height:1.65;box-shadow:2px 2px 0 rgba(21,37,31,.25);white-space:nowrap}
+.ov-legend{margin:18px 0 0;padding-top:12px;border-top:1px dashed rgba(251,246,234,.2);font-size:12px;line-height:1.8;color:rgba(251,246,234,.74);min-height:66px}
+.overload-visual[data-state="son"] .ov-sign{opacity:.42}
+.overload-visual[data-state="son"] .ov-fence{box-shadow:5px 6px 0 var(--yellow);background:#e5f2e6;transform:translateY(-3px)}
+.overload-visual[data-state="fail"] .ov-sign{opacity:.42}
+.overload-visual[data-state="fail"] .ov-fence{background:#ffe1d6;box-shadow:4px 5px 0 var(--coral);animation:fence-shake .42s ease}
+.overload-visual[data-state="base"] .ov-fence{transform:translateY(17px) rotate(-1.2deg);opacity:.22;box-shadow:none}
+.overload-visual[data-state="base"] .ov-sign{opacity:.55}
+.overload-visual[data-state="base"] .ov-sign.is-target{opacity:1;background:var(--yellow);border-style:solid;border-color:var(--ink);box-shadow:3px 4px 0 var(--coral);transform:translateY(-3px)}
+@keyframes fence-shake{0%,100%{transform:translateX(0)} 20%{transform:translateX(-5px) rotate(-.6deg)} 45%{transform:translateX(4px) rotate(.5deg)} 70%{transform:translateX(-3px)} 85%{transform:translateX(2px)}}
+.overload-play{min-width:0;padding-top:2px}
+.op-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:10px}
+.op-step{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.1em;background:var(--ink);color:var(--yellow);padding:2px 7px;border-radius:5px;line-height:1.6}
+.op-head h3{font-size:19px;font-weight:900;letter-spacing:-.01em;line-height:1.5}
+.op-head p{flex-basis:100%;font-size:12.5px;color:var(--muted);line-height:1.75;margin-top:-2px}
+.op-head p code{background:rgba(21,37,31,.07);color:var(--teal-deep);padding:.02em .3em;border-radius:4px;font-size:.92em;white-space:nowrap}
+.try-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.try-btn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;min-width:0;padding:9px 12px;border:1.5px solid var(--ink);border-radius:13px;background:var(--white);box-shadow:2.5px 3px 0 var(--line-strong);transition:transform .2s ease,box-shadow .2s ease,background .2s ease,color .2s ease}
+.try-btn:hover{transform:translateY(-1px);box-shadow:3px 4px 0 var(--ink)}
+.try-btn code{font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--teal-deep);background:transparent;padding:0;white-space:nowrap;letter-spacing:-.01em;line-height:1.65}
+.try-btn span{font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.55}
+.try-btn.is-active{background:var(--ink);color:var(--cream);box-shadow:3px 4px 0 var(--coral)}
+.try-btn.is-active code{color:var(--yellow)}
+.try-btn.is-active span{color:rgba(251,246,234,.64)}
+.verdict{margin-top:13px;border:1.5px solid var(--ink);border-radius:16px;background:#10231d;color:#e9e2d3;box-shadow:4px 5px 0 var(--ink);padding:12px 14px 14px;min-height:250px;display:flex;flex-direction:column;gap:8px}
+.verdict-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.verdict-led{width:8px;height:8px;border-radius:50%;background:rgba(251,246,234,.25);flex-shrink:0}
+.verdict-head strong{font-size:13.5px;font-weight:800;color:#fff8ea;line-height:1.55}
+.verdict-status{margin-left:auto;font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.1em;padding:2px 7px;border-radius:5px;border:1px solid rgba(251,246,234,.22);color:rgba(251,246,234,.55);line-height:1.6;white-space:nowrap}
+.verdict[data-state="pass"] .verdict-led{background:#83c8a6;box-shadow:0 0 0 4px rgba(131,200,166,.12)}
+.verdict[data-state="pass"] .verdict-status{background:#143c2e;border-color:#2c6e55;color:#9ad9b9}
+.verdict[data-state="error"] .verdict-led{background:var(--coral);box-shadow:0 0 0 4px rgba(222,85,56,.16)}
+.verdict[data-state="error"] .verdict-status{background:#421c14;border-color:#7d3426;color:#ffad99}
+.verdict-body{font-size:12.5px;line-height:1.8;color:rgba(233,226,211,.84)}
+.verdict-body code{background:rgba(251,246,234,.1);color:var(--yellow);padding:.02em .32em;border-radius:4px;white-space:nowrap;font-size:.92em}
+.verdict-body strong{color:#fff8ea;font-weight:700}
+.verdict-term{border-top:1px dashed rgba(251,246,234,.16);padding-top:8px;display:flex;gap:8px;align-items:flex-start;margin-top:auto}
+.vt-prompt{flex:0 0 auto;font-family:var(--font-mono);font-size:9.5px;font-weight:700;color:var(--yellow);padding-top:2px;white-space:nowrap;line-height:1.7}
+.verdict-term pre{margin:0;font-family:var(--font-mono);font-size:10.5px;line-height:1.72;white-space:pre-wrap;overflow-wrap:anywhere;color:rgba(233,226,211,.8);min-width:0}
+.verdict-term pre .err{color:#ffad99}
+.verdict-term pre .ok{color:#9ad9b9}
+.rule-pin{margin:22px 0 0;display:flex;align-items:flex-start;gap:11px;padding:14px 16px;border:1.5px solid var(--ink);border-radius:16px;background:var(--butter);font-size:13px;line-height:1.82;color:var(--ink-2);box-shadow:3px 4px 0 var(--ink)}
+.pin-mark{flex:0 0 auto;width:25px;height:25px;border-radius:50%;background:var(--coral);color:#fff8ee;display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-weight:800;font-size:13px;margin-top:2px;line-height:1}
+.rule-pin strong{font-weight:800;color:var(--ink)}
+.rule-pin b{font-weight:800;color:var(--coral-deep)}
+.back-to-router{margin:12px 0 0;font-size:12.5px;line-height:1.8}
+.back-to-router a{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--teal-deep);text-decoration:none;border-bottom:1.5px solid rgba(13,113,99,.4);padding-bottom:1px}
+.back-to-router a:hover{border-color:var(--teal-deep);color:var(--ink)}
+
+/* ---------- 04 生活比喻 ---------- */
+.analogies{position:relative;background:rgba(233,224,205,.42);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.analogy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.analogy{position:relative;display:flex;flex-direction:column;border:1.5px solid var(--ink);border-radius:22px;padding:22px 22px 19px;background:var(--white);box-shadow:5px 6px 0 var(--ink);overflow:hidden;min-width:0;transition:transform .25s ease,box-shadow .25s ease}
+.analogy:hover{transform:translate(-2px,-2px);box-shadow:7px 8px 0 var(--ink)}
+.analogy--coffee{background:#fbf1d8}
+.analogy--desk{background:var(--mint-light)}
+.analogy--contacts{background:#fbe9e1}
+.analogy--chain{background:var(--white)}
+.analogy-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 10px}
+.an-no{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:11px;font-weight:700;line-height:1;flex-shrink:0}
+.an-rule{font-size:10.5px;font-weight:700;letter-spacing:.02em;color:var(--muted);background:rgba(255,253,247,.68);border:1px solid var(--line-strong);border-radius:999px;padding:3px 10px;line-height:1.55;white-space:nowrap}
+.analogy h3{margin-top:13px;font-size:clamp(19px,1.9vw,23px);font-weight:900;letter-spacing:-.015em;line-height:1.45}
+.analogy p{margin-top:9px;font-size:13.2px;line-height:1.88;color:var(--ink-2)}
+.analogy p strong{font-weight:800;color:var(--ink)}
+.analogy p code{background:rgba(21,37,31,.07);padding:.02em .32em;border-radius:4px;white-space:nowrap;font-size:.9em;color:var(--teal-deep)}
+.an-art{height:118px;margin-top:14px;border:1.5px dashed var(--line-strong);border-radius:15px;background:rgba(255,253,247,.64);display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;overflow:hidden;position:relative;flex-shrink:0}
+.an-map{margin-top:auto !important;padding-top:11px;border-top:1px dashed var(--line-strong);font-size:11px !important;color:var(--muted) !important;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;line-height:1.7 !important}
+.an-map span{flex:0 0 auto;font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);padding:1px 5px;border-radius:4px;background:rgba(21,37,31,.07);line-height:1.6}
+.an-map code{background:transparent;padding:0;font-size:10.5px;color:var(--ink);white-space:normal;font-family:var(--font-mono)}
+.art-tags{display:flex;flex-direction:column;gap:4px}
+.art-tags span{font-family:var(--font-mono);font-size:9.5px;font-weight:700;padding:2px 9px;border:1.5px solid var(--ink);border-radius:7px;background:var(--white);box-shadow:1.5px 2px 0 var(--ink);text-align:center;white-space:nowrap;line-height:1.6}
+.art-flow{display:flex;flex-direction:column;align-items:center;gap:1px;font-family:var(--font-mono);font-weight:800;color:var(--coral);font-size:16px;line-height:1.2;flex-shrink:0}
+.art-flow small{font-family:var(--font-body);font-size:8.5px;color:var(--muted);font-weight:600;white-space:nowrap;line-height:1.6}
+.art-machine{position:relative;width:96px;height:80px;border:1.5px solid var(--ink);border-radius:12px 12px 14px 14px;background:var(--coral);box-shadow:3px 4px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#fff8ee;flex-shrink:0}
+.art-machine::before{content:"";position:absolute;top:0;left:0;right:0;height:9px;border-bottom:1.5px solid var(--ink);background:rgba(255,248,238,.22);border-radius:10px 10px 0 0}
+.art-machine::after{content:"";position:absolute;right:10px;top:17px;width:4px;height:14px;background:var(--ink);border-radius:2px}
+.art-machine strong{font-family:var(--font-mono);font-size:25px;line-height:1.05;font-weight:800;color:var(--yellow);margin-top:3px}
+.art-machine span{font-size:8.5px;font-weight:700;letter-spacing:.02em;white-space:nowrap;line-height:1.6}
+.an-art--desk{align-items:flex-end;gap:0;padding-bottom:14px}
+.art-desk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border:1.5px solid var(--ink);border-radius:12px;padding:8px 14px;line-height:1.35;min-width:106px}
+.art-desk span{font-family:var(--font-mono);font-size:8px;font-weight:700;letter-spacing:.04em;line-height:1.6;white-space:nowrap}
+.art-desk strong{font-family:var(--font-mono);font-size:23px;font-weight:800;letter-spacing:-.03em;line-height:1.25}
+.art-desk--base{background:var(--butter);color:var(--ink);opacity:.72;border-style:dashed;transform:translateY(-5px);margin-right:-6px;padding-top:12px}
+.art-desk--son{position:relative;z-index:2;background:var(--teal-deep);color:var(--cream);box-shadow:3px 4px 0 var(--ink)}
+.art-desk--son strong{color:var(--yellow)}
+.art-desk--son span{color:rgba(251,246,234,.72)}
+.art-desk--son em{font-style:normal;font-family:var(--font-body);font-size:9px;font-weight:700;color:var(--ink);background:var(--butter);border-radius:4px;padding:0 5px;margin-top:2px;white-space:nowrap;line-height:1.6}
+.art-shout{position:absolute;top:9px;left:14px;background:var(--white);border:1.5px solid var(--ink);border-radius:10px 10px 10px 2px;padding:2px 9px;font-family:var(--font-mono);font-size:10px;font-weight:800;box-shadow:2px 2px 0 var(--ink);transform:rotate(-4deg);white-space:nowrap;line-height:1.7}
+.art-shout small{font-family:var(--font-body);font-size:8.5px;font-weight:600;color:var(--muted);margin-left:4px}
+.an-art--contacts{flex-direction:column;align-items:stretch;justify-content:center;gap:5px}
+.art-contact{display:flex;align-items:center;gap:8px;border:1.5px solid var(--ink);border-radius:10px;padding:4px 10px;background:var(--white);box-shadow:2px 2px 0 var(--ink);width:min(272px,100%);margin-inline:auto;flex-shrink:0}
+.art-contact i{flex:0 0 auto;width:18px;height:18px;border-radius:50%;background:var(--coral);border:1px solid var(--ink)}
+.art-contact div{display:flex;flex-direction:column;line-height:1.25;min-width:0;text-align:left}
+.art-contact strong{font-size:11px;font-weight:800;line-height:1.5}
+.art-contact span{font-size:8.5px;color:var(--muted);font-weight:600;line-height:1.5}
+.art-contact b{margin-left:auto;font-size:8.5px;font-weight:700;white-space:nowrap;padding:1px 6px;border-radius:999px;background:var(--mint);color:var(--teal-deep);line-height:1.7}
+.art-contact--base{background:var(--butter-light);border-style:dashed;box-shadow:none;opacity:.88}
+.art-contact--base i{background:var(--yellow)}
+.art-contact--base b{background:var(--blush);color:var(--coral-deep)}
+.an-art--signs{flex-direction:column;align-items:center;justify-content:center;gap:0}
+.art-signback{display:flex;gap:6px;transform:translateY(6px)}
+.art-signback span{font-family:var(--font-mono);font-size:9.5px;font-weight:700;padding:3px 9px;border:1.5px dashed var(--line-strong);border-radius:8px;background:var(--butter);color:#5d5137;white-space:nowrap;line-height:1.6}
+.art-signfront{position:relative;z-index:2;display:flex;align-items:center;gap:8px;padding:7px 13px;border:1.5px solid var(--ink);border-radius:11px;background:var(--teal-deep);color:var(--cream);box-shadow:3px 4px 0 var(--coral);margin-top:2px}
+.art-signfront span{font-family:var(--font-mono);font-size:8px;font-weight:700;letter-spacing:.05em;color:var(--yellow);white-space:nowrap;line-height:1.6}
+.art-signfront strong{font-family:var(--font-mono);font-size:16px;font-weight:800;color:var(--cream);letter-spacing:-.02em;white-space:nowrap;line-height:1.5}
+.art-signfront em{font-style:normal;font-size:9px;font-weight:700;color:var(--ink);background:var(--yellow);border-radius:4px;padding:1px 5px;white-space:nowrap;line-height:1.6}
+.analogy-foot{margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 18px;font-size:12.5px;line-height:1.8;color:var(--muted)}
+.analogy-foot a{font-weight:700;color:var(--teal-deep);text-decoration:none;border-bottom:1.5px solid rgba(13,113,99,.4);padding-bottom:1px;white-space:nowrap}
+.analogy-foot a:hover{border-color:var(--teal-deep);color:var(--ink)}
+
+/* ---------- 05 小抄 ---------- */
+.cheat-card{position:relative;overflow:hidden;border-radius:26px;background:linear-gradient(150deg,#0d2c26 0%,#113c34 58%,#0c2c26 100%);color:var(--cream);padding:clamp(24px,3.6vw,40px);box-shadow:8px 9px 0 var(--ink);border:2px solid var(--ink);margin-bottom:clamp(48px,6.5vw,76px)}
+.cheat-card::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,246,234,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,246,234,.045) 1px,transparent 1px);background-size:38px 38px;-webkit-mask-image:radial-gradient(ellipse at 82% 18%,#000 4%,transparent 70%);mask-image:radial-gradient(ellipse at 82% 18%,#000 4%,transparent 70%)}
+.cheat-card > *{position:relative;z-index:1}
+.cheat-head .eyebrow{color:var(--yellow)}
+.cheat-head .eyebrow-no{background:var(--yellow);color:var(--ink)}
+.cheat-head h2{margin-top:11px;font-size:clamp(24px,2.7vw,34px);font-weight:900;letter-spacing:-.015em;color:#fff8ea;line-height:1.4}
+.cheat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:22px}
+.cheat-item{border-top:1px solid rgba(251,246,234,.18);padding-top:12px;min-width:0}
+.ci-no{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:rgba(242,193,78,.16);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:700;line-height:1}
+.cheat-item h3{margin-top:8px;font-size:15.5px;font-weight:800;line-height:1.55;color:#fff8ea}
+.cheat-item p{margin-top:6px;font-size:12.5px;line-height:1.85;color:rgba(251,246,234,.72)}
+.cheat-item p b{color:var(--yellow);font-weight:700}
+.cheat-item code{background:rgba(251,246,234,.1);color:#ffdc8a;padding:.02em .3em;border-radius:4px;font-size:.9em;white-space:nowrap}
+.cheat-slogan{margin-top:24px;padding-top:18px;border-top:1px dashed rgba(251,246,234,.22);font-size:clamp(22px,3vw,36px);font-weight:900;letter-spacing:.02em;line-height:1.45;color:#fff8ea}
+.cheat-slogan span{color:var(--yellow)}
+
+/* ---------- 06 小测 ---------- */
+.quiz-section{padding-top:0;padding-bottom:clamp(56px,7vw,88px)}
+.quiz-head{margin-bottom:24px}
+.quiz-shell{border:1.5px solid var(--ink);border-radius:24px;background:var(--white);box-shadow:8px 9px 0 var(--ink);overflow:hidden}
+.quiz-scorebar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;padding:14px 20px;background:var(--ink);color:var(--cream)}
+.qs-left{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;line-height:1.3}
+.qs-label{font-size:12px;font-weight:600;color:rgba(251,246,234,.66);letter-spacing:.04em}
+#quizScore{font-family:var(--font-mono);font-size:26px;font-weight:800;color:var(--yellow);line-height:1}
+.qs-total{font-family:var(--font-mono);font-size:13px;color:rgba(251,246,234,.55)}
+.qs-right{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;font-size:11.5px;color:rgba(251,246,234,.68);line-height:1.6}
+.qs-tries b{color:var(--yellow);font-family:var(--font-mono);font-size:13px}
+.quiz-reset{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border:1px solid rgba(251,246,234,.35);border-radius:999px;background:transparent;color:var(--cream);font-size:11.5px;font-weight:600;cursor:pointer;transition:background .2s ease,color .2s ease,border-color .2s ease;line-height:1.6}
+.quiz-reset:hover{background:var(--yellow);color:var(--ink);border-color:var(--ink)}
+.quiz-list{padding:6px 22px 10px}
+.quiz-item{padding:22px 0 20px;border-bottom:1px dashed var(--line-strong)}
+.quiz-item:last-child{border-bottom:0}
+.quiz-q-head{display:flex;align-items:flex-start;gap:12px}
+.q-no{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:38px;padding:3px 7px;border-radius:8px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.04em;margin-top:3px;line-height:1.6}
+.quiz-question{font-size:clamp(16px,1.55vw,18px);font-weight:800;line-height:1.72;letter-spacing:-.005em;flex:1;min-width:0}
+.quiz-question code{background:rgba(21,37,31,.07);color:var(--teal-deep);padding:.02em .34em;border-radius:5px;font-size:.9em;white-space:nowrap}
+.quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px;padding-left:50px}
+.quiz-option{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;text-align:left;border:1.5px solid var(--line-strong);border-radius:12px;background:var(--cream);cursor:pointer;transition:border-color .2s ease,background .2s ease,transform .2s ease,box-shadow .2s ease;color:var(--ink);min-width:0;line-height:1.55}
+.quiz-option:hover:not(:disabled){border-color:var(--ink);background:var(--white);box-shadow:2.5px 3px 0 var(--ink);transform:translateY(-1px)}
+.qo-key{flex:0 0 auto;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border-radius:7px;background:rgba(21,37,31,.08);font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--ink-2);line-height:1}
+.quiz-option .qo-text{font-family:var(--font-mono);font-size:12.5px;font-weight:700;background:transparent;padding:0;color:var(--ink);white-space:normal;overflow-wrap:anywhere;line-height:1.58;min-width:0}
+.quiz-option .qo-text--cn{font-family:var(--font-body);font-size:13px;font-weight:600}
+.qo-mark{margin-left:auto;flex:0 0 auto;font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap;line-height:1.6}
+.quiz-option:disabled{cursor:default;opacity:1}
+.quiz-option.is-wrong{background:var(--blush);border-color:var(--coral);box-shadow:none;transform:none}
+.quiz-option.is-wrong .qo-key{background:var(--coral);color:#fff8ee}
+.quiz-option.is-wrong .qo-mark{color:var(--coral-deep)}
+.quiz-option.is-wrong .qo-mark::before{content:"✗ "}
+.quiz-option.is-correct{background:var(--mint);border-color:var(--teal);box-shadow:2.5px 3px 0 var(--teal);transform:none}
+.quiz-option.is-correct .qo-key{background:var(--teal);color:#fff8ee}
+.quiz-option.is-correct .qo-mark{color:var(--teal-deep)}
+.quiz-option.is-correct .qo-mark::before{content:"✓ "}
+.quiz-option.is-dim{opacity:.48}
+.quiz-explain{margin:13px 0 0 50px;padding:11px 14px;border-radius:12px;background:var(--mint-light);border-left:3px solid var(--teal);font-size:12.5px;line-height:1.84;color:var(--ink-2);transition:background .25s ease}
+.quiz-explain strong{font-weight:800;color:var(--ink)}
+.quiz-explain code{background:rgba(21,37,31,.07);padding:.02em .3em;border-radius:4px;font-size:.92em;white-space:nowrap;color:var(--teal-deep)}
+.quiz-explain .qe-rule{display:block;margin-top:3px;color:var(--muted)}
+.quiz-explain.is-bad{background:var(--blush);border-left-color:var(--coral)}
+.quiz-explain.is-bad strong{color:var(--coral-deep)}
+.quiz-explain.is-good{background:var(--mint-light);border-left-color:var(--teal)}
+.quiz-result{margin:8px 22px 24px;padding:20px 22px;border:1.5px solid var(--ink);border-radius:18px;background:var(--butter);box-shadow:4px 5px 0 var(--ink)}
+.quiz-result.is-perfect{background:var(--mint)}
+.quiz-result h3{font-size:clamp(19px,2vw,24px);font-weight:900;line-height:1.45;letter-spacing:-.01em}
+.quiz-result p{margin-top:6px;font-size:13px;line-height:1.82;color:var(--ink-2)}
+.quiz-result .qr-actions{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.qr-link{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink);text-decoration:none;border-bottom:1.5px solid var(--ink);padding-bottom:1px;line-height:1.7}
+.qr-link:hover{color:var(--teal-deep);border-color:var(--teal-deep)}
+
+/* ---------- 页脚 ---------- */
+.site-footer{border-top:1px solid var(--line);background:#ece4d3;padding:28px 0 36px;color:var(--muted);font-size:12px}
+.footer-grid{display:flex;align-items:flex-start;gap:16px 30px;flex-wrap:wrap}
+.footer-brand{display:flex;align-items:center;gap:10px;color:var(--ink);flex-shrink:0}
+.footer-brand .brand-mark{box-shadow:2px 2px 0 var(--ink)}
+.footer-brand strong{font-size:14px;font-weight:900;display:block;line-height:1.5}
+.footer-brand p{font-size:11px;color:var(--muted);line-height:1.65}
+.footer-note{flex:1 1 320px;max-width:600px;line-height:1.9}
+.footer-top{margin-left:auto;font-size:12px;font-weight:700;color:var(--ink);text-decoration:none;border-bottom:1.5px solid var(--ink);white-space:nowrap;padding-bottom:1px;flex-shrink:0}
+.footer-top:hover{color:var(--teal-deep);border-color:var(--teal-deep)}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:1080px){
+  .chapter-nav{display:none}
+  .header-cta{margin-left:auto}
+}
+@media (max-width:1060px){
+  .lab-grid{grid-template-columns:minmax(0,1fr)}
+  .router-pane{order:1}
+  .code-pane{order:2;min-height:470px;border-right:0;border-top:1.5px solid var(--ink)}
+  .r-why{min-height:0}
+}
+@media (max-width:980px){
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:36px}
+  .hero-copy{max-width:700px}
+  .hero-art{justify-self:center;max-width:520px}
+  .hero-title{font-size:clamp(76px,13.2vw,126px)}
+  .hero-lead{max-width:620px}
+}
+@media (max-width:920px){
+  .overload-grid{grid-template-columns:minmax(0,1fr);gap:26px}
+  .overload-visual{max-width:640px}
+}
+@media (max-width:880px){
+  .colon-card{grid-template-columns:minmax(0,1fr)}
+  .colon-stage{border-right:0;border-bottom:1.5px solid var(--ink)}
+}
+@media (max-width:840px){
+  .review-grid{grid-template-columns:minmax(0,1fr)}
+  .analogy-grid{grid-template-columns:minmax(0,1fr)}
+  .overload-grid{gap:24px}
+  .cheat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}
+  .analogies .an-art{height:112px}
+}
+@media (max-width:760px){
+  .wrap{width:calc(100% - 32px)}
+  .quiz-options{grid-template-columns:minmax(0,1fr);padding-left:0}
+  .quiz-explain{margin-left:0}
+  .quiz-list{padding:4px 16px 8px}
+  .quiz-scorebar{padding:12px 16px}
+  .quiz-result{margin:8px 16px 18px;padding:16px}
+  .lab-notes{grid-template-columns:minmax(0,1fr)}
+  .lab-run-tag{font-size:9.5px}
+  .footer-top{margin-left:0}
+}
+@media (max-width:700px){
+  .r-stage{display:flex;flex-direction:column;align-items:center;gap:30px;padding:18px 12px;overflow:hidden}
+  .r-origin,.r-gate{min-width:190px;width:min(100%,236px);align-items:center;text-align:center}
+  .r-origin{padding:8px 12px}
+  .gate-body{justify-content:center}
+  .r-gate{padding:9px 12px}
+  .r-cells{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:stretch}
+  .r-cell{padding:9px 9px 8px}
+  .r-cell.is-hit{transform:none}
+  .r-cell-head{flex-wrap:wrap;gap:3px 5px}
+  .r-badge{font-size:8px;letter-spacing:.01em;padding:2px 5px}
+  .r-state{font-size:8.5px;white-space:normal}
+  .r-val{font-size:24px}
+  .r-mem{font-size:11px}
+  .r-main--fn .r-mem{font-size:14px}
+  .r-sub{font-size:9.5px}
+  .r-cell-foot{display:none}
+  .r-veil{gap:4px;padding:4px}
+  .veil-tag{font-size:9.5px;padding:1px 7px}
+  .veil-line{font-size:8.5px;line-height:1.5;white-space:normal}
+  .r-packet{filter:drop-shadow(0 0 2px rgba(251,246,234,.55))}
+}
+@media (max-width:680px){
+  .nav-shell{width:calc(100% - 28px);gap:10px;min-height:60px}
+  .brand-mark{width:32px;height:32px}
+  .brand-text strong{font-size:14px}
+  .brand-text small{font-size:7.5px;letter-spacing:.1em}
+  .header-cta{padding:5px 11px;font-size:11.5px;min-height:34px;gap:4px}
+  .header-cta span[aria-hidden]{font-size:12px}
+  .hero{padding-top:26px}
+  .hero-title{font-size:clamp(68px,22vw,112px)}
+  .hero-actions{gap:10px 14px}
+  .lab-shell{border-radius:20px;box-shadow:6px 7px 0 var(--yellow),0 18px 40px rgba(0,0,0,.24)}
+  .router-pane{padding:15px 13px 16px;gap:11px}
+  .lab-chrome{padding:0 12px;gap:9px}
+  .lab-run-tag{display:none}
+  .overload-visual{padding:17px 14px 16px;border-radius:20px;box-shadow:5px 6px 0 var(--coral)}
+  .ov-head{margin-bottom:22px}
+  .try-list{grid-template-columns:minmax(0,1fr)}
+  .ov-fence-ribbon{display:none}
+  .ov-sign{padding:10px 8px 14px}
+  .ov-name{font-size:13px}
+  .ov-fence-main strong{font-size:17px}
+  .ov-base-signs{gap:9px;padding:0 4px}
+  .ov-fence{gap:8px;margin:-15px 2px 0;padding:16px 11px 11px}
+  .colon-card,.review-card{border-radius:20px}
+  .colon-stage{padding:24px 16px 22px}
+  .colon-side{padding:22px 16px}
+  .review-card{padding:22px 18px}
+  .share-visual{padding:10px 10px;gap:7px}
+  .sv-arrow small{display:none}
+  .sv-cell{padding:7px 9px;gap:6px}
+  .sv-cell em{display:none}
+  .analogy{padding:20px 18px 17px}
+  .an-art{padding:10px;gap:8px}
+  .cheat-card{border-radius:20px}
+  .cheat-grid{grid-template-columns:minmax(0,1fr);gap:16px}
+  .quiz-q-head{gap:9px}
+  .q-no{min-width:34px}
+  .footer-grid{gap:14px 20px}
+}
+@media (max-width:480px){
+  .chapter-nav{display:none}
+  .hero-meta{font-size:11.5px}
+  .hero-meta span+span::before{margin:0 6px}
+  .hero-art{padding:14px 6px 12px 2px}
+  .route-card{padding:15px 13px 13px;border-radius:20px;box-shadow:7px 8px 0 var(--ink)}
+  .art-stamp{width:76px;height:76px;right:0;top:-18px}
+  .art-stamp strong{font-size:12px}
+  .art-stamp small{font-size:6.5px}
+  .rc-head{font-size:8px}
+  .rc-led{font-size:9.5px}
+  .rc-value strong{font-size:32px}
+  .channel-row{gap:6px}
+  .router-hint{display:none}
+  .channel-switch{width:100%;justify-content:space-between}
+  .channel-btn{flex:1;justify-content:center;padding:5px 8px}
+  .route-tab{padding:8px 9px 7px}
+  .rt-name{font-size:11.5px}
+  .rt-expr{font-size:11.5px}
+  .r-console-head{font-size:8px;gap:6px}
+  .r-console-expr{font-size:8.5px}
+  .r-console-out{font-size:12px;padding:7px 12px 9px}
+  .r-why{font-size:12px;padding:10px 11px}
+  .lab-note{font-size:12px}
+  .fn-facts{gap:8px}
+  .fn-fact{padding:9px 10px}
+  .fn-fact strong{font-size:12px}
+  .review-q{padding:14px 15px}
+  .review-q a{margin-left:0}
+  .share-visual{grid-template-columns:auto minmax(0,1fr)}
+  .sv-arrow{display:none}
+  .an-art{height:112px}
+  .analogy h3{font-size:19px}
+  .quiz-scorebar{padding:11px 13px}
+  .quiz-reset{padding:4px 10px}
+  .quiz-option{padding:8px 10px;gap:8px}
+  .footer-top{margin-left:0}
+}
+
+/* ---------- 减少动效偏好 ---------- */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+}
+
+/* ---------- 05 速查表（追加样式） ---------- */
+.cheatsheet{padding-bottom:0}
+.lookup{margin:0 0 clamp(52px,7vw,84px);border:1.5px solid var(--ink);border-radius:22px;background:var(--white);box-shadow:6px 7px 0 var(--ink);overflow:hidden}
+.lookup-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;padding:16px 20px 13px;border-bottom:1.5px solid var(--ink);background:var(--mint-light)}
+.lookup-head .lh-title{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:15.5px;font-weight:900;letter-spacing:-.01em;line-height:1.5}
+.lh-tag{font-family:var(--font-mono);font-size:9px;letter-spacing:.08em;background:var(--ink);color:var(--yellow);padding:2px 7px;border-radius:5px;line-height:1.6;font-weight:700;white-space:nowrap}
+.lookup-head p{font-size:11.5px;line-height:1.7;color:var(--muted)}
+.lookup-scroll{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.lookup-scroll:focus-visible{outline-offset:-3px}
+.lookup table{width:100%;min-width:700px;border-collapse:collapse;text-align:left}
+.lookup th,.lookup td{padding:11px 13px;vertical-align:middle;border-bottom:1px dashed var(--line-strong);font-size:12px;line-height:1.7}
+.lookup thead th{font-family:var(--font-mono);font-size:9px;letter-spacing:.06em;font-weight:700;color:var(--muted);background:rgba(21,37,31,.035);border-bottom:1px solid var(--line-strong);white-space:nowrap}
+.lookup tbody tr:last-child td,.lookup tbody tr:last-child th{border-bottom:0}
+.lookup tbody th{padding-left:18px;min-width:128px;font-weight:800;font-size:12.5px}
+.lookup tbody th small{display:block;font-size:10.5px;font-weight:500;color:var(--muted);line-height:1.6}
+.lookup td code{font-family:var(--font-mono);font-size:11.5px;font-weight:700;color:var(--teal-deep);white-space:nowrap;letter-spacing:-.01em;line-height:1.6}
+.lookup td code + code{color:var(--ink-2);font-weight:600;margin-top:2px}
+.lookup td.code-pair code{display:block}
+.lookup .lk-dest{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-weight:700;font-size:11.5px;padding:2px 9px;border-radius:999px;line-height:1.65}
+.lookup .lk-dest--son{background:var(--mint);color:var(--teal-deep)}
+.lookup .lk-dest--base{background:var(--blush);color:var(--coral-deep)}
+.lookup .lk-val{font-family:var(--font-mono);font-weight:800;font-size:13.5px;line-height:1.5;white-space:nowrap}
+.lookup .lk-val--son{color:var(--teal-deep)}
+.lookup .lk-val--base{color:var(--coral-deep)}
+.lookup .lk-val small{display:block;font-family:var(--font-body);font-size:10px;font-weight:500;color:var(--muted);line-height:1.55;white-space:nowrap}
+.lookup tbody tr.lookup-extra td,.lookup tbody tr.lookup-extra th{background:var(--butter-light);border-top:1px solid var(--line-strong)}
+.lookup-foot{padding:10px 18px 12px;border-top:1px dashed var(--line-strong);font-size:11px;line-height:1.8;color:var(--muted);background:rgba(21,37,31,.018)}
+.lookup-foot code{background:rgba(21,37,31,.07);color:var(--teal-deep);padding:.02em .3em;border-radius:4px;font-size:.93em;white-space:nowrap}
+.lookup-foot b{color:var(--ink-2);font-weight:800}
+
+/* ---------- 小测结果区里的行内代码 ---------- */
+.quiz-result p code{background:rgba(21,37,31,.07);color:var(--teal-deep);padding:.02em .32em;border-radius:4px;font-size:.92em;white-space:nowrap}
+.quiz-explain:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ---------- 小屏速查表提示 ---------- */
+@media (max-width:700px){
+.lookup-head{align-items:flex-start;padding:14px 16px 12px}
+.lookup-head p{font-size:11px}
+.lookup-foot{padding:9px 14px 11px}
+}
+
+@media (prefers-reduced-motion:reduce){
+.r-path,.r-packet{transition:none !important}
+}
+
+</style>
+</head>
+<body id="top">
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="scroll-progress" aria-hidden="true"><span id="progressBar"></span></div>
+
+<header class="site-header">
+  <div class="nav-shell">
+    <a class="brand" href="#top" aria-label="同名，不同格 · 回到顶部">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-text"><strong>同名，不同格</strong><small>C++ LESSON NOTES</small></span>
+    </a>
+    <nav class="chapter-nav" aria-label="章节导航">
+      <a class="nav-link" href="#review"><span class="nav-num">00</span>复习</a>
+      <a class="nav-link" href="#router"><span class="nav-num">01</span>路由台</a>
+      <a class="nav-link" href="#colons"><span class="nav-num">02</span>双冒号</a>
+      <a class="nav-link" href="#overload"><span class="nav-num">03</span>同名函数</a>
+      <a class="nav-link" href="#analogies"><span class="nav-num">04</span>四个比喻</a>
+      <a class="nav-link" href="#quiz"><span class="nav-num">05</span>小测</a>
+    </nav>
+    <a class="header-cta" href="#router"><span>开始拨线</span><span aria-hidden="true">↘</span></a>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ================= HERO ================= -->
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <span class="hero-kicker"><span class="kicker-pip" aria-hidden="true"></span><span>第 50 讲 · C++ 继承</span><span class="kicker-slash" aria-hidden="true">/</span><span class="kicker-lesson">同名静态成员处理</span></span>
+          <h1 class="hero-title" id="heroTitle" aria-label="同名，不同格">
+            <span class="ht-row" aria-hidden="true"><span class="ht-han ht-han--coral">同</span><span class="ht-han ht-han--coral">名</span><span class="ht-comma">，</span></span>
+            <span class="ht-row ht-row--second" aria-hidden="true"><span class="ht-han">不</span><span class="ht-han">同</span><span class="ht-han ht-han--mark">格</span></span>
+          </h1>
+          <p class="hero-sub">同名先认<em>子类</em>，加个 <code>Base::</code> 才换道。</p>
+          <p class="hero-lead">父类那份 <b>static</b> 没有消失，只是被同名<strong>藏在了后面</strong>。这一课把「静态成员怎么访问」和「同名时听谁的」装进一台能亲手拨线的路由台——拨四次，比背十遍清楚。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#router">去拨第一条线 <span aria-hidden="true">→</span></a>
+            <a class="btn btn-quiet" href="#review">先复习 60 秒 static <span aria-hidden="true">↓</span></a>
+          </div>
+          <p class="hero-meta"><span>1 条核心规则</span><span>4 条访问路径</span><span>4 个生活比喻</span><span>4 道小测</span></p>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-stamp"><small>LESSON 50</small><strong>同名<br>≠ 同格</strong></div>
+          <div class="route-card">
+            <div class="rc-head"><span>ROUTE PREVIEW</span><span class="rc-led"><i></i>static 只有 1 份 · 按名字找门</span></div>
+            <div class="rc-query"><span class="rc-q-main">Son::m_A</span><span class="rc-q-op">→ 先敲子类的门</span></div>
+            <div class="rc-cells">
+              <div class="rc-cell rc-cell--son">
+                <div class="rc-cell-top"><span class="rc-badge">SON · 子类格</span><span class="rc-flag">✓ 命中</span></div>
+                <div class="rc-value"><span>m_A</span><span>=</span><strong>200</strong></div>
+                <div class="rc-foot">同名先找子类：这份直接应声。</div>
+              </div>
+              <div class="rc-cell rc-cell--base">
+                <div class="rc-cell-top"><span class="rc-badge">BASE · 父类格</span><span class="rc-flag">被同名挡住 · 还在</span></div>
+                <div class="rc-value"><span>m_A</span><span>=</span><strong>100</strong></div>
+                <div class="rc-foot">想拿它，得加一把作用域钥匙。</div>
+              </div>
+            </div>
+            <div class="rc-key"><span>钥匙</span><code>Base::</code><span>加上它，绕到父类格 → 100</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 00 复习 ================= -->
+  <section class="section review" id="review" aria-labelledby="reviewTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow"><span class="eyebrow-no">00</span>60 秒预热 · static 复习</span>
+        <h2 class="section-title" id="reviewTitle">先复习 <span class="hl">static</span>，<br>再拨同名这根线。</h2>
+        <p class="section-lede">同名静态成员并不玄，它只是把「继承里的同名隐藏」和「静态成员全类共享」叠在了一起。先把旧知识擦亮，后面的四条路才不容易走岔。</p>
+      </div>
+
+      <div class="review-grid">
+        <article class="review-card review-card--var">
+          <div class="rc-meta"><span>STATIC · DATA</span><span class="fact-tag">数据只此一份</span></div>
+          <h3>静态成员变量：全类只有<span class="hl-inline">一份</span>。</h3>
+          <div class="share-visual" aria-hidden="true">
+            <div class="sv-stack"><span>Son 对象</span><span>Son 对象</span></div>
+            <div class="sv-arrow">都访问 →<small>不是各存一份</small></div>
+            <div class="sv-cell"><div><small>共享格 · Son::m_A</small><strong>200</strong></div><em>只有 1 格</em></div>
+          </div>
+          <ul class="fact-list">
+            <li><span class="fl-no">1</span><div><strong>不管创建多少个对象，都用同一份数据。</strong><p>静态成员变量在静态存储区分配内存、程序启动前就存在，不属于某一个对象；改一次，所有对象看到的都跟着变。</p></div></li>
+            <li><span class="fl-no">2</span><div><strong>类内声明，类外初始化。</strong><p>类里写 <code>static int m_A;</code>；类外写 <code>int Base::m_A = 100;</code>。类外定义时不再写 static。</p></div></li>
+            <li><span class="fl-no">3</span><div><strong>既可以用对象访问，也可以用类名访问。</strong><p><code>s.m_A</code> 和 <code>Son::m_A</code> 找到的是同一格；静态成员不依赖某个对象存在。</p></div></li>
+          </ul>
+        </article>
+
+        <article class="review-card review-card--func">
+          <div class="rc-meta"><span>STATIC · FUNCTION</span><span class="fact-tag">同样共享 · 同样有边界</span></div>
+          <h3>静态成员函数：全类共享，<br>但只碰静态成员。</h3>
+          <div class="fn-facts">
+            <div class="fn-fact fn-fact--yes"><span>✓ 能访问</span><strong>静态成员变量</strong><small>例如 m_A</small></div>
+            <div class="fn-fact fn-fact--no"><span>✗ 不能访问</span><strong>非静态成员变量</strong><small>没有具体对象可依赖</small></div>
+          </div>
+          <ul class="fact-list">
+            <li><span class="fl-no">1</span><div><strong>所有对象共享同一份函数，只有一份实现。</strong><p>不会为每个对象复制一段 func 代码；调用它，也不需要先有对象。</p></div></li>
+            <li><span class="fl-no">2</span><div><strong>类内声明，类外实现。</strong><p>类里写 <code>static void func();</code>；类外写 <code>void Base::func() { ... }</code>，同样不再重复 static。</p></div></li>
+            <li><span class="fl-no">3</span><div><strong>同名重载也可以不止一个。</strong><p>本课里 Base 有 <code>func()</code> 和 <code>func(int a)</code>，Son 只写了无参 <code>func()</code>。后面会看到：子类同名一挡，父类整族都先被遮住。</p></div></li>
+          </ul>
+        </article>
+
+        <div class="review-q">
+          <span class="rq-mark" aria-hidden="true">?</span>
+          <p>先把最反直觉的问题放在这儿：子类里有同名 <strong>static</strong> 时，父类那份到底是被覆盖了，还是……？<code>Base::</code> 又像什么？带着问号，往下拨线。</p>
+          <a href="#router">去路由台找答案 <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 01 四路访问路由器 ================= -->
+  <section class="section lab-section" id="router" aria-labelledby="routerTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow"><span class="eyebrow-no">01</span>核心互动 · 四路访问路由器</span>
+        <h2 class="section-title" id="routerTitle">同一句调用，<span class="hl">箭头</span>会落在哪一格？</h2>
+        <p class="section-lede">先选频道：<strong>m_A</strong> 是数据，<strong>func()</strong> 是函数。再点四条访问路径中的任意一条，看表达式从 <strong>Son</strong> 进门、经过作用域闸、最后把箭头送到哪一格。<strong>眼睛跟着光点走一遍，比背十遍规则管用。</strong></p>
+      </div>
+
+      <div class="lab-shell">
+        <div class="lab-chrome">
+          <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="lab-file">lesson50.cpp</span>
+          <span class="lab-run-tag"><i aria-hidden="true"></i>输出已用 g++ 实测核对</span>
+        </div>
+        <div class="lab-grid">
+          <div class="code-pane">
+            <div class="code-pane-head"><span class="active-file">● lesson50.cpp</span><span>C++17 · 节选</span></div>
+            <div class="code-scroll" id="codeScroll" tabindex="0" role="region" aria-label="C++ 示例代码，可滚动查看">
+<pre class="code" aria-label="C++ 示例代码"><code><span class="code-line" data-line="1"><span class="ln" aria-hidden="true">01</span><span class="lc"><span class="tok-pre">#include &lt;iostream&gt;</span></span></span>
+<span class="code-line" data-line="2"><span class="ln" aria-hidden="true">02</span><span class="lc"><span class="tok-kw">using</span> <span class="tok-kw">namespace</span> <span class="tok-type">std</span>;</span></span>
+<span class="code-line" data-line="3"><span class="ln" aria-hidden="true">03</span><span class="lc"></span></span>
+<span class="code-line" data-line="4"><span class="ln" aria-hidden="true">04</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-type">Base</span></span></span>
+<span class="code-line" data-line="5"><span class="ln" aria-hidden="true">05</span><span class="lc">{</span></span>
+<span class="code-line" data-line="6"><span class="ln" aria-hidden="true">06</span><span class="lc"><span class="tok-kw">public</span>:</span></span>
+<span class="code-line" data-line="7"><span class="ln" aria-hidden="true">07</span><span class="lc">    <span class="tok-kw">static</span> <span class="tok-kw">int</span> <span class="tok-var">m_A</span>;</span></span>
+<span class="code-line" data-line="8"><span class="ln" aria-hidden="true">08</span><span class="lc"></span></span>
+<span class="code-line" data-line="9"><span class="ln" aria-hidden="true">09</span><span class="lc">    <span class="tok-kw">static</span> <span class="tok-kw">void</span> <span class="tok-fn">func</span>()</span></span>
+<span class="code-line" data-line="10"><span class="ln" aria-hidden="true">10</span><span class="lc">    {</span></span>
+<span class="code-line" data-line="11"><span class="ln" aria-hidden="true">11</span><span class="lc">        <span class="tok-obj">cout</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-str">"Base 的静态成员函数调用"</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-obj">endl</span>;</span></span>
+<span class="code-line" data-line="12"><span class="ln" aria-hidden="true">12</span><span class="lc">    }</span></span>
+<span class="code-line" data-line="13"><span class="ln" aria-hidden="true">13</span><span class="lc"></span></span>
+<span class="code-line" data-line="14"><span class="ln" aria-hidden="true">14</span><span class="lc">    <span class="tok-com">// 同名重载：也叫 func，只是多带一个参数</span></span></span>
+<span class="code-line" data-line="15"><span class="ln" aria-hidden="true">15</span><span class="lc">    <span class="tok-kw">static</span> <span class="tok-kw">void</span> <span class="tok-fn">func</span>(<span class="tok-kw">int</span> a)</span></span>
+<span class="code-line" data-line="16"><span class="ln" aria-hidden="true">16</span><span class="lc">    {</span></span>
+<span class="code-line" data-line="17"><span class="ln" aria-hidden="true">17</span><span class="lc">        <span class="tok-obj">cout</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-str">"Base 的静态成员函数调用（带参）a = "</span> <span class="tok-op">&lt;&lt;</span> a <span class="tok-op">&lt;&lt;</span> <span class="tok-obj">endl</span>;</span></span>
+<span class="code-line" data-line="18"><span class="ln" aria-hidden="true">18</span><span class="lc">    }</span></span>
+<span class="code-line" data-line="19"><span class="ln" aria-hidden="true">19</span><span class="lc">};</span></span>
+<span class="code-line" data-line="20"><span class="ln" aria-hidden="true">20</span><span class="lc"></span></span>
+<span class="code-line" data-line="21"><span class="ln" aria-hidden="true">21</span><span class="lc"><span class="tok-com">// 类内声明，类外初始化：不再写 static</span></span></span>
+<span class="code-line" data-line="22"><span class="ln" aria-hidden="true">22</span><span class="lc"><span class="tok-kw">int</span> <span class="tok-type">Base</span><span class="tok-op">::</span><span class="tok-var">m_A</span> = <span class="tok-num">100</span>;</span></span>
+<span class="code-line" data-line="23"><span class="ln" aria-hidden="true">23</span><span class="lc"></span></span>
+<span class="code-line" data-line="24"><span class="ln" aria-hidden="true">24</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-type">Son</span> : <span class="tok-kw">public</span> <span class="tok-type">Base</span></span></span>
+<span class="code-line" data-line="25"><span class="ln" aria-hidden="true">25</span><span class="lc">{</span></span>
+<span class="code-line" data-line="26"><span class="ln" aria-hidden="true">26</span><span class="lc"><span class="tok-kw">public</span>:</span></span>
+<span class="code-line" data-line="27"><span class="ln" aria-hidden="true">27</span><span class="lc">    <span class="tok-kw">static</span> <span class="tok-kw">int</span> <span class="tok-var">m_A</span>;</span></span>
+<span class="code-line" data-line="28"><span class="ln" aria-hidden="true">28</span><span class="lc"></span></span>
+<span class="code-line" data-line="29"><span class="ln" aria-hidden="true">29</span><span class="lc">    <span class="tok-kw">static</span> <span class="tok-kw">void</span> <span class="tok-fn">func</span>()</span></span>
+<span class="code-line" data-line="30"><span class="ln" aria-hidden="true">30</span><span class="lc">    {</span></span>
+<span class="code-line" data-line="31"><span class="ln" aria-hidden="true">31</span><span class="lc">        <span class="tok-obj">cout</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-str">"Son 的静态成员函数调用"</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-obj">endl</span>;</span></span>
+<span class="code-line" data-line="32"><span class="ln" aria-hidden="true">32</span><span class="lc">    }</span></span>
+<span class="code-line" data-line="33"><span class="ln" aria-hidden="true">33</span><span class="lc">};</span></span>
+<span class="code-line" data-line="34"><span class="ln" aria-hidden="true">34</span><span class="lc"></span></span>
+<span class="code-line" data-line="35"><span class="ln" aria-hidden="true">35</span><span class="lc"><span class="tok-kw">int</span> <span class="tok-type">Son</span><span class="tok-op">::</span><span class="tok-var">m_A</span> = <span class="tok-num">200</span>;</span></span>
+<span class="code-line" data-line="36"><span class="ln" aria-hidden="true">36</span><span class="lc"></span></span>
+<span class="code-line" data-line="37"><span class="ln" aria-hidden="true">37</span><span class="lc"><span class="tok-com">// 一、同名静态成员属性</span></span></span>
+<span class="code-line" data-line="38"><span class="ln" aria-hidden="true">38</span><span class="lc"><span class="tok-kw">void</span> <span class="tok-fn">test01</span>()</span></span>
+<span class="code-line" data-line="39"><span class="ln" aria-hidden="true">39</span><span class="lc">{</span></span>
+<span class="code-line" data-line="40"><span class="ln" aria-hidden="true">40</span><span class="lc">    <span class="tok-com">// 1. 通过对象访问</span></span></span>
+<span class="code-line" data-line="41"><span class="ln" aria-hidden="true">41</span><span class="lc">    <span class="tok-type">Son</span> s;</span></span>
+<span class="code-line" data-line="42"><span class="ln" aria-hidden="true">42</span><span class="lc">    <span class="tok-obj">cout</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-str">"Son 下 m_A = "</span> <span class="tok-op">&lt;&lt;</span> s.<span class="tok-var">m_A</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-obj">endl</span>;          <span class="tok-com">// 200</span></span></span>
+<span class="code-line" data-line="43"><span class="ln" aria-hidden="true">43</span><span class="lc">    <span class="tok-obj">cout</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-str">"Base 下 m_A = "</span> <span class="tok-op">&lt;&lt;</span> s.<span class="tok-type">Base</span><span class="tok-op">::</span><span class="tok-var">m_A</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-obj">endl</span>;   <span class="tok-com">// 100</span></span></span>
+<span class="code-line" data-line="44"><span class="ln" aria-hidden="true">44</span><span class="lc"></span></span>
+<span class="code-line" data-line="45"><span class="ln" aria-hidden="true">45</span><span class="lc">    <span class="tok-com">// 2. 通过类名访问</span></span></span>
+<span class="code-line" data-line="46"><span class="ln" aria-hidden="true">46</span><span class="lc">    <span class="tok-obj">cout</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-str">"Son 下 m_A = "</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-type">Son</span><span class="tok-op">::</span><span class="tok-var">m_A</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-obj">endl</span>;           <span class="tok-com">// 200</span></span></span>
+<span class="code-line" data-line="47"><span class="ln" aria-hidden="true">47</span><span class="lc">    <span class="tok-obj">cout</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-str">"Base 下 m_A = "</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-type">Son</span><span class="tok-op">::</span><span class="tok-type">Base</span><span class="tok-op">::</span><span class="tok-var">m_A</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-obj">endl</span>;    <span class="tok-com">// 100</span></span></span>
+<span class="code-line" data-line="48"><span class="ln" aria-hidden="true">48</span><span class="lc"></span></span>
+<span class="code-line" data-line="49"><span class="ln" aria-hidden="true">49</span><span class="lc">    <span class="tok-com">// 补充：直接报父类门牌，也能拿到 100</span></span></span>
+<span class="code-line" data-line="50"><span class="ln" aria-hidden="true">50</span><span class="lc">    <span class="tok-obj">cout</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-str">"Base 下 m_A = "</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-type">Base</span><span class="tok-op">::</span><span class="tok-var">m_A</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-obj">endl</span>;         <span class="tok-com">// 100</span></span></span>
+<span class="code-line" data-line="51"><span class="ln" aria-hidden="true">51</span><span class="lc">}</span></span>
+<span class="code-line" data-line="52"><span class="ln" aria-hidden="true">52</span><span class="lc"></span></span>
+<span class="code-line" data-line="53"><span class="ln" aria-hidden="true">53</span><span class="lc"><span class="tok-com">// 二、同名静态成员函数</span></span></span>
+<span class="code-line" data-line="54"><span class="ln" aria-hidden="true">54</span><span class="lc"><span class="tok-kw">void</span> <span class="tok-fn">test02</span>()</span></span>
+<span class="code-line" data-line="55"><span class="ln" aria-hidden="true">55</span><span class="lc">{</span></span>
+<span class="code-line" data-line="56"><span class="ln" aria-hidden="true">56</span><span class="lc">    <span class="tok-com">// 1. 通过对象访问</span></span></span>
+<span class="code-line" data-line="57"><span class="ln" aria-hidden="true">57</span><span class="lc">    <span class="tok-type">Son</span> s;</span></span>
+<span class="code-line" data-line="58"><span class="ln" aria-hidden="true">58</span><span class="lc">    s.<span class="tok-fn">func</span>();            <span class="tok-com">// Son 的静态成员函数调用</span></span></span>
+<span class="code-line" data-line="59"><span class="ln" aria-hidden="true">59</span><span class="lc">    s.<span class="tok-type">Base</span><span class="tok-op">::</span><span class="tok-fn">func</span>();      <span class="tok-com">// Base 的静态成员函数调用</span></span></span>
+<span class="code-line" data-line="60"><span class="ln" aria-hidden="true">60</span><span class="lc"></span></span>
+<span class="code-line" data-line="61"><span class="ln" aria-hidden="true">61</span><span class="lc">    <span class="tok-com">// 2. 通过类名访问</span></span></span>
+<span class="code-line" data-line="62"><span class="ln" aria-hidden="true">62</span><span class="lc">    <span class="tok-type">Son</span><span class="tok-op">::</span><span class="tok-fn">func</span>();         <span class="tok-com">// Son 的静态成员函数调用</span></span></span>
+<span class="code-line" data-line="63"><span class="ln" aria-hidden="true">63</span><span class="lc">    <span class="tok-type">Son</span><span class="tok-op">::</span><span class="tok-type">Base</span><span class="tok-op">::</span><span class="tok-fn">func</span>();   <span class="tok-com">// Base 的静态成员函数调用</span></span></span>
+<span class="code-line" data-line="64"><span class="ln" aria-hidden="true">64</span><span class="lc"></span></span>
+<span class="code-line" data-line="65"><span class="ln" aria-hidden="true">65</span><span class="lc">    <span class="tok-com">// Son::func(100);      // 错：被 Son::func() 隐藏，编译不过</span></span></span>
+<span class="code-line" data-line="66"><span class="ln" aria-hidden="true">66</span><span class="lc">    <span class="tok-type">Son</span><span class="tok-op">::</span><span class="tok-type">Base</span><span class="tok-op">::</span><span class="tok-fn">func</span>(<span class="tok-num">100</span>);   <span class="tok-com">// 对：加作用域，调到 Base 的带参重载</span></span></span>
+<span class="code-line" data-line="67"><span class="ln" aria-hidden="true">67</span><span class="lc">}</span></span>
+<span class="code-line" data-line="68"><span class="ln" aria-hidden="true">68</span><span class="lc"></span></span>
+<span class="code-line" data-line="69"><span class="ln" aria-hidden="true">69</span><span class="lc"><span class="tok-kw">int</span> <span class="tok-fn">main</span>()</span></span>
+<span class="code-line" data-line="70"><span class="ln" aria-hidden="true">70</span><span class="lc">{</span></span>
+<span class="code-line" data-line="71"><span class="ln" aria-hidden="true">71</span><span class="lc">    <span class="tok-fn">test01</span>();</span></span>
+<span class="code-line" data-line="72"><span class="ln" aria-hidden="true">72</span><span class="lc">    <span class="tok-fn">test02</span>();</span></span>
+<span class="code-line" data-line="73"><span class="ln" aria-hidden="true">73</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-num">0</span>;</span></span>
+<span class="code-line" data-line="74"><span class="ln" aria-hidden="true">74</span><span class="lc">}</span></span>
+</code></pre>
+            </div>
+          </div>
+
+          <div class="router-pane">
+            <div class="channel-row">
+              <div class="channel-switch" role="group" aria-label="选择要路由的成员类型">
+                <button class="channel-btn is-active" type="button" data-channel="var" aria-pressed="true"><i class="ch-dot" aria-hidden="true"></i><span>数据频道</span><code>m_A</code></button>
+                <button class="channel-btn" type="button" data-channel="func" aria-pressed="false"><i class="ch-dot" aria-hidden="true"></i><span>函数频道</span><code>func()</code></button>
+              </div>
+              <span class="router-hint">ROUTER · 四路访问</span>
+            </div>
+
+            <div class="route-tabs" role="group" aria-label="选择访问路径">
+              <button class="route-tab is-active" type="button" data-route="obj" data-expr-var="s.m_A" data-expr-func="s.func()" aria-pressed="true">
+                <span class="rt-top"><span class="rt-no">01</span><span class="rt-name">对象直呼</span><span class="rt-arrow" aria-hidden="true">→</span></span>
+                <code class="rt-expr">s.m_A</code>
+              </button>
+              <button class="route-tab" type="button" data-route="cls" data-expr-var="Son::m_A" data-expr-func="Son::func()" aria-pressed="false">
+                <span class="rt-top"><span class="rt-no">02</span><span class="rt-name">子类名直呼</span><span class="rt-arrow" aria-hidden="true">→</span></span>
+                <code class="rt-expr">Son::m_A</code>
+              </button>
+              <button class="route-tab" type="button" data-route="objScope" data-expr-var="s.Base::m_A" data-expr-func="s.Base::func()" aria-pressed="false">
+                <span class="rt-top"><span class="rt-no">03</span><span class="rt-name">对象 + 作用域</span><span class="rt-arrow" aria-hidden="true">→</span></span>
+                <code class="rt-expr">s.Base::m_A</code>
+              </button>
+              <button class="route-tab" type="button" data-route="clsScope" data-expr-var="Son::Base::m_A" data-expr-func="Son::Base::func()" aria-pressed="false">
+                <span class="rt-top"><span class="rt-no">04</span><span class="rt-name">类名套类名</span><span class="rt-arrow" aria-hidden="true">→</span></span>
+                <code class="rt-expr">Son::Base::m_A</code>
+              </button>
+            </div>
+
+            <div class="r-stage" id="rStage" role="img" aria-label="访问路径示意：调用从 Son 进门，经作用域闸，落到 Son 格或 Base 格。详细结果见下方运行结果与说明。">
+              <svg class="r-arrows" id="rSvg" aria-hidden="true" focusable="false">
+                <defs>
+                  <marker id="rArrowHead" viewBox="0 0 12 12" refX="10.2" refY="6" markerWidth="10.5" markerHeight="10.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+                    <path d="M 0.8 0.9 L 11 6 L 0.8 11.1 L 3.4 6 Z" fill="#0f7b6a"></path>
+                  </marker>
+                </defs>
+                <path class="r-path" id="rPathA" d=""></path>
+                <path class="r-path" id="rPathB" d=""></path>
+                <circle class="r-packet" id="rPacket" r="5.5" cx="-20" cy="-20" fill="#0f7b6a"></circle>
+              </svg>
+
+              <div class="r-origin" id="rOrigin">
+                <span class="r-label">发起调用</span>
+                <strong id="rOriginExpr">s.m_A</strong>
+              </div>
+
+              <div class="r-gate" id="rGate">
+                <span class="r-label">作用域闸</span>
+                <div class="gate-body">
+                  <span class="gate-led" aria-hidden="true"></span>
+                  <span id="rGateTitle">没写 Base::</span>
+                  <span id="rGateSub">直行 · 只认 Son</span>
+                </div>
+              </div>
+
+              <div class="r-cells">
+                <div class="r-cell r-cell--son is-hit" id="cellSon">
+                  <div class="r-cell-inner">
+                    <div class="r-cell-head"><span class="r-badge">SON · 子类格</span><span class="r-state is-hit-state" id="stateSon">✓ 落点在这</span></div>
+                    <div class="r-cell-main" id="mainSon"></div>
+                    <div class="r-cell-foot">由 Son 声明 · 全类只此 1 份</div>
+                  </div>
+                </div>
+                <div class="r-cell r-cell--base" id="cellBase">
+                  <div class="r-cell-inner">
+                    <div class="r-cell-head"><span class="r-badge">BASE · 父类格</span><span class="r-state" id="stateBase">被隐藏 · 还在</span></div>
+                    <div class="r-cell-main" id="mainBase"></div>
+                    <div class="r-cell-foot">由 Base 声明 · 同一份，别被“隐藏”两个字骗了</div>
+                  </div>
+                  <div class="r-veil" aria-hidden="true">
+                    <span class="veil-tag">同名遮挡</span>
+                    <span class="veil-line">Son::<span id="veilName">m_A</span> 挡在前面</span>
+                    <span class="veil-line">加上 Base:: 才放行</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="r-console" aria-live="polite">
+              <div class="r-console-head"><span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>运行结果 · g++ 实测</span><span class="r-console-expr" id="rConsoleExpr">cout &lt;&lt; s.m_A &lt;&lt; endl;</span></div>
+              <div class="r-console-out"><span class="prompt" aria-hidden="true">▸</span><span id="rConsoleOut">200</span></div>
+            </div>
+
+            <p class="r-why" id="rWhy"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="lab-notes">
+        <p class="lab-note"><span class="note-mark" aria-hidden="true">i</span><span><b>父类格不是空的：</b>四条路径全点一遍，Base 的格只在带 <code>Base::</code> 的两条路上亮起；不写作用域时，它只是被同名挡住，并没有被删掉。</span></p>
+        <p class="lab-note"><span class="note-mark" aria-hidden="true">i</span><span><b>还能更省：</b><code>Base::m_A</code> 也能直接拿到 100，相当于不走 Son、直接报父类门牌；<code>Son::Base::m_A</code> 只是把路径写全。</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 02 双冒号 ================= -->
+  <section class="section colons-section" id="colons" aria-labelledby="colonsTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow"><span class="eyebrow-no">02</span>语法显微镜 · 双冒号</span>
+        <h2 class="section-title" id="colonsTitle">两个 <span class="hl">::</span>，<br>各管一扇门。</h2>
+        <p class="section-lede">看到 <code>Son::Base::m_A</code> 别慌，它只是把「从哪个类进门」和「进到哪一层作用域」写全了。老师原话：第一个 <code>::</code> 代表通过类名访问，第二个 <code>::</code> 代表访问父类作用域。</p>
+      </div>
+
+      <div class="colon-card">
+        <div class="colon-stage">
+          <div class="colon-line" role="img" aria-label="表达式 Son 双冒号 Base 双冒号 m_A：第一个双冒号负责通过子类名 Son 进门，第二个双冒号负责把作用域切到父类 Base。">
+            <span class="cg cg--a"><span class="cg-chars" aria-hidden="true"><span class="cg-tok">Son</span><span class="cg-op">::</span></span><span class="cg-bar" aria-hidden="true"></span><span class="cg-pin" aria-hidden="true">1</span></span>
+            <span class="cg cg--b"><span class="cg-chars" aria-hidden="true"><span class="cg-tok">Base</span><span class="cg-op">::</span></span><span class="cg-bar" aria-hidden="true"></span><span class="cg-pin" aria-hidden="true">2</span></span>
+            <span class="cg cg--m"><span class="cg-chars" aria-hidden="true"><span class="cg-tok">m_A</span></span></span>
+          </div>
+
+          <div class="colon-legend">
+            <div class="cl cl--a">
+              <span class="cl-no" aria-hidden="true">1</span>
+              <div><strong>第一个 <code>::</code>：通过类名 Son 访问。</strong><p>先敲 Son 这扇门，告诉编译器「从子类这一侧找起」。数据写 <code>Son::m_A</code>、函数写 <code>Son::func()</code>，都是这个路子，和用对象 <code>s</code> 访问等价。</p></div>
+            </div>
+            <div class="cl cl--b">
+              <span class="cl-no" aria-hidden="true">2</span>
+              <div><strong>第二个 <code>::</code>：切到父类 Base 的作用域。</strong><p>Base 后面这个 <code>::</code> 表示「把查找范围拨到父类」，于是 <code>m_A</code> 去 Base 那一格找，拿到 100。只写一次 <code>Base::m_A</code> 也通——直接报父类门牌，只是没把 Son 写出来。</p></div>
+            </div>
+          </div>
+
+          <div class="colon-caption"><span class="cc-arrow" aria-hidden="true">↳</span><span><strong>一句话拆完：</strong>「站在 <code>[Son]</code> 这一层，点名去 <code>[Base]</code> 作用域里，找 <code>m_A</code>。」把 <code>Base::</code> 拿掉，就退回只找 Son 的 <code>Son::m_A</code>。</span></div>
+        </div>
+
+        <aside class="colon-side" aria-label="双冒号写法与落点">
+          <h3>写法不止一种，落点看作用域。</h3>
+          <div class="mini-route">
+            <div class="mr-top"><code>Son::m_A</code><span class="mr-arrow" aria-hidden="true">→</span><span class="mr-dest mr-dest--son">Son 格 · 200</span></div>
+            <p>只写一个作用域，默认落在 Son。</p>
+          </div>
+          <div class="mini-route">
+            <div class="mr-top"><code>s.Base::m_A</code><span class="mr-arrow" aria-hidden="true">→</span><span class="mr-dest mr-dest--base">Base 格 · 100</span></div>
+            <p>对象进门后，<code>Base::</code> 把作用域拨到父类。</p>
+          </div>
+          <div class="mini-route">
+            <div class="mr-top"><code>Son::Base::m_A</code><span class="mr-arrow" aria-hidden="true">→</span><span class="mr-dest mr-dest--base">Base 格 · 100</span></div>
+            <p>类名套类名：<code>Son::</code> 进门，<code>Base::</code> 换层。</p>
+          </div>
+          <div class="mini-route mini-route--note">
+            <div class="mr-top"><code>Base::m_A</code><span class="mr-arrow" aria-hidden="true">→</span><span class="mr-dest mr-dest--base">Base 格 · 100</span></div>
+            <p>老师补充：直接报父类门牌同样可以，结果和 <code>Son::Base::m_A</code> 一样。</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 03 同名函数与重载 ================= -->
+  <section class="section overload-section" id="overload" aria-labelledby="overloadTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow"><span class="eyebrow-no">03</span>加练一步 · 同名函数与重载</span>
+        <h2 class="section-title" id="overloadTitle">挡在前面的，是<span class="hl">整族同名函数</span>。</h2>
+        <p class="section-lede">变量只有一个名字，函数却可能同名重载。<strong>只要子类声明了同名函数，父类所有同名函数就一起被隐藏</strong>——不是只藏同参数的那一个。加 <code>Base::</code> 才能把整族放回来。</p>
+      </div>
+
+      <div class="overload-grid">
+        <div class="overload-visual" id="overloadVisual" data-state="idle">
+          <div class="ov-head"><span>FUNCTION WALL · 名字一览</span><span>Base 的整族同名牌</span></div>
+          <div class="ov-wall">
+            <div class="ov-base-signs">
+              <div class="ov-sign" data-sign="base0"><span class="ov-owner">Base · 无参</span><span class="ov-name">func()</span><span class="ov-desc">输出：Base 的静态成员函数调用</span></div>
+              <div class="ov-sign" data-sign="baseInt"><span class="ov-owner">Base · 带参重载</span><span class="ov-name">func(int a)</span><span class="ov-desc">输出带参版，a = 100</span></div>
+            </div>
+            <div class="ov-fence">
+              <span class="ov-fence-tape">SON · 同名挡板</span>
+              <div class="ov-fence-main"><span class="ov-owner">Son · 子类只写了这一个</span><strong>func()</strong><small>裸名 func 一查到这里就停下</small></div>
+              <span class="ov-fence-ribbon">Base 整族<br>先被挡住</span>
+            </div>
+          </div>
+          <p class="ov-legend" id="ovLegend">墙后是 Base 的 func() 和 func(int a)。右边点一句调用，看 Son 的挡板是放行、报错，还是让路。</p>
+        </div>
+
+        <div class="overload-play">
+          <div class="op-head">
+            <span class="op-step">TRY IT</span>
+            <h3>哪句能调到 Base 的带参版？</h3>
+            <p>假设作用域里已经写好 <code>Son s;</code>。点一句调用，看编译器放不放行。</p>
+          </div>
+          <div class="try-list" role="group" aria-label="选择一句函数调用">
+            <button class="try-btn is-active" type="button" data-try="son0" aria-pressed="true"><code>Son::func();</code><span>类名直呼 · 无参</span></button>
+            <button class="try-btn" type="button" data-try="sonInt" aria-pressed="false"><code>Son::func(100);</code><span>类名直呼 · 想调带参版</span></button>
+            <button class="try-btn" type="button" data-try="baseInt" aria-pressed="false"><code>Son::Base::func(100);</code><span>类名套类名 · 带参</span></button>
+            <button class="try-btn" type="button" data-try="objBaseInt" aria-pressed="false"><code>s.Base::func(100);</code><span>对象 + 作用域 · 带参</span></button>
+          </div>
+
+          <div class="verdict" id="verdict" data-state="pass" role="status" aria-live="polite">
+            <div class="verdict-head"><span class="verdict-led" aria-hidden="true"></span><strong id="verdictTitle">通过 · 调到了 Son 自己的 func()</strong><span class="verdict-status" id="verdictStatus">PASS</span></div>
+            <p class="verdict-body" id="verdictBody"></p>
+            <div class="verdict-term"><span class="vt-prompt" id="verdictPrompt">./lesson50 ▸</span><pre><code id="verdictCode"></code></pre></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rule-pin"><span class="pin-mark" aria-hidden="true">!</span><span><strong>规则钉牢：</strong>子类同名成员会<b>隐藏</b>父类同名成员，<b>不写作用域就只用子类的</b>；加作用域可以调到父类的。函数更狠：<b>同名一挡，连同全部重载一起隐藏</b>。隐藏只是「裸名先被拦下」，不是「删掉了」。</span></div>
+      <p class="back-to-router"><a href="#router" data-goto-channel="func">↑ 回路由台，切到「函数频道」把四条路再走一遍</a></p>
+    </div>
+  </section>
+
+  <!-- ================= 04 生活比喻 ================= -->
+  <section class="section analogies" id="analogies" aria-labelledby="analogiesTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow"><span class="eyebrow-no">04</span>四个生活比喻 · 把规则记成画面</span>
+        <h2 class="section-title" id="analogiesTitle">不用背术语，<br>记住这<span class="hl">四幅画</span>。</h2>
+        <p class="section-lede">每个比喻只负责一条规则。以后写代码卡住时，先想想画面，再写双冒号，答案往往自己会冒出来。</p>
+      </div>
+
+      <div class="analogy-grid">
+        <article class="analogy analogy--coffee">
+          <div class="analogy-top"><span class="an-no" aria-hidden="true">01</span><span class="an-rule">比喻 · 共享一份</span></div>
+          <h3>公司只有一台咖啡机</h3>
+          <p>不管有多少位同事，全公司就这一台咖啡机，煮出来的都是同一壶。中午谁按了一下，下午来的人接到的也是这一壶——这就是 <code>static</code>：<strong>所有对象共享同一份数据，不随对象复制。</strong></p>
+          <div class="an-art" aria-hidden="true">
+            <div class="art-tags"><span>Son 对象</span><span>Son 对象</span><span>Son 对象</span></div>
+            <div class="art-flow">→<small>都来接</small></div>
+            <div class="art-machine"><strong>1</strong><span>共享格</span></div>
+          </div>
+          <p class="an-map"><span>对应</span><code>int Son::m_A = 200; 全类仅此 1 格；用对象或用类名访问，找的都是它</code></p>
+        </article>
+
+        <article class="analogy analogy--desk">
+          <div class="analogy-top"><span class="an-no" aria-hidden="true">02</span><span class="an-rule">比喻 · 同名先找近的</span></div>
+          <h3>两个同名前台，外面的先应声</h3>
+          <p>Son 公司门口挂着一块 <code>m_A</code> 的牌子，里面 Base 公司也挂了一块，写着 100。你只喊「找 m_A」，<strong>先应声的一定是外面的 Son</strong>，递来 200。想找里面那位，得说清「Base 公司的」——这就是作用域。</p>
+          <div class="an-art an-art--desk" aria-hidden="true">
+            <div class="art-shout">找 m_A！<small>外面的先应声</small></div>
+            <div class="art-desk art-desk--base"><span>BASE · 里面</span><strong>100</strong></div>
+            <div class="art-desk art-desk--son"><span>SON · 外面</span><strong>200</strong><em>先找到我</em></div>
+          </div>
+          <p class="an-map"><span>对应</span><code>s.m_A / Son::m_A 先查子类；s.Base::m_A 加作用域才找到父类</code></p>
+        </article>
+
+        <article class="analogy analogy--contacts">
+          <div class="analogy-top"><span class="an-no" aria-hidden="true">03</span><span class="an-rule">比喻 · 写清部门</span></div>
+          <h3>通讯录里有两个「小明」</h3>
+          <p>通讯录里有两位小明：一位在「销售部」，一位在「技术部」。你直接说「找小明」，先翻到的是销售部那位；想找技术部那位，要说<strong>「技术部的小明」</strong>。父类那份没被删，只是要写清部门。</p>
+          <div class="an-art an-art--contacts" aria-hidden="true">
+            <div class="art-contact"><i></i><div><strong>小明</strong><span>Son · 销售部</span></div><b>先找到</b></div>
+            <div class="art-contact art-contact--base"><i></i><div><strong>小明</strong><span>Base · 技术部</span></div><b>写部门才找到</b></div>
+          </div>
+          <p class="an-map"><span>对应</span><code>裸名 → 子类；Base::m_A 或 Son::Base::m_A → 点名父类作用域</code></p>
+        </article>
+
+        <article class="analogy analogy--chain">
+          <div class="analogy-top"><span class="an-no" aria-hidden="true">04</span><span class="an-rule">比喻 · 一挡挡整排</span></div>
+          <h3>连锁店的新招牌，挡住总店整排招牌</h3>
+          <p>子类店门口挂了一块「<code>func</code>」招牌。顾客只认招牌名，看见这一块就进门了——<strong>总店后面一整排同名招牌</strong>（无参的、带参的）全被挡在视线外。想找总店那排，得指明「去 Base 总店」。</p>
+          <div class="an-art an-art--signs" aria-hidden="true">
+            <div class="art-signback" style="transform:none"><span>func()</span><span>func(int a)</span></div>
+            <div class="art-signfront" style="margin-top:-12px"><span>SON · 门口</span><strong>func()</strong><em>只写了这块</em></div>
+          </div>
+          <p class="an-map"><span>对应</span><code>Son::func(100) 编译报错；Son::Base::func(100) / s.Base::func(100) 才通过</code></p>
+        </article>
+      </div>
+
+      <div class="analogy-foot">
+        <span>四个比喻串成一句：机器共享、门牌先近后远、钥匙能换部门、挡板挡住整排。</span>
+        <a href="#router">回路由台，亲手验证一次 ↑</a>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ================= 05 一页小抄 ================= -->
+  <section class="section cheatsheet" id="cheatsheet" aria-labelledby="cheatTitle">
+    <div class="wrap">
+      <div class="cheat-card">
+        <div class="cheat-head">
+          <span class="eyebrow"><span class="eyebrow-no">05</span>一页小抄 · 带走这四句</span>
+          <h2 id="cheatTitle">考前扫一眼，<br>规则不打架。</h2>
+        </div>
+        <div class="cheat-grid">
+          <div class="cheat-item">
+            <span class="ci-no" aria-hidden="true">01</span>
+            <h3>访问：先看有没有 <code>Base::</code></h3>
+            <p>对象 <code>s.m_A</code> 或类名 <code>Son::m_A</code>，裸名先落 <b>Son 格 · 200</b>。想拿父类的 100，要写 <code>s.Base::m_A</code>、<code>Son::Base::m_A</code>，或者直接 <code>Base::m_A</code>。</p>
+          </div>
+          <div class="cheat-item">
+            <span class="ci-no" aria-hidden="true">02</span>
+            <h3>隐藏：不是删除</h3>
+            <p>子类同名成员会<b>隐藏</b>父类同名成员，父类那份还在，只是裸名先被 Son 挡住。加了 <code>Base::</code> 就能绕过遮挡，拿到父类格。</p>
+          </div>
+          <div class="cheat-item">
+            <span class="ci-no" aria-hidden="true">03</span>
+            <h3>同名函数：一挡挡整族</h3>
+            <p>Son 只写了 <code>func()</code>，却把 Base 的 <code>func()</code> 和带参重载 <code>func(int a)</code> 一起藏了。<code>Son::func(100)</code> 编译报错；加 <code>Base::</code> 才放行。</p>
+          </div>
+          <div class="cheat-item">
+            <span class="ci-no" aria-hidden="true">04</span>
+            <h3>静态：全类共享一份</h3>
+            <p>静态成员属于类，不属于某个对象：<b>不管创建多少个对象，只有一格</b>。对象和类名访问的是同一份；类内声明、类外初始化，类外不再写 <code>static</code>。</p>
+          </div>
+        </div>
+        <p class="cheat-slogan">同名先认<span>子类</span>，<br>加个 <span>Base::</span> 才换道。</p>
+      </div>
+
+      <div class="lookup" aria-labelledby="lookupTitle">
+        <div class="lookup-head">
+          <div class="lh-title"><span class="lh-tag">LOOKUP</span><span id="lookupTitle">四路速查：把两栏结果对一遍</span></div>
+          <p>手机可左右滑动表格 · 结果均用 g++ 实测</p>
+        </div>
+        <div class="lookup-scroll" tabindex="0" role="region" aria-label="四路访问速查表，可横向滚动">
+          <table>
+            <caption class="sr-only">同名静态成员 m_A 与同名静态函数 func 的四路访问结果对照表</caption>
+            <thead>
+              <tr><th scope="col">访问方式</th><th scope="col">写法（数据 / 函数）</th><th scope="col">落点</th><th scope="col">m_A 的结果</th><th scope="col">func() 的结果</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">对象直呼<small>用 Son 的对象 s</small></th>
+                <td class="code-pair"><code>s.m_A</code><code>s.func()</code></td>
+                <td><span class="lk-dest lk-dest--son">Son 格 · 子类</span></td>
+                <td><span class="lk-val lk-val--son">200</span></td>
+                <td><span class="lk-val lk-val--son">Son 无参版</span></td>
+              </tr>
+              <tr>
+                <th scope="row">子类名直呼<small>通过 Son 类名</small></th>
+                <td class="code-pair"><code>Son::m_A</code><code>Son::func()</code></td>
+                <td><span class="lk-dest lk-dest--son">Son 格 · 子类</span></td>
+                <td><span class="lk-val lk-val--son">200</span></td>
+                <td><span class="lk-val lk-val--son">Son 无参版</span></td>
+              </tr>
+              <tr>
+                <th scope="row">对象 + 作用域<small>Base:: 点名父类</small></th>
+                <td class="code-pair"><code>s.Base::m_A</code><code>s.Base::func()</code></td>
+                <td><span class="lk-dest lk-dest--base">Base 格 · 父类</span></td>
+                <td><span class="lk-val lk-val--base">100</span></td>
+                <td><span class="lk-val lk-val--base">Base 无参版</span></td>
+              </tr>
+              <tr>
+                <th scope="row">类名套类名<small>Son 进门，Base:: 换层</small></th>
+                <td class="code-pair"><code>Son::Base::m_A</code><code>Son::Base::func()</code></td>
+                <td><span class="lk-dest lk-dest--base">Base 格 · 父类</span></td>
+                <td><span class="lk-val lk-val--base">100</span></td>
+                <td><span class="lk-val lk-val--base">Base 无参版</span></td>
+              </tr>
+              <tr class="lookup-extra">
+                <th scope="row">补充：直接报父类门牌<small>老师补充的写法</small></th>
+                <td class="code-pair"><code>Base::m_A</code><code>Base::func()</code></td>
+                <td><span class="lk-dest lk-dest--base">Base 格 · 父类</span></td>
+                <td><span class="lk-val lk-val--base">100</span></td>
+                <td><span class="lk-val lk-val--base">Base 无参版</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="lookup-foot"><b>函数结果怎么读：</b><code>func()</code> 一栏指无参版。Son 无参版输出「Son 的静态成员函数调用」，Base 无参版输出「Base 的静态成员函数调用」。带参重载只有 Base 有：<code>func(int a)</code> 输出 <code>a = 100</code>；裸名 <code>Son::func(100)</code> 与 <code>s.func(100)</code> 都会编译报错，写 <code>Son::Base::func(100)</code> 或 <code>s.Base::func(100)</code> 才调到。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 06 四题小测 ================= -->
+  <section class="section quiz-section" id="quiz" aria-labelledby="quizTitle">
+    <div class="wrap">
+      <div class="section-head quiz-head">
+        <span class="eyebrow"><span class="eyebrow-no">06</span>四题小测 · 选错也解释</span>
+        <h2 class="section-title" id="quizTitle">最后一关，<span class="hl">四题点亮</span>。</h2>
+        <p class="section-lede">每题只有一个正确答案，选对选错都会立刻给出原因。选错不扣分，可以换个选项再试；真正选对，这一题才计分。</p>
+      </div>
+
+      <div class="quiz-shell">
+        <div class="quiz-scorebar">
+          <div class="qs-left"><span class="qs-label">已点亮</span><span id="quizScore">0</span><span class="qs-total">/ 4</span></div>
+          <div class="qs-right"><span class="qs-tries">已尝试 <b id="quizTries">0</b> 次</span><button class="quiz-reset" type="button" id="quizReset">↺ 重新来一遍</button></div>
+        </div>
+
+        <div class="quiz-list" id="quizList">
+          <article class="quiz-item" data-q="q1" data-answered="false">
+            <div class="quiz-q-head">
+              <span class="q-no" aria-hidden="true">Q1</span>
+              <h3 class="quiz-question" id="q1title">对象 <code>s</code> 的类型是 <code>Son</code>，执行 <code>cout &lt;&lt; s.m_A &lt;&lt; endl;</code> 会输出什么？</h3>
+            </div>
+            <div class="quiz-options" role="group" aria-labelledby="q1title">
+              <button class="quiz-option" type="button" data-q="q1" data-opt="A" aria-pressed="false"><span class="qo-key" aria-hidden="true">A</span><span class="qo-text qo-text--cn">100，父类先声明，所以先找到它</span><span class="qo-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-q="q1" data-opt="B" aria-pressed="false"><span class="qo-key" aria-hidden="true">B</span><span class="qo-text qo-text--cn">200，先查到 Son 自己的 m_A</span><span class="qo-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-q="q1" data-opt="C" aria-pressed="false"><span class="qo-key" aria-hidden="true">C</span><span class="qo-text qo-text--cn">编译报错，因为 m_A 同名了</span><span class="qo-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-q="q1" data-opt="D" aria-pressed="false"><span class="qo-key" aria-hidden="true">D</span><span class="qo-text qo-text--cn">100 和 200 都会输出，各打印一遍</span><span class="qo-mark" aria-hidden="true"></span></button>
+            </div>
+            <div class="quiz-explain" id="q1explain" role="status" aria-live="polite" tabindex="-1" hidden></div>
+          </article>
+
+          <article class="quiz-item" data-q="q2" data-answered="false">
+            <div class="quiz-q-head">
+              <span class="q-no" aria-hidden="true">Q2</span>
+              <h3 class="quiz-question" id="q2title">想调用 Base 的带参重载 <code>func(int a)</code>，下列哪一句可以成功？</h3>
+            </div>
+            <div class="quiz-options" role="group" aria-labelledby="q2title">
+              <button class="quiz-option" type="button" data-q="q2" data-opt="A" aria-pressed="false"><span class="qo-key" aria-hidden="true">A</span><span class="qo-text">Son::func(100);</span><span class="qo-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-q="q2" data-opt="B" aria-pressed="false"><span class="qo-key" aria-hidden="true">B</span><span class="qo-text">s.func(100);</span><span class="qo-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-q="q2" data-opt="C" aria-pressed="false"><span class="qo-key" aria-hidden="true">C</span><span class="qo-text">Son::Base::func(100);</span><span class="qo-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-q="q2" data-opt="D" aria-pressed="false"><span class="qo-key" aria-hidden="true">D</span><span class="qo-text">Son::func();</span><span class="qo-mark" aria-hidden="true"></span></button>
+            </div>
+            <div class="quiz-explain" id="q2explain" role="status" aria-live="polite" tabindex="-1" hidden></div>
+          </article>
+
+          <article class="quiz-item" data-q="q3" data-answered="false">
+            <div class="quiz-q-head">
+              <span class="q-no" aria-hidden="true">Q3</span>
+              <h3 class="quiz-question" id="q3title">关于 Son 对 Base 同名函数的隐藏，下列说法正确的是？</h3>
+            </div>
+            <div class="quiz-options" role="group" aria-labelledby="q3title">
+              <button class="quiz-option" type="button" data-q="q3" data-opt="A" aria-pressed="false"><span class="qo-key" aria-hidden="true">A</span><span class="qo-text qo-text--cn">只隐藏参数相同的版本；Son::func(100) 仍能调用 Base::func(int)</span><span class="qo-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-q="q3" data-opt="B" aria-pressed="false"><span class="qo-key" aria-hidden="true">B</span><span class="qo-text qo-text--cn">Son 一声明同名 func，Base 的 func() 和 func(int a) 就都被隐藏；加 Base:: 才放行</span><span class="qo-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-q="q3" data-opt="C" aria-pressed="false"><span class="qo-key" aria-hidden="true">C</span><span class="qo-text qo-text--cn">隐藏等于删除：Base 的 func(int a) 已经不存在，写 Base:: 也调不到</span><span class="qo-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-q="q3" data-opt="D" aria-pressed="false"><span class="qo-key" aria-hidden="true">D</span><span class="qo-text qo-text--cn">只有成员变量会被隐藏，成员函数会按参数自动匹配</span><span class="qo-mark" aria-hidden="true"></span></button>
+            </div>
+            <div class="quiz-explain" id="q3explain" role="status" aria-live="polite" tabindex="-1" hidden></div>
+          </article>
+
+          <article class="quiz-item" data-q="q4" data-answered="false">
+            <div class="quiz-q-head">
+              <span class="q-no" aria-hidden="true">Q4</span>
+              <h3 class="quiz-question" id="q4title">想拿到父类 Base 那份 <code>100</code>，下列哪一组写法都可以？</h3>
+            </div>
+            <div class="quiz-options" role="group" aria-labelledby="q4title">
+              <button class="quiz-option" type="button" data-q="q4" data-opt="A" aria-pressed="false"><span class="qo-key" aria-hidden="true">A</span><span class="qo-text">s.m_A 和 Son::m_A</span><span class="qo-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-q="q4" data-opt="B" aria-pressed="false"><span class="qo-key" aria-hidden="true">B</span><span class="qo-text">Base::m_A 和 s.m_A</span><span class="qo-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-q="q4" data-opt="C" aria-pressed="false"><span class="qo-key" aria-hidden="true">C</span><span class="qo-text">Son::m_A 和 s.Base::m_A</span><span class="qo-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-q="q4" data-opt="D" aria-pressed="false"><span class="qo-key" aria-hidden="true">D</span><span class="qo-text">s.Base::m_A 和 Son::Base::m_A</span><span class="qo-mark" aria-hidden="true"></span></button>
+            </div>
+            <div class="quiz-explain" id="q4explain" role="status" aria-live="polite" tabindex="-1" hidden></div>
+          </article>
+        </div>
+
+        <div class="quiz-result" id="quizResult" role="status" aria-live="polite" hidden>
+          <h3 id="quizResultTitle">四题全部点亮！</h3>
+          <p id="quizResultText"></p>
+          <div class="qr-actions">
+            <a class="qr-link" href="#router">回路由台再拨一遍 ↑</a>
+            <a class="qr-link" href="#cheatsheet">看速查表巩固 ↑</a>
+            <a class="qr-link" href="#colons">回看双冒号拆解 ↑</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div><strong>同名，不同格</strong><p>C++ 第 50 讲 · 个人学习笔记</p></div>
+    </div>
+    <p class="footer-note">本页据 C++ 入门教程第 50 讲「继承中的同名静态成员处理」整理，仅供个人学习。示例代码已用 g++ 编译运行核对；报错提示为教学摘要，措辞与行号以实际编译器为准。页面中的交互与四幅比喻是为理解而做的再创作，与原始课程讲法无关。</p>
+    <a class="footer-top" href="#top">回到顶部 ↑</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  const $ = (selector, root) => (root || document).querySelector(selector);
+  const $$ = (selector, root) => Array.from((root || document).querySelectorAll(selector));
+  const reducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const rd = n => Math.round(n * 10) / 10;
+
+  /* ============================================================
+     01 · 四路访问路由器
+     ============================================================ */
+  const ROUTES = {
+    obj: {
+      gate: false, dest: 'son', varLine: 42, funcLine: 58,
+      expr: { var: 's.m_A', func: 's.func()' },
+      why: {
+        var: '<strong>裸名先认子类。</strong>对象 <code>s</code> 是 Son 类型，<code>s.m_A</code> 先查 Son 的静态成员 <code>m_A</code>，落在 Son 格，输出 200。Base 的 100 被同名隐藏，但没有消失。',
+        func: '<strong>调用 Son 自己的静态函数。</strong><code>s.func()</code> 在 Son 里找到同名 <code>func()</code>，输出 Son 的那句；它不依赖对象，写成 <code>Son::func()</code> 结果完全一样。'
+      }
+    },
+    cls: {
+      gate: false, dest: 'son', varLine: 46, funcLine: 62,
+      expr: { var: 'Son::m_A', func: 'Son::func()' },
+      why: {
+        var: '<strong>Son:: 是通过子类名访问。</strong>Son 里已经有一份同名静态 <code>m_A</code>，落点仍是 Son 格，输出 200；和用对象 <code>s.m_A</code> 找到的是同一格。',
+        func: '<strong>Son::func() 命中子类版。</strong>Son 声明了 <code>func()</code>，裸名先在 Son 停下，输出 Son 的静态成员函数调用，不会去管 Base 的 <code>func(int a)</code>。'
+      }
+    },
+    objScope: {
+      gate: true, dest: 'base', varLine: 43, funcLine: 59,
+      expr: { var: 's.Base::m_A', func: 's.Base::func()' },
+      why: {
+        var: '<strong>Base:: 把作用域拨到父类。</strong>表达式先由对象 <code>s</code> 进 Son 门，但 <code>Base::</code> 点名要父类的 <code>m_A</code>，绕过同名遮挡，落在 Base 格，输出 100。',
+        func: '<strong>Base:: 让父类的函数族放行。</strong><code>s.Base::func()</code> 调到 Base 的无参 <code>func()</code>。Base 还有带参重载 <code>func(int a)</code>：写 <code>s.Base::func(100)</code> 才能调它。'
+      }
+    },
+    clsScope: {
+      gate: true, dest: 'base', varLine: 47, funcLine: 63,
+      expr: { var: 'Son::Base::m_A', func: 'Son::Base::func()' },
+      why: {
+        var: '<strong>两个 :: 分工不同。</strong>第一个 <code>::</code> 通过类名 Son 进门，第二个 <code>::</code> 切到父类 Base 的作用域，于是落在 Base 格，输出 100。<code>Base::m_A</code> 直接报父类门牌也可以。',
+        func: '<strong>Son:: 进门，Base:: 换层。</strong><code>Son::Base::func()</code> 落在 Base 的无参版；想调带参重载就写 <code>Son::Base::func(100)</code>，输出 a = 100。'
+      }
+    }
+  };
+
+  const CHANNELS = {
+    var: {
+      veilName: 'm_A',
+      son: '<div class="r-main"><span class="r-mem">m_A</span><span class="r-eq">=</span><span class="r-val">200</span></div>',
+      base: '<div class="r-main"><span class="r-mem">m_A</span><span class="r-eq">=</span><span class="r-val">100</span></div>',
+      out: { son: '200', base: '100' },
+      command: expr => 'cout << ' + expr + ' << endl;'
+    },
+    func: {
+      veilName: 'func()',
+      son: '<div class="r-main r-main--fn"><span class="r-mem">func()</span></div><div class="r-sub r-sub--out">输出：<b>Son 的静态成员函数调用</b></div>',
+      base: '<div class="r-main r-main--fn"><span class="r-mem">func()</span></div><div class="r-sub r-sub--out">输出：<b>Base 的静态成员函数调用</b></div>',
+      out: { son: 'Son 的静态成员函数调用', base: 'Base 的静态成员函数调用' },
+      command: expr => expr + ';'
+    }
+  };
+
+  const rStage = $('#rStage');
+  const rOrigin = $('#rOrigin');
+  const rGate = $('#rGate');
+  const rCellSon = $('#cellSon');
+  const rCellBase = $('#cellBase');
+  const rMainSon = $('#mainSon');
+  const rMainBase = $('#mainBase');
+  const rStateSon = $('#stateSon');
+  const rStateBase = $('#stateBase');
+  const rGateTitle = $('#rGateTitle');
+  const rGateSub = $('#rGateSub');
+  const rOriginExpr = $('#rOriginExpr');
+  const rVeilName = $('#veilName');
+  const rConsoleExpr = $('#rConsoleExpr');
+  const rConsoleOut = $('#rConsoleOut');
+  const rWhy = $('#rWhy');
+  const rPathA = $('#rPathA');
+  const rPathB = $('#rPathB');
+  const rPacket = $('#rPacket');
+  const rArrowHead = $('#rArrowHead path');
+  const codeScroll = $('#codeScroll');
+
+  const router = { channel: 'var', route: 'obj' };
+  let animToken = 0;
+  let rafId = 0;
+
+  function codeScrollTo(lineEl, instant) {
+    if (!codeScroll || !lineEl) return;
+    const box = codeScroll.getBoundingClientRect();
+    const line = lineEl.getBoundingClientRect();
+    const top = line.top - box.top + codeScroll.scrollTop - (codeScroll.clientHeight - line.height) / 2;
+    codeScroll.scrollTo({ top: Math.max(0, top), behavior: instant ? 'auto' : 'smooth' });
+  }
+
+  function markCode(instant) {
+    $$('.code-line.is-hot').forEach(el => el.classList.remove('is-hot'));
+    const route = ROUTES[router.route];
+    if (!route) return;
+    const lineNo = router.channel === 'var' ? route.varLine : route.funcLine;
+    const lineEl = $('.code-line[data-line="' + lineNo + '"]');
+    if (!lineEl) return;
+    lineEl.classList.add('is-hot');
+    codeScrollTo(lineEl, !!instant);
+  }
+
+  function roundedPath(points, radius) {
+    if (!points || !points.length) return '';
+    let d = 'M ' + rd(points[0].x) + ' ' + rd(points[0].y);
+    for (let i = 1; i < points.length - 1; i++) {
+      const p0 = points[i - 1], p1 = points[i], p2 = points[i + 1];
+      const v1x = p0.x - p1.x, v1y = p0.y - p1.y, v2x = p2.x - p1.x, v2y = p2.y - p1.y;
+      const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
+      if (!l1 || !l2) { d += ' L ' + rd(p1.x) + ' ' + rd(p1.y); continue; }
+      const r = Math.min(radius, l1 / 2, l2 / 2);
+      const sx = p1.x + (v1x / l1) * r, sy = p1.y + (v1y / l1) * r;
+      const ex = p1.x + (v2x / l2) * r, ey = p1.y + (v2y / l2) * r;
+      d += ' L ' + rd(sx) + ' ' + rd(sy) + ' Q ' + rd(p1.x) + ' ' + rd(p1.y) + ' ' + rd(ex) + ' ' + rd(ey);
+    }
+    const last = points[points.length - 1];
+    d += ' L ' + rd(last.x) + ' ' + rd(last.y);
+    return d;
+  }
+
+  function computePaths() {
+    if (!rStage || !rOrigin || !rGate || !rCellSon || !rCellBase) return null;
+    const targetCell = ROUTES[router.route].dest === 'son' ? rCellSon : rCellBase;
+    const stageRect = rStage.getBoundingClientRect();
+    const ox = stageRect.left + rStage.clientLeft;
+    const oy = stageRect.top + rStage.clientTop;
+    const rel = el => {
+      const r = el.getBoundingClientRect();
+      return {
+        left: r.left - ox, right: r.right - ox, top: r.top - oy, bottom: r.bottom - oy,
+        cx: r.left - ox + r.width / 2, cy: r.top - oy + r.height / 2
+      };
+    };
+    const o = rel(rOrigin), g = rel(rGate), c = rel(targetCell);
+    if (!o.right || !c.left) return null;
+    const vertical = window.getComputedStyle(rStage).flexDirection === 'column';
+    let a, b;
+    if (vertical) {
+      const a0 = { x: o.cx, y: o.bottom + 1 };
+      const a1 = { x: g.cx, y: g.top - 1 };
+      const b0 = { x: g.cx, y: g.bottom + 1 };
+      const b1 = { x: c.cx, y: c.top - 3 };
+      const midY = (b0.y + b1.y) / 2;
+      a = [a0, a1];
+      b = [b0, { x: b0.x, y: midY }, { x: b1.x, y: midY }, b1];
+    } else {
+      const a0 = { x: o.right + 1, y: o.cy };
+      const a1 = { x: g.left - 1, y: g.cy };
+      const b0 = { x: g.right + 1, y: g.cy };
+      const b1 = { x: c.left - 3, y: c.cy };
+      const midX = (b0.x + b1.x) / 2;
+      a = [a0, a1];
+      b = [b0, { x: midX, y: b0.y }, { x: midX, y: b1.y }, b1];
+    }
+    return { a: a, b: b };
+  }
+
+  function drawPaths(geom) {
+    if (!geom || !rPathA || !rPathB) return;
+    rPathA.setAttribute('d', roundedPath(geom.a, 12));
+    rPathB.setAttribute('d', roundedPath(geom.b, 13));
+    rPathA.removeAttribute('marker-end');
+    rPathB.setAttribute('marker-end', 'url(#rArrowHead)');
+  }
+
+  function paintPathsFinal(color) {
+    if (!rPathA || !rPathB) return;
+    [rPathA, rPathB].forEach(p => {
+      p.style.opacity = '1';
+      p.style.strokeDasharray = 'none';
+      p.style.strokeDashoffset = '0';
+      p.style.stroke = color;
+    });
+    rPathA.removeAttribute('marker-end');
+    rPathB.setAttribute('marker-end', 'url(#rArrowHead)');
+    if (rArrowHead) rArrowHead.setAttribute('fill', color);
+    if (rPacket) { rPacket.setAttribute('fill', color); rPacket.style.opacity = '0'; }
+  }
+
+  function resetVisuals() {
+    if (!rCellSon || !rCellBase) return;
+    rCellSon.classList.remove('is-hit');
+    rCellBase.classList.remove('is-hit', 'is-open');
+    rStateSon.classList.remove('is-hit-state');
+    rStateBase.classList.remove('is-hit-state');
+    rStateSon.textContent = '等待命中';
+    rStateBase.textContent = '被隐藏 · 还在';
+    rGate.classList.remove('is-open');
+    if (rPacket) rPacket.style.opacity = '0';
+  }
+
+  function showFinal(instant) {
+    const route = ROUTES[router.route];
+    const chan = CHANNELS[router.channel];
+    if (!route || !chan || !rCellSon || !rCellBase) return;
+    const isSon = route.dest === 'son';
+    const expr = route.expr[router.channel];
+    rCellSon.classList.toggle('is-hit', isSon);
+    rCellBase.classList.toggle('is-hit', !isSon);
+    rCellBase.classList.toggle('is-open', !isSon);
+    rStateSon.classList.toggle('is-hit-state', isSon);
+    rStateBase.classList.toggle('is-hit-state', !isSon);
+    rStateSon.textContent = isSon ? '✓ 落点在这' : '本轮未命中';
+    rStateBase.textContent = isSon ? '被隐藏 · 还在' : '✓ 作用域放行';
+    rGate.classList.toggle('is-open', !!route.gate);
+    rGateTitle.textContent = route.gate ? 'Base:: 已点名' : '没写 Base::';
+    rGateSub.textContent = route.gate ? '拐弯 · 去父类格' : '直行 · 只认 Son';
+    rOriginExpr.textContent = expr;
+    rConsoleExpr.textContent = chan.command(expr);
+    rConsoleOut.textContent = chan.out[route.dest];
+    rWhy.innerHTML = route.why[router.channel];
+    paintPathsFinal(isSon ? '#0f7b6a' : '#b6452d');
+    markCode(!!instant);
+  }
+
+  function cancelAnimation() {
+    animToken += 1;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  }
+
+  function startAnimation() {
+    const token = ++animToken;
+    resetVisuals();
+    const route = ROUTES[router.route];
+    const chan = CHANNELS[router.channel];
+    if (!route || !chan || !rStage) { showFinal(true); return; }
+    const expr = route.expr[router.channel];
+    const isSon = route.dest === 'son';
+    const color = isSon ? '#0f7b6a' : '#b6452d';
+    rGateTitle.textContent = route.gate ? 'Base:: 已点名' : '没写 Base::';
+    rGateSub.textContent = route.gate ? '拐弯 · 去父类格' : '直行 · 只认 Son';
+    rOriginExpr.textContent = expr;
+    rConsoleExpr.textContent = chan.command(expr);
+    rConsoleOut.textContent = '正在路由…';
+    rWhy.innerHTML = '<strong>光点出发了。</strong>跟着它走：先看作用域闸，再看箭头把这次访问送到 Son 格还是 Base 格；运行结果稍后揭晓。';
+    markCode(false);
+    const geom = computePaths();
+    if (!geom) { showFinal(false); return; }
+    drawPaths(geom);
+    paintPathsFinal(color);
+    const lenA = rPathA.getTotalLength();
+    const lenB = rPathB.getTotalLength();
+    if (!lenA || !lenB || typeof rPathA.getPointAtLength !== 'function') { showFinal(false); return; }
+    rPathA.style.strokeDasharray = lenA + ' ' + lenA;
+    rPathB.style.strokeDasharray = lenB + ' ' + lenB;
+    rPathA.style.strokeDashoffset = String(lenA);
+    rPathB.style.strokeDashoffset = String(lenB);
+    rPathB.style.opacity = '0';
+    const p0 = rPathA.getPointAtLength(0);
+    rPacket.setAttribute('cx', rd(p0.x));
+    rPacket.setAttribute('cy', rd(p0.y));
+    rPacket.style.opacity = '1';
+    const DURATION = 1120;
+    const start = performance.now();
+    const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    let gateOpened = false;
+
+    function finish() {
+      if (token !== animToken) return;
+      rafId = 0;
+      showFinal(false);
+    }
+    function frame(now) {
+      if (token !== animToken) return;
+      const t = Math.min(1, (now - start) / DURATION);
+      const pGate = Math.min(1, t / 0.42);
+      const pTarget = Math.max(0, (t - 0.42) / 0.58);
+      rPathA.style.strokeDashoffset = String(lenA * (1 - ease(pGate)));
+      if (t >= 0.42) {
+        if (!gateOpened) {
+          gateOpened = true;
+          if (route.gate) rGate.classList.add('is-open');
+          rPathB.style.opacity = '1';
+        }
+        rPathB.style.strokeDashoffset = String(lenB * (1 - ease(pTarget)));
+      }
+      let pt;
+      if (pTarget > 0) pt = rPathB.getPointAtLength(lenB * ease(pTarget));
+      else pt = rPathA.getPointAtLength(lenA * ease(pGate));
+      rPacket.setAttribute('cx', rd(pt.x));
+      rPacket.setAttribute('cy', rd(pt.y));
+      if (t >= 1) { finish(); return; }
+      rafId = requestAnimationFrame(frame);
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function routeTo(routeKey, options) {
+    if (!ROUTES[routeKey]) return;
+    const opts = options || {};
+    cancelAnimation();
+    router.route = routeKey;
+    $$('.route-tab').forEach(tab => {
+      const on = tab.dataset.route === routeKey;
+      tab.classList.toggle('is-active', on);
+      tab.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (opts.animate !== false && !reducedMotion()) {
+      startAnimation();
+    } else {
+      drawPaths(computePaths());
+      showFinal(!!opts.instant);
+    }
+  }
+
+  function selectChannel(channel, options) {
+    if (!CHANNELS[channel]) return;
+    const opts = options || {};
+    router.channel = channel;
+    $$('.channel-btn').forEach(btn => {
+      const on = btn.dataset.channel === channel;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const chan = CHANNELS[channel];
+    if (rMainSon) rMainSon.innerHTML = chan.son;
+    if (rMainBase) rMainBase.innerHTML = chan.base;
+    if (rVeilName) rVeilName.textContent = chan.veilName;
+    $$('.route-tab').forEach(tab => {
+      const route = ROUTES[tab.dataset.route];
+      const label = tab.querySelector('.rt-expr');
+      if (route && label) label.textContent = route.expr[channel];
+    });
+    routeTo(router.route, opts);
+  }
+
+  function refreshGeometry() {
+    if (!rStage) return;
+    cancelAnimation();
+    drawPaths(computePaths());
+    showFinal(true);
+  }
+
+  function debounce(fn, wait) {
+    let timer = 0;
+    return function () {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(fn, wait);
+    };
+  }
+
+  if (rStage && rOrigin && rGate && rCellSon && rCellBase) {
+    $$('.channel-btn').forEach(btn => btn.addEventListener('click', () => selectChannel(btn.dataset.channel)));
+    $$('.route-tab').forEach(tab => tab.addEventListener('click', () => routeTo(tab.dataset.route)));
+    $$('[data-goto-channel]').forEach(link => link.addEventListener('click', () => selectChannel(link.dataset.gotoChannel, { animate: false })));
+    selectChannel('var', { animate: false, instant: true });
+    window.addEventListener('resize', debounce(refreshGeometry, 140));
+    if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+      document.fonts.ready.then(() => { if (!rafId) refreshGeometry(); });
+    }
+    requestAnimationFrame(() => { if (rPathA && !rPathA.getAttribute('d')) refreshGeometry(); });
+  }
+
+  /* ============================================================
+     03 · 同名函数与重载：点一句调用，看编译器放不放行
+     ============================================================ */
+  const OVERLOAD = {
+    son0: {
+      state: 'son', sign: null, verdict: 'pass',
+      title: '通过 · 调到了 Son 自己的 func()',
+      status: 'PASS',
+      body: '<code>Son::func();</code> 先敲 Son 的门，直接命中 Son 自己的 <code>func()</code>，不需要对象，也不需要参数。',
+      prompt: './lesson50 ▸',
+      code: 'Son 的静态成员函数调用',
+      legend: '这次调用落在 Son 的 func() 上；墙后的两个 Base 招牌仍被挡着。想调父类那族，得加 Base::。'
+    },
+    sonInt: {
+      state: 'fail', sign: null, verdict: 'error',
+      title: '编译不通过 · 没有匹配的 Son::func(int)',
+      status: 'ERROR',
+      body: '<code>Son::func(100);</code> 先在 Son 找到名字 <code>func</code> 就停下了；Son 只声明了无参 <code>func()</code>，参数对不上。而 Base 的 <code>func(int a)</code> 被同名挡板挡住，根本不参与这次匹配。',
+      prompt: 'g++ ▸',
+      code: `<span class="err">error: no matching function for call to 'Son::func(int)'</span>
+<span class="err">note: candidate: 'static void Son::func()'</span>
+<span class="err">note:   candidate expects 0 arguments, 1 provided</span>`,
+      legend: '编译失败。Son 的挡板只认名字：一旦在 Son 找到 func，Base 的整族同名函数都不再参与重载匹配——参数写对也没用。'
+    },
+    baseInt: {
+      state: 'base', sign: 'baseInt', verdict: 'pass',
+      title: '通过 · 调到了 Base 的 func(int a)',
+      status: 'PASS',
+      body: '<code>Son::Base::func(100);</code> 用 Son 进门、<code>Base::</code> 切到父类作用域；整族同名牌放行，<code>func(int a)</code> 被调到，a = 100。',
+      prompt: './lesson50 ▸',
+      code: 'Base 的静态成员函数调用（带参）a = 100',
+      legend: '前面加了 Base::，同名屏蔽被绕过：Base 的带参重载被点亮，输出 a = 100。'
+    },
+    objBaseInt: {
+      state: 'base', sign: 'baseInt', verdict: 'pass',
+      title: '通过 · 对象 + 作用域也能调到带参重载',
+      status: 'PASS',
+      body: '<code>s.Base::func(100);</code> 从对象 s 进门，再由 <code>Base::</code> 把作用域拨到父类，同样调到 <code>func(int a)</code>，a = 100。',
+      prompt: './lesson50 ▸',
+      code: 'Base 的静态成员函数调用（带参）a = 100',
+      legend: 's.Base::func(100) 同样绕过同名挡板。对象访问加作用域，带参重载成功。'
+    }
+  };
+
+  const overloadVisual = $('#overloadVisual');
+
+  function selectTry(key) {
+    const data = OVERLOAD[key];
+    if (!data || !overloadVisual) return;
+    $$('.try-btn').forEach(btn => {
+      const on = btn.dataset.try === key;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    overloadVisual.dataset.state = data.state;
+    $$('.ov-sign', overloadVisual).forEach(sign => sign.classList.toggle('is-target', sign.dataset.sign === data.sign));
+    const legend = $('#ovLegend');
+    if (legend) legend.textContent = data.legend;
+    const verdictBox = $('#verdict');
+    if (verdictBox) verdictBox.dataset.state = data.verdict;
+    const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    setText('verdictTitle', data.title);
+    setText('verdictStatus', data.status);
+    const body = $('#verdictBody');
+    if (body) body.innerHTML = data.body;
+    setText('verdictPrompt', data.prompt);
+    const code = $('#verdictCode');
+    if (code) code.innerHTML = data.code;
+  }
+
+  if (overloadVisual) {
+    $$('.try-btn').forEach(btn => btn.addEventListener('click', () => selectTry(btn.dataset.try)));
+    selectTry('son0');
+  }
+
+  /* ============================================================
+     06 · 四题小测
+     ============================================================ */
+  const QUIZ = {
+    q1: {
+      answer: 'B',
+      explain: {
+        A: { html: '子类 Son 里已经有一份同名 <code>m_A</code>，按名字查找会先停在 Son，父类的 100 被隐藏，轮不到它先输出。<span class="qe-rule">规则：同名成员先认子类，不是按声明先后。</span>' },
+        B: { html: 's 是 Son 对象，裸名 m_A 先查到 Son 自己声明的 <code>m_A</code>，所以输出 200。父类的 100 不是被删了，要写 <code>s.Base::m_A</code> 才能拿到。<span class="qe-rule">规则：对象访问时，不写作用域就先在子类找。</span>' },
+        C: { html: '同名本身不是错误。Son 有 m_A，Base 也有 m_A，编译器按规则让子类那份先被找到；<code>s.m_A</code> 正常编译，输出 200。<span class="qe-rule">同名隐藏是正常的语法现象，不是编译错误。</span>' },
+        D: { html: '一次访问只会落到一格。<code>s.m_A</code> 先命中 Son 的 m_A，只输出 200；Base 的 100 要用 <code>s.Base::m_A</code> 另外访问。<span class="qe-rule">隐藏不是两份都打印，而是裸名只认子类那一份。</span>' }
+      }
+    },
+    q2: {
+      answer: 'C',
+      explain: {
+        A: { html: '编译报错。Son 声明了同名的 <code>func()</code>，Base 的 <code>func(int a)</code> 属于被隐藏的整族；参数写对了也看不见它。编译器只看到 Son::func()，而你传了 1 个参数。<span class="qe-rule">同名函数隐藏整族重载，不是只隐藏参数完全相同的那个。</span>' },
+        B: { html: '同样是同名挡板。通过对象 s 裸名访问，先找到的还是 Son::func()；<code>s.func(100)</code> 一样编译报错。要写成 <code>s.Base::func(100)</code> 才能到父类。<span class="qe-rule">对象访问和类名访问都先查子类；区别只在有没有写 Base:: 作用域。</span>' },
+        C: { html: '<code>Son::Base::func(100)</code> 先通过 Son 进类，再用 <code>Base::</code> 把作用域切到父类；同名挡板让路，Base 的 <code>func(int a)</code> 被调到，输出 a = 100。写成 <code>s.Base::func(100)</code> 也行。<span class="qe-rule">想调父类同名函数，就在调用处写清 Base:: 作用域。</span>' },
+        D: { html: '<code>Son::func()</code> 确实能编译，但调到的是 Son 自己的无参 func()，只能输出 Son 的那句。它不接受参数，更不会转向 Base 的带参重载。<span class="qe-rule">名字挡板先于重载匹配：先解决「找到谁的名字」，才谈参数。</span>' }
+      }
+    },
+    q3: {
+      answer: 'B',
+      explain: {
+        A: { html: '错在「只隐藏参数相同的版本」。这里按名字隐藏：Son 只要声明了同名 func，Base 的 <code>func()</code> 和 <code>func(int a)</code> 就一起躲到后面。<code>Son::func(100)</code> 编译报错。<span class="qe-rule">同名一挡，整族重载一起被隐藏。</span>' },
+        B: { html: '对。Son 的 func() 像一块同名挡板，Base 的两个 func 都在后面；写 <code>Son::Base::func(...)</code> 或 <code>s.Base::func(...)</code> 加作用域，放行的就是整族。<span class="qe-rule">隐藏按名字发生；作用域是绕过隐藏的钥匙。</span>' },
+        C: { html: '隐藏不是删除。Base 的成员还在：写 <code>Son::Base::func()</code> 或 <code>s.Base::func()</code> 照样能调到父类版本，带参版写 <code>Son::Base::func(100)</code> 输出 a = 100。<span class="qe-rule">「被隐藏」= 裸名先被挡住，父类那份依然存在。</span>' },
+        D: { html: '成员函数也会被隐藏，而且名字查找先于重载匹配：调用 <code>Son::func(100)</code> 时，编译器先在 Son 找到名字 func 就停在这里，不会再去翻 Base 那族。<span class="qe-rule">同名隐藏不分数据成员还是成员函数，不只是变量的事。</span>' }
+      }
+    },
+    q4: {
+      answer: 'D',
+      explain: {
+        A: { html: '这两句都只写到了子类作用域：<code>s.m_A</code> 和 <code>Son::m_A</code> 都落在 Son 格，输出 200，碰不到 Base 的 100。<span class="qe-rule">裸名先认子类；要父类那份，必须出现 Base:: 作用域。</span>' },
+        B: { html: '<code>Base::m_A</code> 确实直接拿到 100；但 <code>s.m_A</code> 没写作用域，先命中 Son 的 m_A，输出 200。一句 100、一句 200，不能算「都可以」。<span class="qe-rule">Base::m_A 是直接报父类门牌，确实可行；但 s.m_A 不行。</span>' },
+        C: { html: '<code>s.Base::m_A</code> 可以拿到 100；但 <code>Son::m_A</code> 只写了 Son 这层作用域，落点在 Son 格，输出 200。两句落点不同。<span class="qe-rule">Son:: 找子类，Base:: 才找父类，别把两个作用域看混。</span>' },
+        D: { html: '两句都明确写出了 <code>Base::</code>：<code>s.Base::m_A</code> 先由对象进门再切父类作用域，<code>Son::Base::m_A</code> 连父类作用域一起写全，结果都是 100。补一句 <code>Base::m_A</code> 也可以。<span class="qe-rule">看见 Base:: 且名字是 m_A，就锁定父类格 100。</span>' }
+      }
+    }
+  };
+
+  const quizList = $('#quizList');
+  const quizResult = $('#quizResult');
+  const quizState = { solved: { q1: false, q2: false, q3: false, q4: false }, tries: 0, wrong: 0 };
+
+  function quizScoreNow() {
+    return Object.keys(quizState.solved).filter(key => quizState.solved[key]).length;
+  }
+
+  function updateQuizUI() {
+    const score = quizScoreNow();
+    const scoreEl = $('#quizScore');
+    const triesEl = $('#quizTries');
+    if (scoreEl) scoreEl.textContent = String(score);
+    if (triesEl) triesEl.textContent = String(quizState.tries);
+    if (!quizResult) return;
+    const allDone = score === 4;
+    quizResult.hidden = !allDone;
+    if (!allDone) { quizResult.classList.remove('is-perfect'); return; }
+    const perfect = quizState.wrong === 0;
+    quizResult.classList.toggle('is-perfect', perfect);
+    const title = $('#quizResultTitle');
+    const text = $('#quizResultText');
+    if (title) title.textContent = perfect ? '一次全对，四题点亮！' : '四题全部点亮！';
+    if (text) {
+      text.innerHTML = perfect
+        ? '没有一次试错。同名先认子类、<code>Base::</code> 才换道、同名函数挡整族——三条规则都稳了。可以回路由台再拨一遍，或者扫一眼速查表收尾。'
+        : '一共试了 ' + quizState.tries + ' 次，四题最终都选对了。错过的选项已经告诉你为什么，记住就是赚到；想再热身可以点右上角「重新来一遍」。';
+    }
+  }
+
+  function resetQuiz() {
+    Object.keys(quizState.solved).forEach(q => {
+      quizState.solved[q] = false;
+      const item = $('.quiz-item[data-q="' + q + '"]');
+      if (!item) return;
+      item.dataset.answered = 'false';
+      $$('.quiz-option', item).forEach(btn => {
+        btn.disabled = false;
+        btn.classList.remove('is-wrong', 'is-correct', 'is-dim');
+        btn.setAttribute('aria-pressed', 'false');
+      });
+      const explain = $('.quiz-explain', item);
+      if (explain) {
+        explain.hidden = true;
+        explain.classList.remove('is-bad', 'is-good');
+        explain.innerHTML = '';
+      }
+    });
+    quizState.tries = 0;
+    quizState.wrong = 0;
+    if (quizResult) { quizResult.hidden = true; quizResult.classList.remove('is-perfect'); }
+    updateQuizUI();
+  }
+
+  function handleQuizClick(btn) {
+    const item = btn.closest('.quiz-item');
+    if (!item || item.dataset.answered === 'true') return;
+    const q = btn.dataset.q;
+    const opt = btn.dataset.opt;
+    const data = QUIZ[q];
+    if (!data) return;
+    const entry = data.explain[opt];
+    if (!entry) return;
+    const explain = $('.quiz-explain', item);
+    const correct = opt === data.answer;
+    const options = $$('.quiz-option', item);
+    quizState.tries += 1;
+    options.forEach(other => other.setAttribute('aria-pressed', other === btn ? 'true' : 'false'));
+    if (correct) {
+      quizState.solved[q] = true;
+      item.dataset.answered = 'true';
+      options.forEach(other => {
+        other.disabled = true;
+        if (other === btn) other.classList.add('is-correct');
+        else other.classList.add('is-dim');
+      });
+      if (explain) {
+        explain.classList.remove('is-bad');
+        explain.classList.add('is-good');
+        explain.innerHTML = entry.html;
+        explain.hidden = false;
+        explain.focus({ preventScroll: true });
+      }
+    } else {
+      quizState.wrong += 1;
+      btn.disabled = true;
+      btn.classList.add('is-wrong');
+      if (explain) {
+        explain.classList.remove('is-good');
+        explain.classList.add('is-bad');
+        explain.innerHTML = entry.html;
+        explain.hidden = false;
+      }
+      const next = options.find(other => !other.disabled);
+      if (next) next.focus({ preventScroll: true });
+    }
+    updateQuizUI();
+  }
+
+  if (quizList) {
+    quizList.addEventListener('click', event => {
+      const target = event.target;
+      const btn = target && target.closest ? target.closest('.quiz-option') : null;
+      if (!btn || btn.disabled || !quizList.contains(btn)) return;
+      handleQuizClick(btn);
+    });
+    const resetBtn = $('#quizReset');
+    if (resetBtn) resetBtn.addEventListener('click', resetQuiz);
+    updateQuizUI();
+  }
+
+  /* ============================================================
+     阅读进度、章节导航高亮
+     ============================================================ */
+  const progressBar = $('#progressBar');
+  const navLinks = $$('.nav-link');
+  const navMap = navLinks.map(link => ({ link: link, section: $(link.getAttribute('href')) })).filter(item => item.section);
+  let scrollQueued = false;
+
+  function updateScrollUI() {
+    scrollQueued = false;
+    const doc = document.documentElement;
+    const scrollTop = window.pageYOffset || doc.scrollTop || 0;
+    const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+    if (progressBar) progressBar.style.width = Math.min(100, Math.max(0, (scrollTop / max) * 100)).toFixed(2) + '%';
+    let activeId = navMap.length ? navMap[0].section.id : '';
+    const probe = scrollTop + Math.min(220, window.innerHeight * 0.36);
+    navMap.forEach(item => {
+      if (item.section.getBoundingClientRect().top + scrollTop <= probe) activeId = item.section.id;
+    });
+    if (scrollTop + window.innerHeight >= doc.scrollHeight - 4 && navMap.length) activeId = navMap[navMap.length - 1].section.id;
+    navLinks.forEach(link => {
+      const on = link.getAttribute('href') === '#' + activeId;
+      link.classList.toggle('is-active', on);
+      if (on) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+
+  function requestScrollUI() {
+    if (scrollQueued) return;
+    scrollQueued = true;
+    requestAnimationFrame(updateScrollUI);
+  }
+
+  window.addEventListener('scroll', requestScrollUI, { passive: true });
+  window.addEventListener('resize', requestScrollUI);
+  updateScrollUI();
+})();
+</script>
+</body>
+</html>

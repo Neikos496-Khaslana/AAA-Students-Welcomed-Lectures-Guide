@@ -1,0 +1,2241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>访问权限 · 这扇门谁能进？｜C++ 封装互动课</title>
+<meta name="description" content="给 C++ 零基础学习者的访问权限互动课件：用权限门卫模拟器、生活比喻、Person 代码现场和随堂测验，弄懂 public、protected、private。">
+<style>
+/* ============================================================
+   01 · 设计变量与基础
+   ============================================================ */
+:root{
+  --paper:#f4eedf;
+  --paper-deep:#eae1cc;
+  --cream:#fcf8ed;
+  --white:#fffdf7;
+  --ink:#16251f;
+  --ink-2:#2e4137;
+  --muted:#55655b;
+  --line:rgba(22,37,31,.13);
+  --line-strong:rgba(22,37,31,.28);
+  --teal:#0d6b5c;
+  --teal-deep:#0d3c34;
+  --forest:#0b2a25;
+  --mint:#dceade;
+  --coral:#e65b3e;
+  --coral-deep:#a43825;
+  --coral-soft:#f5d9cd;
+  --yellow:#f1c64a;
+  --butter:#f7e8b5;
+  --butter-soft:#fbf2d3;
+  --public:#0e6a5a;
+  --protected:#8e600b;
+  --private:#a43825;
+  --ok:#146e55;
+  --ok-bg:#e2efe4;
+  --bad:#a43825;
+  --bad-bg:#f9e1d8;
+  --shadow-sm:4px 5px 0 var(--ink);
+  --shadow-md:8px 9px 0 var(--ink);
+  --font-body:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"Cascadia Mono","Cascadia Code","JetBrains Mono","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --header-h:66px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 22px);-webkit-text-size-adjust:100%;}
+body{
+  margin:0;
+  background-color:var(--paper);
+  background-image:radial-gradient(rgba(22,37,31,.055) .7px,transparent .8px);
+  background-size:19px 19px;
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:16px;
+  line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  overflow-x:clip;
+}
+h1,h2,h3,h4,p,blockquote,figure,ol,ul{margin:0;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+ul,ol{padding:0;}
+a{color:inherit;}
+button{font:inherit;color:inherit;cursor:pointer;}
+button:disabled{cursor:default;}
+svg{display:block;max-width:100%;}
+code,kbd,pre{font-family:var(--font-mono);}
+[hidden]{display:none !important;}
+::selection{background:var(--coral);color:var(--white);}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:8px;}
+.sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.wrap{width:min(1160px,calc(100% - 48px));margin-inline:auto;}
+p code,li code,button code,h1 code,h2 code,h3 code,.quiz-question code,.quiz-feedback code{
+  background:rgba(13,107,92,.09);
+  color:#0a4b41;
+  padding:.1em .34em;
+  border-radius:5px;
+  font-size:.88em;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  font-weight:600;
+}
+.skip-link{position:fixed;left:14px;top:-90px;z-index:1000;background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+
+/* ============================================================
+   02 · 阅读进度、顶部导航与移动端目录
+   ============================================================ */
+.read-progress{position:fixed;inset:0 0 auto 0;height:3px;z-index:900;background:rgba(22,37,31,.06);pointer-events:none;}
+#progressBar{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--coral),var(--yellow));transition:width .08s linear;}
+.site-header{position:sticky;top:0;z-index:800;background:rgba(244,238,223,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);}
+.nav-shell{width:min(1220px,calc(100% - 40px));min-height:var(--header-h);margin-inline:auto;display:flex;align-items:center;gap:18px;}
+.brand{display:inline-flex;align-items:center;gap:11px;flex-shrink:0;text-decoration:none;color:var(--ink);}
+.brand-mark{width:38px;height:38px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--ink);border-radius:12px;background:var(--teal-deep);color:var(--yellow);box-shadow:2.5px 2.5px 0 var(--ink);transform:rotate(-3deg);font-size:19px;font-weight:900;line-height:1;}
+.brand-text{display:flex;flex-direction:column;line-height:1.12;}
+.brand-text strong{font-size:15px;font-weight:900;letter-spacing:.06em;white-space:nowrap;}
+.brand-text small{margin-top:3px;font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.12em;color:var(--muted);white-space:nowrap;}
+.desktop-nav{margin-left:auto;display:flex;align-items:center;gap:2px;}
+.nav-link{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:999px;text-decoration:none;font-size:13px;font-weight:700;color:var(--ink-2);white-space:nowrap;transition:background .2s,color .2s;}
+.nav-link .num{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.01em;opacity:.54;}
+.nav-link:hover{background:rgba(22,37,31,.07);}
+.nav-link.is-active{background:var(--ink);color:var(--cream);}
+.nav-link.is-active .num{color:var(--yellow);opacity:1;}
+.header-chip{display:inline-flex;align-items:center;gap:7px;flex-shrink:0;padding:6px 11px;border:1px solid var(--line-strong);border-radius:999px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted);white-space:nowrap;}
+.header-chip i{display:block;width:6px;height:6px;border-radius:50%;background:var(--coral);}
+.menu-btn{display:none;align-items:center;gap:8px;margin-left:auto;min-height:40px;padding:7px 13px;border:1.5px solid var(--ink);border-radius:999px;background:var(--cream);font-size:12.5px;font-weight:800;box-shadow:2px 2px 0 var(--ink);}
+.menu-icon{display:inline-flex;flex-direction:column;gap:3px;width:14px;}
+.menu-icon i{display:block;height:1.5px;border-radius:2px;background:var(--ink);}
+.mobile-nav{position:absolute;top:calc(100% + 8px);left:12px;right:12px;z-index:810;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:10px;background:var(--cream);border:1.5px solid var(--ink);border-radius:18px;box-shadow:var(--shadow-sm);}
+.mobile-nav a{display:flex;align-items:center;gap:8px;padding:10px 11px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:800;color:var(--ink);}
+.mobile-nav a:hover,.mobile-nav a:focus-visible{background:var(--butter-soft);}
+.mobile-nav .num{font-family:var(--font-mono);font-size:9.5px;color:var(--coral-deep);}
+
+/* ============================================================
+   03 · 首屏 HERO
+   ============================================================ */
+.hero{position:relative;overflow:clip;padding:clamp(44px,6vw,82px) 0 clamp(56px,7vw,92px);}
+.hero::before{content:"";position:absolute;z-index:0;top:-250px;right:-230px;width:660px;height:660px;border-radius:50%;background:radial-gradient(circle,rgba(241,198,74,.33),rgba(241,198,74,0) 66%);pointer-events:none;}
+.hero::after{content:"ACCESS";position:absolute;z-index:0;left:-8px;bottom:-50px;font-family:var(--font-mono);font-size:clamp(100px,20vw,262px);font-weight:800;line-height:1;letter-spacing:-.08em;color:transparent;-webkit-text-stroke:1px rgba(22,37,31,.065);pointer-events:none;user-select:none;white-space:nowrap;}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);align-items:center;gap:clamp(30px,5vw,70px);}
+.hero-copy{min-width:0;}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 14px 7px 11px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(252,248,237,.78);font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--teal-deep);}
+.hero-kicker .pip{width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(230,91,62,.13);}
+.hero-kicker .slash{color:var(--line-strong);font-weight:400;}
+.hero-kicker .lesson{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--muted);}
+.hero h1{margin-top:22px;font-size:clamp(62px,8.3vw,108px);line-height:.98;font-weight:900;letter-spacing:-.06em;}
+.hero-title-line{display:block;}
+.hero h1 em{position:relative;z-index:0;display:inline-block;font-style:normal;color:var(--coral-deep);}
+.hero h1 em::after{content:"";position:absolute;z-index:-1;left:-2px;right:-5px;bottom:.05em;height:.23em;background:var(--yellow);border-radius:3px;transform:rotate(-1.4deg);}
+.hero-sub{margin-top:19px;font-size:clamp(20px,2.1vw,27px);font-weight:800;line-height:1.45;letter-spacing:.01em;}
+.hero-sub .mono{display:inline-block;margin:0 .08em;padding:.03em .36em;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:.83em;font-weight:700;line-height:1.55;vertical-align:.06em;white-space:nowrap;}
+.hero-lead{margin-top:16px;max-width:535px;font-size:clamp(15.5px,1.42vw,17.5px);line-height:1.9;color:var(--ink-2);}
+.hero-lead strong{font-weight:800;background:linear-gradient(transparent 62%,rgba(241,198,74,.62) 0);}
+.hero-actions{margin-top:26px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 22px;border:1.5px solid var(--ink);border-radius:999px;font-size:14.5px;font-weight:800;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background .2s,color .2s;}
+.btn-primary{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--coral);}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral);}
+.btn-primary:active{transform:translate(2px,3px);box-shadow:2px 2px 0 var(--coral);}
+.btn .arrow{display:inline-block;font-family:var(--font-mono);transition:transform .2s;}
+.btn:hover .arrow{transform:translateX(3px);}
+.btn-quiet{display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:8px 2px;border:0;border-bottom:1.5px solid var(--ink);border-radius:0;font-size:14px;font-weight:800;color:var(--ink);text-decoration:none;transition:color .2s,border-color .2s;}
+.btn-quiet:hover{color:var(--coral-deep);border-color:var(--coral);}
+.hero-meta{display:flex;flex-wrap:wrap;gap:3px 0;margin-top:22px;list-style:none;font-size:12.5px;font-weight:600;letter-spacing:.01em;color:var(--muted);}
+.hero-meta li{display:inline-flex;align-items:center;}
+.hero-meta li + li::before{content:"✦";margin:0 9px;font-size:7px;color:var(--coral);}
+.hero-visual{position:relative;justify-self:end;width:100%;max-width:488px;min-width:0;padding:14px 8px 34px 0;}
+.pass-card{position:relative;z-index:1;padding:21px 21px 16px;border:2px solid var(--ink);border-radius:24px;background:var(--cream);box-shadow:10px 11px 0 var(--ink);transform:rotate(1.5deg);transition:transform .35s cubic-bezier(.2,.7,.2,1);}
+.hero-visual:hover .pass-card{transform:rotate(.4deg) translateY(-3px);}
+.pass-card::before,.pass-card::after{content:"";position:absolute;top:66%;width:23px;height:23px;border:2px solid var(--ink);border-radius:50%;background:var(--paper);}
+.pass-card::before{left:-13px;}
+.pass-card::after{right:-13px;}
+.pass-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:11px;border-bottom:1px dashed rgba(22,37,31,.34);font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.055em;color:var(--muted);}
+.pass-no{flex-shrink:0;padding:1px 6px;border:1px solid var(--ink);border-radius:5px;background:var(--butter);color:var(--ink);font-size:9px;white-space:nowrap;}
+.pass-title{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:13px;}
+.pass-title strong{font-size:29px;font-weight:900;line-height:1.3;letter-spacing:-.025em;}
+.pass-title span{font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.12em;color:var(--muted);white-space:nowrap;}
+.pass-rows{display:flex;flex-direction:column;gap:7px;margin-top:12px;}
+.pass-row{display:grid;grid-template-columns:69px minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:9px 10px;border:1.5px solid var(--ink);border-radius:12px;background:var(--white);}
+.pass-row .zone{display:inline-flex;justify-content:center;padding:3px 5px;border-radius:6px;background:var(--teal);color:#fff9ec;font-family:var(--font-mono);font-size:8.5px;font-weight:800;letter-spacing:.025em;line-height:1.55;text-align:center;white-space:nowrap;}
+.pass-member{display:flex;flex-direction:column;min-width:0;line-height:1.35;}
+.pass-member strong{font-family:var(--font-mono);font-size:13.5px;font-weight:700;letter-spacing:-.02em;color:var(--ink);}
+.pass-member small{margin-top:2px;font-size:10px;line-height:1.45;color:var(--muted);}
+.pass-rule{justify-self:end;font-size:10.5px;font-weight:800;line-height:1.5;color:var(--ink-2);white-space:nowrap;}
+.pass-row--public{background:#f2f8f1;}
+.pass-row--protected{background:#fff5d8;}
+.pass-row--protected .zone{background:#e2b63f;color:var(--ink);}
+.pass-row--private{background:#fff0e9;}
+.pass-row--private .zone{background:var(--coral-deep);color:#fff9ec;}
+.pass-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:11px;border-top:1px dashed rgba(22,37,31,.34);}
+.barcode-wrap{min-width:0;}
+.barcode{width:126px;max-width:100%;height:26px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 5px,var(--ink) 5px 6px,transparent 6px 10px);opacity:.84;}
+.barcode-wrap span{display:block;margin-top:5px;font-family:var(--font-mono);font-size:7.5px;font-weight:700;letter-spacing:.11em;color:var(--muted);white-space:nowrap;}
+.guard-seal{flex:0 0 auto;width:62px;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border:2px dashed var(--coral-deep);border-radius:50%;background:rgba(230,91,62,.06);color:var(--coral-deep);font-size:11px;font-weight:900;line-height:1.3;letter-spacing:.06em;text-align:center;transform:rotate(-11deg);}
+.guard-seal small{display:block;font-family:var(--font-mono);font-size:6px;font-weight:700;letter-spacing:.1em;opacity:.75;}
+.hero-float{position:absolute;z-index:2;right:-16px;top:-19px;padding:6px 12px;border:1.5px solid var(--ink);border-radius:999px;background:var(--yellow);box-shadow:2.5px 3px 0 var(--ink);font-size:11.5px;font-weight:800;line-height:1.5;white-space:nowrap;transform:rotate(5deg);}
+.hero-note{position:absolute;z-index:2;left:-16px;bottom:2px;max-width:252px;padding:9px 13px;border:1.5px solid var(--ink);border-radius:12px;background:var(--ink);color:var(--cream);box-shadow:3px 4px 0 var(--coral);font-size:11.5px;font-weight:600;line-height:1.65;transform:rotate(-3deg);}
+.hero-note b{color:var(--yellow);font-weight:800;}
+
+/* ============================================================
+   04 · 通用 SECTION 与标题
+   ============================================================ */
+.section{position:relative;padding:clamp(68px,8.5vw,110px) 0;}
+.section-head{max-width:780px;margin-bottom:clamp(28px,4vw,46px);}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--teal);}
+.eyebrow-no{display:inline-flex;align-items:center;justify-content:center;min-width:30px;padding:3px 7px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.05em;line-height:1.5;}
+.eyebrow-line{width:32px;height:1px;background:var(--line-strong);}
+.section-title{margin-top:14px;font-size:clamp(30px,4.1vw,49px);font-weight:900;line-height:1.26;letter-spacing:-.03em;}
+.section-title .hl{position:relative;z-index:0;display:inline-block;white-space:nowrap;}
+.section-title .hl::after{content:"";position:absolute;z-index:-1;left:-2px;right:-3px;bottom:.055em;height:.32em;border-radius:2px;background:var(--yellow);transform:rotate(-1.1deg);}
+.section-lede{margin-top:15px;max-width:690px;font-size:clamp(15px,1.3vw,17px);line-height:1.9;color:var(--muted);}
+.section-lede strong{color:var(--ink);font-weight:800;}
+.mini-tag{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border:1px solid var(--line-strong);border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.06em;line-height:1.6;color:var(--teal-deep);background:rgba(252,248,237,.72);white-space:nowrap;}
+
+/* ============================================================
+   05 · 三档权限：概念、门牌与对照表
+   ============================================================ */
+.concept-banner{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:26px 34px;padding:clamp(24px,3.2vw,38px);border:1.5px solid var(--ink);border-radius:26px;background:radial-gradient(circle at 93% 8%,rgba(241,198,74,.2),transparent 32%),var(--teal-deep);color:var(--cream);box-shadow:var(--shadow-sm);}
+.concept-banner::after{content:"";position:absolute;left:-56px;bottom:-116px;width:260px;height:260px;border:1px dashed rgba(252,248,237,.15);border-radius:50%;pointer-events:none;}
+.concept-copy,.concept-side{position:relative;z-index:1;min-width:0;}
+.concept-copy .mini-tag{border-color:rgba(252,248,237,.22);background:rgba(252,248,237,.08);color:var(--butter);}
+.concept-copy h3{margin-top:15px;font-size:clamp(25px,2.9vw,36px);font-weight:900;line-height:1.4;letter-spacing:-.02em;color:#fff9ec;}
+.concept-copy h3 em{font-style:normal;color:var(--yellow);}
+.concept-copy p{margin-top:12px;max-width:590px;font-size:14.5px;line-height:1.88;color:rgba(252,248,237,.82);}
+.concept-copy p strong{color:#fff9ec;font-weight:800;}
+.concept-copy p code{background:rgba(252,248,237,.11);color:var(--butter);}
+.concept-side{align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:18px 20px;border:1px solid rgba(252,248,237,.19);border-radius:18px;background:rgba(252,248,237,.065);}
+.concept-side .label{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--yellow);}
+.concept-side .big{margin-top:7px;font-size:clamp(16.5px,1.6vw,20px);font-weight:800;line-height:1.65;color:#fff9ec;}
+.concept-side .big strong{color:var(--yellow);font-weight:900;}
+.concept-side .scope-note{margin-top:13px;padding-top:11px;border-top:1px dashed rgba(252,248,237,.2);font-size:12px;line-height:1.75;color:rgba(252,248,237,.74);}
+.concept-side .scope-note b{display:inline-block;margin-right:5px;padding:0 6px;border-radius:4px;background:rgba(252,248,237,.12);color:var(--butter);font-weight:700;}
+.concept-side .scope-note code{background:rgba(252,248,237,.1);color:var(--butter);font-size:.92em;}
+.rule-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;margin-top:20px;}
+.rule-card{position:relative;overflow:hidden;display:flex;flex-direction:column;min-width:0;padding:28px 22px 20px;border:1.5px solid var(--ink);border-radius:22px;background:var(--cream);box-shadow:var(--shadow-sm);transition:transform .22s,box-shadow .22s;}
+.rule-card::before{content:"";position:absolute;top:0;left:0;right:0;height:7px;background:var(--accent);}
+.rule-card:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--ink);}
+.rule-card--public{--accent:var(--teal);--soft:#edf4ec;--ink-accent:var(--public);}
+.rule-card--protected{--accent:#d9ab33;--soft:#fbf1cf;--ink-accent:#865a09;}
+.rule-card--private{--accent:var(--coral);--soft:#f9e7de;--ink-accent:var(--private);}
+.rule-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+.rule-head .rule-short{display:inline-flex;padding:2px 8px;border:1px solid var(--line-strong);border-radius:999px;font-family:var(--font-body);font-size:10.5px;font-weight:700;letter-spacing:.02em;color:var(--ink-2);background:var(--white);}
+.rule-key{margin-top:12px;font-family:var(--font-mono);font-size:clamp(29px,3.15vw,38px);font-weight:800;line-height:1.15;letter-spacing:-.05em;color:var(--ink-accent);}
+.rule-cn{margin-top:3px;font-size:15px;font-weight:800;color:var(--ink);}
+.rule-desc{flex:1;margin-top:10px;font-size:13.5px;line-height:1.82;color:var(--ink-2);}
+.rule-desc strong{color:var(--ink);font-weight:800;}
+.rule-checks{display:flex;flex-direction:column;gap:5px;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);}
+.check-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 9px;border-radius:8px;background:var(--soft);font-size:12px;font-weight:700;line-height:1.7;color:var(--ink-2);}
+.check-state{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;white-space:nowrap;}
+.check-state .mark{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font-family:var(--font-mono);font-size:10px;line-height:1;font-weight:800;}
+.check-state--yes{color:#0b5b47;}
+.check-state--yes .mark{background:#176b54;color:#fff9ec;}
+.check-state--no{color:#8d2d1e;}
+.check-state--no .mark{background:var(--coral-soft);color:#8d2d1e;border:1px solid rgba(164,56,37,.3);}
+.rule-example{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;padding:8px 11px;border:1px dashed var(--line-strong);border-radius:10px;background:var(--white);font-size:11px;color:var(--muted);}
+.rule-example code{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--ink);background:none;padding:0;white-space:nowrap;}
+.rule-example code .tok-type{color:#7a560d;}
+.rule-example code .tok-kw{color:var(--coral-deep);}
+.matrix-card{margin-top:20px;padding:clamp(19px,2.7vw,28px);border:1.5px solid var(--ink);border-radius:22px;background:var(--cream);box-shadow:var(--shadow-sm);}
+.matrix-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;margin-bottom:14px;}
+.matrix-head h3{margin-top:8px;font-size:clamp(20px,2.1vw,26px);font-weight:900;line-height:1.4;letter-spacing:-.015em;}
+.matrix-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:11px;font-weight:600;color:var(--muted);}
+.matrix-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.matrix-legend i{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;font-family:var(--font-mono);font-size:10px;font-style:normal;font-weight:800;line-height:1;}
+.legend-yes{background:#176b54;color:#fff9ec;}
+.legend-no{background:var(--coral-soft);color:#8d2d1e;border:1px solid rgba(164,56,37,.25);}
+.table-scroll{overflow-x:auto;border:1.5px solid var(--ink);border-radius:14px;background:var(--white);scrollbar-width:thin;}
+.matrix{width:100%;min-width:610px;border-collapse:collapse;font-size:13.5px;line-height:1.55;}
+.matrix th,.matrix td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;}
+.matrix tbody tr:last-child th,.matrix tbody tr:last-child td{border-bottom:0;}
+.matrix thead th{background:var(--ink);color:var(--cream);font-size:12px;font-weight:700;letter-spacing:.03em;white-space:nowrap;}
+.matrix thead th + th,.matrix tbody td{border-left:1px solid var(--line);}
+.matrix thead th:not(:first-child){text-align:center;}
+.matrix thead .m-public{color:#a7e9d5;}
+.matrix thead .m-protected{color:#ffe08a;}
+.matrix thead .m-private{color:#ffb09d;}
+.matrix tbody th{width:33%;background:#fbf5e8;font-size:13px;font-weight:800;color:var(--ink);white-space:nowrap;}
+.matrix tbody th small{display:block;margin-top:2px;font-size:10.5px;font-weight:500;color:var(--muted);white-space:normal;}
+.matrix tbody td{width:22.3%;text-align:center;font-weight:700;}
+.cell-pill{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:82px;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:800;line-height:1.5;white-space:nowrap;}
+.cell-pill--yes{background:#e2f1e7;color:#0c5d48;border:1px solid #a7cfb9;}
+.cell-pill--no{background:#fae6dc;color:#8c2e1e;border:1px solid #e6b8a8;}
+.cell-pill i{font-family:var(--font-mono);font-style:normal;font-weight:800;font-size:13px;line-height:1;}
+.matrix-note{display:flex;align-items:flex-start;gap:9px;margin-top:13px;padding:11px 13px;border:1px dashed rgba(22,37,31,.28);border-radius:12px;background:var(--butter-soft);font-size:12.5px;line-height:1.8;color:var(--ink-2);}
+.matrix-note .pin{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:46px;padding:1px 6px;border-radius:5px;background:var(--ink);color:var(--yellow);font-size:10px;font-weight:800;letter-spacing:.04em;line-height:1.8;margin-top:2px;}
+.matrix-note strong{color:var(--ink);font-weight:800;}
+
+/* ============================================================
+   06 · 生活比喻
+   ============================================================ */
+.analogies{background:linear-gradient(180deg,rgba(234,225,204,.5),rgba(234,225,204,.92) 8%,rgba(234,225,204,.92) 92%,rgba(234,225,204,.5));border-block:1px solid var(--line);}
+.analogy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;}
+.analogy-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1.5px solid var(--ink);border-radius:22px;background:var(--cream);box-shadow:var(--shadow-sm);transition:transform .24s cubic-bezier(.2,.7,.2,1),box-shadow .24s;}
+.analogy-card:hover{transform:translateY(-4px) rotate(-.35deg);box-shadow:6px 8px 0 var(--ink);}
+.analogy-card--public{--soft:#e6f1e8;}
+.analogy-card--protected{--soft:#fbf0cb;}
+.analogy-card--private{--soft:#fae5da;}
+.analogy-art{position:relative;display:flex;align-items:center;justify-content:center;min-height:148px;padding:10px 16px 2px;overflow:hidden;background:var(--soft);border-bottom:1.5px dashed rgba(22,37,31,.25);}
+.analogy-art::before{content:"";position:absolute;width:170px;height:170px;border:1px dashed rgba(22,37,31,.15);border-radius:50%;left:-42px;bottom:-82px;}
+.analogy-art::after{content:"";position:absolute;width:56px;height:56px;border-radius:50%;right:18px;top:17px;background:rgba(255,253,247,.55);}
+.analogy-art svg{position:relative;z-index:1;width:min(224px,84%);height:auto;filter:drop-shadow(3px 5px 0 rgba(22,37,31,.12));}
+.analogy-body{display:flex;flex-direction:column;flex:1;padding:18px 20px 19px;}
+.analogy-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px;}
+.analogy-no{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.06em;color:var(--muted);}
+.access-badge{display:inline-flex;align-items:center;padding:3px 9px;border:1px solid transparent;border-radius:999px;font-family:var(--font-mono);font-size:8.5px;font-weight:800;letter-spacing:.06em;line-height:1.6;white-space:nowrap;}
+.access-badge--public{background:var(--teal);color:#fff9ec;}
+.access-badge--protected{background:var(--yellow);color:var(--ink);border-color:rgba(22,37,31,.2);}
+.access-badge--private{background:var(--coral-deep);color:#fff9ec;}
+.analogy-body h3{font-size:24px;font-weight:900;line-height:1.35;letter-spacing:-.02em;}
+.analogy-body p{margin-top:8px;font-size:14px;line-height:1.82;color:var(--ink-2);}
+.analogy-verdict{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:auto;padding-top:13px;border-top:1px solid var(--line);font-size:11.5px;line-height:1.6;color:var(--muted);}
+.analogy-verdict code{padding:.08em .36em;border-radius:5px;background:rgba(22,37,31,.08);color:var(--ink);font-size:11px;font-weight:700;}
+.analogy-verdict .arrow{font-family:var(--font-mono);color:var(--coral-deep);}
+.analogy-verdict strong{color:var(--ink-2);font-weight:800;}
+.analogy-verdict{margin-top:auto;}
+.analogy-body p + .analogy-verdict{margin-top:14px;}
+.house-note{display:flex;align-items:center;gap:22px;margin-top:20px;padding:19px 22px;border:1.5px solid var(--ink);border-radius:20px;background:var(--ink);color:var(--cream);box-shadow:5px 6px 0 var(--coral);}
+.house-icon{flex:0 0 auto;display:flex;flex-direction:column;gap:4px;width:103px;padding:7px;border:1.5px solid rgba(252,248,237,.72);border-radius:11px;background:rgba(252,248,237,.06);transform:rotate(-2deg);}
+.house-icon span{display:block;padding:3px 7px;border-radius:5px;font-family:var(--font-mono);font-size:9px;font-weight:700;line-height:1.6;letter-spacing:.02em;text-align:center;white-space:nowrap;}
+.house-icon .f1{background:#63c4ad;color:var(--ink);}
+.house-icon .f2{background:var(--yellow);color:var(--ink);}
+.house-icon .f3{background:var(--coral);color:var(--ink);}
+.house-copy{min-width:0;}
+.house-copy .mini-tag{margin-bottom:6px;border-color:rgba(252,248,237,.23);background:rgba(252,248,237,.08);color:var(--butter);}
+.house-copy h3{font-size:20px;font-weight:900;line-height:1.4;letter-spacing:-.015em;color:#fff9ec;}
+.house-copy p{margin-top:4px;font-size:13px;line-height:1.8;color:rgba(252,248,237,.76);}
+.house-copy p strong{color:var(--yellow);font-weight:800;}
+.analogy-caveat{margin-top:13px;font-size:11.5px;line-height:1.8;color:var(--muted);}
+.analogy-caveat strong{color:var(--ink-2);font-weight:800;}
+
+/* ============================================================
+   07 · 权限门卫模拟器
+   ============================================================ */
+.gate-section{
+  --g-ink:#fbf6e9;
+  --g-muted:#a9beb4;
+  --g-line:rgba(251,246,233,.16);
+  --g-line-strong:rgba(251,246,233,.3);
+  --g-panel:rgba(251,246,233,.045);
+  position:relative;
+  overflow:clip;
+  padding:clamp(70px,8.5vw,112px) 0;
+  background:
+    radial-gradient(1000px 560px at 92% -8%,rgba(20,126,108,.58),transparent 64%),
+    radial-gradient(720px 500px at -4% 106%,rgba(230,91,62,.17),transparent 70%),
+    #09251f;
+  color:var(--g-ink);
+}
+.gate-section::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,246,233,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(251,246,233,.04) 1px,transparent 1px);background-size:46px 46px;-webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.72),transparent 88%);mask-image:linear-gradient(to bottom,rgba(0,0,0,.72),transparent 88%);}
+.gate-section::after{content:"GATE 01";position:absolute;z-index:0;right:-10px;bottom:-26px;font-family:var(--font-mono);font-size:clamp(82px,15vw,190px);font-weight:800;letter-spacing:-.06em;line-height:1;color:transparent;-webkit-text-stroke:1px rgba(251,246,233,.055);pointer-events:none;user-select:none;white-space:nowrap;}
+.gate-section .wrap{position:relative;z-index:1;}
+.gate-section .eyebrow{color:#91d5c3;}
+.gate-section .eyebrow-no{background:var(--yellow);color:var(--ink);}
+.gate-section .eyebrow-line{background:rgba(251,246,233,.26);}
+.gate-section .section-title{color:#fff9ec;}
+.gate-section .section-title .hl{display:inline-block;padding:0 .1em;border-radius:9px;background:var(--yellow);color:var(--ink);transform:rotate(-.9deg);white-space:nowrap;}
+.gate-section .section-title .hl::after{display:none;}
+.gate-section .section-lede{color:var(--g-muted);}
+.gate-section .section-lede strong{color:#fff9ec;font-weight:800;}
+.gate-section .section-lede code{background:rgba(251,246,233,.1);color:#f6e4a1;}
+.gate-board{display:grid;grid-template-columns:minmax(0,.98fr) minmax(0,1.02fr);gap:18px;align-items:stretch;}
+.gate-panel{min-width:0;padding:23px 23px 21px;border:1px solid var(--g-line);border-radius:24px;background:linear-gradient(160deg,rgba(251,246,233,.075),rgba(251,246,233,.035));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);}
+.panel-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-bottom:14px;}
+.panel-head h3{font-size:14px;font-weight:800;line-height:1.5;letter-spacing:.02em;color:var(--g-ink);}
+.panel-head h3 .panel-kicker{display:block;margin-bottom:2px;font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.12em;color:#8fc9bb;}
+.panel-head .mini-tag{border-color:var(--g-line);background:rgba(251,246,233,.06);color:var(--g-muted);font-size:10px;letter-spacing:.04em;}
+.field-group + .field-group{margin-top:16px;}
+.field-title{display:flex;align-items:center;gap:7px;margin-bottom:8px;font-size:12px;font-weight:800;letter-spacing:.02em;color:var(--g-ink);}
+.field-title .n{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border:1px solid var(--g-line-strong);border-radius:50%;font-family:var(--font-mono);font-size:9px;font-weight:700;line-height:1;color:var(--yellow);}
+.field-title .field-sub{font-size:10.5px;font-weight:500;color:var(--g-muted);}
+.choice-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
+.id-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:76px;padding:11px 11px 10px;border:1px solid var(--g-line);border-radius:13px;background:rgba(251,246,233,.035);color:var(--g-ink);text-align:left;transition:transform .18s cubic-bezier(.2,.7,.2,1),border-color .18s,background .18s,box-shadow .18s,color .18s;}
+.id-tile:hover{border-color:rgba(251,246,233,.45);background:rgba(251,246,233,.075);}
+.id-tile strong{display:block;padding-right:12px;font-size:14px;font-weight:900;line-height:1.45;letter-spacing:.01em;white-space:nowrap;}
+.id-tile .id-where{display:block;margin-top:3px;font-family:var(--font-mono);font-size:9px;line-height:1.5;letter-spacing:-.01em;opacity:.68;overflow-wrap:anywhere;}
+.id-tile .id-say{display:block;margin-top:4px;font-size:10px;line-height:1.5;opacity:.62;}
+.id-tile[aria-checked="true"]{border-color:rgba(251,246,233,.96);background:var(--yellow);color:var(--ink);box-shadow:3px 3px 0 var(--coral);transform:translateY(-2px);}
+.id-tile[aria-checked="true"]::after{content:"✓";position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:9px;font-weight:800;line-height:1;}
+.id-tile[aria-checked="true"] .id-where,.id-tile[aria-checked="true"] .id-say{opacity:.78;}
+.member-list{display:flex;flex-direction:column;gap:7px;}
+.member-tile{--z-accent:#60cdb6;--z-strong:#0d6b5c;position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;width:100%;min-width:0;min-height:62px;padding:10px 12px 10px 16px;border:1px solid var(--g-line);border-radius:12px;background:rgba(251,246,233,.03);color:var(--g-ink);text-align:left;transition:transform .18s cubic-bezier(.2,.7,.2,1),border-color .18s,background .18s,box-shadow .18s,color .18s;}
+.member-tile::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:3px;border-radius:0 3px 3px 0;background:var(--z-accent);}
+.member-tile--public{--z-accent:#60cdb6;--z-strong:#0b5f50;}
+.member-tile--protected{--z-accent:#f1c64a;--z-strong:#805708;}
+.member-tile--private{--z-accent:#f18b72;--z-strong:#a43825;}
+.member-tile:hover{border-color:rgba(251,246,233,.42);background:rgba(251,246,233,.07);}
+.member-tile[aria-checked="true"]{border-color:var(--g-ink);background:#fbf6e9;color:var(--ink);box-shadow:3px 3px 0 var(--z-accent);transform:translateY(-1px);}
+.member-tile[aria-checked="true"] .zone-stamp{color:var(--z-strong);border-color:currentColor;background:rgba(22,37,31,.035);}
+.member-main{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.member-name{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 9px;}
+.member-name code{font-family:var(--font-mono);font-size:16px;font-weight:700;line-height:1.5;letter-spacing:-.025em;color:inherit;background:none;padding:0;white-space:nowrap;}
+.member-type{font-size:10.5px;font-weight:600;line-height:1.5;opacity:.66;white-space:nowrap;}
+.member-desc{font-size:11px;line-height:1.6;opacity:.72;}
+.zone-stamp{display:inline-flex;align-items:center;justify-content:center;min-width:74px;padding:2px 7px;border:1px solid var(--g-line-strong);border-radius:6px;color:var(--g-ink);font-family:var(--font-mono);font-size:8.5px;font-weight:800;line-height:1.65;letter-spacing:.02em;white-space:nowrap;transition:color .18s,border-color .18s,background .18s;}
+.action-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-top:15px;}
+.action-copy{font-size:11px;line-height:1.65;color:var(--g-muted);}
+.action-copy strong{display:block;font-size:12px;font-weight:800;color:var(--g-ink);}
+.action-toggle{display:inline-flex;flex-shrink:0;gap:2px;padding:3px;border:1px solid var(--g-line);border-radius:999px;background:rgba(5,20,17,.45);}
+.action-toggle button{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:5px 15px;border:0;border-radius:999px;background:transparent;color:var(--g-muted);font-size:12px;font-weight:800;line-height:1.5;transition:background .18s,color .18s;}
+.action-toggle button:hover{color:var(--g-ink);}
+.action-toggle button[aria-pressed="true"]{background:var(--g-ink);color:var(--ink);box-shadow:0 2px 0 rgba(0,0,0,.25);}
+.action-toggle button .glyph{font-family:var(--font-mono);font-size:10px;opacity:.72;}
+.gate-note{display:flex;align-items:flex-start;gap:7px;margin-top:14px;padding:9px 11px;border-left:2px solid var(--yellow);border-radius:0 8px 8px 0;background:rgba(5,20,17,.25);font-size:11px;line-height:1.75;color:var(--g-muted);}
+.gate-note strong{color:var(--g-ink);font-weight:800;}
+.gate-note code{font-family:var(--font-mono);font-size:.94em;background:rgba(251,246,233,.09);color:#f2e6c4;padding:.06em .33em;border-radius:4px;}
+.gate-submit-row{display:flex;align-items:center;flex-wrap:wrap;gap:9px 13px;margin-top:17px;}
+.gate-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:51px;padding:12px 24px;border:1.5px solid var(--ink);border-radius:999px;background:var(--yellow);color:var(--ink);font-size:15px;font-weight:900;letter-spacing:.03em;line-height:1.5;box-shadow:4px 5px 0 var(--coral);transition:transform .18s cubic-bezier(.2,.7,.2,1),box-shadow .18s,background .18s;}
+.gate-btn:hover{transform:translate(-2px,-2px);background:#f8d160;box-shadow:6px 7px 0 var(--coral);}
+.gate-btn:active{transform:translate(2px,3px);box-shadow:2px 2px 0 var(--coral);}
+.gate-btn .btn-arrow{display:inline-block;font-family:var(--font-mono);font-size:14px;transition:transform .2s;}
+.gate-btn:hover .btn-arrow{transform:translateX(3px);}
+.gate-btn-hint{flex:1 1 140px;font-size:11px;line-height:1.7;color:var(--g-muted);}
+.gate-btn-hint code{font-family:var(--font-mono);font-size:.95em;color:#f0dfaa;background:rgba(251,246,233,.08);padding:.04em .3em;border-radius:4px;}
+.gate-result{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1px solid var(--g-line);border-radius:24px;background:linear-gradient(170deg,rgba(5,20,17,.72),rgba(5,20,17,.46));transition:border-color .3s,box-shadow .3s;}
+.gate-result{scroll-margin-top:calc(var(--header-h) + 14px);}
+.gate-result[data-state="granted"]{border-color:rgba(111,220,186,.52);box-shadow:inset 0 0 0 1px rgba(111,220,186,.16),0 18px 42px -26px rgba(88,208,173,.66);}
+.gate-result[data-state="denied"]{border-color:rgba(255,154,129,.52);box-shadow:inset 0 0 0 1px rgba(255,154,129,.14),0 18px 42px -26px rgba(230,91,62,.64);}
+.result-top{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;padding:17px 22px 13px;border-bottom:1px solid var(--g-line);}
+.result-top .label{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.1em;color:#98cbbf;}
+.result-top .label i{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border:1px solid var(--g-line-strong);border-radius:7px;color:var(--yellow);font-size:11px;font-style:normal;line-height:1;}
+.result-status{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;line-height:1.6;color:var(--g-muted);white-space:nowrap;}
+.result-status .sdot{display:block;width:6px;height:6px;border-radius:50%;background:rgba(251,246,233,.42);}
+.gate-result[data-state="idle"] .result-status .sdot{background:var(--yellow);}
+.gate-result[data-state="granted"] .result-status{color:#a8ead7;}
+.gate-result[data-state="granted"] .result-status .sdot{background:#7bd9bf;box-shadow:0 0 0 4px rgba(123,217,191,.12);}
+.gate-result[data-state="denied"] .result-status{color:#ffc0af;}
+.gate-result[data-state="denied"] .result-status .sdot{background:#ff8d74;box-shadow:0 0 0 4px rgba(255,141,116,.12);}
+.result-body{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;padding:22px 22px 20px;min-height:420px;}
+.gate-result[data-state="idle"] .result-body{background:radial-gradient(400px 260px at 50% 10%,rgba(251,246,233,.055),transparent 72%);}
+.gate-result[data-state="granted"] .result-body{background:radial-gradient(440px 300px at 50% 0%,rgba(63,177,147,.25),transparent 75%);}
+.gate-result[data-state="denied"] .result-body{background:radial-gradient(440px 300px at 50% 0%,rgba(230,91,62,.25),transparent 75%);}
+.result-screen{animation:screenIn .3s cubic-bezier(.2,.7,.2,1) both;}
+.idle-visual{display:flex;flex-direction:column;align-items:center;padding:8px 4px 4px;text-align:center;}
+.idle-gate{display:flex;align-items:center;justify-content:center;width:140px;height:140px;margin-bottom:13px;border:1px dashed rgba(251,246,233,.27);border-radius:50%;background:rgba(251,246,233,.035);}
+.idle-gate svg{width:86px;height:auto;}
+.idle-title{font-size:22px;font-weight:900;line-height:1.45;letter-spacing:-.015em;color:var(--g-ink);}
+.idle-text{max-width:335px;margin-top:6px;font-size:12.5px;line-height:1.82;color:var(--g-muted);}
+.idle-hints{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 13px;margin-top:14px;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.03em;color:rgba(251,246,233,.48);}
+.idle-hints span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.idle-hints span::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--yellow);}
+.result-verdict{display:flex;align-items:center;gap:12px;}
+.verdict-icon{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:15px;font-family:var(--font-mono);font-size:26px;font-weight:800;line-height:1;transform:rotate(-3deg);}
+.gate-result[data-state="granted"] .verdict-icon{background:#8fe0c5;color:#0b3d33;box-shadow:3px 3px 0 #0e6b5a;}
+.gate-result[data-state="denied"] .verdict-icon{background:#f48167;color:#2d130d;box-shadow:3px 3px 0 #a43825;}
+.verdict-copy{min-width:0;}
+.verdict-kicker{display:block;font-family:var(--font-mono);font-size:9px;font-weight:700;line-height:1.6;letter-spacing:.11em;color:var(--g-muted);}
+.verdict-title{margin-top:1px;font-size:clamp(25px,2.5vw,31px);font-weight:900;line-height:1.28;letter-spacing:-.025em;}
+.gate-result[data-state="granted"] .verdict-title{color:#b7efde;}
+.gate-result[data-state="denied"] .verdict-title{color:#ffc2b2;}
+.gate-result[data-state="granted"] .verdict-kicker{color:#94dcc9;}
+.gate-result[data-state="denied"] .verdict-kicker{color:#ffb29f;}
+.verdict-route{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;margin-top:16px;font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1.7;color:var(--g-muted);}
+.route-chip{display:inline-flex;align-items:center;padding:2px 8px;border:1px solid var(--g-line);border-radius:6px;background:rgba(251,246,233,.055);color:var(--g-ink);white-space:nowrap;letter-spacing:-.015em;}
+.route-chip--zone{background:rgba(251,246,233,.11);color:var(--yellow);}
+.verdict-detail{margin-top:12px;font-size:13px;line-height:1.85;color:rgba(251,246,233,.86);}
+.verdict-detail strong{color:#fff9ec;font-weight:800;}
+.verdict-detail code{font-family:var(--font-mono);font-size:.92em;background:rgba(251,246,233,.1);color:#f9e9b7;padding:.06em .34em;border-radius:5px;font-weight:600;overflow-wrap:anywhere;}
+.verdict-why{margin-top:12px;padding:9px 11px;border:1px solid var(--g-line);border-radius:10px;background:rgba(5,20,17,.33);font-size:11.5px;line-height:1.8;color:var(--g-muted);}
+.verdict-why .why-label{display:inline-block;margin-right:5px;padding:0 6px;border-radius:4px;background:rgba(251,246,233,.11);color:var(--g-ink);font-size:9px;font-weight:800;letter-spacing:.05em;line-height:1.9;white-space:nowrap;}
+.verdict-why strong{color:var(--g-ink);font-weight:700;}
+.terminal{margin-top:14px;overflow:hidden;border:1px solid rgba(251,246,233,.16);border-radius:12px;background:#061713;box-shadow:0 9px 22px rgba(0,0,0,.22);text-align:left;}
+.terminal-bar{display:flex;align-items:center;gap:5px;padding:8px 11px;border-bottom:1px solid rgba(251,246,233,.09);background:#0a201b;}
+.terminal-bar .tdot{display:block;width:7px;height:7px;border-radius:50%;background:rgba(251,246,233,.25);}
+.terminal-bar .tdot--live{background:#ed7b63;}
+.terminal-title{margin-left:5px;font-family:var(--font-mono);font-size:9px;font-weight:600;line-height:1.6;letter-spacing:.02em;color:#9bb7ac;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.terminal-lang{margin-left:auto;flex-shrink:0;font-family:var(--font-mono);font-size:8px;font-weight:700;letter-spacing:.06em;color:#7fa196;white-space:nowrap;}
+.terminal pre{margin:0;padding:11px 12px 12px;overflow-x:auto;background:none;border:0;font-family:var(--font-mono);font-size:11px;line-height:1.78;color:#dbe6dd;white-space:pre;tab-size:2;scrollbar-width:thin;scrollbar-color:rgba(251,246,233,.25) transparent;}
+.terminal pre code{display:block;font:inherit;white-space:pre;background:none;padding:0;color:inherit;}
+.t-prompt{color:#eb8a73;user-select:none;}
+.t-path{color:#f1e4c2;}
+.t-flag{color:#88cbbd;}
+.t-ok{color:#8fe0c5;font-weight:700;}
+.t-msg{color:#c2d7cd;}
+.t-file{color:#f2e7c8;}
+.t-err{color:#ffa18b;font-weight:600;}
+.t-note{color:#edcc7e;}
+.t-dim{color:#7e9b91;}
+.terminal-caption{display:flex;align-items:flex-start;gap:7px;margin-top:8px;font-size:10px;line-height:1.7;color:var(--g-muted);}
+.terminal-caption .diag-badge{flex-shrink:0;display:inline-block;margin-top:1px;padding:0 6px;border:1px solid var(--g-line);border-radius:4px;font-family:var(--font-mono);font-size:8.5px;font-weight:700;line-height:1.7;letter-spacing:.02em;color:#f3d48c;white-space:nowrap;}
+.result-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-top:14px;}
+.result-link{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:3px 0;border:0;background:none;color:rgba(251,246,233,.72);font-size:11px;font-weight:700;line-height:1.6;text-decoration:underline;text-decoration-color:rgba(251,246,233,.28);text-underline-offset:4px;transition:color .18s,text-decoration-color .18s;}
+.result-link:hover{color:var(--yellow);text-decoration-color:var(--yellow);}
+.next-door-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 12px;border:1px solid var(--g-line-strong);border-radius:999px;background:rgba(251,246,233,.055);color:var(--g-ink);font-size:11px;font-weight:800;line-height:1.5;transition:background .18s,border-color .18s,transform .18s;}
+.next-door-btn:hover{background:rgba(251,246,233,.12);border-color:rgba(251,246,233,.6);transform:translateX(2px);}
+.gate-footnote{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;margin-top:16px;padding:0 3px;font-size:11px;line-height:1.8;color:rgba(251,246,233,.55);}
+.gate-footnote .foot-quote{display:inline-flex;align-items:center;gap:7px;}
+.gate-footnote .foot-quote::before{content:"“";font-family:Georgia,serif;font-size:24px;line-height:1;color:var(--yellow);}
+.gate-footnote code{font-family:var(--font-mono);font-size:.95em;color:#e7d8ad;background:rgba(251,246,233,.08);padding:.05em .34em;border-radius:4px;}
+.gate-footnote .foot-meta{font-family:var(--font-mono);font-size:9px;letter-spacing:.06em;color:rgba(251,246,233,.4);white-space:nowrap;}
+.gate-footnote .foot-quote strong{color:rgba(251,246,233,.86);font-weight:800;}
+.no-script{margin-bottom:14px;padding:12px 15px;border:1px solid rgba(255,176,158,.45);border-radius:12px;background:rgba(230,91,62,.16);font-size:12.5px;line-height:1.75;color:#ffd4c9;}
+@keyframes screenIn{from{opacity:0;transform:translateY(8px) scale(.985);}to{opacity:1;transform:none;}}
+
+/* ============================================================
+   08 · 代码现场
+   ============================================================ */
+.code-caption{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 15px;margin-bottom:11px;}
+.code-caption .mini-tag{background:var(--cream);}
+.code-legend{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px;font-size:10.5px;font-weight:600;line-height:1.7;color:var(--muted);}
+.code-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.code-legend .swatch{display:inline-block;width:8px;height:8px;border-radius:2px;}
+.swatch--public{background:#3cae97;}
+.swatch--protected{background:#d3a32f;}
+.swatch--private{background:#d7634a;}
+.mobile-swipe-hint{display:none;}
+.code-layout{display:grid;grid-template-columns:minmax(0,1.23fr) minmax(0,.77fr);gap:18px;align-items:start;}
+.editor{min-width:0;overflow:hidden;border:1.5px solid var(--ink);border-radius:22px;background:#0d201c;color:#e6ece2;box-shadow:var(--shadow-sm);}
+.editor-top{display:flex;align-items:center;gap:7px;padding:11px 14px;background:#0a1b17;border-bottom:1px solid rgba(252,248,237,.09);}
+.editor-top .dot{flex-shrink:0;display:block;width:9px;height:9px;border-radius:50%;}
+.dot--coral{background:#e67860;}
+.dot--yellow{background:#e5b743;}
+.dot--teal{background:#52b8a1;}
+.editor-file{display:inline-flex;align-items:center;gap:7px;min-width:0;margin-left:5px;font-family:var(--font-mono);font-size:10.5px;font-weight:600;line-height:1.6;letter-spacing:.01em;color:#c5d6cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.file-badge{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;border-radius:4px;background:rgba(241,198,74,.14);color:#f1c64a;font-size:8px;font-weight:800;line-height:1.8;letter-spacing:.04em;}
+.editor-actions{display:flex;align-items:center;gap:6px;margin-left:auto;flex-shrink:0;}
+.copy-btn{display:inline-flex;align-items:center;gap:5px;min-height:31px;padding:5px 10px;border:1px solid rgba(252,248,237,.22);border-radius:999px;background:transparent;color:#dce8df;font-size:10px;font-weight:700;line-height:1.5;letter-spacing:.01em;transition:background .18s,border-color .18s,color .18s;}
+.copy-btn:hover{background:rgba(252,248,237,.1);border-color:rgba(252,248,237,.45);}
+.copy-btn.is-done{border-color:rgba(143,224,197,.55);color:#a8eed9;}
+.copy-btn svg{width:12px;height:12px;flex-shrink:0;}
+.editor-body{display:flex;align-items:flex-start;overflow:auto;max-height:690px;background:radial-gradient(560px 220px at 88% 0%,rgba(13,107,92,.24),transparent 80%);-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(252,248,237,.22) transparent;}
+.line-numbers{flex:0 0 auto;margin:0;padding:17px 10px 18px 15px;border-right:1px solid rgba(252,248,237,.065);background:rgba(5,19,16,.22);font-family:var(--font-mono);font-size:12.9px;font-weight:400;line-height:22px;color:rgba(214,229,220,.3);text-align:right;white-space:pre;user-select:none;-webkit-user-select:none;}
+.code-pre{flex:1;min-width:max-content;margin:0;padding:17px 20px 18px 15px;border:0;background:none;color:#e3e9df;font-family:var(--font-mono);font-size:12.9px;font-weight:400;line-height:22px;white-space:pre;tab-size:4;overflow:visible;}
+.code-pre code{display:block;font:inherit;color:inherit;background:none;padding:0;white-space:pre;}
+.tok-kw{color:#f09a7f;font-weight:600;}
+.tok-type{color:#f0cf7c;font-weight:500;}
+.tok-str{color:#acdfb8;}
+.tok-num{color:#f3b88e;}
+.tok-com{color:#7c9a8f;font-style:italic;}
+.tok-fn{color:#91d3c4;}
+.tok-punc{color:#a9beb3;}
+.tok-pre{color:#d0abef;}
+.tok-access{font-weight:700;}
+.tok-access--public{color:#78d9c4;font-weight:800;}
+.tok-access--protected{color:#f1c64a;font-weight:800;}
+.tok-access--private{color:#ff9882;font-weight:800;}
+.tok-include{color:#f5b277;}
+.tok-ok-note{color:#8bcbb8;font-style:normal;}
+.tok-err-note{color:#ff9d86;font-style:normal;}
+.editor-status{display:flex;align-items:center;flex-wrap:wrap;gap:5px 14px;padding:9px 15px;border-top:1px solid rgba(252,248,237,.09);background:#0a1b17;font-family:var(--font-mono);font-size:9.5px;line-height:1.7;color:#98b4a9;}
+.editor-status span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.editor-status .dot{width:6px;height:6px;border-radius:50%;background:#e5b743;display:inline-block;}
+.editor-status .grow{margin-left:auto;}
+.code-side{display:flex;flex-direction:column;gap:13px;min-width:0;}
+.side-card{min-width:0;padding:17px 18px;border:1.5px solid var(--ink);border-radius:18px;background:var(--cream);box-shadow:3px 3px 0 rgba(22,37,31,.86);}
+.side-card--note{background:var(--butter-soft);}
+.side-card--success{background:#e5f0e7;}
+.side-card--danger{background:#fff0e8;}
+.side-kicker{display:flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:8.5px;font-weight:700;line-height:1.7;letter-spacing:.08em;color:var(--muted);}
+.side-kicker .k-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--coral);}
+.side-card h3{margin-top:4px;font-size:18px;font-weight:900;line-height:1.48;letter-spacing:-.015em;}
+.side-card p{margin-top:5px;font-size:12.5px;line-height:1.82;color:var(--ink-2);}
+.side-card p strong{font-weight:800;color:var(--ink);}
+.side-card p code{font-family:var(--font-mono);font-size:.92em;padding:.04em .3em;border-radius:4px;background:rgba(13,107,92,.09);color:#0a4b41;font-weight:600;}
+.spot-list{display:flex;flex-direction:column;gap:6px;margin-top:9px;list-style:none;}
+.spot-list li{display:flex;align-items:flex-start;gap:7px;font-size:12px;line-height:1.75;color:var(--ink-2);}
+.spot-list .spot-no{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;margin-top:1px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:8.5px;font-weight:700;line-height:1;}
+.spot-list strong{font-weight:800;color:var(--ink);}
+.spot-list code{background:rgba(22,37,31,.07);color:var(--ink);padding:.02em .3em;border-radius:4px;font-family:var(--font-mono);font-size:.92em;overflow-wrap:anywhere;}
+.inside-strip{display:flex;align-items:center;gap:7px;margin-top:9px;padding:7px 9px;overflow-x:auto;border:1px dashed rgba(22,37,31,.3);border-radius:9px;background:rgba(255,253,247,.64);font-family:var(--font-mono);font-size:9.5px;line-height:1.7;color:#0c5545;white-space:nowrap;scrollbar-width:thin;}
+.inside-strip .tick{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#176b54;color:#fff9ec;font-size:9px;line-height:1;font-weight:800;}
+.compile-why{display:flex;align-items:flex-start;gap:12px;margin-top:17px;padding:14px 17px;border:1px dashed var(--line-strong);border-radius:15px;background:rgba(252,248,237,.66);}
+.compile-why .why-icon{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:13px;font-weight:700;line-height:1;}
+.compile-why h3{font-size:13.5px;font-weight:900;line-height:1.65;color:var(--ink);}
+.compile-why p{font-size:12.5px;line-height:1.82;color:var(--ink-2);}
+.compile-why strong{font-weight:800;color:var(--ink);}
+.compile-why code{font-family:var(--font-mono);font-size:.92em;padding:.04em .3em;border-radius:4px;background:rgba(13,107,92,.08);color:#0a4b41;font-weight:600;}
+
+/* ============================================================
+   09 · 出门小抄
+   ============================================================ */
+.recap-board{position:relative;padding:clamp(22px,3.3vw,38px);border:1.5px solid var(--ink);border-radius:26px;background:var(--cream);box-shadow:var(--shadow-sm);}
+.recap-board::before{content:"";position:absolute;top:-11px;left:50%;width:94px;height:21px;background:rgba(241,198,74,.72);border-left:1px dashed rgba(22,37,31,.28);border-right:1px dashed rgba(22,37,31,.28);transform:translateX(-50%) rotate(-1.6deg);box-shadow:0 1px 0 rgba(22,37,31,.1);}
+.recap-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:14px 22px;margin-bottom:20px;}
+.recap-head .mini-tag{background:var(--butter-soft);}
+.recap-head h3{margin-top:10px;font-size:clamp(23px,2.6vw,32px);font-weight:900;line-height:1.4;letter-spacing:-.025em;}
+.recap-head h3 em{font-style:normal;color:var(--coral-deep);}
+.recap-head p{max-width:600px;margin-top:6px;font-size:13px;line-height:1.82;color:var(--muted);}
+.memo-stamp{flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:92px;min-height:70px;margin-top:2px;padding:7px 10px;border:2px dashed var(--coral-deep);border-radius:12px;background:rgba(230,91,62,.055);color:var(--coral-deep);font-size:13px;font-weight:900;line-height:1.5;letter-spacing:.06em;text-align:center;transform:rotate(3.5deg);}
+.memo-stamp small{display:block;font-family:var(--font-mono);font-size:7.5px;font-weight:700;letter-spacing:.09em;opacity:.76;}
+.recap-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;}
+.recap-item{position:relative;min-width:0;padding:16px 16px 17px;border:1px solid var(--line-strong);border-radius:15px;background:var(--white);}
+.recap-item::before{content:"";position:absolute;left:16px;top:0;width:29px;height:3px;border-radius:0 0 3px 3px;background:var(--coral);}
+.recap-item-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;}
+.recap-item-top .file-tag{font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.03em;line-height:1.7;color:var(--muted);}
+.recap-item-top .badge-x{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:50%;background:var(--coral-soft);color:var(--coral-deep);font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1;}
+.recap-item h4{font-family:var(--font-mono);font-size:14.5px;font-weight:700;line-height:1.65;letter-spacing:-.025em;color:var(--ink);overflow-wrap:anywhere;}
+.recap-item h4 span{color:var(--coral-deep);}
+.recap-item p{margin-top:5px;font-size:12px;line-height:1.8;color:var(--ink-2);}
+.recap-item p code{font-family:var(--font-mono);font-size:.92em;padding:.04em .3em;border-radius:4px;background:rgba(22,37,31,.065);color:var(--ink);font-weight:600;}
+.recap-item p strong{color:var(--ink);font-weight:800;}
+.recap-bottom{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;margin-top:13px;}
+.recap-ok{flex:1.15 1 320px;display:flex;align-items:flex-start;gap:9px;padding:12px 14px;border:1px solid #a7cfb9;border-radius:13px;background:#e8f2e9;font-size:12.5px;line-height:1.82;color:#154a3c;}
+.recap-ok .tick{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-top:2px;border-radius:50%;background:#176b54;color:#fff9ec;font-family:var(--font-mono);font-size:10px;font-weight:800;line-height:1;}
+.recap-ok strong{font-weight:800;color:#0d3d32;}
+.recap-ok code{font-family:var(--font-mono);font-size:.92em;background:rgba(23,107,84,.08);padding:.04em .3em;border-radius:4px;}
+.recap-hint{flex:1 1 240px;display:flex;align-items:center;gap:8px;padding:10px 13px;border:1px dashed var(--line-strong);border-radius:13px;font-size:11.5px;line-height:1.75;color:var(--muted);}
+.recap-hint .pin{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:7px;background:var(--yellow);color:var(--ink);font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1;}
+.recap-hint strong{font-weight:800;color:var(--ink-2);}
+.recap-diff{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px 17px;margin-top:13px;padding:16px 18px;border-radius:16px;background:var(--ink);color:var(--cream);}
+.diff-side{display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;min-width:0;font-size:12px;line-height:1.75;color:rgba(252,248,237,.76);}
+.diff-side .diff-label{flex-shrink:0;padding:2px 9px;border-radius:7px;font-family:var(--font-mono);font-size:11px;font-weight:700;line-height:1.7;white-space:nowrap;}
+.diff-label--protected{background:var(--yellow);color:var(--ink);}
+.diff-label--private{background:#ed775d;color:var(--ink);}
+.diff-side strong{font-weight:800;}
+.diff-side .ok{color:#a9ead7;}
+.diff-side .no{color:#ffb29f;}
+.diff-vs{display:inline-flex;align-items:center;justify-content:center;padding:3px 9px;border:1px solid rgba(252,248,237,.25);border-radius:999px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.05em;color:var(--butter);white-space:nowrap;}
+.recap-diff-note{grid-column:1 / -1;padding-top:10px;border-top:1px dashed rgba(252,248,237,.17);font-size:11.5px;line-height:1.8;color:rgba(252,248,237,.62);}
+.recap-diff-note strong{color:var(--yellow);font-weight:800;}
+
+/* ============================================================
+   10 · 随堂测验
+   ============================================================ */
+.quiz-section{padding-top:clamp(50px,6vw,82px);}
+.quiz-shell{overflow:hidden;border:1.5px solid var(--ink);border-radius:25px;background:var(--cream);box-shadow:var(--shadow-md);}
+.quiz-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 20px;padding:17px 25px;background:var(--ink);color:var(--cream);}
+.quiz-top-title{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:800;line-height:1.55;letter-spacing:.02em;}
+.quiz-top-title .q-icon{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:8px;background:var(--yellow);color:var(--ink);font-family:var(--font-mono);font-size:14px;font-weight:800;line-height:1;}
+.quiz-score{display:flex;align-items:center;flex-wrap:wrap;gap:7px 11px;font-size:11.5px;font-weight:700;line-height:1.6;color:rgba(252,248,237,.78);}
+.quiz-score strong{color:var(--yellow);font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.02em;}
+.score-bar{width:112px;height:6px;overflow:hidden;border-radius:99px;background:rgba(252,248,237,.15);}
+.score-fill{display:block;width:0;height:100%;border-radius:99px;background:var(--yellow);transition:width .35s cubic-bezier(.2,.7,.2,1);}
+.quiz-list{padding:3px clamp(16px,3.1vw,32px) 4px;}
+.quiz-card{padding:24px 0 22px;border-bottom:1px solid var(--line);}
+.quiz-card:last-child{border-bottom:0;}
+.quiz-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;margin-bottom:8px;}
+.quiz-no{display:inline-flex;align-items:center;padding:2px 8px;border:1px solid rgba(22,37,31,.14);border-radius:6px;background:var(--butter);font-family:var(--font-mono);font-size:9.5px;font-weight:700;line-height:1.7;letter-spacing:.03em;color:#674a0a;}
+.quiz-topic{font-size:10.5px;font-weight:700;line-height:1.7;letter-spacing:.04em;color:var(--muted);}
+.quiz-status{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;line-height:1.6;color:var(--muted);white-space:nowrap;}
+.quiz-status.is-right{color:#0e6b56;}
+.quiz-status.is-wrong{color:var(--coral-deep);}
+.quiz-question{font-size:clamp(16.5px,1.75vw,20px);font-weight:900;line-height:1.65;letter-spacing:-.012em;color:var(--ink);}
+.quiz-question code{font-family:var(--font-mono);font-size:.86em;padding:.08em .34em;border-radius:5px;background:rgba(13,107,92,.09);color:#0a4b41;font-weight:600;box-decoration-break:clone;-webkit-box-decoration-break:clone;overflow-wrap:anywhere;}
+.quiz-options{display:flex;flex-direction:column;gap:7px;margin-top:13px;list-style:none;}
+.quiz-option{display:grid;grid-template-columns:27px minmax(0,1fr) 19px;align-items:center;gap:9px;width:100%;min-height:47px;padding:9px 12px;border:1.5px solid var(--line-strong);border-radius:12px;background:var(--white);color:var(--ink);font-size:13.5px;line-height:1.7;text-align:left;transition:transform .18s cubic-bezier(.2,.7,.2,1),border-color .18s,background .18s,box-shadow .18s,opacity .18s;}
+.quiz-option:hover:not(:disabled){border-color:var(--ink);transform:translateX(2px);box-shadow:2px 2px 0 var(--ink);}
+.quiz-option:disabled{cursor:default;}
+.opt-key{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border:1px solid var(--line-strong);border-radius:8px;background:var(--cream);color:var(--ink);font-family:var(--font-mono);font-size:11.5px;font-weight:700;line-height:1;}
+.opt-text{min-width:0;}
+.opt-text code{font-family:var(--font-mono);font-size:.9em;padding:0 .25em;border-radius:4px;background:rgba(22,37,31,.065);font-weight:600;}
+.opt-mark{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1;opacity:0;}
+.quiz-option.is-correct{border-color:#176b54;background:#e9f4eb;box-shadow:2px 2px 0 #176b54;}
+.quiz-option.is-correct .opt-key{background:#176b54;border-color:#176b54;color:#fff9ec;}
+.quiz-option.is-correct .opt-mark{opacity:1;background:#176b54;color:#fff9ec;}
+.quiz-option.is-wrong{border-color:var(--coral-deep);background:#faeae2;box-shadow:2px 2px 0 var(--coral-deep);}
+.quiz-option.is-wrong .opt-key{background:var(--coral-deep);border-color:var(--coral-deep);color:#fff9ec;}
+.quiz-option.is-wrong .opt-mark{opacity:1;background:var(--coral-deep);color:#fff9ec;}
+.quiz-card[data-answered="true"] .quiz-option:not(.is-correct):not(.is-wrong){opacity:.54;}
+.quiz-feedback{margin-top:11px;padding:11px 13px;border:1px solid transparent;border-radius:12px;font-size:12.5px;line-height:1.85;color:var(--ink-2);animation:screenIn .26s ease both;}
+.quiz-feedback.fb--right{background:#e8f2e9;border-color:#afd2b8;}
+.quiz-feedback.fb--wrong{background:#fcebe3;border-color:#e6b8a8;}
+.fb-head{display:flex;align-items:center;gap:6px;margin-bottom:3px;font-size:12.5px;font-weight:900;line-height:1.7;}
+.fb--right .fb-head{color:#0e604c;}
+.fb--wrong .fb-head{color:#92321f;}
+.fb-head .fb-icon{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-family:var(--font-mono);font-size:10px;font-weight:800;line-height:1;}
+.fb--right .fb-head .fb-icon{background:#176b54;color:#fff9ec;}
+.fb--wrong .fb-head .fb-icon{background:var(--coral-deep);color:#fff9ec;}
+.quiz-feedback p code{font-family:var(--font-mono);font-size:.92em;padding:.04em .3em;border-radius:4px;background:rgba(22,37,31,.065);color:var(--ink);font-weight:600;overflow-wrap:anywhere;}
+.quiz-feedback strong{font-weight:800;color:var(--ink);}
+.quiz-feedback .fb-extra{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(22,37,31,.18);}
+.quiz-bottom{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;padding:14px 24px;border-top:1px solid var(--line);background:#fbf5e8;}
+.quiz-progress-note{display:inline-flex;align-items:center;gap:7px;font-size:11px;line-height:1.7;color:var(--muted);}
+.quiz-progress-note strong{color:var(--ink);font-weight:800;}
+.reset-quiz{display:inline-flex;align-items:center;gap:6px;min-height:39px;padding:7px 14px;border:1.5px solid var(--ink);border-radius:999px;background:transparent;color:var(--ink);font-size:11.5px;font-weight:800;line-height:1.5;transition:background .18s,color .18s,transform .18s;}
+.reset-quiz:hover{background:var(--ink);color:var(--cream);transform:translateY(-1px);}
+.reset-quiz .reset-glyph{font-family:var(--font-mono);font-size:12px;font-weight:700;line-height:1;}
+.quiz-complete{display:flex;align-items:center;gap:12px;margin:0 24px 18px;padding:14px 16px;border:1.5px dashed var(--ink);border-radius:15px;background:var(--butter-soft);animation:screenIn .3s ease both;}
+.complete-icon{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:13px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:18px;font-weight:800;line-height:1;transform:rotate(-4deg);}
+.quiz-complete h3{font-size:15px;font-weight:900;line-height:1.5;}
+.quiz-complete p{margin-top:2px;font-size:11.5px;line-height:1.75;color:var(--ink-2);}
+
+/* ============================================================
+   11 · 页脚
+   ============================================================ */
+.site-footer{position:relative;overflow:hidden;background:var(--forest);color:rgba(252,248,237,.74);}
+.site-footer::before{content:"";position:absolute;right:-110px;top:-180px;width:470px;height:470px;border:1px dashed rgba(252,248,237,.09);border-radius:50%;pointer-events:none;}
+.footer-inner{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:24px 44px;padding:44px 0 29px;}
+.footer-title{font-size:clamp(23px,3vw,34px);font-weight:900;line-height:1.42;letter-spacing:-.025em;color:#fff9ec;}
+.footer-title em{font-style:normal;color:var(--yellow);}
+.site-footer .mini-tag{margin-bottom:9px;border-color:rgba(252,248,237,.2);background:rgba(252,248,237,.065);color:var(--butter);}
+.footer-note{max-width:500px;margin-top:8px;font-size:12px;line-height:1.9;color:rgba(252,248,237,.61);}
+.footer-note strong{font-weight:800;color:rgba(252,248,237,.86);}
+.footer-side{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:9px;min-width:0;}
+.footer-links{display:flex;flex-wrap:wrap;gap:5px 15px;list-style:none;font-size:11.5px;font-weight:700;line-height:1.9;}
+.footer-links a{padding-bottom:1px;border-bottom:1px solid rgba(252,248,237,.25);color:rgba(252,248,237,.82);text-decoration:none;transition:color .18s,border-color .18s;}
+.footer-links a:hover{color:var(--yellow);border-color:var(--yellow);}
+.footer-next{width:100%;max-width:460px;margin-top:2px;padding:10px 13px;border:1px solid rgba(252,248,237,.16);border-radius:11px;background:rgba(252,248,237,.035);font-size:11px;line-height:1.8;color:rgba(252,248,237,.65);}
+.footer-next b{font-weight:800;color:var(--yellow);}
+.footer-bottom{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 20px;padding:13px 0 21px;border-top:1px solid rgba(252,248,237,.1);font-family:var(--font-mono);font-size:9px;line-height:1.8;letter-spacing:.035em;color:rgba(252,248,237,.38);}
+.footer-bottom .back-top{display:inline-flex;align-items:center;gap:5px;color:rgba(252,248,237,.6);font-family:var(--font-body);font-size:10.5px;font-weight:700;letter-spacing:.01em;text-decoration:none;transition:color .18s;}
+.footer-bottom .back-top:hover{color:var(--yellow);}
+
+/* ============================================================
+   12 · 响应式
+   ============================================================ */
+@media (max-width:1100px){
+  .header-chip{display:none;}
+  .nav-shell{gap:14px;}
+  .desktop-nav{gap:0;}
+  .nav-link{padding:8px 9px;font-size:12.5px;}
+}
+@media (max-width:1020px){
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:42px;}
+  .hero-copy{max-width:800px;}
+  .hero h1{font-size:clamp(68px,13vw,112px);}
+  .hero-visual{justify-self:center;max-width:478px;margin-top:4px;width:100%;}
+  .code-layout{grid-template-columns:minmax(0,1fr);}
+  .code-side{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;}
+  .side-card{display:flex;flex-direction:column;}
+  .gate-board{grid-template-columns:minmax(0,1fr);}
+  .result-body{min-height:360px;}
+  .gate-result{min-height:0;}
+}
+@media (max-width:980px){
+  .desktop-nav{display:none;}
+  .menu-btn{display:inline-flex;}
+  .header-chip{display:none;}
+}
+@media (max-width:940px){
+  .rule-grid{grid-template-columns:minmax(0,1fr);}
+  .rule-card{padding:26px 22px 20px;}
+  .rule-desc{flex:none;}
+  .rule-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+  .check-row{padding:6px 9px;}
+  .rule-example{margin-top:12px;}
+}
+@media (max-width:920px){
+  .concept-banner{grid-template-columns:minmax(0,1fr);}
+  .concept-side{padding:16px 18px;}
+  .analogy-grid{grid-template-columns:minmax(0,1fr);}
+  .analogy-art{min-height:140px;}
+  .analogy-art svg{width:min(260px,72%);}
+  .analogy-body{padding:18px 21px 19px;}
+  .analogy-verdict{margin-top:13px;}
+  .footer-inner{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:36px;}
+}
+@media (max-width:900px){
+  .code-side{grid-template-columns:minmax(0,1fr);}
+}
+@media (max-width:820px){
+  .recap-grid{grid-template-columns:minmax(0,1fr);}
+  .recap-item h4{font-size:14px;}
+  .recap-diff{grid-template-columns:minmax(0,1fr);gap:8px;}
+  .diff-vs{justify-self:start;}
+}
+@media (max-width:700px){
+  .wrap{width:calc(100% - 32px);}
+  .nav-shell{width:calc(100% - 28px);min-height:60px;}
+  :root{--header-h:60px;}
+  .brand-mark{width:34px;height:34px;font-size:17px;border-radius:10px;}
+  .brand-text strong{font-size:14px;}
+  .brand-text small{font-size:7.5px;}
+  .menu-btn{min-height:38px;padding:6px 12px;font-size:12px;}
+  .mobile-nav{top:calc(100% + 6px);}
+  .section{padding:60px 0;}
+  .section-head{margin-bottom:25px;}
+  .eyebrow{font-size:11px;gap:8px;}
+  .eyebrow-line{width:22px;}
+  .section-title{font-size:clamp(28px,8vw,38px);line-height:1.32;}
+  .section-lede{margin-top:11px;font-size:14px;line-height:1.85;}
+  .hero{padding:34px 0 54px;}
+  .hero-kicker{font-size:11px;padding:6px 11px;gap:5px;line-height:1.7;}
+  .hero-kicker .pip{width:6px;height:6px;}
+  .hero-kicker .lesson{font-size:8.5px;letter-spacing:.025em;}
+  .hero h1{margin-top:17px;font-size:clamp(60px,19vw,90px);}
+  .hero-sub{margin-top:15px;font-size:20px;line-height:1.55;}
+  .hero-sub .mono{font-size:.73em;padding:.05em .28em;}
+  .hero-lead{margin-top:13px;font-size:14.5px;line-height:1.85;}
+  .hero-actions{margin-top:20px;gap:10px 16px;}
+  .btn{min-height:46px;padding:10px 18px;font-size:13.5px;}
+  .btn-quiet{font-size:13px;}
+  .hero-meta{margin-top:18px;font-size:11px;}
+  .hero-meta li + li::before{margin:0 6px;}
+  .hero-visual{max-width:420px;padding:13px 3px 33px 0;}
+  .pass-card{padding:16px 14px 13px;border-radius:19px;box-shadow:6px 7px 0 var(--ink);}
+  .pass-head{padding-bottom:9px;font-size:8px;gap:6px;letter-spacing:.02em;}
+  .pass-no{font-size:8px;padding:0 4px;}
+  .pass-title{margin-top:10px;}
+  .pass-title strong{font-size:25px;}
+  .pass-title span{font-size:7px;letter-spacing:.06em;}
+  .pass-rows{gap:6px;margin-top:10px;}
+  .pass-row{grid-template-columns:56px minmax(0,1fr) auto;column-gap:7px;padding:7px 8px;border-radius:10px;}
+  .pass-row .zone{font-size:7px;padding:2px 2px;letter-spacing:.01em;border-radius:5px;}
+  .pass-member strong{font-size:12.5px;}
+  .pass-member small{margin-top:0;font-size:8.5px;}
+  .pass-rule{font-size:8.5px;letter-spacing:-.02em;}
+  .pass-foot{margin-top:11px;padding-top:9px;gap:7px;}
+  .barcode{width:105px;height:23px;}
+  .barcode-wrap span{font-size:6px;letter-spacing:.045em;}
+  .guard-seal{width:52px;height:52px;font-size:9px;}
+  .guard-seal small{font-size:5px;}
+  .hero-float{right:-1px;top:-16px;font-size:10px;padding:4px 9px;box-shadow:2px 2px 0 var(--ink);}
+  .hero-note{left:-3px;bottom:1px;max-width:218px;padding:7px 9px;font-size:10px;line-height:1.65;border-radius:10px;box-shadow:2px 3px 0 var(--coral);}
+  .concept-banner{padding:21px 17px;gap:16px;border-radius:20px;}
+  .concept-copy h3{margin-top:12px;font-size:24px;}
+  .concept-copy p{margin-top:9px;font-size:13.5px;line-height:1.85;}
+  .concept-side{padding:14px 15px;border-radius:14px;}
+  .concept-side .big{font-size:16.5px;}
+  .concept-side .scope-note{font-size:11px;margin-top:10px;padding-top:9px;}
+  .rule-grid{gap:12px;margin-top:13px;}
+  .rule-card{padding:24px 17px 17px;border-radius:19px;}
+  .rule-key{font-size:33px;}
+  .rule-desc{font-size:13px;}
+  .rule-checks{grid-template-columns:minmax(0,1fr);gap:5px;}
+  .check-row{padding:5px 9px;}
+  .matrix-card{margin-top:13px;padding:17px 13px;border-radius:18px;}
+  .matrix-head{align-items:flex-start;margin-bottom:10px;}
+  .matrix-head h3{font-size:20px;}
+  .matrix{min-width:560px;font-size:12.5px;}
+  .matrix th,.matrix td{padding:9px 10px;}
+  .matrix tbody th{font-size:12px;}
+  .matrix thead th{font-size:11px;}
+  .cell-pill{min-width:66px;padding:3px 8px;font-size:11px;}
+  .matrix-note{margin-top:10px;padding:9px 10px;gap:6px;font-size:11.5px;line-height:1.8;}
+  .matrix-note .pin{min-width:39px;font-size:9px;}
+  .analogies .section-head{margin-bottom:23px;}
+  .analogy-grid{gap:12px;}
+  .analogy-card{border-radius:19px;}
+  .analogy-art{min-height:132px;padding:8px 14px 0;}
+  .analogy-art svg{width:min(228px,78%);}
+  .analogy-body{padding:16px 17px 17px;}
+  .analogy-body h3{font-size:23px;}
+  .analogy-body p{font-size:13.5px;}
+  .house-note{flex-direction:column;align-items:flex-start;gap:12px;margin-top:13px;padding:16px;border-radius:17px;box-shadow:4px 5px 0 var(--coral);}
+  .house-icon{flex-direction:row;flex-wrap:wrap;width:auto;max-width:100%;gap:3px;padding:5px;transform:rotate(-1.2deg);}
+  .house-icon span{padding:2px 6px;font-size:8px;}
+  .house-copy h3{font-size:19px;}
+  .house-copy p{font-size:12.5px;}
+  .analogy-caveat{margin-top:11px;font-size:11px;}
+  .gate-section{padding:62px 0 66px;}
+  .gate-section::after{font-size:27vw;bottom:-8px;}
+  .gate-board{gap:11px;}
+  .gate-panel{padding:17px 14px 16px;border-radius:19px;}
+  .panel-head{margin-bottom:12px;}
+  .panel-head h3{font-size:13px;}
+  .field-title{margin-bottom:6px;}
+  .field-title .field-sub{font-size:10px;}
+  .choice-row{gap:5px;}
+  .id-tile{min-height:79px;padding:9px 8px 8px;border-radius:11px;}
+  .id-tile strong{font-size:13px;letter-spacing:0;padding-right:10px;}
+  .id-tile .id-where{font-size:8px;line-height:1.55;}
+  .id-tile .id-say{font-size:9px;line-height:1.5;}
+  .id-tile[aria-checked="true"]::after{top:6px;right:5px;width:14px;height:14px;font-size:8px;}
+  .member-tile{min-height:56px;padding:8px 8px 8px 12px;gap:5px 6px;border-radius:11px;}
+  .member-name code{font-size:14.5px;}
+  .member-type{font-size:9.5px;}
+  .member-desc{font-size:10px;line-height:1.55;}
+  .zone-stamp{min-width:60px;font-size:7.5px;padding:2px 4px;}
+  .action-row{margin-top:12px;gap:6px 8px;}
+  .action-copy{font-size:10px;}
+  .action-toggle button{padding:5px 12px;font-size:11px;min-height:33px;}
+  .gate-note{margin-top:11px;font-size:10.5px;padding:8px 9px;}
+  .gate-submit-row{margin-top:14px;gap:8px 11px;}
+  .gate-btn{flex:1 1 150px;min-height:49px;padding:11px 18px;font-size:14px;}
+  .gate-btn-hint{flex:1 1 100%;font-size:10px;}
+  .gate-result{border-radius:19px;}
+  .result-top{padding:13px 15px 11px;}
+  .result-body{min-height:0;padding:18px 15px 16px;}
+  .idle-gate{width:120px;height:120px;margin-bottom:11px;}
+  .idle-gate svg{width:74px;}
+  .idle-title{font-size:20px;}
+  .idle-text{font-size:12px;}
+  .verdict-icon{width:46px;height:46px;border-radius:13px;font-size:23px;}
+  .verdict-title{font-size:25px;}
+  .verdict-route{margin-top:13px;font-size:9.5px;gap:4px 5px;}
+  .route-chip{padding:2px 6px;}
+  .verdict-detail{font-size:12.5px;margin-top:10px;}
+  .verdict-why{font-size:11px;padding:8px 9px;margin-top:10px;}
+  .terminal{margin-top:11px;}
+  .terminal pre{font-size:10.5px;line-height:1.72;padding:10px 10px 11px;}
+  .terminal-caption{font-size:9.5px;}
+  .result-actions{margin-top:11px;}
+  .result-link{font-size:10.5px;}
+  .next-door-btn{min-height:36px;font-size:10.5px;padding:5px 10px;}
+  .gate-footnote{margin-top:12px;font-size:10px;padding:0;}
+  .gate-footnote .foot-meta{font-size:8px;}
+  .code-caption{margin-bottom:8px;gap:6px 10px;}
+  .code-legend{gap:4px 9px;font-size:9.5px;}
+  .mobile-swipe-hint{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin:6px 2px 0;font-family:var(--font-mono);font-size:8.5px;letter-spacing:.02em;color:var(--muted);}
+  .editor{border-radius:17px;box-shadow:4px 5px 0 var(--ink);}
+  .editor-top{padding:9px 10px;gap:5px;}
+  .editor-top .dot{width:8px;height:8px;}
+  .editor-file{margin-left:2px;font-size:9px;gap:5px;}
+  .file-badge{font-size:7px;padding:0 4px;}
+  .copy-btn{min-height:30px;padding:4px 8px;font-size:9px;}
+  .editor-body{max-height:480px;}
+  .line-numbers{padding:13px 6px 14px 9px;font-size:11.4px;line-height:20px;}
+  .code-pre{padding:13px 14px 14px 10px;font-size:11.4px;line-height:20px;}
+  .editor-status{padding:8px 11px;gap:4px 10px;font-size:8.5px;}
+  .code-side{gap:11px;}
+  .side-card{padding:15px 15px 16px;border-radius:16px;}
+  .side-card h3{font-size:17px;}
+  .side-card p{font-size:12.5px;}
+  .compile-why{flex-direction:column;gap:8px;padding:13px 13px;margin-top:12px;border-radius:13px;}
+  .compile-why .why-icon{width:30px;height:30px;font-size:12px;border-radius:9px;}
+  .compile-why h3{font-size:12.5px;}
+  .compile-why p{font-size:12px;}
+  .recap-board{padding:24px 14px 15px;border-radius:20px;}
+  .recap-board::before{width:74px;height:18px;top:-9px;}
+  .recap-head{margin-bottom:14px;gap:10px 12px;}
+  .recap-head h3{font-size:23px;margin-top:8px;}
+  .recap-head p{font-size:12px;}
+  .memo-stamp{min-width:73px;min-height:57px;margin-top:0;padding:5px 7px;font-size:11px;border-radius:10px;}
+  .memo-stamp small{font-size:6.5px;}
+  .recap-grid{gap:8px;}
+  .recap-item{padding:13px 12px 13px;border-radius:12px;}
+  .recap-item::before{left:13px;width:24px;}
+  .recap-item h4{font-size:12.5px;line-height:1.7;}
+  .recap-item p{font-size:11.5px;line-height:1.8;}
+  .recap-bottom{gap:8px;margin-top:10px;}
+  .recap-ok{flex-basis:100%;font-size:11.5px;padding:10px 11px;border-radius:11px;}
+  .recap-hint{flex-basis:100%;font-size:11px;padding:9px 11px;border-radius:11px;}
+  .recap-diff{padding:13px 12px;border-radius:13px;gap:7px;}
+  .diff-side{font-size:11.5px;gap:5px 7px;}
+  .diff-side .diff-label{font-size:10px;padding:2px 7px;}
+  .recap-diff-note{font-size:11px;padding-top:8px;}
+  .quiz-section{padding-top:46px;}
+  .quiz-shell{border-radius:20px;box-shadow:5px 6px 0 var(--ink);}
+  .quiz-top{padding:13px 14px;gap:8px 12px;}
+  .quiz-top-title{font-size:12px;}
+  .quiz-score{font-size:10.5px;gap:5px 8px;}
+  .score-bar{width:82px;}
+  .quiz-list{padding:1px 14px 2px;}
+  .quiz-card{padding:20px 0 18px;}
+  .quiz-question{font-size:16.5px;line-height:1.68;}
+  .quiz-options{gap:6px;margin-top:11px;}
+  .quiz-option{grid-template-columns:25px minmax(0,1fr) 18px;gap:7px;padding:8px 9px;font-size:12.7px;line-height:1.72;border-radius:11px;min-height:45px;}
+  .opt-key{width:24px;height:24px;border-radius:7px;font-size:10.5px;}
+  .quiz-feedback{padding:10px 11px;margin-top:9px;font-size:11.5px;line-height:1.85;border-radius:11px;}
+  .fb-head{font-size:12px;}
+  .quiz-bottom{padding:12px 14px;gap:8px 12px;}
+  .quiz-progress-note{font-size:10px;}
+  .reset-quiz{min-height:37px;padding:6px 12px;font-size:10.5px;}
+  .quiz-complete{margin:0 14px 14px;padding:11px 12px;gap:10px;border-radius:13px;}
+  .complete-icon{width:36px;height:36px;border-radius:11px;font-size:16px;}
+  .quiz-complete h3{font-size:13.5px;}
+  .quiz-complete p{font-size:10.5px;}
+  .footer-inner{padding:31px 0 22px;gap:17px;}
+  .footer-title{font-size:23px;}
+  .footer-note{font-size:11.5px;margin-top:7px;}
+  .footer-links{gap:4px 11px;font-size:10.5px;}
+  .footer-next{font-size:10.5px;padding:9px 11px;}
+  .footer-bottom{padding:11px 0 18px;font-size:8px;gap:5px 12px;}
+  .footer-bottom .back-top{font-size:10px;}
+  .terminal-lang{display:none;}
+}
+@media (max-width:380px){
+  .hero-kicker .slash,.hero-kicker .lesson{display:none;}
+  .hero h1{font-size:58px;}
+  .hero-sub{font-size:18.5px;}
+  .pass-card{padding-left:11px;padding-right:11px;}
+  .pass-row{grid-template-columns:52px minmax(0,1fr) auto;column-gap:6px;padding:7px 6px;}
+  .pass-row .zone{font-size:6.5px;}
+  .pass-rule{font-size:8px;}
+  .pass-member strong{font-size:12px;}
+  .hero-float{right:-4px;font-size:9px;padding:4px 8px;}
+  .hero-note{max-width:203px;font-size:9.5px;}
+  .house-icon span{font-size:7.5px;padding:2px 5px;}
+  .choice-row{gap:4px;}
+  .id-tile{padding:8px 6px 7px;min-height:80px;}
+  .id-tile strong{font-size:12px;letter-spacing:-.02em;}
+  .id-tile .id-where{font-size:7.5px;}
+  .id-tile .id-say{font-size:8.5px;}
+  .id-tile[aria-checked="true"]::after{width:12px;height:12px;font-size:7px;top:5px;right:4px;}
+  .member-tile{grid-template-columns:minmax(0,1fr);padding:8px 8px 8px 12px;}
+  .zone-stamp{display:none;}
+  .member-desc{white-space:normal;}
+  .action-copy{flex:1 1 100%;display:flex;align-items:baseline;gap:5px;}
+  .action-toggle{width:100%;justify-content:center;}
+  .action-toggle button{flex:1;justify-content:center;}
+  .result-body{padding:16px 12px 14px;}
+  .terminal pre{font-size:10px;}
+  .verdict-title{font-size:23px;}
+  .recap-head{gap:10px;}
+  .memo-stamp{position:absolute;right:12px;top:17px;min-width:64px;min-height:51px;font-size:10px;}
+  .recap-head h3{padding-right:65px;}
+  .quiz-question{font-size:15.5px;}
+  .quiz-option{font-size:12px;grid-template-columns:23px minmax(0,1fr) 16px;gap:6px;padding:8px;}
+  .opt-key{width:22px;height:22px;font-size:10px;}
+  .quiz-top{padding:12px;}
+  .score-bar{width:65px;}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important;}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="read-progress" aria-hidden="true"><span id="progressBar"></span></div>
+
+<header class="site-header">
+  <div class="nav-shell">
+    <a class="brand" href="#top" aria-label="封装公寓 · 回到顶部">
+      <span class="brand-mark" aria-hidden="true">封</span>
+      <span class="brand-text"><strong>封装公寓</strong><small>CPP · ACCESS CONTROL</small></span>
+    </a>
+    <nav class="desktop-nav" aria-label="本课章节">
+      <a class="nav-link" href="#rules"><span class="num">01</span>三档权限</a>
+      <a class="nav-link" href="#analogies"><span class="num">02</span>生活比喻</a>
+      <a class="nav-link" href="#gate"><span class="num">03</span>门卫模拟器</a>
+      <a class="nav-link" href="#code"><span class="num">04</span>代码现场</a>
+      <a class="nav-link" href="#recap"><span class="num">05</span>出门小抄</a>
+      <a class="nav-link" href="#quiz"><span class="num">06</span>随堂测验</a>
+    </nav>
+    <span class="header-chip"><i></i>LESSON 18</span>
+    <button class="menu-btn" id="menuToggle" type="button" aria-expanded="false" aria-controls="mobileNav">
+      <span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span><span id="menuLabel">目录</span>
+    </button>
+  </div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="移动端章节导航" hidden>
+    <a href="#rules"><span class="num">01</span>三档权限</a>
+    <a href="#analogies"><span class="num">02</span>生活比喻</a>
+    <a href="#gate"><span class="num">03</span>门卫模拟器</a>
+    <a href="#code"><span class="num">04</span>代码现场</a>
+    <a href="#recap"><span class="num">05</span>出门小抄</a>
+    <a href="#quiz"><span class="num">06</span>随堂测验</a>
+  </nav>
+</header>
+
+<main id="main">
+  <!-- ==========================================================
+       首屏
+       ========================================================== -->
+  <section class="hero" id="top">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="hero-kicker"><span class="pip" aria-hidden="true"></span>C++ 零基础 · 封装 02<span class="slash">/</span><span class="lesson">LESSON 18 · 访问权限</span></div>
+          <h1><span class="hero-title-line">这扇门，</span><span class="hero-title-line"><em>谁</em>能进？</span></h1>
+          <p class="hero-sub">三种访问权限，一次<span class="mono">public / protected / private</span>门禁实验。</p>
+          <p class="hero-lead">类把<strong>属性</strong>和<strong>行为</strong>圈进同一栋楼，却不必对所有人敞开。今天给 <code>Person</code> 的成员装上门禁：先认清三块门牌，再亲手敲一次门。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#gate">去按门铃试试 <span class="arrow" aria-hidden="true">↓</span></a>
+            <a class="btn-quiet" href="#rules">先认三块门牌 <span aria-hidden="true">→</span></a>
+          </div>
+          <ul class="hero-meta" aria-label="本课重点">
+            <li>1 个 Person 类</li><li>3 种访问权限</li><li>1 次编译现场</li>
+          </ul>
+        </div>
+
+        <div class="hero-visual">
+          <span class="hero-float" aria-hidden="true">先问身份，再看成员</span>
+          <div class="pass-card" role="img" aria-label="封装公寓门禁通行证示意：public 成员 name 允许自己、子类、外人访问；protected 成员 car 允许自己和子类；private 成员 password 仅允许自己。">
+            <div class="pass-head"><span>封装公寓 · PERSON 栋</span><span class="pass-no">NO. 018</span></div>
+            <div class="pass-title"><strong>门禁通行证</strong><span>ACCESS PASS</span></div>
+            <div class="pass-rows">
+              <div class="pass-row pass-row--public">
+                <span class="zone">PUBLIC</span>
+                <span class="pass-member"><strong>name</strong><small>姓名 · 公共</small></span>
+                <span class="pass-rule">自己 · 子类 · 外人</span>
+              </div>
+              <div class="pass-row pass-row--protected">
+                <span class="zone">PROTECTED</span>
+                <span class="pass-member"><strong>car</strong><small>汽车 · 保护</small></span>
+                <span class="pass-rule">自己 · 子类</span>
+              </div>
+              <div class="pass-row pass-row--private">
+                <span class="zone">PRIVATE</span>
+                <span class="pass-member"><strong>password</strong><small>密码 · 私有</small></span>
+                <span class="pass-rule">仅自己</span>
+              </div>
+            </div>
+            <div class="pass-foot">
+              <div class="barcode-wrap"><div class="barcode" aria-hidden="true"></div><span>PERSON · CPP · 018 · VALID FOR LEARNING</span></div>
+              <div class="guard-seal" aria-hidden="true"><small>GATE CHECK</small>门卫<br>已阅</div>
+            </div>
+          </div>
+          <p class="hero-note">门卫只认两件事：<b>你是谁</b> × <b>你碰谁</b>。<br>读它、改它，共用同一套规则。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       01 · 三档权限
+       ========================================================== -->
+  <section class="section" id="rules">
+    <div class="wrap">
+      <header class="section-head">
+        <div class="eyebrow"><span class="eyebrow-no">01</span><span>先认门牌</span><span class="eyebrow-line" aria-hidden="true"></span></div>
+        <h2 class="section-title">三个关键词，<span class="hl">三档权限</span>。</h2>
+        <p class="section-lede">封装不只是“把数据和函数包在一起”。设计类时，还要把<strong>属性</strong>和<strong>行为</strong>放到不同的访问权限下分别管理——这就是封装更深一层的含义。</p>
+      </header>
+
+      <div class="concept-banner">
+        <div class="concept-copy">
+          <span class="mini-tag">封装 · 第二层含义</span>
+          <h3>不是把门关死，<br>而是给不同的人，<em>配不同的钥匙</em>。</h3>
+          <p>一个类里有<strong>成员变量</strong>（属性，如姓名、密码）和<strong>成员函数</strong>（行为，如 <code>func()</code>）。它们都可以被标上访问权限：<code>public</code> 公共、<code>protected</code> 保护、<code>private</code> 私有。</p>
+          <p>权限决定的是：<strong>站在哪里，能访问哪些成员</strong>。类内、类外、子类——位置不同，能碰到的门也不同。</p>
+        </div>
+        <div class="concept-side">
+          <span class="label">ONE-LINE DEFINITION</span>
+          <p class="big">权限管的是<br><strong>能否访问</strong>，不是把值改掉。</p>
+          <p class="scope-note"><b>类内</b>指 <code>class Person { ... }</code> 的大括号里面，比如成员函数 <code>func()</code> 的函数体。<br><b>类外</b>指大括号外面，比如 <code>main()</code> 里通过对象 <code>p1</code> 访问。</p>
+        </div>
+      </div>
+
+      <div class="rule-grid">
+        <article class="rule-card rule-card--public">
+          <div class="rule-head"><span>01 / PUBLIC</span><span class="rule-short">公共</span></div>
+          <h3 class="rule-key">public</h3>
+          <p class="rule-cn">公共权限</p>
+          <p class="rule-desc">对所有人敞开。<strong>类内能访问，类外也能访问</strong>；自己、子类、类外的人都能读、能写。</p>
+          <div class="rule-checks">
+            <div class="check-row"><span>类内 · 自己</span><span class="check-state check-state--yes"><i class="mark" aria-hidden="true">✓</i>可访问</span></div>
+            <div class="check-row"><span>子类 · 儿子</span><span class="check-state check-state--yes"><i class="mark" aria-hidden="true">✓</i>可访问</span></div>
+            <div class="check-row"><span>类外 · 外人</span><span class="check-state check-state--yes"><i class="mark" aria-hidden="true">✓</i>可访问</span></div>
+          </div>
+          <div class="rule-example"><code>string name;</code><span>Person 的姓名</span></div>
+        </article>
+
+        <article class="rule-card rule-card--protected">
+          <div class="rule-head"><span>02 / PROTECTED</span><span class="rule-short">保护</span></div>
+          <h3 class="rule-key">protected</h3>
+          <p class="rule-cn">保护权限</p>
+          <p class="rule-desc"><strong>类内能访问，类外不能；子类可以访问。</strong>它像家里的车：自己能用，孩子也能用，外人不能用。</p>
+          <div class="rule-checks">
+            <div class="check-row"><span>类内 · 自己</span><span class="check-state check-state--yes"><i class="mark" aria-hidden="true">✓</i>可访问</span></div>
+            <div class="check-row"><span>子类 · 儿子</span><span class="check-state check-state--yes"><i class="mark" aria-hidden="true">✓</i>可访问</span></div>
+            <div class="check-row"><span>类外 · 外人</span><span class="check-state check-state--no"><i class="mark" aria-hidden="true">×</i>不可访问</span></div>
+          </div>
+          <div class="rule-example"><code>string car;</code><span>Person 的汽车</span></div>
+        </article>
+
+        <article class="rule-card rule-card--private">
+          <div class="rule-head"><span>03 / PRIVATE</span><span class="rule-short">私有</span></div>
+          <h3 class="rule-key">private</h3>
+          <p class="rule-cn">私有权限</p>
+          <p class="rule-desc"><strong>类内能访问，类外不能，子类也不能。</strong>它像银行卡密码：只有自己本人能用，连孩子也不给碰。</p>
+          <div class="rule-checks">
+            <div class="check-row"><span>类内 · 自己</span><span class="check-state check-state--yes"><i class="mark" aria-hidden="true">✓</i>可访问</span></div>
+            <div class="check-row"><span>子类 · 儿子</span><span class="check-state check-state--no"><i class="mark" aria-hidden="true">×</i>不可访问</span></div>
+            <div class="check-row"><span>类外 · 外人</span><span class="check-state check-state--no"><i class="mark" aria-hidden="true">×</i>不可访问</span></div>
+          </div>
+          <div class="rule-example"><code>int password;</code><span>Person 的密码</span></div>
+        </article>
+      </div>
+
+      <div class="matrix-card">
+        <div class="matrix-head">
+          <div><span class="mini-tag">一眼查表</span><h3>谁能访问？一张表记完。</h3></div>
+          <div class="matrix-legend" aria-label="图例"><span><i class="legend-yes" aria-hidden="true">✓</i>可访问，也可读写</span><span><i class="legend-no" aria-hidden="true">×</i>编译器拦截</span></div>
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="三种身份与三种权限的对照表，可横向滚动">
+          <table class="matrix">
+            <caption class="sr-only">三种身份对 public、protected、private 成员的访问权限对比</caption>
+            <thead>
+              <tr><th scope="col">你站在哪里？</th><th scope="col" class="m-public">public 公共</th><th scope="col" class="m-protected">protected 保护</th><th scope="col" class="m-private">private 私有</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">类内 · 自己<small>Person 的成员函数里</small></th>
+                <td><span class="cell-pill cell-pill--yes"><i aria-hidden="true">✓</i>放行</span></td>
+                <td><span class="cell-pill cell-pill--yes"><i aria-hidden="true">✓</i>放行</span></td>
+                <td><span class="cell-pill cell-pill--yes"><i aria-hidden="true">✓</i>放行</span></td>
+              </tr>
+              <tr>
+                <th scope="row">子类 · 儿子<small>Son 的成员函数里</small></th>
+                <td><span class="cell-pill cell-pill--yes"><i aria-hidden="true">✓</i>放行</span></td>
+                <td><span class="cell-pill cell-pill--yes"><i aria-hidden="true">✓</i>放行</span></td>
+                <td><span class="cell-pill cell-pill--no"><i aria-hidden="true">×</i>拦截</span></td>
+              </tr>
+              <tr>
+                <th scope="row">类外 · 外人<small>main 里通过 p1 访问</small></th>
+                <td><span class="cell-pill cell-pill--yes"><i aria-hidden="true">✓</i>放行</span></td>
+                <td><span class="cell-pill cell-pill--no"><i aria-hidden="true">×</i>拦截</span></td>
+                <td><span class="cell-pill cell-pill--no"><i aria-hidden="true">×</i>拦截</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="matrix-note"><span class="pin">划重点</span><span><strong>类内三种都能访问</strong>；出了类，<code>protected</code> 和 <code>private</code> 看起来一样，都是“不许碰”。真正的分岔口在子类：<strong>子类能访问 <code>protected</code>，不能访问 <code>private</code></strong>。所以想让子类拿到，就设为 <code>protected</code>；不想让子类碰，就设为 <code>private</code>。更细的继承规则，后面的继承课再展开。</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       02 · 生活比喻
+       ========================================================== -->
+  <section class="section analogies" id="analogies">
+    <div class="wrap">
+      <header class="section-head">
+        <div class="eyebrow"><span class="eyebrow-no">02</span><span>换成生活话</span><span class="eyebrow-line" aria-hidden="true"></span></div>
+        <h2 class="section-title">三个比喻，<span class="hl">记住三扇门</span>。</h2>
+        <p class="section-lede">语法有点硬，比喻来帮忙。先想清楚生活里“谁能碰”，再回到代码里的 <code>public</code>、<code>protected</code>、<code>private</code>。</p>
+      </header>
+
+      <div class="analogy-grid">
+        <article class="analogy-card analogy-card--public">
+          <div class="analogy-art" aria-hidden="true">
+            <svg viewBox="0 0 240 140" role="presentation" focusable="false">
+              <rect x="67" y="17" width="106" height="90" rx="18" fill="#fffdf7" stroke="#16251f" stroke-width="3"/>
+              <rect x="80" y="30" width="80" height="64" rx="11" fill="#e6f1e8" stroke="#16251f" stroke-width="2"/>
+              <text x="120" y="72" text-anchor="middle" font-size="31" font-weight="900" fill="#0e6a5a" font-family="Consolas, monospace">WC</text>
+              <path d="M69 121h102" stroke="#16251f" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="38" cy="59" r="12" fill="#0e6a5a" stroke="#16251f" stroke-width="2.5"/>
+              <circle cx="37" cy="56" r="4" fill="#fffdf7"/><path d="M30 67c1-6 4-8 7-8s6 2 7 8" fill="#fffdf7"/>
+              <circle cx="202" cy="59" r="12" fill="#0e6a5a" stroke="#16251f" stroke-width="2.5"/>
+              <circle cx="203" cy="56" r="4" fill="#fffdf7"/><path d="M196 67c1-6 4-8 7-8s6 2 7 8" fill="#fffdf7"/>
+              <path d="M55 59h10m112 0h10" stroke="#16251f" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M61 55l5 4-5 4m112 0l5-4-5-4" fill="none" stroke="#16251f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="84" y="107" width="72" height="16" rx="8" fill="#f1c64a" stroke="#16251f" stroke-width="2"/>
+              <text x="120" y="118.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#16251f" letter-spacing="1">谁来都可以</text>
+            </svg>
+          </div>
+          <div class="analogy-body">
+            <div class="analogy-meta"><span class="analogy-no">比喻 01 / 日常</span><span class="access-badge access-badge--public">PUBLIC</span></div>
+            <h3>公共厕所</h3>
+            <p>谁来都能用，不分自己人还是外人。代码里的 <code>public</code> 成员就是这样：<strong>类内可以访问，类外也可以访问</strong>，敞敞亮亮。</p>
+            <div class="analogy-verdict"><code>public</code><span class="arrow" aria-hidden="true">→</span><strong>类内 ✓ · 子类 ✓ · 类外 ✓</strong></div>
+          </div>
+        </article>
+
+        <article class="analogy-card analogy-card--protected">
+          <div class="analogy-art" aria-hidden="true">
+            <svg viewBox="0 0 250 140" role="presentation" focusable="false">
+              <path d="M43 93c0-10 7-17 18-19l21-23c4-5 9-7 15-7h52c7 0 12 2 17 7l22 23c12 2 19 9 19 19v9c0 6-5 10-11 10H54c-7 0-11-4-11-10Z" fill="#f1c64a" stroke="#16251f" stroke-width="3"/>
+              <path d="M91 50h34v25H76Z" fill="#fffdf7" stroke="#16251f" stroke-width="2.5"/>
+              <path d="M136 50h13c4 0 7 2 10 5l14 20h-37Z" fill="#fffdf7" stroke="#16251f" stroke-width="2.5"/>
+              <path d="M132 50v25" stroke="#16251f" stroke-width="2.5"/>
+              <path d="M48 80h6m143 0h8" stroke="#b53925" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="80" cy="103" r="19" fill="#16251f"/><circle cx="80" cy="103" r="8" fill="#fcf8ed"/><circle cx="80" cy="103" r="3" fill="#16251f"/>
+              <circle cx="177" cy="103" r="19" fill="#16251f"/><circle cx="177" cy="103" r="8" fill="#fcf8ed"/><circle cx="177" cy="103" r="3" fill="#16251f"/>
+              <g transform="translate(174 11) rotate(8 27 17)">
+                <rect x="0" y="0" width="57" height="31" rx="8" fill="#0e6a5a" stroke="#16251f" stroke-width="2.5"/>
+                <text x="28.5" y="20" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff9ec" font-family="Microsoft YaHei, sans-serif">自家车</text>
+              </g>
+            </svg>
+          </div>
+          <div class="analogy-body">
+            <div class="analogy-meta"><span class="analogy-no">比喻 02 / 父子</span><span class="access-badge access-badge--protected">PROTECTED</span></div>
+            <h3>爸爸的车</h3>
+            <p>儿子想开爸爸的车，跟爸爸说一声就行；外人来借，可没那么容易。所以 <code>protected</code> 是：<strong>类内能用，子类能用，类外不能用</strong>。</p>
+            <div class="analogy-verdict"><code>protected</code><span class="arrow" aria-hidden="true">→</span><strong>类内 ✓ · 子类 ✓ · 类外 ×</strong></div>
+          </div>
+        </article>
+
+        <article class="analogy-card analogy-card--private">
+          <div class="analogy-art" aria-hidden="true">
+            <svg viewBox="0 0 250 140" role="presentation" focusable="false">
+              <g transform="rotate(-5 118 68)">
+                <rect x="38" y="29" width="159" height="92" rx="15" fill="#f8d7ca" stroke="#16251f" stroke-width="3"/>
+                <rect x="38" y="45" width="159" height="18" fill="#16251f"/>
+                <rect x="55" y="80" width="39" height="22" rx="5" fill="#f1c64a" stroke="#16251f" stroke-width="2"/>
+                <path d="M64 86h21m-21 5h13" stroke="#16251f" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="160" cy="91" r="6.5" fill="#a43825"/><circle cx="145" cy="91" r="6.5" fill="#a43825"/><circle cx="130" cy="91" r="6.5" fill="#a43825"/><circle cx="115" cy="91" r="6.5" fill="#a43825"/>
+                <text x="53" y="42" font-size="8.5" font-weight="800" fill="#16251f" letter-spacing="1.1" font-family="Consolas, monospace">FATHER'S CARD</text>
+              </g>
+              <g transform="translate(168 85) rotate(9 26 28)">
+                <rect x="0" y="0" width="54" height="52" rx="11" fill="#fffdf7" stroke="#16251f" stroke-width="3"/>
+                <rect x="16" y="22" width="22" height="19" rx="4" fill="#f1c64a" stroke="#16251f" stroke-width="2.5"/>
+                <path d="M21 22v-6c0-8 12-8 12 0v6" fill="none" stroke="#16251f" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="27" cy="31" r="2.8" fill="#16251f"/>
+              </g>
+            </svg>
+          </div>
+          <div class="analogy-body">
+            <div class="analogy-meta"><span class="analogy-no">比喻 03 / 本人的秘密</span><span class="access-badge access-badge--private">PRIVATE</span></div>
+            <h3>爸爸的银行卡密码</h3>
+            <p>银行卡密码，爸爸不想让儿子知道——更别说外人了。所以 <code>private</code> 是：<strong>只有类内自己能用；子类和类外都不能访问</strong>。</p>
+            <div class="analogy-verdict"><code>private</code><span class="arrow" aria-hidden="true">→</span><strong>类内 ✓ · 子类 × · 类外 ×</strong></div>
+          </div>
+        </article>
+      </div>
+
+      <div class="house-note">
+        <div class="house-icon" aria-hidden="true"><span class="f1">F1 · 公共客厅</span><span class="f2">F2 · 自家车库</span><span class="f3">F3 · 主卧抽屉</span></div>
+        <div class="house-copy">
+          <span class="mini-tag">再送一个 · 一栋楼记住全部</span>
+          <h3>一栋“封装公寓”，三把钥匙。</h3>
+          <p>一楼大厅谁都能进，是 <strong>public</strong>；自家车库孩子能进、访客不能，是 <strong>protected</strong>；主卧抽屉只有本人能开，是 <strong>private</strong>。门牌不同，能到的楼层就不同。</p>
+        </div>
+      </div>
+      <p class="analogy-caveat"><strong>先说好：</strong>比喻只负责帮你记住大规则，不代替语法。子类访问 <code>protected</code> 的具体方式（通过谁访问等细节），会在继承课里讲透；这里先记住门牌。</p>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       03 · 权限门卫模拟器
+       ========================================================== -->
+  <section class="section gate-section" id="gate" aria-labelledby="gateTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <div class="eyebrow"><span class="eyebrow-no">03</span><span>轮到你来按门铃</span><span class="eyebrow-line" aria-hidden="true"></span></div>
+        <h2 class="section-title" id="gateTitle">欢迎来到，<span class="hl">权限门卫室</span>。</h2>
+        <p class="section-lede">左边选两件事：<strong>你是谁</strong>、<strong>想碰哪个成员</strong>。再按「访问」，看门卫是亮绿灯还是贴红牌——顺带听听编译器原话。</p>
+      </header>
+
+      <noscript><p class="no-script">门卫模拟器需要开启 JavaScript 才能互动；上面的权限表、下面的代码和测验解析仍然可以正常阅读。</p></noscript>
+
+      <div class="gate-board">
+        <div class="gate-panel">
+          <div class="panel-head">
+            <h3><span class="panel-kicker">ACCESS REQUEST</span>填写你的“访问申请”</h3>
+            <span class="mini-tag">9 种组合 · 每次只试一个</span>
+          </div>
+
+          <div class="field-group">
+            <div class="field-title" id="whoLabel"><span class="n" aria-hidden="true">1</span>你是谁？<span class="field-sub">先确定你站在哪</span></div>
+            <div class="choice-row" id="whoOptions" role="radiogroup" aria-labelledby="whoLabel">
+              <button class="id-tile" type="button" role="radio" aria-checked="true" data-identity="self" tabindex="0">
+                <strong>类内 · 自己</strong>
+                <span class="id-where">Person::func()</span>
+                <span class="id-say">站在类里面</span>
+              </button>
+              <button class="id-tile" type="button" role="radio" aria-checked="false" data-identity="child" tabindex="-1">
+                <strong>子类 · 儿子</strong>
+                <span class="id-where">Son::sonFunc()</span>
+                <span class="id-say">继承了 Person</span>
+              </button>
+              <button class="id-tile" type="button" role="radio" aria-checked="false" data-identity="outsider" tabindex="-1">
+                <strong>类外 · 外人</strong>
+                <span class="id-where">main() 里面</span>
+                <span class="id-say">拿着对象 p1</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="field-title" id="memberLabel"><span class="n" aria-hidden="true">2</span>想碰哪个成员？<span class="field-sub">选一个目标</span></div>
+            <div class="member-list" id="memberOptions" role="radiogroup" aria-labelledby="memberLabel">
+              <button class="member-tile member-tile--public" type="button" role="radio" aria-checked="true" data-member="name" tabindex="0">
+                <span class="member-main">
+                  <span class="member-name"><code>name</code><span class="member-type">string · 姓名</span></span>
+                  <span class="member-desc">public 公共成员变量</span>
+                </span>
+                <span class="zone-stamp">PUBLIC</span>
+              </button>
+              <button class="member-tile member-tile--protected" type="button" role="radio" aria-checked="false" data-member="car" tabindex="-1">
+                <span class="member-main">
+                  <span class="member-name"><code>car</code><span class="member-type">string · 汽车</span></span>
+                  <span class="member-desc">protected 保护成员变量</span>
+                </span>
+                <span class="zone-stamp">PROTECTED</span>
+              </button>
+              <button class="member-tile member-tile--private" type="button" role="radio" aria-checked="false" data-member="password" tabindex="-1">
+                <span class="member-main">
+                  <span class="member-name"><code>password</code><span class="member-type">int · 密码</span></span>
+                  <span class="member-desc">private 私有成员变量</span>
+                </span>
+                <span class="zone-stamp">PRIVATE</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <div class="action-copy"><strong>3　想对它做什么？</strong>读和写，门卫看的是同一张规则表。</div>
+            <div class="action-toggle" role="group" aria-label="选择访问动作">
+              <button type="button" data-action="read" aria-pressed="true"><span class="glyph" aria-hidden="true">←</span>读取它</button>
+              <button type="button" data-action="write" aria-pressed="false"><span class="glyph" aria-hidden="true">→</span>修改它</button>
+            </div>
+          </div>
+
+          <p class="gate-note"><span aria-hidden="true">☞</span><span><strong>剧透一点点：</strong>在类外，<code>protected</code> 和 <code>private</code> 都会被拦；真正的区别，要等你换成“子类”身份才看得出来。</span></p>
+
+          <div class="gate-submit-row">
+            <button class="gate-btn" id="gateSubmit" type="button">按门铃，访问一下 <span class="btn-arrow" aria-hidden="true">→</span></button>
+            <p class="gate-btn-hint">默认是“自己读 name”。也可以故意闯一次红灯，看报错长什么样。</p>
+          </div>
+        </div>
+
+        <div class="gate-result" id="gateResult" data-state="idle">
+          <div class="result-top">
+            <span class="label"><i aria-hidden="true">▣</i>GATE TERMINAL</span>
+            <span class="result-status" role="status" aria-live="polite"><span class="sdot" aria-hidden="true"></span><span id="gateStatusLabel">等待访问</span></span>
+          </div>
+          <div class="result-body" id="gateResultBody" aria-live="polite">
+            <div class="result-screen idle-visual">
+              <div class="idle-gate">
+                <svg viewBox="0 0 110 124" aria-hidden="true" focusable="false">
+                  <rect x="14" y="5" width="82" height="89" rx="13" fill="#fbf6e9" stroke="#16251f" stroke-width="3"/>
+                  <rect x="29" y="16" width="52" height="47" rx="8" fill="#fbf6e9" stroke="#16251f" stroke-width="2.6"/>
+                  <text x="55" y="47" text-anchor="middle" font-size="29" font-weight="900" fill="#0d6b5c" font-family="Consolas, monospace">?</text>
+                  <circle cx="82" cy="76" r="5" fill="#e65b3e" stroke="#16251f" stroke-width="2.4"/>
+                  <rect x="8" y="90" width="94" height="28" rx="9" fill="#f1c64a" stroke="#16251f" stroke-width="2.8"/>
+                  <text x="55" y="109" text-anchor="middle" font-size="11" font-weight="800" fill="#16251f" font-family="Microsoft YaHei, sans-serif">门卫值班中</text>
+                </svg>
+              </div>
+              <p class="idle-title">门卫等你按门铃。</p>
+              <p class="idle-text">在左边选好「你是谁」和「想碰谁」，再点「按门铃，访问一下」。这里会即时给出判定与编译器原话。</p>
+              <div class="idle-hints" aria-hidden="true"><span>本人 / 子类 / 外人</span><span>public / protected / private</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="gate-footnote"><span class="foot-quote">门卫只认两件事：<strong>你是谁</strong>、<strong>你碰谁</strong>。</span><span class="foot-meta">RULE CHECK · IDENTITY × MEMBER · READ / WRITE</span></p>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       04 · 代码现场
+       ========================================================== -->
+  <section class="section" id="code" aria-labelledby="codeTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <div class="eyebrow"><span class="eyebrow-no">04</span><span>打开课堂原例</span><span class="eyebrow-line" aria-hidden="true"></span></div>
+        <h2 class="section-title" id="codeTitle">同一段代码，<span class="hl">两种命运</span>。</h2>
+        <p class="section-lede">把 <code>name</code>、<code>car</code>、<code>password</code> 放进 <code>Person</code>，用三种权限各管一个。看看哪些行一路绿灯，哪些行会被编译器当场拦下。</p>
+      </header>
+
+      <div class="code-caption">
+        <span class="mini-tag">person.cpp · 按课堂转写稿整理</span>
+        <div class="code-legend" aria-label="按权限着色图例">
+          <span><i class="swatch swatch--public" aria-hidden="true"></i>public 公共</span>
+          <span><i class="swatch swatch--protected" aria-hidden="true"></i>protected 保护</span>
+          <span><i class="swatch swatch--private" aria-hidden="true"></i>private 私有</span>
+        </div>
+      </div>
+      <p class="mobile-swipe-hint" aria-hidden="true">← 代码可左右滑动查看 →</p>
+
+      <div class="code-layout">
+        <div class="editor" aria-label="Person 类示例代码">
+          <div class="editor-top">
+            <span class="dot dot--coral" aria-hidden="true"></span><span class="dot dot--yellow" aria-hidden="true"></span><span class="dot dot--teal" aria-hidden="true"></span>
+            <span class="editor-file"><span class="file-badge">C++</span>person.cpp</span>
+            <div class="editor-actions">
+              <button class="copy-btn" id="copyCode" type="button" aria-label="复制整段示例代码">
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="5" y="5" width="8.5" height="9" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3.2 11V3.2c0-.7.5-1.2 1.2-1.2h6.1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                <span id="copyLabel">复制代码</span>
+              </button>
+            </div>
+          </div>
+          <div class="editor-body" tabindex="0" role="region" aria-label="可滚动的 Person 示例代码">
+<pre class="line-numbers" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40</pre>
+<pre class="code-pre"><code id="codeContent"><span class="tok-pre">#include</span> <span class="tok-include">&lt;iostream&gt;</span>
+<span class="tok-pre">#include</span> <span class="tok-include">&lt;string&gt;</span>
+<span class="tok-kw">using namespace</span> std<span class="tok-punc">;</span>
+
+<span class="tok-kw">class</span> Person
+<span class="tok-punc">{</span>
+<span class="tok-access tok-access--public">public</span><span class="tok-punc">:</span>
+<span class="tok-com">    // 公共成员：类内、类外都能访问</span>
+    <span class="tok-type">string</span> name<span class="tok-punc">;</span>
+
+<span class="tok-access tok-access--protected">protected</span><span class="tok-punc">:</span>
+<span class="tok-com">    // 保护成员：类内、子类能访问</span>
+    <span class="tok-type">string</span> car<span class="tok-punc">;</span>
+
+<span class="tok-access tok-access--private">private</span><span class="tok-punc">:</span>
+<span class="tok-com">    // 私有成员：只有类内自己能访问</span>
+    <span class="tok-type">int</span> password<span class="tok-punc">;</span>
+
+<span class="tok-access tok-access--public">public</span><span class="tok-punc">:</span>
+<span class="tok-com">    // 成员函数也是成员，一样受访问权限管</span>
+    <span class="tok-type">void</span> <span class="tok-fn">func</span><span class="tok-punc">()</span>
+    <span class="tok-punc">{</span>
+        name <span class="tok-punc">=</span> <span class="tok-str">"张三"</span><span class="tok-punc">;</span>       <span class="tok-ok-note">// 类内：三种都畅通</span>
+        car <span class="tok-punc">=</span> <span class="tok-str">"拖拉机"</span><span class="tok-punc">;</span>
+        password <span class="tok-punc">=</span> <span class="tok-num">123456</span><span class="tok-punc">;</span>
+        <span class="tok-fn">cout</span> <span class="tok-punc">&lt;&lt;</span> name <span class="tok-punc">&lt;&lt;</span> <span class="tok-str">" | "</span> <span class="tok-punc">&lt;&lt;</span> car <span class="tok-punc">&lt;&lt;</span> <span class="tok-str">" | "</span> <span class="tok-punc">&lt;&lt;</span> password <span class="tok-punc">&lt;&lt;</span> <span class="tok-fn">endl</span><span class="tok-punc">;</span>
+    <span class="tok-punc">}</span>
+<span class="tok-punc">};</span>
+
+<span class="tok-type">int</span> <span class="tok-fn">main</span><span class="tok-punc">()</span>
+<span class="tok-punc">{</span>
+    Person p1<span class="tok-punc">;</span>
+    p1<span class="tok-punc">.</span>name <span class="tok-punc">=</span> <span class="tok-str">"李四"</span><span class="tok-punc">;</span>        <span class="tok-ok-note">// 类外：public，OK</span>
+    p1<span class="tok-punc">.</span>car <span class="tok-punc">=</span> <span class="tok-str">"奔驰"</span><span class="tok-punc">;</span>         <span class="tok-err-note">// 类外：protected，编译报错</span>
+    p1<span class="tok-punc">.</span>password <span class="tok-punc">=</span> <span class="tok-num">123</span><span class="tok-punc">;</span>       <span class="tok-err-note">// 类外：private，编译报错</span>
+    p1<span class="tok-punc">.</span><span class="tok-fn">func</span><span class="tok-punc">();</span>               <span class="tok-ok-note">// 类外：func 是 public，OK</span>
+    p1<span class="tok-punc">.</span>name <span class="tok-punc">=</span> <span class="tok-str">"王五"</span><span class="tok-punc">;</span>        <span class="tok-ok-note">// 类外：public，改成王五，OK</span>
+    <span class="tok-fn">cout</span> <span class="tok-punc">&lt;&lt;</span> p1<span class="tok-punc">.</span>name <span class="tok-punc">&lt;&lt;</span> <span class="tok-fn">endl</span><span class="tok-punc">;</span>
+    <span class="tok-kw">return</span> <span class="tok-num">0</span><span class="tok-punc">;</span>
+<span class="tok-punc">}</span></code></pre>
+          </div>
+          <div class="editor-status"><span><i class="dot" aria-hidden="true"></i>C++17</span><span>UTF-8</span><span>40 行</span><span class="grow">g++ 16.2 实测</span></div>
+        </div>
+
+        <aside class="code-side" aria-label="代码阅读提示">
+          <article class="side-card side-card--note">
+            <div class="side-kicker"><span class="k-dot" aria-hidden="true"></span>READ ME · 先看门牌</div>
+            <h3>三段门牌，管三样东西。</h3>
+            <ol class="spot-list">
+              <li><span class="spot-no">01</span><span><code>name</code> 在 <strong>public</strong>，是公共成员变量。</span></li>
+              <li><span class="spot-no">02</span><span><code>car</code> 在 <strong>protected</strong>，是保护成员变量。</span></li>
+              <li><span class="spot-no">03</span><span><code>password</code> 在 <strong>private</strong>，是私有成员变量。</span></li>
+            </ol>
+          </article>
+
+          <article class="side-card side-card--success">
+            <div class="side-kicker"><span class="k-dot" aria-hidden="true"></span>INSIDE · 类内</div>
+            <h3>关起门来，三种都能用。</h3>
+            <p>在 <code>func()</code> 里，<strong>三种权限的成员都能读、能写</strong>，编译器不拦。把两条越权语句注释掉，完整程序会输出两行：</p>
+            <div class="inside-strip"><span class="tick" aria-hidden="true">✓</span><span>张三 | 拖拉机 | 123456</span></div>
+            <div class="inside-strip"><span class="tick" aria-hidden="true">✓</span><span>王五</span></div>
+          </article>
+
+          <article class="side-card side-card--danger">
+            <div class="side-kicker"><span class="k-dot" aria-hidden="true"></span>OUTSIDE · 类外</div>
+            <h3>编译这关，就过不去。</h3>
+            <p><strong>类外不能直接访问 <code>protected</code> 和 <code>private</code> 成员。</strong>所以 <code>p1.car</code>、<code>p1.password</code> 这两行会直接触发编译报错；程序还没开始运行，就已经被拦在门外。</p>
+          </article>
+        </aside>
+      </div>
+
+      <div class="compile-why">
+        <span class="why-icon" aria-hidden="true">!</span>
+        <div>
+          <h3>为什么类外一碰就报错？</h3>
+          <p>访问权限是<strong>编译阶段由编译器检查</strong>的约束，不是运行时才弹提示。编译器看到当前身份和成员权限不匹配，就当场报错。对类外而言，<code>name</code> 是 public，能正常读写；<code>car</code>、<code>password</code> 被保护或私有，读写都不行。<strong>读和写共用同一张规则表。</strong></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       05 · 出门小抄
+       ========================================================== -->
+  <section class="section" id="recap" aria-labelledby="recapTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <div class="eyebrow"><span class="eyebrow-no">05</span><span>出门小抄</span><span class="eyebrow-line" aria-hidden="true"></span></div>
+        <h2 class="section-title" id="recapTitle">三声报错，<span class="hl">一张小抄</span>。</h2>
+        <p class="section-lede">把最常踩的坑贴在笔记本上。它们都来自<strong>类外（main）直接访问成员</strong>——也是本课编译演示的主角。</p>
+      </header>
+
+      <div class="recap-board">
+        <div class="recap-head">
+          <div>
+            <span class="mini-tag">REVIEW · 错题小抄</span>
+            <h3>类外碰它们，<em>编译器会急。</em></h3>
+            <p>先判断“我是谁、我碰谁”，就能提前知道编译器会不会红。下面三处，是本课最该带走的报错现场。</p>
+          </div>
+          <div class="memo-stamp" aria-hidden="true"><small>G++ VERIFIED</small>实测<br>核准</div>
+        </div>
+
+        <div class="recap-grid">
+          <article class="recap-item">
+            <div class="recap-item-top"><span class="file-tag">person.cpp:34 · 类外</span><span class="badge-x" aria-hidden="true">×</span></div>
+            <h4><span>p1.car</span> = "奔驰";</h4>
+            <p><strong>protected · 类外不行。</strong>编译器说：<code>'std::string Person::car' is protected within this context</code>。它是 Person 的保护成员，外人不可以碰。</p>
+          </article>
+          <article class="recap-item">
+            <div class="recap-item-top"><span class="file-tag">person.cpp:35 · 类外</span><span class="badge-x" aria-hidden="true">×</span></div>
+            <h4><span>p1.password</span> = 123;</h4>
+            <p><strong>private · 类外不行。</strong>编译器说：<code>'int Person::password' is private within this context</code>。它是 Person 的私有成员，外人更碰不到。</p>
+          </article>
+          <article class="recap-item">
+            <div class="recap-item-top"><span class="file-tag">对 p1.func(); 而言 · 类外</span><span class="badge-x" aria-hidden="true">×</span></div>
+            <h4><span>p1.func</span>();</h4>
+            <p><strong>成员函数也受权限管。</strong>把 <code>func</code> 从 public 改成 private 后，这行同样报错：<code>'void Person::func()' is private within this context</code>。</p>
+          </article>
+        </div>
+
+        <div class="recap-bottom">
+          <p class="recap-ok"><span class="tick" aria-hidden="true">✓</span><span><strong>没被拦的：</strong><code>p1.name = "李四";</code> 与后面的 <code>p1.name = "王五";</code> 都能通过；<code>func()</code> 保持 public 时，<code>p1.func();</code> 也能正常调用。</span></p>
+          <p class="recap-hint"><span class="pin" aria-hidden="true">?</span><span><strong>先想一步：</strong>编译不过，是权限没给对；不是对象 <code>p1</code> 没创建好。</span></p>
+        </div>
+
+        <div class="recap-diff">
+          <div class="diff-side"><span class="diff-label diff-label--protected">protected</span><span>子类访问 <strong class="ok">✓ 可访问</strong></span></div>
+          <span class="diff-vs">子类面前</span>
+          <div class="diff-side"><span class="diff-label diff-label--private">private</span><span>子类访问 <strong class="no">× 不可访问</strong></span></div>
+          <p class="recap-diff-note"><strong>在类内都能用，在类外都不能用。</strong> protected 和 private 的真正分岔口，是“儿子能不能用爸爸的东西”：想给子类用，选 protected；不想给，选 private。更细的继承规则，继承课接着学。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       06 · 随堂测验
+       ========================================================== -->
+  <section class="section quiz-section" id="quiz" aria-labelledby="quizTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <div class="eyebrow"><span class="eyebrow-no">06</span><span>随堂测验</span><span class="eyebrow-line" aria-hidden="true"></span></div>
+        <h2 class="section-title" id="quizTitle">别急着翻页，<span class="hl">试五道题</span>。</h2>
+        <p class="section-lede">选一个你第一反应的答案。选对、选错都会告诉你“为什么”；答完还能重新来一遍。放心，这里没有平时分。</p>
+      </header>
+
+      <div class="quiz-shell">
+        <div class="quiz-top">
+          <div class="quiz-top-title"><span class="q-icon" aria-hidden="true">?</span>随堂测验 · 5 题</div>
+          <div class="quiz-score"><span>得分 <strong id="quizScore">0 / 5</strong></span><span class="score-bar" aria-hidden="true"><span class="score-fill" id="scoreFill"></span></span></div>
+        </div>
+
+        <div class="quiz-list">
+          <article class="quiz-card" data-q="0" data-answered="false">
+            <div class="quiz-meta"><span class="quiz-no">Q1 / 5</span><span class="quiz-topic">身份 × 权限</span><span class="quiz-status" data-status></span></div>
+            <h3 class="quiz-question" id="q1Text">在 <code>main()</code> 里写 <code>p1.name = "李四";</code>，其中 <code>name</code> 是 <code>public</code> 成员。结果是什么？</h3>
+            <div class="quiz-options" role="group" aria-labelledby="q1Text">
+              <button class="quiz-option" type="button" data-value="A"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">编译报错：<code>public</code> 只允许类内访问</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-value="B"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">编译通过，<code>name</code> 被改成 <code>"李四"</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-value="C"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">能通过编译，但运行时才报错</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-value="D"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">编译通过，但 <code>name</code> 不会改变</span><span class="opt-mark" aria-hidden="true"></span></button>
+            </div>
+            <div class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+          </article>
+
+          <article class="quiz-card" data-q="1" data-answered="false">
+            <div class="quiz-meta"><span class="quiz-no">Q2 / 5</span><span class="quiz-topic">三档规则</span><span class="quiz-status" data-status></span></div>
+            <h3 class="quiz-question" id="q2Text">关于 <code>protected</code> 成员，下面哪一组判断是正确的？</h3>
+            <div class="quiz-options" role="group" aria-labelledby="q2Text">
+              <button class="quiz-option" type="button" data-value="A"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">类内能访问，类外不能访问，子类能访问</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-value="B"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">类内能访问，类外不能访问，子类也不能访问</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-value="C"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">类内不能访问，类外能访问，子类能访问</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-value="D"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">类内、类外、子类都能访问</span><span class="opt-mark" aria-hidden="true"></span></button>
+            </div>
+            <div class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+          </article>
+
+          <article class="quiz-card" data-q="2" data-answered="false">
+            <div class="quiz-meta"><span class="quiz-no">Q3 / 5</span><span class="quiz-topic">成员函数</span><span class="quiz-status" data-status></span></div>
+            <h3 class="quiz-question" id="q3Text">把 Person 的成员函数 <code>func()</code> 从 <code>public</code> 改成 <code>private</code> 后，类外 <code>main()</code> 里的 <code>p1.func();</code> 会怎样？</h3>
+            <div class="quiz-options" role="group" aria-labelledby="q3Text">
+              <button class="quiz-option" type="button" data-value="A"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">照样能调用，访问权限只管成员变量</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-value="B"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">编译报错：<code>func()</code> 是 <code>private</code>，类外不能访问</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-value="C"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">能编译通过，但 <code>func()</code> 里的代码不执行</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-value="D"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">类外不能调用，但子类可以直接调用它</span><span class="opt-mark" aria-hidden="true"></span></button>
+            </div>
+            <div class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+          </article>
+
+          <article class="quiz-card" data-q="3" data-answered="false">
+            <div class="quiz-meta"><span class="quiz-no">Q4 / 5</span><span class="quiz-topic">读与写</span><span class="quiz-status" data-status></span></div>
+            <h3 class="quiz-question" id="q4Text">在类外通过对象 <code>p1</code> 访问成员时，下面哪一项正确？</h3>
+            <div class="quiz-options" role="group" aria-labelledby="q4Text">
+              <button class="quiz-option" type="button" data-value="A"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">读和写规则相同：<code>public</code> 可访问，<code>protected</code> 和 <code>private</code> 不可访问</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-value="B"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">只有写会被拦截；读取 <code>private</code> 成员可以直接读</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-value="C"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">只有读会被拦截；直接修改 <code>protected</code> 成员没关系</span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-value="D"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">只要创建了对象 <code>p1</code>，它的所有成员都能直接访问</span><span class="opt-mark" aria-hidden="true"></span></button>
+            </div>
+            <div class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+          </article>
+
+          <article class="quiz-card" data-q="4" data-answered="false">
+            <div class="quiz-meta"><span class="quiz-no">Q5 / 5</span><span class="quiz-topic">子类的分岔口</span><span class="quiz-status" data-status></span></div>
+            <h3 class="quiz-question" id="q5Text">在 <code>Son</code> 的成员函数里（<code>Son</code> 公有继承 <code>Person</code>），依次写：<code>name = "小张";</code>　<code>car = "爸爸的奔驰";</code>　<code>password = 666;</code>。已知 <code>name</code> 是 <code>public</code>、<code>car</code> 是 <code>protected</code>、<code>password</code> 是 <code>private</code>。哪一行会让编译器报错？</h3>
+            <div class="quiz-options" role="group" aria-labelledby="q5Text">
+              <button class="quiz-option" type="button" data-value="A"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">只有 <code>name = "小张";</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-value="B"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">只有 <code>car = "爸爸的奔驰";</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-value="C"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">只有 <code>password = 666;</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+              <button class="quiz-option" type="button" data-value="D"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">三行都会报错</span><span class="opt-mark" aria-hidden="true"></span></button>
+            </div>
+            <div class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+          </article>
+        </div>
+
+        <div class="quiz-complete" id="quizComplete" role="status" aria-live="polite" hidden>
+          <span class="complete-icon" id="completeIcon" aria-hidden="true">✓</span>
+          <div><h3 id="completeTitle"></h3><p id="completeText"></p></div>
+        </div>
+
+        <div class="quiz-bottom">
+          <p class="quiz-progress-note"><span aria-hidden="true">✎</span><span>已完成 <strong id="quizAnswered">0</strong> / 5 题 · 答对 <strong id="quizCorrect">0</strong> 题</span></p>
+          <button class="reset-quiz" id="resetQuiz" type="button"><span class="reset-glyph" aria-hidden="true">↺</span>重新做一遍</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-inner">
+      <div>
+        <span class="mini-tag">END OF LESSON 18 · 访问权限</span>
+        <h2 class="footer-title">门已经认你了，<br><em>下一步：学着造门。</em></h2>
+        <p class="footer-note">这一课把“访问权限”放回封装里看：<strong>不是把门关死，而是给不同的人配不同的钥匙。</strong> public 对所有人敞开，protected 给子类留一把，private 只留给自己。下次写类时，先问一句：这个成员，该让谁碰？</p>
+      </div>
+      <div class="footer-side">
+        <span class="mini-tag">回看任意一扇门</span>
+        <ul class="footer-links" aria-label="页脚导航">
+          <li><a href="#top">回到开头</a></li>
+          <li><a href="#rules">三档权限</a></li>
+          <li><a href="#analogies">生活比喻</a></li>
+          <li><a href="#gate">门卫模拟器</a></li>
+          <li><a href="#code">代码现场</a></li>
+          <li><a href="#recap">出门小抄</a></li>
+          <li><a href="#quiz">随堂测验</a></li>
+        </ul>
+        <p class="footer-next"><b>下一站 · 继承：</b> protected 与 private 的分岔口，到了子类才会真正展开。带着这张门禁表，继续往前学吧。</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 封装公寓 · C++ 入门互动课件 · 仅用于个人学习整理</span>
+      <a class="back-top" href="#top">回到顶部 <span aria-hidden="true">↑</span></a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+  const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[character]));
+  const reduceMotion = () => Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* ---------- 阅读进度条 + 桌面导航高亮 ---------- */
+  (() => {
+    const bar = $('#progressBar');
+    const navLinks = $$('.desktop-nav .nav-link');
+    const sections = navLinks.map((link) => $(link.getAttribute('href'))).filter(Boolean);
+    let frame = null;
+    const update = () => {
+      frame = null;
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - window.innerHeight;
+      const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      if (bar) bar.style.width = `${(ratio * 100).toFixed(2)}%`;
+      const readingLine = window.scrollY + window.innerHeight * 0.32;
+      let activeId = '';
+      sections.forEach((section) => {
+        if (section.offsetTop <= readingLine) activeId = section.id;
+      });
+      navLinks.forEach((link) => {
+        const on = activeId !== '' && link.getAttribute('href') === `#${activeId}`;
+        link.classList.toggle('is-active', on);
+        if (on) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      });
+    };
+    const request = () => {
+      if (frame === null) frame = window.requestAnimationFrame(update);
+    };
+    window.addEventListener('scroll', request, { passive: true });
+    window.addEventListener('resize', request);
+    update();
+  })();
+
+  /* ---------- 移动端目录 ---------- */
+  (() => {
+    const toggle = $('#menuToggle');
+    const nav = $('#mobileNav');
+    const label = $('#menuLabel');
+    if (!toggle || !nav) return;
+    const setOpen = (open) => {
+      nav.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      if (label) label.textContent = open ? '收起' : '目录';
+    };
+    toggle.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setOpen(toggle.getAttribute('aria-expanded') !== 'true');
+    });
+    nav.addEventListener('click', (event) => {
+      if (event.target.closest('a')) setOpen(false);
+    });
+    document.addEventListener('click', (event) => {
+      if (nav.hidden) return;
+      if (!event.target.closest('#mobileNav') && !event.target.closest('#menuToggle')) setOpen(false);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !nav.hidden) {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 980 && !nav.hidden) setOpen(false);
+    });
+  })();
+
+  /* ---------- 复制示例代码 ---------- */
+  (() => {
+    const button = $('#copyCode');
+    const label = $('#copyLabel');
+    const codeEl = $('#codeContent');
+    if (!button || !label || !codeEl) return;
+    let timer = null;
+    const legacyCopy = (text) => {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.top = '-1000px';
+      area.style.left = '-1000px';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (error) { ok = false; }
+      area.remove();
+      return ok;
+    };
+    button.addEventListener('click', async () => {
+      const text = codeEl.textContent;
+      let ok = false;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        }
+      } catch (error) { ok = false; }
+      if (!ok) ok = legacyCopy(text);
+      label.textContent = ok ? '已复制' : '请手动复制';
+      button.classList.toggle('is-done', ok);
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        label.textContent = '复制代码';
+        button.classList.remove('is-done');
+      }, 2200);
+    });
+  })();
+
+  /* ---------- 权限门卫模拟器 ---------- */
+  (() => {
+    const result = $('#gateResult');
+    const resultBody = $('#gateResultBody');
+    const statusLabel = $('#gateStatusLabel');
+    const submitButton = $('#gateSubmit');
+    const whoOptions = $('#whoOptions');
+    const memberOptions = $('#memberOptions');
+    const actionToggle = $('.action-toggle');
+    if (!result || !resultBody || !statusLabel || !submitButton || !whoOptions || !memberOptions || !actionToggle) return;
+
+    const initialIdle = resultBody.innerHTML;
+
+    const IDENTITIES = {
+      self: { label: '类内 · 自己', where: 'Person::func()' },
+      child: { label: '子类 · 儿子', where: 'Son::sonFunc()' },
+      outsider: { label: '类外 · 外人', where: 'main()' }
+    };
+    const MEMBERS = {
+      name: { access: 'public', cn: '公共' },
+      car: { access: 'protected', cn: '保护' },
+      password: { access: 'private', cn: '私有' }
+    };
+    const RULES = {
+      self: { name: true, car: true, password: true },
+      child: { name: true, car: true, password: false },
+      outsider: { name: true, car: false, password: false }
+    };
+    const COMBOS = [
+      ['self', 'name'], ['self', 'car'], ['self', 'password'],
+      ['child', 'name'], ['child', 'car'], ['child', 'password'],
+      ['outsider', 'name'], ['outsider', 'car'], ['outsider', 'password']
+    ];
+    const VALUES = {
+      self: { name: '"李四"', car: '"拖拉机"', password: '123456' },
+      child: { name: '"小张"', car: '"爸爸的奔驰"', password: '666' },
+      outsider: { name: '"李四"', car: '"奔驰"', password: '123' }
+    };
+    const READS = {
+      name: { inside: 'string who = name;', outside: 'string who = p1.name;' },
+      car: { inside: 'string myCar = car;', outside: 'string myCar = p1.car;' },
+      password: { inside: 'int pin = password;', outside: 'int pin = p1.password;' }
+    };
+    const ERRORS = {
+      'child-password': { error: "'int Person::password' is private within this context", note: 'declared private here' },
+      'outsider-car': { error: "'std::string Person::car' is protected within this context", note: 'declared protected here' },
+      'outsider-password': { error: "'int Person::password' is private within this context", note: 'declared private here' }
+    };
+
+    let identity = 'self';
+    let member = 'name';
+    let action = 'read';
+
+    const setRadio = (group, attr, value) => {
+      $$('[role="radio"]', group).forEach((button) => {
+        const on = button.dataset[attr] === value;
+        button.setAttribute('aria-checked', String(on));
+        button.tabIndex = on ? 0 : -1;
+      });
+    };
+    const verb = () => action === 'read' ? '读取' : '修改';
+    const getStatement = () => {
+      if (action === 'read') {
+        const pair = READS[member];
+        return identity === 'outsider' ? pair.outside : pair.inside;
+      }
+      return identity === 'outsider'
+        ? `p1.${member} = ${VALUES[identity][member]};`
+        : `${member} = ${VALUES[identity][member]};`;
+    };
+    const allowedDetail = () => {
+      const access = MEMBERS[member].access;
+      const v = verb();
+      if (identity === 'self') {
+        return `你是 Person 的成员函数，站在类内。<code>${access}</code>（${MEMBERS[member].cn}）成员对你敞开，${v} <code>${member}</code> 合法。`;
+      }
+      if (identity === 'child') {
+        if (access === 'public') return `<code>public</code> 对所有人敞开：子类 Son 也能${v}公共成员 <code>${member}</code>。`;
+        return `<code>protected</code> 把子类当成“自己人”：类外不能访问，但子类 Son 的成员函数里可以${v} <code>${member}</code>。`;
+      }
+      return `<code>public</code> 对类外也敞开：在 <code>main()</code> 里拿着对象 <code>p1</code>，可以${v} <code>${member}</code>。`;
+    };
+    const deniedDetail = () => {
+      const v = verb();
+      if (identity === 'child') {
+        return `你是子类 Son，但 <code>private</code> 比 <code>protected</code> 更严格：它只允许 Person 类内访问，子类也不能${v} <code>password</code>。`;
+      }
+      if (member === 'car') {
+        return `你站在类外的 <code>main()</code>，不是 Person 的成员函数，也不是子类。<code>protected</code> 成员 <code>car</code> 只允许类内和子类访问，类外不能${v}。`;
+      }
+      return `你站在类外的 <code>main()</code>，不是 Person 的成员函数。<code>private</code> 成员 <code>password</code> 只允许类内访问，类外不能${v}。`;
+    };
+    const whyText = (allowed) => {
+      if (allowed) {
+        if (identity === 'self') return '关键词：类内。public、protected、private 在这里全部畅通；读和写都一样。';
+        if (identity === 'child') {
+          return MEMBERS[member].access === 'public'
+            ? '关键词：public。类内 ✓、子类 ✓、类外 ✓，你站在“子类”这一格。'
+            : '关键词：protected。类内 ✓、子类 ✓、类外 ×，你站在“子类”这一格。';
+        }
+        return '关键词：public。类内 ✓、子类 ✓、类外 ✓，你站在“类外”这一格。';
+      }
+      if (identity === 'child') return '关键词：private。类内 ✓、子类 ×、类外 ×。protected 会给子类钥匙，private 不给。';
+      return member === 'car'
+        ? '关键词：protected。类内 ✓、子类 ✓、类外 ×，你站在“类外”这一格。'
+        : '关键词：private。类内 ✓、子类 ×、类外 ×，你站在“类外”这一格。';
+    };
+    const terminalHTML = (allowed, statement) => {
+      const lines = [
+        '<span class="t-prompt">$ </span><span class="t-path">g++</span> -std=c++17 person.cpp -o person',
+        `<span class="t-dim">// 你尝试执行：</span><span class="t-msg">${escapeHTML(statement)}</span>`
+      ];
+      if (allowed) {
+        lines.push('<span class="t-ok">✓ 编译通过 · 访问合法</span>');
+      } else {
+        const info = ERRORS[`${identity}-${member}`];
+        lines.push(`<span class="t-err">error: ${escapeHTML(info.error)}</span>`);
+        lines.push(`<span class="t-note">note: ${escapeHTML(info.note)}</span>`);
+      }
+      const caption = allowed
+        ? '<span class="diag-badge">示意</span><span>允许的访问路径已用 g++ 16.2 逐条验证可编译；终端为整理后的示意输出。</span>'
+        : '<span class="diag-badge">原话</span><span>保留 g++ 16.2 的报错原句；为便于阅读，省略了行号、列号与源码片段。</span>';
+      return `<div class="terminal"><div class="terminal-bar"><span class="tdot tdot--live" aria-hidden="true"></span><span class="tdot" aria-hidden="true"></span><span class="tdot" aria-hidden="true"></span><span class="terminal-title">g++ -std=c++17 · 示意终端</span><span class="terminal-lang">G++ 16.2</span></div><pre><code>${lines.join('\n')}</code></pre></div><p class="terminal-caption">${caption}</p>`;
+    };
+    const resultHTML = (allowed) => {
+      const access = MEMBERS[member].access;
+      const statement = getStatement();
+      const route = [
+        `<span class="route-chip">${escapeHTML(IDENTITIES[identity].where)}</span>`,
+        '<span aria-hidden="true">→</span>',
+        `<span class="route-chip">${member} · ${MEMBERS[member].cn}</span>`,
+        '<span aria-hidden="true">→</span>',
+        `<span class="route-chip route-chip--zone">${access} · ${verb()}</span>`
+      ].join('');
+      return `<div class="result-screen">
+        <div class="result-verdict">
+          <span class="verdict-icon" aria-hidden="true">${allowed ? '✓' : '×'}</span>
+          <div class="verdict-copy">
+            <span class="verdict-kicker">${allowed ? 'ACCESS GRANTED · 绿灯放行' : 'ACCESS DENIED · 红灯拦截'}</span>
+            <h3 class="verdict-title">${allowed ? '门开了，请进。' : '门没开：编译报错。'}</h3>
+          </div>
+        </div>
+        <div class="verdict-route" aria-label="访问路径">${route}</div>
+        <p class="verdict-detail">${allowed ? allowedDetail() : deniedDetail()}</p>
+        <p class="verdict-why"><span class="why-label">门卫说</span>${whyText(allowed)}</p>
+        ${terminalHTML(allowed, statement)}
+        <div class="result-actions">
+          <button class="next-door-btn" type="button" data-next-gate>试下一种组合 <span aria-hidden="true">→</span></button>
+          <button class="result-link" type="button" data-focus-identity>回到上面改身份</button>
+        </div>
+      </div>`;
+    };
+
+    const showPending = () => {
+      result.dataset.state = 'idle';
+      statusLabel.textContent = '选择已更新 · 等待按铃';
+      resultBody.innerHTML = initialIdle;
+      const title = $('.idle-title', resultBody);
+      const text = $('.idle-text', resultBody);
+      if (title) title.textContent = '选择已更新，等你按铃。';
+      if (text) text.textContent = `已选好「${IDENTITIES[identity].label}」×「${member}」×「${verb()}」。按「按门铃，访问一下」，看门卫这次怎么判。`;
+    };
+
+    const showResult = (shouldScroll) => {
+      const allowed = Boolean(RULES[identity][member]);
+      result.dataset.state = allowed ? 'granted' : 'denied';
+      statusLabel.textContent = allowed ? '绿灯放行 · 访问合法' : '红灯拦截 · 编译报错';
+      resultBody.innerHTML = resultHTML(allowed);
+      if (shouldScroll && window.matchMedia && window.matchMedia('(max-width: 1020px)').matches) {
+        const rect = result.getBoundingClientRect();
+        if (rect.top > window.innerHeight * 0.5 || rect.bottom > window.innerHeight) {
+          if (typeof result.scrollIntoView === 'function') {
+            result.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+          }
+        }
+      }
+    };
+
+    $$('[role="radio"]', whoOptions).forEach((button) => {
+      button.addEventListener('click', () => {
+        if (button.getAttribute('aria-checked') === 'true') return;
+        identity = button.dataset.identity;
+        setRadio(whoOptions, 'identity', identity);
+        showPending();
+      });
+    });
+    $$('[role="radio"]', memberOptions).forEach((button) => {
+      button.addEventListener('click', () => {
+        if (button.getAttribute('aria-checked') === 'true') return;
+        member = button.dataset.member;
+        setRadio(memberOptions, 'member', member);
+        showPending();
+      });
+    });
+    $$('[data-action]', actionToggle).forEach((button) => {
+      button.addEventListener('click', () => {
+        if (button.getAttribute('aria-pressed') === 'true') return;
+        action = button.dataset.action;
+        $$('[data-action]', actionToggle).forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+        showPending();
+      });
+    });
+    const bindArrowKeys = (group) => {
+      group.addEventListener('keydown', (event) => {
+        const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
+        if (!keys.includes(event.key)) return;
+        const radios = $$('[role="radio"]', group);
+        let index = radios.indexOf(document.activeElement);
+        if (index < 0) return;
+        event.preventDefault();
+        if (event.key === 'Home') index = 0;
+        else if (event.key === 'End') index = radios.length - 1;
+        else {
+          const step = (event.key === 'ArrowRight' || event.key === 'ArrowDown') ? 1 : -1;
+          index = (index + step + radios.length) % radios.length;
+        }
+        radios[index].focus();
+        radios[index].click();
+      });
+    };
+    bindArrowKeys(whoOptions);
+    bindArrowKeys(memberOptions);
+
+    submitButton.addEventListener('click', () => showResult(true));
+    result.addEventListener('click', (event) => {
+      const next = event.target.closest('[data-next-gate]');
+      if (next) {
+        const index = COMBOS.findIndex(([i, m]) => i === identity && m === member);
+        const [nextIdentity, nextMember] = COMBOS[(index + 1) % COMBOS.length];
+        identity = nextIdentity;
+        member = nextMember;
+        setRadio(whoOptions, 'identity', identity);
+        setRadio(memberOptions, 'member', member);
+        showResult(false);
+        return;
+      }
+      const focusButton = event.target.closest('[data-focus-identity]');
+      if (focusButton) {
+        const current = $('[role="radio"][aria-checked="true"]', whoOptions);
+        if (current) current.focus();
+      }
+    });
+  })();
+
+  /* ---------- 随堂测验 ---------- */
+  (() => {
+    const shell = $('.quiz-shell');
+    if (!shell) return;
+    const cards = $$('.quiz-card', shell);
+    const QUIZ = [
+      {
+        answer: 'B',
+        rightHead: '答对了：类外也能访问 public',
+        right: '类外通过对象访问 <code>public</code> 成员是允许的。<code>name</code> 是公共权限，类外能读也能写，所以这行会让 <code>p1.name</code> 变成 <code>"李四"</code>。',
+        wrongHead: '再想想：public 不是“只许类内”',
+        wrong: '<code>public</code> 是公共权限——<strong>类内、类外都能访问</strong>，不是只给类内开后门。这行会正常编译，并把 <code>p1.name</code> 改成 <code>"李四"</code>。',
+        tip: '一句话记住：public 对类外也敞开，读、写都可以。'
+      },
+      {
+        answer: 'A',
+        rightHead: '答对了：类内可、子类可、类外不可',
+        right: '<code>protected</code> 的规则是：类内可以访问，类外不可以；但<strong>子类可以访问</strong>。它像爸爸的车——儿子能用，外人不能。',
+        wrongHead: '再想想：protected 站在 public 和 private 之间',
+        wrong: '<code>protected</code> 的规则是：类内可以访问，类外不可以；但<strong>子类可以访问</strong>。B 描述的是 <code>private</code>，D 描述的是 <code>public</code>。',
+        tip: '一句话记住：protected 像爸爸的车——儿子能用，外人不能。'
+      },
+      {
+        answer: 'B',
+        rightHead: '答对了：成员函数也受权限管',
+        right: '成员函数也是类的成员，同样受访问权限管理。<code>func</code> 从 <code>public</code> 改成 <code>private</code> 后，类外 <code>p1.func();</code> 就会编译报错。<strong>但 func() 函数体内部访问三种成员仍然畅通</strong>——函数体在类内，而函数自己的权限管的是“谁能调用它”。',
+        wrongHead: '再想想：函数不是权限的例外',
+        wrong: '访问权限既管成员变量，也管成员函数。<code>func</code> 成了 <code>private</code> 后，类外不能再调用 <code>p1.func();</code>；D 也不对，因为 <code>private</code> 连子类也不给访问。',
+        tip: '一句话记住：函数也有权限；权限管“谁能调用它”，不妨碍它自己在类内访问成员。'
+      },
+      {
+        answer: 'A',
+        rightHead: '答对了：读和写，共用一张规则表',
+        right: '访问权限控制的是“能不能访问这个成员”，<strong>读取和修改都受同一套规则约束</strong>。对类外来说：<code>public</code> 能读能写；<code>protected</code> 和 <code>private</code> 都既不能读、也不能写。',
+        wrongHead: '再想想：读和写不是两套规则',
+        wrong: '访问权限只看<strong>身份和成员</strong>，不看你是“读”还是“写”。类外能访问 <code>public</code>，而 <code>protected</code>、<code>private</code> 的成员连读都不允许；创建对象不等于拿到所有钥匙。',
+        tip: '一句话记住：门卫只认“你是谁 × 你碰谁”，不管你想读还是想写。'
+      },
+      {
+        answer: 'C',
+        rightHead: '答对了：子类只拿到前两把钥匙',
+        right: '子类能访问 <code>public</code> 的 <code>name</code>，也能访问 <code>protected</code> 的 <code>car</code>，但碰不到 <code>private</code> 的 <code>password</code>。所以前两行没问题，只有 <code>password = 666;</code> 会让编译器报错。',
+        wrongHead: '再想想：private 对子类也关着门',
+        wrong: '子类 Son 能访问 <code>public</code> 的 <code>name</code> 和 <code>protected</code> 的 <code>car</code>，但 <code>private</code> 的 <code>password</code> 连子类也不给碰——这正是 <code>protected</code> 和 <code>private</code> 的分岔口。',
+        tip: '一句话记住：protected 给子类钥匙，private 不给。'
+      }
+    ];
+
+    const answers = new Array(QUIZ.length).fill(null);
+    const scoreEl = $('#quizScore');
+    const answeredEl = $('#quizAnswered');
+    const correctEl = $('#quizCorrect');
+    const fillEl = $('#scoreFill');
+    const completeEl = $('#quizComplete');
+    const completeIcon = $('#completeIcon');
+    const completeTitle = $('#completeTitle');
+    const completeText = $('#completeText');
+
+    const stats = () => ({
+      answered: answers.filter((value) => value !== null).length,
+      correct: answers.reduce((total, value, index) => total + (value === QUIZ[index].answer ? 1 : 0), 0)
+    });
+    const updateMeters = () => {
+      const { answered, correct } = stats();
+      if (scoreEl) scoreEl.textContent = `${correct} / ${QUIZ.length}`;
+      if (answeredEl) answeredEl.textContent = String(answered);
+      if (correctEl) correctEl.textContent = String(correct);
+      if (fillEl) fillEl.style.width = `${(correct / QUIZ.length) * 100}%`;
+      return { answered, correct };
+    };
+    const showComplete = (correct) => {
+      if (!completeEl) return;
+      let icon = '↺';
+      let title;
+      let text;
+      if (correct === QUIZ.length) {
+        icon = '★';
+        title = '满分！门卫可以下班了。';
+        text = '三档权限、类内类外、子类分岔口，还有“读写同一规则”，你都分清了。';
+      } else if (correct === 4) {
+        icon = '✓';
+        title = '只差一扇门，回头看看小抄。';
+        text = '4 / 5 已经很稳。对照出门小抄，再看一眼答错的那一题，就补齐了。';
+      } else if (correct === 3) {
+        icon = '↺';
+        title = '及格线附近，再按几次门铃。';
+        text = '3 / 5：规则有印象了。回到门卫模拟器，专门试试“子类 × protected / private”这一组对照。';
+      } else {
+        icon = '✎';
+        title = '别急，这张小抄还没贴牢。';
+        text = '把三档权限再读一遍，然后回到门卫模拟器亲手试 9 种组合——看清哪一格放行、哪一格报错，比背更快。';
+      }
+      if (completeIcon) completeIcon.textContent = icon;
+      if (completeTitle) completeTitle.textContent = title;
+      if (completeText) completeText.textContent = text;
+      completeEl.hidden = false;
+    };
+
+    const renderFeedback = (card, chosen) => {
+      const data = QUIZ[Number(card.dataset.q)];
+      const isRight = chosen === data.answer;
+      const feedback = $('.quiz-feedback', card);
+      const status = $('[data-status]', card);
+      if (status) {
+        status.textContent = isRight ? '回答正确' : '回答错误';
+        status.classList.toggle('is-right', isRight);
+        status.classList.toggle('is-wrong', !isRight);
+      }
+      $$('.quiz-option', card).forEach((option) => {
+        const value = option.dataset.value;
+        const mark = $('.opt-mark', option);
+        option.disabled = true;
+        if (value === data.answer) {
+          option.classList.add('is-correct');
+          if (mark) mark.textContent = '✓';
+        }
+        if (value === chosen && !isRight) {
+          option.classList.add('is-wrong');
+          if (mark) mark.textContent = '×';
+        }
+      });
+      if (!feedback) return;
+      feedback.hidden = false;
+      feedback.classList.remove('fb--right', 'fb--wrong');
+      feedback.classList.add(isRight ? 'fb--right' : 'fb--wrong');
+      feedback.innerHTML = `<div class="fb-head"><span class="fb-icon" aria-hidden="true">${isRight ? '✓' : '×'}</span><span>${isRight ? data.rightHead : data.wrongHead}</span></div><p>${isRight ? data.right : `<strong>正确答案是 ${data.answer}。</strong> ${data.wrong}`}</p><p class="fb-extra">${data.tip}</p>`;
+    };
+
+    shell.addEventListener('click', (event) => {
+      const option = event.target.closest('.quiz-option');
+      if (option && shell.contains(option)) {
+        const card = option.closest('.quiz-card');
+        if (!card || card.dataset.answered === 'true' || option.disabled) return;
+        const index = Number(card.dataset.q);
+        const chosen = option.dataset.value;
+        answers[index] = chosen;
+        card.dataset.answered = 'true';
+        renderFeedback(card, chosen);
+        const { answered, correct } = updateMeters();
+        if (answered === QUIZ.length) showComplete(correct);
+        return;
+      }
+      if (event.target.closest('#resetQuiz')) {
+        answers.fill(null);
+        cards.forEach((card) => {
+          card.dataset.answered = 'false';
+          const status = $('[data-status]', card);
+          if (status) {
+            status.textContent = '';
+            status.classList.remove('is-right', 'is-wrong');
+          }
+          $$('.quiz-option', card).forEach((option) => {
+            option.disabled = false;
+            option.classList.remove('is-correct', 'is-wrong');
+            const mark = $('.opt-mark', option);
+            if (mark) mark.textContent = '';
+          });
+          const feedback = $('.quiz-feedback', card);
+          if (feedback) {
+            feedback.hidden = true;
+            feedback.innerHTML = '';
+            feedback.classList.remove('fb--right', 'fb--wrong');
+          }
+        });
+        if (completeEl) completeEl.hidden = true;
+        updateMeters();
+      }
+    });
+    updateMeters();
+  })();
+})();
+</script>
+</body>
+</html>
