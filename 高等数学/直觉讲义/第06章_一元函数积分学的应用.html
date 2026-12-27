@@ -1199,8 +1199,10 @@ html.aaa-dark .aaa-chapter-nav { border-top-color: #31413d; }
 </script>
 <script>
 /* ============================================================
- * 高数直觉讲义 · 增强引擎 v1.0
- * 功能：错因归类 | 个性化学习路径 | 前置知识检查 | 移动端增强
+ * 高数直觉讲义 · 增强引擎 v1.1
+ *功能：错因归类 | 个性化学习路径（深色模式适配、重置清理、跨章链接过滤）
+ * v1.1 变更：移除移动端导航与 .sidebar 规则（让位 v1/v2 UX 层）；删除未调用的前置弹窗；
+ *           画像改为实时读取勾选；reset 时清理注入盒子与本机画像数据
  * 注入方式：在 </body> 前插入 <script> 标签
  * ============================================================ */
 (function() {
@@ -1223,11 +1225,24 @@ html.aaa-dark .aaa-chapter-nav { border-top-color: #31413d; }
     var form = document.getElementById('diagnosis-form');
     if (!form) return;
     var style = document.createElement('style');
-    style.textContent = '.error-cat-box{margin:8px 0;padding:10px 14px;border:2px dashed #d9a08c;border-radius:10px;background:#fffaf7}.error-cat-box p{margin:0 0 8px;font-size:.87rem;color:#7a4b3a}.error-cat-btns{display:flex;gap:8px;flex-wrap:wrap}.error-cat-btn{flex:1;min-width:100px;border:2px solid #ddd;border-radius:8px;padding:8px 12px;background:#fff;cursor:pointer;font-size:.85rem;text-align:center}.error-cat-btn:hover{border-color:#155b55}.error-cat-btn.selected[data-type=calc]{border-color:#9a4e3c;background:#fbf0ea}.error-cat-btn.selected[data-type=concept]{border-color:#155b55;background:#e8f1ed}.error-cat-btn.selected[data-type=reading]{border-color:#b7863e;background:#fbf1dd}.error-profile{margin:15px 0;padding:15px 18px;border:2px solid #cfa84f;border-radius:14px;background:#fdf6e4}.error-profile h4{margin:0 0 10px;color:#6b4f1d}.error-profile-bar{display:flex;height:24px;border-radius:12px;overflow:hidden;margin:8px 0}.error-profile-bar .calc{background:#9a4e3c}.error-profile-bar .concept{background:#155b55}.error-profile-bar .reading{background:#b7863e}.error-profile-detail{font-size:.85rem;color:#55462c}.error-profile-recommend{margin-top:10px;padding:10px 14px;border-radius:8px;background:#e8f1ed}.error-profile-recommend a{color:#155b55;font-weight:bold}';
+    style.textContent = '.error-cat-box{margin:8px 0;padding:10px 14px;border:2px dashed #d9a08c;border-radius:10px;background:#fffaf7}.error-cat-box p{margin:0 0 8px;font-size:.87rem;color:#7a4b3a}.error-cat-btns{display:flex;gap:8px;flex-wrap:wrap}.error-cat-btn{flex:1;min-width:100px;border:2px solid #ddd;border-radius:8px;padding:8px 12px;background:#fff;cursor:pointer;font-size:.85rem;text-align:center}.error-cat-btn:hover{border-color:#155b55}.error-cat-btn.selected[data-type=calc]{border-color:#9a4e3c;background:#fbf0ea}.error-cat-btn.selected[data-type=concept]{border-color:#155b55;background:#e8f1ed}.error-cat-btn.selected[data-type=reading]{border-color:#b7863e;background:#fbf1dd}.error-profile{margin:15px 0;padding:15px 18px;border:2px solid #cfa84f;border-radius:14px;background:#fdf6e4}.error-profile h4{margin:0 0 10px;color:#6b4f1d}.error-profile-bar{display:flex;height:24px;border-radius:12px;overflow:hidden;margin:8px 0}.error-profile-bar .calc{background:#9a4e3c}.error-profile-bar .concept{background:#155b55}.error-profile-bar .reading{background:#b7863e}.error-profile-detail{font-size:.85rem;color:#55462c}.error-profile-recommend{margin-top:10px;padding:10px 14px;border-radius:8px;background:#e8f1ed}.error-profile-recommend a{color:#155b55;font-weight:bold}' +
+    'html.aaa-dark .error-cat-box{background:#231a16;border-color:#5a4a2a}html.aaa-dark .error-cat-box p{color:#e0c9b0}html.aaa-dark .error-cat-btn{background:#1b2422;border-color:#33423e;color:#dbe5e1}html.aaa-dark .error-cat-btn span{color:#9fb0aa!important}html.aaa-dark .error-cat-btn:hover{border-color:#6fc2b2}html.aaa-dark .error-cat-btn.selected[data-type=calc]{border-color:#e09c8b;background:#2d211d}html.aaa-dark .error-cat-btn.selected[data-type=concept]{border-color:#6fc2b2;background:#1a2e2a}html.aaa-dark .error-cat-btn.selected[data-type=reading]{border-color:#d9b26c;background:#2b2519}html.aaa-dark .error-profile{background:#241f14;border-color:#6b5a2a}html.aaa-dark .error-profile h4{color:#d9b26c}html.aaa-dark .error-profile-detail{color:#cbbf9d}html.aaa-dark .error-profile-recommend{background:#1a2e2a}html.aaa-dark .error-profile-recommend a{color:#a6dccf}html.aaa-dark #personalized-review{background:#1a2e2a!important;border-color:#3f9488!important}html.aaa-dark #personalized-review h4{color:#a6dccf}html.aaa-dark #personalized-review a{color:#d9b26c!important}';
     document.head.appendChild(style);
     form.addEventListener('submit', function(e) {
       setTimeout(function() { showCategorizationUI(form); }, 100);
     }, true);
+    form.addEventListener('reset', function() {
+      setTimeout(function() {
+        ['error-cat-container', 'error-profile-display', 'personalized-review'].forEach(function(id) {
+          var el = document.getElementById(id);
+          if (el) el.remove();
+        });
+        try {
+          localStorage.removeItem(STORAGE_PREFIX + 'error-profile');
+          localStorage.removeItem(STORAGE_PREFIX + 'error-profile-full');
+        } catch (e2) {}
+      }, 0);
+    });
   }
 
   function showCategorizationUI(form) {
@@ -1280,7 +1295,11 @@ html.aaa-dark .aaa-chapter-nav { border-top-color: #31413d; }
   }
 
   function generateErrorProfile(form, wrongQuestions, container) {
-    var selections = store.get('error-profile') || {};
+    var selections = {};
+    form.querySelectorAll('.error-cat-btn.selected').forEach(function(btn) {
+      var type = btn.getAttribute('data-type');
+      selections[type] = (selections[type] || 0) + 1;
+    });
     var total = 0;
     Object.keys(selections).forEach(function(k) { total += selections[k]; });
     if (total === 0) return;
@@ -1332,7 +1351,11 @@ html.aaa-dark .aaa-chapter-nav { border-top-color: #31413d; }
     var tasks = [];
     if (profile.wrongQuestions) {
       profile.wrongQuestions.forEach(function(q) {
-        if (q.ref && q.refLabel) tasks.push({ label: '回看 ' + q.refLabel, href: q.ref });
+        if (q.ref && q.refLabel) {
+          var ok = false;
+          try { ok = !!document.querySelector(q.ref); } catch (e) { ok = false; }
+          if (ok) tasks.push({ label: '回看 ' + q.refLabel, href: q.ref });
+        }
       });
     }
     if (tasks.length > 0) {
@@ -1340,89 +1363,18 @@ html.aaa-dark .aaa-chapter-nav { border-top-color: #31413d; }
       tasks.forEach(function(task) { html += '<li><a href="' + task.href + '" style="color:#9a4e3c;font-weight:bold">' + task.label + '</a></li>'; });
       html += '</ul>';
     } else {
-      html += '<p style="font-size:.87rem;color:#155b55">上次诊断全对——做过关卷 B/C 层挑战自己！</p>';
+      var hadOtherChapter = profile.wrongQuestions && profile.wrongQuestions.some(function(q) { return q.ref; });
+      html += hadOtherChapter
+        ? '<p style="font-size:.87rem;color:#155b55">上次诊断的错题指向其他章节——回看请到对应章节；本章可先做过关卷。</p>'
+        : '<p style="font-size:.87rem;color:#155b55">上次诊断全对——做过关卷 B/C 层挑战自己！</p>';
     }
     rec.innerHTML = html;
     reviewSection.insertBefore(rec, reviewSection.firstChild);
   }
 
-  /* 三、前置知识检查 */
-  function injectPrerequisiteCheck() {
-    if (store.get('prereq-done')) return;
-    var title = document.title;
-    var questions = null;
-    if (title.includes('函数')) { questions = [{q:'f(x)=x²/x 的定义域？',o:['全体实数','x≠0','x>0'],a:1},{q:'sin30°？',o:['1/2','√3/2','1'],a:0},{q:'log₂8？',o:['2','3','4'],a:1}]; }
-    else if (title.includes('极限')) { questions = [{q:'数列 1/n 当 n→∞？',o:['0','1','∞'],a:0},{q:'y=1/x 在 x=0 处？',o:['连续','有定义','无定义'],a:2},{q:'|x| 在 x=0 处？',o:['光滑','有尖角','无定义'],a:1}]; }
-    else if (title.includes('导数')) { questions = [{q:'lim(x→0) sin(x)/x？',o:['0','1','∞'],a:1},{q:'连续函数在闭区间上必有？',o:['反函数','最值','零点'],a:1},{q:'e^x 在 x=0？',o:['0','1','e'],a:1}]; }
-    else if (title.includes('中值')) { questions = [{q:"f'(x₀) 的几何意义？",o:['函数值','切线斜率','法线斜率'],a:1},{q:'复合函数导数？',o:["f'(g(x))·g'(x)","f'(x)·g'(x)","相加"],a:0},{q:'极值点导数值（可导时）？',o:['不为0','一定为0','为正'],a:1}]; }
-    else if (title.includes('积分学') && !title.includes('应用')) { questions = [{q:'∫f(x)dx 表示？',o:['面积','原函数','导数'],a:1},{q:"F'(x)=f(x) 则 ∫f(x)dx？",o:['F(x)+C','f(x)+C','F\'(x)+C'],a:0},{q:'换元法原理？',o:['∫f(u)du','∫f(x)dx','直接代入'],a:0}]; }
-    else if (title.includes('应用')) { questions = [{q:'定积分的几何意义？',o:['曲线长','有符号面积','切线斜率'],a:1},{q:'N-L 公式？',o:['F(a)+F(b)','F(b)-F(a)','F(a)·F(b)'],a:1},{q:'微元法核心？',o:['分而治之','以直代曲','极限逼近'],a:1}]; }
-    else if (title.includes('微分方程')) { questions = [{q:'微分方程的未知数是？',o:['函数','常数','矩阵'],a:0},{q:"y'=y 的解？",o:['多项式','指数','三角'],a:1},{q:'∫dx/x？',o:['x+C','ln|x|+C','1/x+C'],a:1}]; }
-    if (!questions) return;
-
-    var overlay = document.createElement('div');
-    overlay.id = 'prereq-check-overlay';
-    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(36,51,48,.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
-    var modal = document.createElement('div');
-    modal.style.cssText = 'background:#fffdf8;border-radius:20px;padding:30px;max-width:580px;width:100%;max-height:85vh;overflow-y:auto';
-    var html = '<h3 style="margin:0 0 6px;color:#155b55;font-size:1.3rem">前置知识快速检查</h3><p style="margin:0 0 20px;color:#66736e;font-size:.9rem">3道题，1分钟。答错会提示先看哪一节。</p>';
-    questions.forEach(function(q, i) {
-      html += '<div style="margin:15px 0;padding:14px 18px;border:2px solid #e7dfcd;border-radius:12px;background:#fcfaf4">';
-      html += '<p style="margin:0 0 10px;font-weight:600;color:#243330">' + (i+1) + '. ' + q.q + '</p><div style="display:flex;gap:8px;flex-wrap:wrap">';
-      q.o.forEach(function(opt, j) { html += '<button type="button" class="prereq-opt" data-q="' + i + '" data-v="' + j + '" style="flex:1;min-width:120px;padding:8px 14px;border:2px solid #ddd;border-radius:8px;background:#fff;cursor:pointer;font-size:.85rem">' + opt + '</button>'; });
-      html += '</div></div>';
-    });
-    html += '<button type="button" id="prereq-submit" style="margin:16px 0 0;padding:12px 30px;border:0;border-radius:12px;cursor:pointer;background:#155b55;color:#fff;font-size:1rem;font-weight:bold;width:100%">提交检查</button>';
-    html += '<button type="button" id="prereq-skip" style="margin:8px 0 0;padding:8px;border:0;background:none;cursor:pointer;color:#66736e;font-size:.82rem;width:100%">跳过</button>';
-    modal.innerHTML = html;
-    overlay.appendChild(modal);
-    document.body.appendChild(overlay);
-
-    overlay.querySelectorAll('.prereq-opt').forEach(function(btn) {
-      btn.addEventListener('click', function() {
-        var qi = btn.getAttribute('data-q');
-        overlay.querySelectorAll('.prereq-opt[data-q="' + qi + '"]').forEach(function(b) { b.style.borderColor = '#ddd'; b.style.background = '#fff'; });
-        btn.style.borderColor = '#155b55'; btn.style.background = '#e8f1ed';
-      });
-    });
-    document.getElementById('prereq-skip').addEventListener('click', function() {
-      store.set('prereq-done', { skipped: true, timestamp: new Date().toISOString() });
-      overlay.remove();
-    });
-    document.getElementById('prereq-submit').addEventListener('click', function() {
-      var results = [], all = true;
-      questions.forEach(function(q, i) {
-        var sel = overlay.querySelector('.prereq-opt[data-q="' + i + '"][style*="155b55"]');
-        if (!sel) { all = false; return; }
-        results.push({ q: i, ok: parseInt(sel.getAttribute('data-v')) === q.a });
-      });
-      if (!all) return;
-      var correct = results.filter(function(r) { return r.ok; }).length;
-      store.set('prereq-done', { score: correct, total: questions.length, timestamp: new Date().toISOString() });
-      modal.innerHTML = (correct === questions.length)
-        ? '<div style="padding:20px;text-align:center"><div style="font-size:3rem">🎉</div><h3 style="color:#155b55">全部答对！</h3><p>前置知识扎实。</p></div>'
-        : '<div style="padding:20px;text-align:center"><div style="font-size:2.5rem">📚</div><h3>答对 ' + correct + '/' + questions.length + '</h3><p>建议先复习相关章节。</p></div>';
-      modal.innerHTML += '<button type="button" style="padding:12px 30px;border:0;border-radius:12px;cursor:pointer;background:#155b55;color:#fff;font-size:1rem;width:100%" onclick="document.getElementById(\'prereq-check-overlay\').remove()">开始学习</button>';
-    });
-  }
-
-  /* 四、移动端增强 */
-  function injectMobileEnhance() {
-    var style = document.createElement('style');
-    style.textContent = '@media(max-width:768px){.qm-opts button{padding:12px 16px;font-size:.95rem;min-height:48px}.pause{padding:14px 18px;font-size:.95rem}.sidebar{position:fixed!important;bottom:0;left:0;right:0;top:auto;height:60vh;max-height:480px;z-index:999;transform:translateY(100%);transition:transform .3s;border-radius:20px 20px 0 0;overflow-y:auto}.sidebar.sidebar-open{transform:translateY(0)}.content,main{max-width:100%!important;padding:16px 14px 80px!important}.math-display{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}input[type=range]{height:40px}input[type=range]::-webkit-slider-thumb{width:28px;height:28px}#mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:998;background:#fffdf8;border-top:1px solid #e7dfcd;padding:6px 0 env(safe-area-inset-bottom);box-shadow:0 -4px 16px rgba(0,0,0,.08)}#mobile-nav button{flex:1;border:0;background:none;padding:8px 4px;font-size:.72rem;color:#66736e;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}#mobile-nav button .nav-icon{font-size:1.2rem}}';
-    document.head.appendChild(style);
-    if (window.innerWidth <= 768) {
-      var nav = document.createElement('div');
-      nav.id = 'mobile-nav';
-      nav.innerHTML = '<button onclick="window.scrollTo({top:0})"><span class="nav-icon">⬆</span>顶部</button><button onclick="var s=document.querySelector(\'.sidebar\');if(s){s.classList.toggle(\'sidebar-open\')}"><span class="nav-icon">☰</span>目录</button><button onclick="var d=document.getElementById(\'diagnosis\');if(d)d.scrollIntoView({behavior:\'smooth\'})"><span class="nav-icon">📊</span>诊断</button><button onclick="var f=document.getElementById(\'final-exam\');if(f)f.scrollIntoView({behavior:\'smooth\'})"><span class="nav-icon">📝</span>过关</button>';
-      document.body.appendChild(nav);
-    }
-  }
-
   function init() {
     injectErrorCategorization();
     injectPersonalizedPath();
-    injectMobileEnhance();
   }
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
 })();
