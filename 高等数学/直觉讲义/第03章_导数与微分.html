@@ -1124,6 +1124,147 @@ mark.key, .key { background: linear-gradient(transparent 58%, #f5df90 58%); padd
 <p class="widget-status">把 <strong>h</strong> 拖小：动点 <span class="math-inline">\(Q\)</span> 沿曲线滑向定点 <span class="math-inline">\(P\)</span>，红色割线一点点转向金色切线，读数里的差商 <span class="math-inline">\(\dfrac{f(x_0+h)-f(x_0)}{h}\)</span> 逐步贴向 <span class="math-inline">\(f'(x_0)\)</span>。这正是例 3.1.1 里 <span class="math-inline">\(4+h\to4\)</span> 的全过程；<span class="math-inline">\(h\)</span> 也可以取负值，从另一侧靠近 <span class="math-inline">\(0\)</span>。</p>
 </div>
 
+<div class="widget" id="widget-stepper-secant" style="margin:20px 0">
+<div style="background:#fffdf8;border:1px solid #d9d0bd;border-radius:14px;padding:16px 20px">
+<div style="font-weight:700;color:#155b55;font-size:1rem;margin-bottom:8px">🎬 步进剧场：割线怎样一步步变成切线</div>
+<canvas id="canvas-stepper-secant" width="760" height="400" role="img" aria-label="步进动画：从固定点 P 与动点 Q 出发，Q 沿曲线靠近 P，割线绕 P 转动并趋于切线"></canvas>
+<p style="margin:8px 0 0;font-size:.87rem;color:#66736e">不是滑块，是电影——每按一次「下一步」，推理推进一步。4 步走完从「一条曲线加一个定点」到「h→0、割线变切线」的完整直觉链条，与上面的滑块版互为对照。</p>
+</div>
+</div>
+<script>
+/* 步进式推理动画：割线怎样变成切线（3.1）
+ * 每步按钮推进推理，4 步走完从「一条曲线加一个定点」到「h→0 割线变切线」 */
+(function() {
+  'use strict';
+  var cv = document.getElementById('canvas-stepper-secant');
+  if (!cv || !cv.getContext) return;
+  var g = cv.getContext('2d');
+  var W = cv.width, H = cv.height;
+  var WC = { ink:'#243330', teal:'#155b55', gold:'#b7863e', rose:'#9a4e3c', muted:'#66736e', grid:'#e7dfcd' };
+  var FONT = '14px "Microsoft YaHei","PingFang SC",sans-serif';
+  function f(x) { return x*x/4; }              /* y = x²/4，f'(x) = x/2 */
+  var X0 = 2;                                  /* 定点 P 的横坐标 */
+  function px(x) { return 60 + x/4*(W-100); }
+  function py(y) { return H-84 - y/4.6*(H-160); }
+  function clipped(fn) { g.save(); g.beginPath(); g.rect(56,14,W-96,H-92); g.clip(); fn(); g.restore(); }
+  function grid() {
+    g.strokeStyle = WC.grid; g.lineWidth = 1;
+    for (var i = 1; i < 8; i++) { var gx = 60 + i*(W-100)/8; g.beginPath(); g.moveTo(gx,20); g.lineTo(gx,H-84); g.stroke(); }
+    for (var j = 1; j < 5; j++) { var gy = 20 + j*(H-104)/5; g.beginPath(); g.moveTo(60,gy); g.lineTo(W-40,gy); g.stroke(); }
+  }
+  function mline(x1,y1,x2,y2,c,w,d) {
+    clipped(function(){ g.save(); if (d) g.setLineDash([7,5]); g.strokeStyle=c; g.lineWidth=w||2;
+      g.beginPath(); g.moveTo(px(x1),py(y1)); g.lineTo(px(x2),py(y2)); g.stroke(); g.restore(); });
+  }
+  function dot(x,y,r,c){ g.fillStyle=c; g.beginPath(); g.arc(px(x),py(y),r,0,6.29); g.fill(); }
+  function lbl(t,x,y,c,a,f2){ g.fillStyle=c; g.font=f2||FONT; g.textAlign=a||'left'; g.textBaseline='middle'; g.fillText(t,x,y); }
+  function curve(c,w) {
+    clipped(function(){ g.strokeStyle=c; g.lineWidth=w||3; g.beginPath();
+      for (var i=0;i<=200;i++){ var x=i/200*4, X=px(x), Y=py(f(x)); if (i===0) g.moveTo(X,Y); else g.lineTo(X,Y); }
+      g.stroke(); });
+  }
+  function secant(h,c,w,d) { var s = 1+h/4; mline(X0-1.3, 1+s*(-1.3), X0+h+0.9, 1+s*(h+0.9), c, w, d); }
+  function bracket(h) {    /* x 轴下方的 h 双箭头 */
+    var x1=px(X0), x2=px(X0+h), y=py(0)+15;
+    g.strokeStyle=WC.muted; g.lineWidth=1.5;
+    g.beginPath(); g.moveTo(x1,y); g.lineTo(x2,y); g.stroke();
+    g.fillStyle=WC.muted;
+    g.beginPath(); g.moveTo(x1,y); g.lineTo(x1+8,y-4); g.lineTo(x1+8,y+4); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(x2,y); g.lineTo(x2-8,y-4); g.lineTo(x2-8,y+4); g.closePath(); g.fill();
+  }
+  var steps = [
+    { t:'第 1 步：画曲线和固定点 P',
+      d:'一切从一条曲线 y = f(x) 和它上面的一个定点 P(x₀, f(x₀)) 开始。想谈「这一点的斜率」——可斜率天生要两个点才算，现在手里只有一个 P。',
+      fn:function(){
+        curve(WC.teal,3);
+        dot(X0,f(X0),7,WC.ink);
+        lbl('P(x₀, f(x₀))', px(X0)-12, py(f(X0))-16, WC.ink, 'right');
+        lbl('y = x²/4', W-64, py(f(4))-20, WC.teal, 'right');
+        lbl('只有一个点 P——斜率要两个点才算', W/2, H-38, WC.muted, 'center');
+      } },
+    { t:'第 2 步：取一动点 Q，画出割线 PQ',
+      d:'在曲线上另取一个动点 Q(x₀+h, f(x₀+h))，连出割线 PQ。割线的斜率就是差商——区间 [x₀, x₀+h] 上的平均变化率。这一步取 h = 1.2，割线斜率 = 1 + h/4 = 1.30。',
+      fn:function(){
+        var h=1.2;
+        curve(WC.teal,3);
+        secant(h,WC.rose,2.5);
+        mline(X0,f(X0),X0,0,WC.muted,1,true);
+        mline(X0+h,f(X0+h),X0+h,0,WC.muted,1,true);
+        dot(X0,f(X0),7,WC.ink);
+        dot(X0+h,f(X0+h),6,WC.rose);
+        lbl('P', px(X0)-12, py(f(X0))-10, WC.ink, 'right');
+        lbl('Q', px(X0+h)+10, py(f(X0+h))-10, WC.rose);
+        lbl('割线 PQ', px(2.6), py(f(2.6))+26, WC.rose);
+        bracket(h);
+        lbl('割线斜率 = (f(x₀+h)−f(x₀))/h = 1+h/4 = 1.30', W/2, H-38, WC.rose, 'center');
+        lbl('这就是区间 [x₀, x₀+h] 上的平均变化率', W/2, H-14, WC.muted, 'center');
+      } },
+    { t:'第 3 步：Q 靠近 P，割线转动',
+      d:'让 h 一路变小：1.2 → 0.7 → 0.35。动点 Q₁、Q₂、Q₃ 沿曲线依次滑向 P，割线绕着 P 逆时针转动，斜率 1.30 → 1.18 → 1.09，一步步逼近一个定值。注意：每一步它仍是一条货真价实的割线——Q 从未真正到达 P。',
+      fn:function(){
+        curve(WC.teal,3);
+        secant(1.2,'rgba(154,78,60,.30)',1.6,true);
+        secant(0.7,'rgba(154,78,60,.55)',2,true);
+        secant(0.35,WC.rose,2.5);
+        dot(X0,f(X0),7,WC.ink);
+        dot(X0+1.2,f(X0+1.2),4,'rgba(154,78,60,.45)');
+        dot(X0+0.7,f(X0+0.7),4,'rgba(154,78,60,.65)');
+        dot(X0+0.35,f(X0+0.35),6,WC.rose);
+        lbl('Q₁', px(X0+1.2)+12, py(f(X0+1.2))-20, 'rgba(154,78,60,.6)');
+        lbl('Q₂', px(X0+0.7)+12, py(f(X0+0.7))-18, 'rgba(154,78,60,.8)');
+        lbl('Q₃', px(X0+0.35)+12, py(f(X0+0.35))-13, WC.rose);
+        lbl('P', px(X0)-12, py(f(X0))-10, WC.ink, 'right');
+        lbl('Q 沿曲线滑向 P：h = 1.2 → 0.7 → 0.35', W/2, H-38, WC.rose, 'center');
+        lbl('割线斜率 1.30 → 1.18 → 1.09——绕 P 转动，逼近定值（每步仍是割线）', W/2, H-14, WC.muted, 'center');
+      } },
+    { t:'第 4 步：h→0，割线变成切线',
+      d:'h→0 时，割线到达它的极限位置：一条过 P、斜率为 f′(x₀) 的直线——切线。割线斜率的极限就是导数：1+h/4 → 1 = f′(x₀)。注意：这是极限过程，不是把 P、Q 两点真的合并成一个点。',
+      fn:function(){
+        curve(WC.teal,3);
+        mline(0.55, 1+(0.55-2), 3.92, 1+(3.92-2), WC.gold, 3);
+        secant(0.05,'rgba(154,78,60,.65)',1.5,true);
+        dot(X0,f(X0),7,WC.ink);
+        dot(X0+0.05,f(X0+0.05),4,WC.rose);
+        lbl('P', px(X0)-12, py(f(X0))-10, WC.ink, 'right');
+        lbl('Q（h=0.05）', px(X0+0.05)+10, py(f(X0+0.05))+12, WC.rose);
+        lbl('切线（斜率 f′(x₀) = 1）', 540, 232, WC.gold);
+        lbl('h→0：割线斜率 1+h/4 → 1 = f′(x₀)', W/2, H-38, WC.gold, 'center');
+        lbl('割线的极限位置就是切线——这就是导数的几何意义', W/2, H-14, WC.muted, 'center');
+      } }
+  ];
+  var cur=0;
+  var box=cv.parentNode;
+  var h=document.createElement('h4');h.style.cssText='margin:10px 0 4px;color:#155b55;font-size:1rem';
+  var p=document.createElement('p');p.style.cssText='margin:0 0 8px;color:#66736e;font-size:.87rem;line-height:1.7';
+  var sp=document.createElement('span');sp.style.cssText='color:#b7863e;font-weight:bold;font-size:.85rem';
+  var bt=document.createElement('button');bt.type='button';bt.className='wbtn';bt.style.cssText='margin:8px 0;padding:10px 28px;border:0;border-radius:10px;cursor:pointer;background:#155b55;color:#fff;font-size:.95rem;font-weight:bold';
+  bt.addEventListener('click',function(){cur=cur<steps.length-1?cur+1:0;render();});
+  var ui=document.createElement('div');ui.style.cssText='padding:10px 16px;border-top:1px dashed #d9d0bd';
+  ui.appendChild(h);ui.appendChild(p);
+  var cr=document.createElement('div');cr.style.cssText='display:flex;align-items:center;gap:12px;margin-top:6px';
+  cr.appendChild(bt);cr.appendChild(sp);ui.appendChild(cr);
+  if(cv.nextSibling)box.insertBefore(ui,cv.nextSibling);else box.appendChild(ui);
+  function render(){
+    g.clearRect(0,0,W,H);
+    grid();
+    mline(0,0,4,0,WC.muted,1.5);
+    mline(0,0,0,4.4,WC.muted,1.5);
+    steps[cur].fn();
+    h.textContent=steps[cur].t;p.innerHTML=steps[cur].d;sp.textContent=(cur+1)+'/'+steps.length;
+    bt.textContent=cur<steps.length-1?'下一步 →':'🔄 重新开始';
+  }
+  render();
+})();
+</script>
+
+<div class="note">
+<p><strong>定义之前，我们先把这笔生意谈拢。</strong>割线你已经拖过了：<span class="math-inline">\(h\)</span> 越缩越小，红色割线一路转向金色切线。可「看起来贴上去了」不算数，我要的是白纸黑字。来，换个座位：这回我当甲方，你当乙方。</p>
+<p>你先开口：「我要变化率。」我立刻反问：「哪个点？哪种变化？」这两句一出口，买卖就僵住了。斜率这东西天生要两个点才算，你手里的现货只有「一段区间上的平均变化率」；而我要收购的，是「<span class="math-inline">\(x_0\)</span> 这一个点上的瞬时变化率」。一个点的生意，你拿一段的货来交，行规不许。怎么办？谈。</p>
+<p>条款谈成这样：你交的仍是平均变化率，也就是割线斜率 <span class="math-inline">\(\dfrac{f(x_0+h)-f(x_0)}{h}\)</span>；但区间的宽窄由我出价，记作 <span class="math-inline">\(h\)</span>，一单比一单狠——先要 <span class="math-inline">\(0.1\)</span>，再要 <span class="math-inline">\(0.01\)</span>，然后 <span class="math-inline">\(0.0001\)</span>；而且我两头压价，<span class="math-inline">\(h\)</span> 可正可负，你得从 <span class="math-inline">\(x_0\)</span> 左右两边同时交货。你没有还价的余地，只能接。还有一条行规先说死：我出价再狠，也不许压到 <span class="math-inline">\(h=0\)</span>——那一刻两点重合，差商的分母先没了，货就交不出来了；所以每一单都是 <span class="math-inline">\(h\ne0\)</span>，只在 <span class="math-inline">\(0\)</span> 的两侧无限逼近。</p>
+<p>验收由我把关，而我从头到尾不问「哪一单正好相等」——每一单都还差着一点 <span class="math-inline">\(h\)</span>，这我认。我只盯一件事：你交来的一串斜率，是否稳定地贴向一个确定的、有限的数。贴得住，生意成交，那个数就是 <span class="math-inline">\(x_0\)</span> 处真正的瞬时变化率，也就是金色切线的斜率；贴不住，我整批退货——尖角处左右两单各奔东西，竖直切线处货价一路飙上天，都算谈崩，这一单就记作「导数不存在」。</p>
+<p>这买卖的不对等你咂出来了：甲方可以把价压到任意小，乙方的交货要一路跟得住——跟得住的函数，才配说「在这一点可导」。好，口语聊透，把生意翻成数学符号：定点记 <span class="math-inline">\(x_0\)</span>，我出的区间宽度记 <span class="math-inline">\(h\)</span>，你交的货叫差商 <span class="math-inline">\(\dfrac{f(x_0+h)-f(x_0)}{h}\)</span>；「一单比一单狠、两头同时压」写作 <span class="math-inline">\(h\to0\)</span>；「稳定贴向一个确定的有限数」写作极限存在且有限。把条款一条条翻过去，就是下面这份正式契约——导数的定义。</p>
+</div>
+
 <h3 id="h-3-1-def" data-toc="导数的定义：把动作翻译成极限">导数的定义：把动作翻译成极限</h3>
 <p>把上面的“平均速度”和“割线斜率”抽掉具体背景，就得到同一个数学对象。</p>
 <div class="pause"><strong>✋ 先想 10 秒再往下读：</strong> 曲线上只给你一个点 <span class="math-inline">\(P\)</span>，要谈“这一点的斜率”——可斜率要两个点才算。你手里有什么？只有“附近的点”。那就让附近的点无限靠近 <span class="math-inline">\(P\)</span>，用那条割线的斜率当答案？……对，下面这个定义的全部想法，就是这一句。</div>
@@ -1474,6 +1615,17 @@ f'_+(x_0)=\lim_{h\to0^+}\frac{f(x_0+h)-f(x_0)}{h}. \]</span>
 <p>例如 <span class="math-inline">\((\sin(x^2))'\)</span>：外层是 <span class="math-inline">\(\sin\)</span>，内层是 <span class="math-inline">\(x^2\)</span>。先写 <span class="math-inline">\(\cos(x^2)\)</span>，再乘内层导数 <span class="math-inline">\(2x\)</span>，得 <span class="math-inline">\(2x\cos(x^2)\)</span>。再如 <span class="math-inline">\((\ln\cos x)'=\dfrac1{\cos x}\cdot(-\sin x)=-\tan x\)</span>。</p>
 
 <div class="glance"><strong>“洋葱”检查法：</strong> 求导前，先用手指从最外层向里指一遍：最外面是什么运算？里层又是什么？每指一层，就在草稿上写一个因子。最后把该乘的内层导数补齐，再化简。</div>
+
+<h3 id="h-3-3-chain-why">深挖：为什么链式法则是真的？</h3>
+<div class="note"><strong>齿轮比喻：</strong> 把 <span class="math-inline">\(x\to u\to y\)</span> 看成两级齿轮传动（记 <span class="math-inline">\(u_0=\varphi(x_0)\)</span>）：x 每转一圈，带动 u 转 <span class="math-inline">\(\varphi'(x_0)\)</span> 圈；u 每转一圈，又带动 y 转 <span class="math-inline">\(f'(u_0)\)</span> 圈。问「x 转一圈，y 转几圈」，答案自然是两个传动比相乘。链式法则就是这句话的严格版——只是齿轮的世界传动比恒定，函数的世界里传动比每一刻都在变，严格版必须先过极限这一关，而裂缝恰恰藏在这里。</div>
+<div class="dialog">
+<div class="dlg-turn student"><span class="dlg-who">学生</span><p class="dlg-body">证明不就是约分吗？<span class="math-inline">\(\dfrac{\Delta y}{\Delta x}=\dfrac{\Delta y}{\Delta u}\cdot\dfrac{\Delta u}{\Delta x}\)</span>，把中间的 <span class="math-inline">\(\Delta u\)</span> 约掉，再令 <span class="math-inline">\(\Delta x\to0\)</span>，不就完了？</p></div>
+<div class="dlg-turn teacher"><span class="dlg-who">老师</span><p class="dlg-body">作为直觉，满分；作为证明，有一条裂缝：<span class="math-inline">\(\Delta u\)</span> 可能等于 0。回收利用 3.2 节的老朋友 <span class="math-inline">\(\varphi(x)=x^2\sin\dfrac1x\)</span>（补上 <span class="math-inline">\(\varphi(0)=0\)</span>）：在 <span class="math-inline">\(x\to0\)</span> 的路上，<span class="math-inline">\(\varphi\)</span> 在 <span class="math-inline">\(h=\dfrac{1}{n\pi}\)</span> 这些点上精确归零，无穷多次。落在这些点上，<span class="math-inline">\(\Delta u=0\)</span>，<span class="math-inline">\(\dfrac{\Delta y}{\Delta u}\)</span> 的分母是 0——约分链条当场断裂。极限还没开始取，路已经走不通，所以「先约分、再取极限」不能算证明。</p></div>
+<div class="dlg-turn student"><span class="dlg-who">学生</span><p class="dlg-body">那为什么很多证明都要加一条 <span class="math-inline">\(\varphi'(x_0)\ne 0\)</span>？它是用来补裂缝的吗？</p></div>
+<div class="dlg-turn teacher"><span class="dlg-who">老师</span><p class="dlg-body">它不补裂缝，它绕开裂缝。<span class="math-inline">\(\varphi'(x_0)\ne 0\)</span> 说明 u 在 <span class="math-inline">\(x_0\)</span> 处以非零速率变化：<span class="math-inline">\(\dfrac{\Delta u}{\Delta x}\to\varphi'(x_0)\ne 0\)</span>，于是只要 <span class="math-inline">\(\Delta x\)</span> 足够小且不为 0，就有 <span class="math-inline">\(|\Delta u|\ge\tfrac12|\varphi'(x_0)|\cdot|\Delta x|\gt 0\)</span>——存在一整个去心邻域，在其中 <span class="math-inline">\(\Delta u\)</span> 永远非零，「除以 <span class="math-inline">\(\Delta u\)</span>」全程合法，约分一路通畅，令 <span class="math-inline">\(\Delta x\to0\)</span> 即告完工。这是一张「简易证明」的通行证；一般证明则不靠它——把 <span class="math-inline">\(\Delta y\)</span> 改写成 <span class="math-inline">\(f'(u_0)\Delta u+\alpha\,\Delta u\)</span>（<span class="math-inline">\(\Delta u=0\)</span> 时把 <span class="math-inline">\(\alpha\)</span> 补定义为 0），两边除以 <span class="math-inline">\(\Delta x\)</span>，再用「<span class="math-inline">\(\varphi\)</span> 可导必连续」逼出 <span class="math-inline">\(\alpha\to0\)</span>，裂缝就被补丁盖住了。</p></div>
+<div class="dlg-turn student"><span class="dlg-who">学生</span><p class="dlg-body">还剩一个死角：如果 u 在 <span class="math-inline">\(x_0\)</span> 附近干脆恒为常数，<span class="math-inline">\(\Delta u\)</span> 永远是 0，除法全程非法——链式法则还成立吗？</p></div>
+<div class="dlg-turn teacher"><span class="dlg-who">老师</span><p class="dlg-body">成立，而且两边都是 0：u 恒等于 <span class="math-inline">\(u_0\)</span>，则 <span class="math-inline">\(y=f(u_0)\)</span> 也是常数，复合之后的导数是 0；右边 <span class="math-inline">\(f'(u_0)\cdot\varphi'(x_0)=f'(u_0)\cdot 0=0\)</span>，左边 0 = 右边 0。用齿轮的话说：内级齿轮卡死不转（传动比为 0），外级再能放大，也带不动 y。所以「<span class="math-inline">\(\Delta u=0\)</span>」只是约分式证明的敌人，从来不是链式法则的敌人——标准证明早把这些点打发妥当了，法则对常数内层照样生效。</p></div>
+</div>
 
 <h3 id="h-3-3-log" data-toc="幂指函数：两边取对数再做隐式求导">幂指函数：两边取对数再做隐式求导</h3>
 <p>遇到 <span class="math-inline">\(y=u(x)^{v(x)}\)</span>（底和指数都在变），既不是幂函数，也不是指数函数，不能直接套 <span class="math-inline">\(x^\mu\)</span> 或 <span class="math-inline">\(a^x\)</span>。常用办法是<strong>对数求导法</strong>。以下先假定 <span class="math-inline">\(u(x)&gt;0\)</span>，使 <span class="math-inline">\(\ln u\)</span> 有实值；若底为负，需要先讨论定义域，并在 <span class="math-inline">\(y\ne0\)</span> 时改用 <span class="math-inline">\(\ln|y|\)</span>（不能直接写 <span class="math-inline">\(\ln u\)</span>）。</p>
@@ -1886,6 +2038,17 @@ y^{(n+1)}=\bigl(y^{(n)}\bigr)'
 <div class="note"><strong>为什么通常写 <span class="math-inline">\(dy=f'(x)\,dx\)</span>？</strong> 对自变量 <span class="math-inline">\(x\)</span> 本身，微分 <span class="math-inline">\(dx=\Delta x\)</span>（因为 <span class="math-inline">\(x\)</span> 的增量就是它自己）。把定义里的 <span class="math-inline">\(\Delta x\)</span> 记成 <span class="math-inline">\(dx\)</span>，就得到
 <span class="math-display">\[ dy=f'(x)\,dx,\qquad \frac{dy}{dx}=f'(x). \]</span>
 前面 <span class="math-inline">\(dy/dx\)</span> 只是一个整体记号；有了微分之后，它真的可以看成“两个微分之商”。</div>
+
+<h3 id="h-3-6-dy-why">深挖：为什么微分定义成 dy = f'(x)dx？</h3>
+<div class="note"><strong>「定义成」三个字有误导性。</strong> <span class="math-inline">\(dy=f'(x)\,dx\)</span> 读起来像一条人为规定——把 dx 摆进去，好让 <span class="math-inline">\(dy/dx\)</span> 能当分数用。其实它是被<strong>发现</strong>的：过点 <span class="math-inline">\((x,\ f(x))\)</span> 的所有直线里，恰好只有一条能把逼近误差压到 <span class="math-inline">\(o(\Delta x)\)</span>，而这条直线的斜率恰好就是 <span class="math-inline">\(f'(x)\)</span>。定义只是把这桩发现写进了条文。下面四层，把这桩发现拆开看。</div>
+<div class="insight"><strong>四层读懂 <span class="math-inline">\(dy=f'(x)\,dx\)</span>：</strong>
+<ol>
+<li><strong>莱布尼茨的动机：给无穷小上户口。</strong> 他造出 <span class="math-inline">\(dx\)</span>、<span class="math-inline">\(dy\)</span> 这对记号，就是要让无穷小量获得参与代数运算的资格——能加、能乘、能进分母，像普通的数一样被搬运、合并、约分。<span class="math-inline">\(dy=f'(x)\,dx\)</span> 就是这份「代数公民权」的执照：无穷小不再是「消逝量的幽灵」，而是能写进等式的量。</li>
+<li><strong>dy 与 Δy 分居两地：一个在切线上，一个在曲线上。</strong> 自变量挪动 <span class="math-inline">\(dx\)</span>，曲线上真实的纵向改变量是 <span class="math-inline">\(\Delta y\)</span>；切线上按斜率 <span class="math-inline">\(f'(x)\)</span> 算出的纵向改变量才是 <span class="math-inline">\(dy\)</span>。两者之差是 <span class="math-inline">\(o(\Delta x)\)</span>——比 <span class="math-inline">\(dx\)</span> 消失得更快的小量。dy 是 Δy 的「线性替身」：好算、好合并，误差还被压到可忽略。</li>
+<li><strong>这是发现，不是规定：切线是唯一合格的直线。</strong> 把斜率换成任何别的数 A，误差 <span class="math-inline">\(\Delta y-A\Delta x\)</span> 都与 <span class="math-inline">\(\Delta x\)</span> 同阶，压不下去；唯独 <span class="math-inline">\(A=f'(x)\)</span> 能把余项压成 <span class="math-inline">\(o(\Delta x)\)</span>。线性主部的系数是被「唯一性」逼出来的——这也顺手说明了可微与可导为何是同一件事。</li>
+<li><strong>第 5 章预告：无数个 dy 相加为何合法。</strong> 定积分要把无穷多段 dy 累加成精确的总量。敢加，是因为每段的误差都比该段的 dx 更高阶：把第 i 段的误差写成 <span class="math-inline">\(\alpha_i\Delta x_i\)</span>，只要各段 <span class="math-inline">\(\alpha_i\)</span> 随分割加细一致趋于 0（连续可微保证这一点），总误差就不超过 <span class="math-inline">\(\max|\alpha_i|\cdot(b-a)\to 0\)</span>，照样被碾成 0。莱布尼茨当年直接把 dy 加起来（<span class="math-inline">\(\int\)</span> 就是拉长的 S，本义是求和），被严格派追问了近两百年；第 5 章的定积分定义，就是给这套操作补办的执照。</li>
+</ol>
+</div>
 
 <h3 id="h-3-6-rules" data-toc="微分运算法则与形式不变性">微分运算法则与形式不变性</h3>
 <p>由 <span class="math-inline">\(dy=f'(x)dx\)</span> 和求导法则，立刻得到微分的运算法则：</p>
@@ -4013,5 +4176,188 @@ body.aaa-drawer-open { overflow: hidden !important; }
 })();
 </script>
 <!-- AAA-UX-ENHANCEMENT-END -->
+<script>
+/* ============================================================
+ * 高数直觉讲义 · 增强引擎 v1.1
+ *功能：错因归类 | 个性化学习路径（深色模式适配、重置清理、跨章链接过滤）
+ * v1.1 变更：移除移动端导航与 .sidebar 规则（让位 v1/v2 UX 层）；删除未调用的前置弹窗；
+ *           画像改为实时读取勾选；reset 时清理注入盒子与本机画像数据
+ * 注入方式：在 </body> 前插入 <script> 标签
+ * ============================================================ */
+(function() {
+  'use strict';
+
+  var STORAGE_PREFIX = 'gxjs:enhance:';
+  var store = {
+    get: function(k) { try { return JSON.parse(localStorage.getItem(STORAGE_PREFIX + k) || 'null'); } catch(e) { return null; } },
+    set: function(k, v) { try { localStorage.setItem(STORAGE_PREFIX + k, JSON.stringify(v)); } catch(e) {} }
+  };
+
+  /* 一、错因归类系统 */
+  var ERROR_TYPES = {
+    'calc': { label: '计算错误', color: '#9a4e3c', hint: '思路对了但算错了' },
+    'concept': { label: '概念不清', color: '#155b55', hint: '对定义或定理的理解有偏差' },
+    'reading': { label: '审题偏差', color: '#b7863e', hint: '没看清条件或答非所问' }
+  };
+
+  function injectErrorCategorization() {
+    var form = document.getElementById('diagnosis-form');
+    if (!form) return;
+    var style = document.createElement('style');
+    style.textContent = '.error-cat-box{margin:8px 0;padding:10px 14px;border:2px dashed #d9a08c;border-radius:10px;background:#fffaf7}.error-cat-box p{margin:0 0 8px;font-size:.87rem;color:#7a4b3a}.error-cat-btns{display:flex;gap:8px;flex-wrap:wrap}.error-cat-btn{flex:1;min-width:100px;border:2px solid #ddd;border-radius:8px;padding:8px 12px;background:#fff;cursor:pointer;font-size:.85rem;text-align:center}.error-cat-btn:hover{border-color:#155b55}.error-cat-btn.selected[data-type=calc]{border-color:#9a4e3c;background:#fbf0ea}.error-cat-btn.selected[data-type=concept]{border-color:#155b55;background:#e8f1ed}.error-cat-btn.selected[data-type=reading]{border-color:#b7863e;background:#fbf1dd}.error-profile{margin:15px 0;padding:15px 18px;border:2px solid #cfa84f;border-radius:14px;background:#fdf6e4}.error-profile h4{margin:0 0 10px;color:#6b4f1d}.error-profile-bar{display:flex;height:24px;border-radius:12px;overflow:hidden;margin:8px 0}.error-profile-bar .calc{background:#9a4e3c}.error-profile-bar .concept{background:#155b55}.error-profile-bar .reading{background:#b7863e}.error-profile-detail{font-size:.85rem;color:#55462c}.error-profile-recommend{margin-top:10px;padding:10px 14px;border-radius:8px;background:#e8f1ed}.error-profile-recommend a{color:#155b55;font-weight:bold}' +
+    'html.aaa-dark .error-cat-box{background:#231a16;border-color:#5a4a2a}html.aaa-dark .error-cat-box p{color:#e0c9b0}html.aaa-dark .error-cat-btn{background:#1b2422;border-color:#33423e;color:#dbe5e1}html.aaa-dark .error-cat-btn span{color:#9fb0aa!important}html.aaa-dark .error-cat-btn:hover{border-color:#6fc2b2}html.aaa-dark .error-cat-btn.selected[data-type=calc]{border-color:#e09c8b;background:#2d211d}html.aaa-dark .error-cat-btn.selected[data-type=concept]{border-color:#6fc2b2;background:#1a2e2a}html.aaa-dark .error-cat-btn.selected[data-type=reading]{border-color:#d9b26c;background:#2b2519}html.aaa-dark .error-profile{background:#241f14;border-color:#6b5a2a}html.aaa-dark .error-profile h4{color:#d9b26c}html.aaa-dark .error-profile-detail{color:#cbbf9d}html.aaa-dark .error-profile-recommend{background:#1a2e2a}html.aaa-dark .error-profile-recommend a{color:#a6dccf}html.aaa-dark #personalized-review{background:#1a2e2a!important;border-color:#3f9488!important}html.aaa-dark #personalized-review h4{color:#a6dccf}html.aaa-dark #personalized-review a{color:#d9b26c!important}';
+    document.head.appendChild(style);
+    form.addEventListener('submit', function(e) {
+      setTimeout(function() { showCategorizationUI(form); }, 100);
+    }, true);
+    form.addEventListener('reset', function() {
+      setTimeout(function() {
+        ['error-cat-container', 'error-profile-display', 'personalized-review'].forEach(function(id) {
+          var el = document.getElementById(id);
+          if (el) el.remove();
+        });
+        try {
+          localStorage.removeItem(STORAGE_PREFIX + 'error-profile');
+          localStorage.removeItem(STORAGE_PREFIX + 'error-profile-full');
+        } catch (e2) {}
+      }, 0);
+    });
+  }
+
+  function showCategorizationUI(form) {
+    var wrongQs = [];
+    form.querySelectorAll('.quiz-q').forEach(function(q, i) {
+      if (q.classList.contains('is-wrong')) {
+        wrongQs.push({ index: i, ref: q.getAttribute('data-ref') || '', refLabel: q.getAttribute('data-ref-label') || '' });
+      }
+    });
+    if (wrongQs.length === 0) return;
+    var resultDiv = document.getElementById('diagnosis-result');
+    if (!resultDiv) return;
+    var old = document.getElementById('error-cat-container');
+    if (old) old.remove();
+    var container = document.createElement('div');
+    container.id = 'error-cat-container';
+    var box = document.createElement('div');
+    box.className = 'error-cat-box';
+    box.innerHTML = '<p><strong>追问一步：</strong>每道错题，你觉得主要错因是什么？</p>';
+    var btnsRow = document.createElement('div');
+    btnsRow.className = 'error-cat-btns';
+    Object.keys(ERROR_TYPES).forEach(function(type) {
+      var info = ERROR_TYPES[type];
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'error-cat-btn';
+      btn.setAttribute('data-type', type);
+      btn.innerHTML = '<strong>' + info.label + '</strong><br><span style="font-size:.75rem;color:#888">' + info.hint + '</span>';
+      btn.addEventListener('click', function() { btn.classList.toggle('selected'); saveErrorProfile(form); });
+      btnsRow.appendChild(btn);
+    });
+    box.appendChild(btnsRow);
+    container.appendChild(box);
+    var profileBtn = document.createElement('button');
+    profileBtn.type = 'button';
+    profileBtn.textContent = '生成我的错因画像';
+    profileBtn.style.cssText = 'margin:12px 0;padding:10px 24px;border:0;border-radius:10px;cursor:pointer;background:#b7863e;color:#fff;font-size:.9rem;font-weight:bold';
+    profileBtn.addEventListener('click', function() { generateErrorProfile(form, wrongQs, container); });
+    container.appendChild(profileBtn);
+    resultDiv.parentNode.insertBefore(container, resultDiv.nextSibling);
+  }
+
+  function saveErrorProfile(form) {
+    var selections = {};
+    form.querySelectorAll('.error-cat-btn.selected').forEach(function(btn) {
+      var type = btn.getAttribute('data-type');
+      selections[type] = (selections[type] || 0) + 1;
+    });
+    store.set('error-profile', selections);
+  }
+
+  function generateErrorProfile(form, wrongQuestions, container) {
+    var selections = {};
+    form.querySelectorAll('.error-cat-btn.selected').forEach(function(btn) {
+      var type = btn.getAttribute('data-type');
+      selections[type] = (selections[type] || 0) + 1;
+    });
+    var total = 0;
+    Object.keys(selections).forEach(function(k) { total += selections[k]; });
+    if (total === 0) return;
+    var old = document.getElementById('error-profile-display');
+    if (old) old.remove();
+    var profile = document.createElement('div');
+    profile.id = 'error-profile-display';
+    profile.className = 'error-profile';
+    var html = '<h4>你的错因画像</h4><div class="error-profile-bar">';
+    ['calc','concept','reading'].forEach(function(type) {
+      var pct = Math.round((selections[type] || 0) / total * 100);
+      html += '<div class="' + type + '" style="width:' + pct + '%"></div>';
+    });
+    html += '</div><div class="error-profile-detail">';
+    var dominant = 'calc', maxCount = 0;
+    ['calc','concept','reading'].forEach(function(type) {
+      var count = selections[type] || 0;
+      var pct = Math.round(count / total * 100);
+      if (count > maxCount) { maxCount = count; dominant = type; }
+      if (count > 0) html += '<strong style="color:' + ERROR_TYPES[type].color + '">' + ERROR_TYPES[type].label + '</strong> ' + count + '题(' + pct + '%)<br>';
+    });
+    html += '</div><div class="error-profile-recommend"><strong>建议：</strong><ul>';
+    if (dominant === 'calc') { html += '<li>错误主要来自计算——建议放慢速度，每步验一遍</li><li>重点练习速查卡中的公式代入</li>'; }
+    else if (dominant === 'concept') { html += '<li>错误主要来自概念不清——建议重读错题对应小节的定义卡</li><li>把每个定义用自己的话复述一遍</li>'; }
+    else { html += '<li>错误主要来自审题——建议做题前用笔圈出所有条件</li><li>看到「存在」「任意」「恒成立」先写下含义再动手</li>'; }
+    if (wrongQuestions.length > 0) {
+      html += '</ul><strong>建议优先回看：</strong><ul>';
+      var seen = {};
+      wrongQuestions.forEach(function(q) { if (q.ref && !seen[q.ref]) { seen[q.ref] = true; html += '<li><a href="' + q.ref + '">' + q.refLabel + '</a></li>'; } });
+    }
+    html += '</ul></div>';
+    profile.innerHTML = html;
+    container.appendChild(profile);
+    store.set('error-profile-full', { selections: selections, wrongQuestions: wrongQuestions, timestamp: new Date().toISOString() });
+  }
+
+  /* 二、个性化学习路径 */
+  function injectPersonalizedPath() {
+    var profile = store.get('error-profile-full');
+    if (!profile) return;
+    var reviewSection = document.querySelector('[id*="review-plan"], [id*="review"]');
+    if (!reviewSection) return;
+    var old = document.getElementById('personalized-review');
+    if (old) old.remove();
+    var rec = document.createElement('div');
+    rec.id = 'personalized-review';
+    rec.style.cssText = 'margin:12px 0;padding:14px 18px;border:2px solid #155b55;border-radius:12px;background:#e8f1ed';
+    var html = '<h4 style="margin:0 0 8px;color:#155b55">根据你的诊断结果定制的复习任务</h4>';
+    var tasks = [];
+    if (profile.wrongQuestions) {
+      profile.wrongQuestions.forEach(function(q) {
+        if (q.ref && q.refLabel) {
+          var ok = false;
+          try { ok = !!document.querySelector(q.ref); } catch (e) { ok = false; }
+          if (ok) tasks.push({ label: '回看 ' + q.refLabel, href: q.ref });
+        }
+      });
+    }
+    if (tasks.length > 0) {
+      html += '<ul style="margin:0;padding-left:20px;font-size:.88rem;line-height:2">';
+      tasks.forEach(function(task) { html += '<li><a href="' + task.href + '" style="color:#9a4e3c;font-weight:bold">' + task.label + '</a></li>'; });
+      html += '</ul>';
+    } else {
+      var hadOtherChapter = profile.wrongQuestions && profile.wrongQuestions.some(function(q) { return q.ref; });
+      html += hadOtherChapter
+        ? '<p style="font-size:.87rem;color:#155b55">上次诊断的错题指向其他章节——回看请到对应章节；本章可先做过关卷。</p>'
+        : '<p style="font-size:.87rem;color:#155b55">上次诊断全对——做过关卷 B/C 层挑战自己！</p>';
+    }
+    rec.innerHTML = html;
+    reviewSection.insertBefore(rec, reviewSection.firstChild);
+  }
+
+  function init() {
+    injectErrorCategorization();
+    injectPersonalizedPath();
+  }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
+})();
+
+</script>
 </body>
 </html>
