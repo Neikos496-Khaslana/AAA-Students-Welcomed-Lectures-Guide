@@ -43,10 +43,11 @@
 
 ```bash
 python3 tools/clean_and_verify_md.py --check   # 检查 Markdown 公式与格式
+python3 tools/check_repo_hygiene.py            # 检查目录位置、门户与 README 链接及 HTML 结构
 python3 tools/inject_chapter_canvases.py       # 更新第 03/04/07 章的互动图解
 python3 tools/upgrade_html_lectures.py         # 更新 HTML 的夜间模式、字号与章间跳转栏
 ```
 
 ## 纠错与参与
 
-哪里有公式笔误、推导跳步或者看不懂的地方，直接提 Issue 或 PR 就行。协议见根目录 [LICENSE](LICENSE)，教材版权边界、免责声明与第三方致谢见 [DISCLAIMER.md](DISCLAIMER.md) 与 [NOTICE](NOTICE)。
+哪里有公式笔误、推导跳步或者看不懂的地方，欢迎提 Issue 或 PR；提交代码与讲义前请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)（含目录命名规范与本地质检命令）。协议见根目录 [LICENSE](LICENSE)，教材版权边界、免责声明与第三方致谢见 [DISCLAIMER.md](DISCLAIMER.md) 与 [NOTICE](NOTICE)。
