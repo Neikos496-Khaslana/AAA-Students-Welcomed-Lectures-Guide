@@ -20,14 +20,6 @@ ROOT = Path(__file__).resolve().parent.parent
 ALLOWED_ROOT_HTML = {"index.html", "reader.html"}
 ALLOWED_ROOT_MD = {"README.md", "CONTRIBUTING.md", "DISCLAIMER.md"}
 
-# 临时兼容 PR #14 遗留在根目录、正由协作者迁移归位的 3 份文件：
-# 仅发 warning 不阻断当前 CI，一旦归位后请清空此集合。
-LEGACY_MIGRATING_ROOT_HTML = {
-    "第01章_函数与初等函数.html",
-    "第03章_导数与微分.html",
-    "第04章_微分中值定理与导数的应用.html",
-}
-
 FORBIDDEN_EXTS = {".pdf", ".doc", ".docx", ".zip", ".rar", ".7z", ".tar", ".gz"}
 FORBIDDEN_NAMES = {".DS_Store", "Thumbs.db", "desktop.ini"}
 MAX_FILE_BYTES = 5 * 1024 * 1024  # 5 MB
@@ -39,14 +31,9 @@ def check_root_files(errors: list[str], warnings: list[str]) -> None:
             continue
         name = item.name
         if item.suffix.lower() == ".html" and name not in ALLOWED_ROOT_HTML:
-            if name in LEGACY_MIGRATING_ROOT_HTML:
-                warnings.append(
-                    f"根目录存在待归位历史讲义: {name}（应移入 高等数学/直觉讲义/ 并同步 index.html）"
-                )
-            else:
-                errors.append(
-                    f"禁止在仓库根目录放置 HTML 讲义: {name}（请移至 高等数学/直觉讲义/ 或 高等数学/零基础慢讲/）"
-                )
+            errors.append(
+                f"禁止在仓库根目录放置 HTML 讲义: {name}（请移至 高等数学/直觉讲义/ 或 高等数学/零基础慢讲/）"
+            )
         elif item.suffix.lower() == ".md" and name not in ALLOWED_ROOT_MD:
             errors.append(
                 f"禁止在仓库根目录放置 Markdown 笔记: {name}（请移至 高等数学/教材笔记/ 或 线性代数/）"
