@@ -373,6 +373,12 @@ body.aaa-drawer-open { overflow: hidden !important; }
   backdrop-filter: blur(2px);
 }
 .aaa-drawer-mask.open { display: block; }
+
+/* 桌面端让位：原稿 .backtop(bottom:24px, right:22px, z-index:40) 会被右侧竖排工具坞
+   (right:18px, bottom:24px, z-index:95) 整个盖住，抬到坞顶之上。
+   满配 5 按钮高度 5*36+4*7=208px + 底距 24px + 间隙 8px = 240px（覆盖 961–1120px 区间
+   目录按钮可见的情况）；≤960px 时由响应式规则改回 64px 底距。 */
+.backtop { bottom: 240px !important; right: 18px !important; z-index: 60; }
 """
 
 _V2_DARK_CSS = r"""
@@ -734,7 +740,9 @@ def upgrade_file(meta: dict) -> None:
     block = build_enhancement_block_v2(meta) if meta.get("gen") == "v2" else build_enhancement_block(meta)
     idx = txt.rfind("</body>")
     txt = (txt + "\n" + block) if idx == -1 else (txt[:idx] + block + "\n" + txt[idx:])
-    path.write_text(txt, encoding="utf-8")
+    # 显式 newline="\n"：避免 Windows 上 write_text 默认把 \n 翻译成 \r\n，
+    # 导致 Linux/macOS 重跑脚本时出现整文件换行符 diff（保持跨平台幂等）
+    path.write_text(txt, encoding="utf-8", newline="\n")
     print(f"[UPGRADED] {meta['rel']} (watermark={meta['num']}, gen={meta.get('gen', 'v1')})")
 
 
