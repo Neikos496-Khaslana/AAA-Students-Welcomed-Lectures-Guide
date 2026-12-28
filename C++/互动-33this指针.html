@@ -1,0 +1,2961 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<meta name="description" content="C++ 第 33 课《this 指针的用途》互动课件：点 p1 / p2 追踪 this 指向，看同名形参遮蔽实验与链式调用 p2.addAge(2).addAge(2) 的回执流动，含 4 个生活比喻与 5 道选择题。">
+<title>this 指针的用途 · 谁调用，就指向谁 ｜ C++ 互动课 33</title>
+<style>
+/* ============================================================
+   01 · 设计变量与基础
+   ============================================================ */
+:root{
+  --paper:#f4efe2;
+  --paper-deep:#ede5d3;
+  --cream:#fbf7ec;
+  --white:#fffdf7;
+  --ink:#17231e;
+  --ink-2:#2d3d35;
+  --muted:#56655c;
+  --line:rgba(23,35,30,.14);
+  --line-strong:rgba(23,35,30,.27);
+  --teal:#0d6f61;
+  --teal-deep:#0d3d36;
+  --mint:#d9e9df;
+  --mint-light:#e9f3e8;
+  --coral:#e75b3f;
+  --coral-deep:#a83b27;
+  --blush:#f8dfd4;
+  --yellow:#f2c64e;
+  --butter:#f8e9bd;
+  --sky:#b9dde0;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"JetBrains Mono","Cascadia Code","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --shadow-sm:4px 5px 0 var(--ink);
+  --shadow-md:7px 8px 0 var(--ink);
+  --header-h:68px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 22px);-webkit-text-size-adjust:100%;}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:16px;line-height:1.75;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:clip;
+}
+h1,h2,h3,h4,p,blockquote,figure,ol,ul,pre{margin:0;}
+ol,ul{padding:0;list-style:none;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+a{color:inherit;}
+button{font:inherit;color:inherit;}
+svg{display:block;max-width:100%;}
+code,kbd,pre{font-family:var(--font-mono);}
+code{font-size:.9em;}
+[hidden]{display:none !important;}
+::selection{background:var(--coral);color:var(--white);}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:8px;}
+.sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.wrap{width:min(1160px,calc(100% - 48px));margin-inline:auto;}
+p code,li code,.section-lede code{background:rgba(13,111,97,.1);color:#0a4a41;padding:.08em .36em;border-radius:5px;white-space:nowrap;font-size:.88em;}
+.skip-link{position:fixed;left:14px;top:-80px;z-index:1000;background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+
+/* ============================================================
+   02 · 阅读进度与顶部导航
+   ============================================================ */
+.scroll-progress{position:fixed;inset:0 0 auto 0;height:3px;background:rgba(23,35,30,.08);z-index:500;pointer-events:none;}
+#progressBar{display:block;width:0;height:100%;border-radius:0 4px 4px 0;background:linear-gradient(90deg,var(--coral),var(--yellow));transition:width .08s linear;}
+.site-header{position:sticky;top:0;z-index:300;background:rgba(244,239,226,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(23,35,30,.12);}
+.nav-shell{width:min(1220px,calc(100% - 40px));min-height:var(--header-h);margin-inline:auto;display:flex;align-items:center;gap:22px;}
+.brand{display:inline-flex;align-items:center;gap:10px;flex-shrink:0;text-decoration:none;color:var(--ink);border-radius:10px;}
+.brand-mark{width:35px;height:35px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--ink);border-radius:11px;background:var(--teal-deep);box-shadow:2px 2px 0 var(--ink);transform:rotate(-3deg);}
+.brand-mark svg{width:22px;height:22px;overflow:visible;}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;}
+.brand-text strong{font-size:15px;font-weight:800;letter-spacing:.06em;white-space:nowrap;}
+.brand-text small{margin-top:3px;font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.14em;color:var(--muted);}
+.chapter-nav{margin-left:auto;display:flex;align-items:center;gap:2px;}
+.nav-link{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border-radius:999px;text-decoration:none;color:var(--ink-2);font-size:13px;font-weight:600;white-space:nowrap;transition:background .2s,color .2s;}
+.nav-link:hover{background:rgba(23,35,30,.07);}
+.nav-num{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.02em;opacity:.56;}
+.nav-link.is-active{background:var(--ink);color:var(--cream);}
+.nav-link.is-active .nav-num{color:var(--yellow);opacity:1;}
+.header-tag{display:inline-flex;align-items:center;flex-shrink:0;margin-left:auto;padding:6px 10px;border:1px solid var(--line-strong);border-radius:999px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted);white-space:nowrap;}
+.chapter-nav + .header-tag{margin-left:0;}
+
+/* ============================================================
+   03 · 首屏 HERO
+   ============================================================ */
+.hero{position:relative;padding:clamp(38px,5.6vw,76px) 0 clamp(54px,6.8vw,92px);overflow:clip;}
+.hero::before{content:"";position:absolute;width:640px;height:640px;right:-220px;top:-260px;border-radius:50%;background:radial-gradient(circle,rgba(242,198,78,.34),rgba(242,198,78,0) 65%);pointer-events:none;z-index:0;}
+.hero::after{content:"this";position:absolute;left:-12px;bottom:-70px;z-index:0;font-family:var(--font-mono);font-size:clamp(120px,24vw,320px);font-weight:900;line-height:1;letter-spacing:-.09em;color:transparent;-webkit-text-stroke:1px rgba(23,35,30,.065);pointer-events:none;user-select:none;white-space:nowrap;}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(350px,.96fr);align-items:center;gap:clamp(24px,4vw,54px);}
+.hero-copy{min-width:0;}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 14px 7px 11px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(251,247,236,.78);font-size:12.5px;font-weight:700;letter-spacing:.04em;color:var(--teal-deep);}
+.kicker-pip{display:block;width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(231,91,63,.14);}
+.kicker-slash{color:var(--line-strong);font-weight:400;}
+.kicker-lesson{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--muted);padding-left:8px;border-left:1px solid var(--line-strong);margin-left:1px;}
+.hero-title{margin-top:18px;font-weight:900;line-height:.94;letter-spacing:-.045em;}
+.hero-this{display:inline-flex;align-items:flex-start;font-family:var(--font-mono);font-size:clamp(94px,14.4vw,168px);line-height:.84;letter-spacing:-.078em;font-weight:900;color:var(--ink);}
+.hero-this-arrow{display:inline-block;margin-left:.07em;margin-top:.04em;font-size:.48em;line-height:1;color:var(--coral);letter-spacing:0;font-weight:800;transform:rotate(-8deg);}
+.hero-line{display:block;margin-top:8px;font-size:clamp(30px,4.5vw,52px);font-weight:900;line-height:1.34;letter-spacing:-.02em;color:var(--ink);}
+.hero-line .mark{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.hero-line .mark::after{content:"";position:absolute;z-index:-1;left:-4px;right:-5px;bottom:.08em;height:.36em;border-radius:3px;background:var(--yellow);transform:rotate(-1.2deg);}
+.hero-lead{margin-top:22px;max-width:530px;font-size:clamp(16px,1.4vw,18.5px);line-height:1.9;color:var(--ink-2);font-weight:500;}
+.hero-lead code{font-family:var(--font-mono);font-size:.9em;font-weight:700;background:rgba(23,35,30,.08);padding:.06em .35em;border-radius:5px;white-space:nowrap;}
+.hero-actions{margin-top:25px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 21px;border:1.5px solid var(--ink);border-radius:999px;font-size:14.5px;font-weight:700;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background .2s,color .2s;}
+.btn-primary{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--coral);}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral);}
+.btn-primary .arrow{display:inline-block;transition:transform .2s;}
+.btn-primary:hover .arrow{transform:translateX(3px);}
+.btn-quiet{display:inline-flex;align-items:center;gap:7px;min-height:48px;padding:9px 5px;border-bottom:1.5px solid var(--ink);border-radius:0;text-decoration:none;font-size:14.5px;font-weight:700;color:var(--ink);transition:color .2s,border-color .2s;}
+.btn-quiet:hover{color:var(--coral-deep);border-color:var(--coral);}
+.hero-meta{margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.hero-meta span{display:inline-flex;align-items:center;}
+.hero-meta span + span::before{content:"✦";margin:0 9px;font-size:8px;color:var(--coral);}
+.hero-art{position:relative;min-width:0;justify-self:end;width:100%;max-width:548px;}
+.hero-svg{width:100%;height:auto;overflow:visible;filter:drop-shadow(0 22px 34px rgba(10,36,30,.16));}
+.hero-svg text{font-family:var(--font-body);}
+.hero-svg .mono{font-family:var(--font-mono);}
+
+/* ============================================================
+   04 · 通用 SECTION 与标题
+   ============================================================ */
+.section{position:relative;padding:clamp(62px,8vw,104px) 0;}
+.section-head{max-width:790px;margin-bottom:clamp(28px,3.6vw,44px);}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--teal);}
+.eyebrow-no{display:inline-flex;align-items:center;justify-content:center;min-width:30px;padding:3px 7px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.05em;line-height:1.5;}
+.eyebrow-label{padding-top:1px;}
+.eyebrow-rule{display:block;width:38px;height:1.5px;background:currentColor;opacity:.32;margin-left:2px;}
+.section-title{margin-top:15px;font-size:clamp(30px,3.9vw,48px);font-weight:850;line-height:1.28;letter-spacing:-.022em;}
+.section-title .hl{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.section-title .hl::after{content:"";position:absolute;z-index:-1;left:-2px;right:-3px;bottom:.06em;height:.36em;border-radius:2px;background:var(--yellow);transform:rotate(-1deg);}
+.section-title code{font-family:var(--font-mono);font-size:.88em;font-weight:800;letter-spacing:-.03em;background:rgba(13,111,97,.1);padding:.02em .26em;border-radius:8px;white-space:nowrap;}
+.section-lede{margin-top:16px;max-width:710px;font-size:clamp(15.5px,1.3vw,17px);line-height:1.9;color:var(--muted);}
+.section-lede strong{color:var(--ink);font-weight:700;}
+.section-lede code{white-space:normal;overflow-wrap:anywhere;}
+
+/* ============================================================
+   05 · 为什么需要 this
+   ============================================================ */
+.why{background:var(--paper);}
+.why-grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:22px;align-items:stretch;}
+.why-shared{position:relative;display:flex;flex-direction:column;min-width:0;padding:clamp(22px,2.6vw,30px);border:1.5px solid var(--ink);border-radius:24px;background:var(--white);box-shadow:var(--shadow-sm);}
+.panel-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;margin-bottom:14px;font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--teal);}
+.panel-note{font-family:var(--font-body);font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.who-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+.who-chip{display:flex;flex-direction:column;gap:1px;padding:11px 12px 10px;border:1.5px solid var(--ink);border-radius:14px;}
+.who-chip:nth-child(1){background:var(--mint);transform:rotate(-1.2deg);}
+.who-chip:nth-child(2){background:var(--butter);transform:rotate(.8deg);}
+.who-chip:nth-child(3){background:var(--blush);transform:rotate(-.6deg);}
+.who-name{font-family:var(--font-mono);font-size:11px;font-weight:600;color:var(--ink-2);letter-spacing:-.02em;}
+.who-name b{font-size:16px;font-weight:800;}
+.who-field{font-family:var(--font-mono);font-size:9.5px;color:var(--muted);letter-spacing:.04em;}
+.who-val{font-family:var(--font-mono);font-size:26px;font-weight:800;line-height:1.25;color:var(--ink);font-variant-numeric:tabular-nums;}
+.who-callrow{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 7px;margin:16px 0 11px;font-size:11.5px;font-weight:700;color:var(--teal-deep);}
+.who-callrow i{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:9.5px;font-style:normal;line-height:1;}
+.who-callrow span{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:var(--paper-deep);font-family:var(--font-mono);font-size:10px;font-weight:700;color:var(--ink-2);}
+.shared-fn{position:relative;padding:13px 15px 12px;border:1.5px solid var(--ink);border-radius:16px;background:#0c1a16;color:#eae3d3;box-shadow:3px 4px 0 rgba(23,35,30,.85);}
+.shared-fn-head{display:flex;align-items:center;gap:7px;margin-bottom:6px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.07em;color:var(--yellow);}
+.shared-fn-dot{width:7px;height:7px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 3px rgba(242,198,78,.16);}
+.shared-fn-code{display:block;font-family:var(--font-mono);font-size:14px;line-height:1.8;color:#eae3d3;white-space:pre-wrap;}
+.shared-fn-code .tok-kw{color:#ff9b82;}
+.shared-fn-code .tok-type{color:#86d3dd;}
+.shared-fn-code .tok-fn{color:#eed88d;}
+.shared-fn-code .q-mark{display:inline-block;padding:0 3px;border-radius:4px;background:rgba(231,91,63,.24);color:#ffb39f;font-weight:800;}
+.shared-fn-q{margin-top:8px;font-size:12px;line-height:1.7;color:rgba(234,227,211,.72);}
+.shared-fn-q strong{color:var(--yellow);font-weight:700;}
+.shared-fn-q code{background:rgba(251,247,236,.1);color:var(--yellow);padding:.06em .32em;border-radius:4px;font-size:.92em;}
+.why-answer{position:relative;display:flex;flex-direction:column;min-width:0;overflow:hidden;padding:clamp(22px,2.6vw,30px);border:1.5px solid var(--ink);border-radius:24px;background:linear-gradient(152deg,#0d3d36,#0a2c27);color:var(--cream);box-shadow:4px 5px 0 var(--coral);}
+.why-answer::after{content:"";position:absolute;right:-96px;top:-106px;width:290px;height:290px;border-radius:50%;background:radial-gradient(circle,rgba(242,198,78,.28),rgba(242,198,78,0) 68%);pointer-events:none;}
+.why-answer::before{content:"";position:absolute;left:-34px;bottom:-110px;width:240px;height:240px;border-radius:50%;border:1px dashed rgba(251,247,236,.16);pointer-events:none;}
+.why-answer > *{position:relative;z-index:1;}
+.why-answer .panel-top{color:var(--yellow);}
+.quote-badge{display:inline-flex;align-items:center;padding:3px 9px;border:1px solid rgba(251,247,236,.24);border-radius:999px;font-family:var(--font-body);font-size:10.5px;font-weight:700;letter-spacing:.03em;color:rgba(251,247,236,.82);}
+.definition{margin-top:4px;font-size:clamp(21px,2.15vw,27px);font-weight:850;line-height:1.62;letter-spacing:.005em;color:#fff9ec;}
+.definition em{font-style:normal;color:var(--yellow);padding:0 2px;}
+.definition .lamp{display:inline-block;color:var(--coral);transform:translateY(-1px);}
+.plain{margin-top:10px;font-size:14px;line-height:1.85;color:rgba(251,247,236,.78);}
+.plain strong{display:inline-block;padding:0 3px 1px;border-bottom:2px solid var(--coral);font-size:17px;font-weight:800;color:#fff9ec;line-height:1.5;}
+.bind-list{margin-top:auto;padding-top:17px;display:flex;flex-direction:column;gap:7px;}
+.bind-list li{display:flex;align-items:center;flex-wrap:wrap;gap:6px 7px;font-size:12px;line-height:1.6;color:var(--cream);}
+.bind-list code{background:rgba(251,247,236,.09);color:#f4ecd9;border:1px solid rgba(251,247,236,.14);padding:4px 8px;border-radius:8px;font-size:11.5px;white-space:nowrap;}
+.bind-arrow{color:rgba(251,247,236,.4);font-family:var(--font-mono);}
+.bind-this{display:inline-flex;align-items:center;padding:4px 9px;border-radius:8px;background:var(--yellow);color:var(--ink);font-family:var(--font-mono);font-size:12px;font-weight:800;line-height:1.6;}
+.bind-target{display:inline-flex;align-items:center;padding:4px 9px;border-radius:8px;border:1px dashed rgba(251,247,236,.34);color:#ffe9c0;font-family:var(--font-mono);font-size:12px;font-weight:700;line-height:1.6;}
+.id-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px;}
+.id-card{position:relative;padding:20px 20px 19px;border:1.5px solid var(--ink);border-radius:20px;background:var(--white);box-shadow:3px 4px 0 rgba(23,35,30,.9);}
+.id-card:nth-child(2){background:var(--mint-light);}
+.id-card:nth-child(3){background:var(--butter);}
+.id-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.09em;color:var(--teal);}
+.id-no{display:inline-flex;align-items:center;justify-content:center;min-width:24px;padding:1px 6px;border-radius:6px;background:var(--ink);color:var(--yellow);font-size:9.5px;letter-spacing:.04em;line-height:1.6;}
+.id-card h3{font-size:19px;font-weight:850;line-height:1.42;letter-spacing:-.01em;}
+.id-card h3 code{font-family:var(--font-mono);font-size:.88em;background:rgba(23,35,30,.08);padding:.02em .28em;border-radius:6px;white-space:nowrap;letter-spacing:-.03em;}
+.id-card p{margin-top:7px;font-size:13.5px;line-height:1.82;color:var(--muted);}
+.id-card p code{white-space:normal;overflow-wrap:anywhere;}
+.aside-note{margin-top:15px;padding-left:12px;border-left:3px solid var(--yellow);font-size:12.5px;line-height:1.8;color:var(--muted);}
+.aside-note strong{color:var(--ink-2);font-weight:700;}
+
+/* ============================================================
+   06 · 代码窗口的公共样式（深色语法着色）
+   ============================================================ */
+.code{flex:1;overflow-x:auto;padding:8px 0 14px;font-family:var(--font-mono);font-size:12.6px;line-height:1.8;scrollbar-width:thin;scrollbar-color:rgba(251,247,236,.22) transparent;}
+.code::-webkit-scrollbar{height:9px;width:9px;}
+.code::-webkit-scrollbar-thumb{background:rgba(251,247,236,.22);border-radius:99px;}
+.code::-webkit-scrollbar-track{background:transparent;}
+.code-line{display:flex;align-items:baseline;width:max-content;min-width:100%;padding:1px 20px 1px 0;border-left:3px solid transparent;white-space:pre;transition:background .25s ease,border-color .25s ease;}
+.code-line .ln{flex:0 0 40px;width:40px;padding-right:12px;text-align:right;font-size:10.5px;color:rgba(234,227,211,.28);user-select:none;flex-shrink:0;}
+.code-line .code-text{color:#eae3d3;white-space:pre;}
+.code-line.is-current{background:rgba(242,198,78,.115);border-left-color:var(--yellow);}
+.code-line.is-current .ln{color:var(--yellow);}
+.code-line.is-current .code-text{color:#fff9ea;}
+.tok-pre{color:#f1c56a;}
+.tok-str{color:#a9d59c;}
+.tok-kw{color:#ff9b82;}
+.tok-type{color:#86d3dd;}
+.tok-fn{color:#eed88d;}
+.tok-num{color:#f4b65f;}
+.tok-op{color:#f29a83;}
+.tok-punc{color:#a6b3a8;}
+.tok-com{color:#8ba295;}
+.tok-id{color:#eae3d3;}
+.tok-builtin{color:#e8c7a6;}
+.tok-this{color:#ffd166;font-weight:800;}
+
+/* ============================================================
+   07 · this 指针追踪器（深色实验区）
+   ============================================================ */
+.lab-section{
+  position:relative;overflow:clip;color:var(--cream);
+  background:
+    radial-gradient(circle at 84% 8%,rgba(242,198,78,.16),transparent 29%),
+    radial-gradient(circle at 7% 92%,rgba(231,91,63,.14),transparent 28%),
+    linear-gradient(158deg,#0c2d28 0%,#113a33 58%,#0c302a 100%);
+}
+.lab-section::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,247,236,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,247,236,.045) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 65% 28%,#000 5%,transparent 72%);mask-image:radial-gradient(ellipse at 65% 28%,#000 5%,transparent 72%);}
+.lab-section .wrap{position:relative;z-index:1;}
+.lab-section .section-head{max-width:790px;margin-bottom:32px;}
+.lab-section .eyebrow{color:var(--yellow);}
+.lab-section .eyebrow-no{background:var(--yellow);color:var(--ink);}
+.lab-section .section-title{color:#fff8e9;}
+.lab-section .section-title .hl{color:#fff8e9;}
+.lab-section .section-title .hl::after{height:.3em;background:var(--coral);opacity:.94;}
+.lab-section .section-title code{background:rgba(251,247,236,.12);color:var(--yellow);}
+.lab-section .section-lede{color:rgba(251,247,236,.72);}
+.lab-section .section-lede strong{color:var(--yellow);}
+.lab-section .section-lede code{background:rgba(251,247,236,.1);color:#ffe29a;}
+.lab-shell{position:relative;border:2px solid #061713;border-radius:26px;background:var(--cream);color:var(--ink);box-shadow:10px 11px 0 var(--yellow),0 28px 70px rgba(0,0,0,.3);overflow:hidden;outline:none;}
+.lab-shell:focus-visible{outline:3px solid var(--yellow);outline-offset:6px;}
+.lab-chrome{display:flex;align-items:center;gap:13px;min-height:46px;padding:0 18px;background:var(--ink);color:var(--cream);border-bottom:2px solid #061713;}
+.window-dots{display:flex;gap:6px;flex:0 0 auto;}
+.window-dots i{display:block;width:10px;height:10px;border-radius:50%;background:var(--coral);}
+.window-dots i:nth-child(2){background:var(--yellow);}
+.window-dots i:nth-child(3){background:#78b59f;}
+.lab-file{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:11.5px;font-weight:600;letter-spacing:.03em;color:rgba(251,247,236,.88);white-space:nowrap;}
+.lab-file::before{content:"C++";font-size:8.5px;letter-spacing:.05em;color:var(--yellow);padding:1px 4px;border:1px solid rgba(242,198,78,.32);border-radius:4px;background:rgba(242,198,78,.13);}
+.lab-run-tag{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:11px;color:rgba(251,247,236,.64);white-space:nowrap;}
+.lab-run-tag i{display:block;width:6px;height:6px;border-radius:50%;background:#7fc4a3;box-shadow:0 0 0 4px rgba(127,196,163,.13);}
+.lab-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);min-height:500px;}
+.code-pane{display:flex;flex-direction:column;min-width:0;background:#0c1a16;color:#eae3d3;border-right:1.5px solid var(--ink);}
+.code-pane-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 12px;padding:13px 20px 7px;font-family:var(--font-mono);font-size:10px;letter-spacing:.04em;color:rgba(234,227,211,.48);}
+.code-pane-head .active-file{color:var(--yellow);font-weight:600;}
+.code-footnote{display:flex;align-items:flex-start;gap:8px;padding:10px 20px 11px;border-top:1px solid rgba(234,227,211,.1);font-size:10.5px;line-height:1.65;color:rgba(234,227,211,.56);}
+.code-footnote i{display:inline-block;flex:0 0 auto;width:12px;height:12px;margin-top:3px;border-left:3px solid var(--yellow);border-radius:3px;background:rgba(242,198,78,.2);}
+.code-footnote code{background:rgba(251,247,236,.1);color:var(--yellow);padding:.05em .3em;border-radius:4px;font-size:.95em;white-space:normal;}
+
+.run-pane{display:flex;flex-direction:column;min-width:0;padding:14px 17px 15px;background:#f8f3e7;}
+.run-topline{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;margin-bottom:9px;}
+.zone-title{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 8px;font-size:13px;font-weight:800;letter-spacing:.03em;}
+.zone-pin{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--teal);transform:rotate(45deg);}
+.zone-title small{font-size:10px;font-weight:500;letter-spacing:.02em;color:var(--muted);}
+.stage-status{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid transparent;border-radius:999px;font-size:11px;font-weight:700;line-height:1.45;white-space:nowrap;transition:background .25s,color .25s,border-color .25s;}
+.stage-status i{display:block;width:6px;height:6px;border-radius:50%;background:currentColor;}
+.stage-status[data-tone="idle"]{background:#ece5d6;color:var(--muted);border-color:rgba(23,35,30,.1);}
+.stage-status[data-tone="run"]{background:#d7ebe1;color:#0b5a4d;border-color:rgba(13,111,97,.2);}
+.stage-status[data-tone="hot"]{background:#fbe3d6;color:#9a3b25;border-color:rgba(231,91,63,.24);}
+.stage-status[data-tone="done"]{background:var(--ink);color:var(--yellow);border-color:var(--ink);}
+
+.stage{position:relative;padding:13px 13px 12px;border:1.5px solid var(--ink);border-radius:20px;background-color:#eef1e6;background-image:radial-gradient(rgba(23,35,30,.12) 1px,transparent 1.1px);background-size:17px 17px;box-shadow:inset 0 0 0 4px rgba(251,247,236,.56);}
+.stage-top{position:relative;z-index:4;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 10px;margin-bottom:15px;}
+.call-ribbon{display:flex;flex-wrap:wrap;align-items:center;gap:2px;min-height:36px;padding:4px 6px;border:1px solid rgba(23,35,30,.1);border-radius:12px;background:rgba(248,243,231,.9);font-family:var(--font-mono);font-size:13px;line-height:1.4;}
+.ribbon-idle{font-family:var(--font-body);font-size:12px;font-weight:600;color:var(--muted);padding:0 4px;}
+.expr-rec{display:inline-flex;align-items:center;padding:4px 9px;border-radius:8px;background:var(--ink);color:var(--yellow);font-size:12.5px;font-weight:800;letter-spacing:-.02em;line-height:1.5;}
+.call-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;border:1.5px dashed rgba(23,35,30,.25);background:transparent;color:var(--muted);font-size:12.5px;font-weight:700;line-height:1.5;white-space:nowrap;transition:background .25s,border-color .25s,color .25s,box-shadow .25s,transform .25s;}
+.call-chip .call-no{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:15px;height:15px;border-radius:50%;background:rgba(23,35,30,.08);font-family:var(--font-mono);font-size:8.5px;font-weight:800;line-height:1;}
+.call-chip[data-state="active"]{background:var(--yellow);border:1.5px solid var(--ink);color:var(--ink);box-shadow:2px 2px 0 var(--ink);transform:translateY(-1px);}
+.call-chip[data-state="active"] .call-no{background:var(--ink);color:var(--yellow);}
+.call-chip[data-state="done"]{background:var(--mint);border:1.5px solid rgba(13,111,97,.35);color:#0b5a4d;}
+.call-chip[data-state="done"] .call-no{background:var(--teal);color:#fffdf6;}
+.chain-launch{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px 7px;min-height:34px;padding:5px 11px;border:1.5px solid var(--ink);border-radius:999px;background:var(--white);color:var(--ink);font-size:11.5px;font-weight:700;line-height:1.5;text-align:left;cursor:pointer;box-shadow:2px 2px 0 var(--ink);transition:transform .2s,box-shadow .2s,background .2s,color .2s;}
+.chain-launch:hover{background:var(--butter);transform:translateY(-1px);box-shadow:3px 3px 0 var(--ink);}
+.chain-launch .chain-ico{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:17px;height:17px;border-radius:50%;background:var(--ink);color:var(--yellow);font-size:9px;line-height:1;}
+.chain-launch .chain-expr{font-family:var(--font-mono);font-size:10.5px;font-weight:600;letter-spacing:-.02em;color:var(--muted);}
+.chain-launch.is-current{background:var(--ink);color:var(--cream);}
+.chain-launch.is-current:hover{background:#24352d;}
+.chain-launch.is-current .chain-ico{background:var(--yellow);color:var(--ink);}
+.chain-launch.is-current .chain-expr{color:var(--yellow);}
+
+.objects-row{position:relative;z-index:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;}
+.obj-card{position:relative;display:flex;flex-direction:column;gap:1px;width:100%;padding:12px 14px 10px;border:1.5px solid var(--ink);border-radius:17px;background:var(--white);color:var(--ink);text-align:left;cursor:pointer;box-shadow:3px 4px 0 rgba(23,35,30,.9);transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s,background .25s,border-color .25s;-webkit-appearance:none;appearance:none;}
+.obj-card:hover{transform:translateY(-3px) rotate(-.5deg);box-shadow:5px 6px 0 rgba(23,35,30,.9);}
+.obj-card:active{transform:translateY(0);box-shadow:2px 3px 0 rgba(23,35,30,.9);}
+.obj-card.is-active{background:#ffe28e;box-shadow:4px 5px 0 var(--coral);}
+.obj-card.is-active:hover{box-shadow:5px 6px 0 var(--coral);}
+.obj-top{display:flex;align-items:baseline;gap:7px;min-height:22px;padding-right:4px;}
+.obj-type{font-family:var(--font-mono);font-size:10.5px;font-weight:600;letter-spacing:.03em;color:var(--muted);}
+.obj-name{font-family:var(--font-mono);font-size:17px;font-weight:800;letter-spacing:-.02em;color:var(--ink);}
+.obj-flag{position:absolute;top:-13px;right:11px;z-index:3;display:inline-flex;align-items:center;padding:3px 9px;border:1.5px solid var(--ink);border-radius:999px;background:var(--coral);color:#fff8ef;font-size:10.5px;font-weight:800;line-height:1.4;letter-spacing:.01em;white-space:nowrap;box-shadow:1.5px 2px 0 var(--ink);opacity:0;transform:translateY(5px) rotate(2deg);transition:opacity .25s ease,transform .25s ease;pointer-events:none;}
+.obj-card.is-active .obj-flag{opacity:1;transform:translateY(0) rotate(2deg);}
+.obj-mid{display:flex;align-items:baseline;gap:6px;min-width:0;}
+.obj-field{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.03em;}
+.obj-val{margin-left:auto;font-family:var(--font-mono);font-size:35px;font-weight:800;line-height:1.2;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums;}
+.obj-delta{font-family:var(--font-mono);font-size:12.5px;font-weight:800;color:var(--coral-deep);opacity:0;transform:translateY(3px);}
+.obj-delta.is-show{animation:deltaRise 1.5s ease forwards;}
+.obj-val.is-pop{animation:agePop .46s cubic-bezier(.2,.8,.2,1);}
+.obj-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:1px;}
+.obj-hint{font-size:11px;font-weight:600;letter-spacing:.015em;line-height:1.6;color:var(--muted);transition:color .2s;}
+.obj-card.is-active .obj-hint{color:var(--ink);}
+
+.fn-wrap{position:relative;z-index:2;margin-top:94px;}
+.this-dock{position:absolute;top:-26px;left:50%;transform:translateX(-50%);z-index:8;display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1.5px solid var(--ink);border-radius:999px;background:#f1ead9;color:var(--muted);box-shadow:2px 3px 0 rgba(23,35,30,.85);font-family:var(--font-mono);line-height:1.15;white-space:nowrap;transition:background .25s,color .25s,box-shadow .25s;}
+.this-dock.is-live{background:var(--ink);color:var(--cream);box-shadow:2px 3px 0 var(--coral);}
+.dock-k{font-size:17px;font-weight:800;letter-spacing:-.04em;}
+.this-dock.is-live .dock-k{color:var(--yellow);}
+.dock-arrow{font-size:11px;opacity:.62;}
+.dock-t{font-size:14px;font-weight:800;letter-spacing:.01em;}
+.this-dock.is-live .dock-t{color:#fff9ec;}
+.fn-card{position:relative;padding:13px 15px 11px;border:1.5px solid var(--ink);border-radius:18px;background:var(--white);box-shadow:3px 4px 0 rgba(23,35,30,.88);}
+.fn-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 10px;margin-bottom:6px;}
+.fn-title{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;letter-spacing:.02em;color:var(--ink);}
+.fn-keyword{display:inline-flex;padding:1px 5px;border-radius:5px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.08em;line-height:1.5;}
+.fn-badge{font-size:10px;font-weight:700;letter-spacing:.01em;color:#0b5a4d;background:var(--mint);padding:3px 8px;border-radius:999px;white-space:nowrap;line-height:1.45;}
+.fn-code{font-family:var(--font-mono);font-size:12.3px;line-height:1.85;color:var(--ink);}
+.fn-line{display:block;padding:1px 8px;border-left:3px solid transparent;border-radius:6px;white-space:pre;transition:background .25s,border-color .25s,color .25s;}
+.fn-line.indent{padding-left:33px;}
+.fn-line.is-active{background:rgba(242,198,78,.34);border-left-color:var(--coral);}
+.fn-card .tok-type{color:#0d6f61;}
+.fn-card .tok-fn{color:var(--ink);font-weight:800;}
+.fn-card .tok-kw{color:var(--coral-deep);}
+.fn-card .tok-this{color:var(--coral-deep);font-weight:800;background:rgba(231,91,63,.1);padding:0 2px;border-radius:4px;}
+.receipt-strip{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:11px;padding-top:10px;border-top:1px dashed rgba(23,35,30,.18);}
+.receipt-label{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.05em;color:var(--muted);white-space:nowrap;}
+.receipt-label b{color:var(--coral-deep);font-family:var(--font-mono);font-size:12px;font-weight:800;}
+.receipt-pill{display:inline-flex;align-items:center;padding:4px 10px;border:1.5px solid rgba(23,35,30,.16);border-radius:999px;background:#f1ecde;color:var(--muted);font-size:11.5px;font-weight:700;line-height:1.55;transition:background .25s,color .25s,border-color .25s,box-shadow .25s;}
+.receipt-pill[data-state="live"]{background:var(--coral);border-color:var(--ink);color:#fff8ef;box-shadow:2px 2px 0 var(--ink);}
+.receipt-pill[data-state="sent"]{background:var(--butter);border-color:rgba(23,35,30,.24);color:#5f4c1e;}
+.this-wire{position:absolute;inset:0;z-index:6;width:100%;height:100%;pointer-events:none;overflow:visible;opacity:0;transition:opacity .28s ease;}
+.this-wire.is-visible{opacity:1;}
+.wire-halo{fill:none;stroke:rgba(251,247,236,.94);stroke-width:7.5;stroke-linecap:round;}
+.wire-path{fill:none;stroke:var(--coral);stroke-width:3.2;stroke-linecap:round;}
+.fly-token{position:absolute;z-index:30;left:0;top:0;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border:1.5px solid var(--ink);border-radius:999px;background:var(--coral);color:#fff8ef;font-family:var(--font-body);font-size:11px;font-weight:800;line-height:1.4;white-space:nowrap;pointer-events:none;box-shadow:2px 3px 0 var(--ink);will-change:transform;opacity:1;transition:transform .68s cubic-bezier(.3,.7,.2,1),opacity .2s ease .48s;}
+.fly-token.is-gone{opacity:0;}
+.stage-hint{font-size:10.5px;line-height:1.65;color:var(--muted);margin-top:8px;}
+.stage-hint code{background:rgba(23,35,30,.07);padding:.05em .3em;border-radius:4px;font-size:.94em;color:var(--ink-2);}
+
+.lab-console{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr);align-items:center;gap:18px 30px;padding:19px 24px 17px;background:#10241f;color:var(--cream);border-top:2px solid var(--ink);}
+.console-main{min-width:0;}
+.console-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-bottom:5px;font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.07em;color:rgba(251,247,236,.5);}
+.step-count{color:var(--yellow);font-weight:700;letter-spacing:.05em;}
+.dot-sep{opacity:.5;}
+.console-main h3{font-size:clamp(18px,1.8vw,23px);font-weight:800;line-height:1.42;letter-spacing:.01em;color:#fff8e9;}
+.console-main p{max-width:680px;min-height:3.5em;margin-top:5px;font-size:13px;line-height:1.8;color:rgba(251,247,236,.8);}
+.console-main p strong{color:var(--yellow);font-weight:800;}
+.console-main code{padding:1px 5px;border-radius:5px;background:rgba(251,247,236,.12);color:#ffe29a;font-size:.86em;white-space:nowrap;font-family:var(--font-mono);}
+.console-controls{display:flex;flex-direction:column;gap:10px;min-width:0;}
+.step-track{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:26px;}
+.step-seg{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;padding:0;border:1.5px solid rgba(251,247,236,.28);border-radius:50%;background:transparent;color:rgba(251,247,236,.58);font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1;cursor:pointer;transition:transform .2s ease,background .2s,color .2s,border-color .2s,box-shadow .2s;}
+.step-seg:hover{border-color:var(--yellow);color:var(--yellow);}
+.step-seg.is-done{background:rgba(251,247,236,.15);border-color:transparent;color:var(--cream);}
+.step-seg.is-current{background:var(--yellow);border-color:var(--yellow);color:var(--ink);transform:scale(1.1);box-shadow:0 0 0 3px rgba(242,198,78,.16);}
+.track-empty{font-size:10.5px;line-height:1.6;color:rgba(251,247,236,.42);}
+.control-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.btn-ctrl{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:7px 11px;border:1.5px solid transparent;border-radius:10px;font-size:12px;font-weight:700;line-height:1.3;white-space:nowrap;cursor:pointer;transition:transform .18s,background .2s,color .2s,border-color .2s,opacity .2s;}
+.btn-ctrl:disabled{opacity:.32;cursor:not-allowed;}
+.btn-ghost{background:rgba(251,247,236,.06);border-color:rgba(251,247,236,.22);color:var(--cream);}
+.btn-ghost:hover:not(:disabled){background:rgba(251,247,236,.13);}
+.btn-next{background:var(--yellow);border-color:var(--yellow);color:var(--ink);padding-inline:14px;}
+.btn-next:hover:not(:disabled){background:#ffd96c;transform:translateY(-1px);}
+.btn-auto[aria-pressed="true"]{background:var(--coral);border-color:var(--coral);color:#fff8ef;}
+.btn-auto[aria-pressed="true"]:hover:not(:disabled){background:#f17156;}
+.btn-reset{background:transparent;border-color:rgba(251,247,236,.22);color:var(--cream);}
+.btn-reset:hover:not(:disabled){border-color:var(--yellow);color:var(--yellow);}
+.key-hint{display:flex;align-items:center;flex-wrap:wrap;gap:2px 5px;font-size:10px;line-height:1.6;color:rgba(251,247,236,.42);}
+.key-hint kbd{display:inline-flex;align-items:center;justify-content:center;min-width:18px;padding:0 4px;border:1px solid rgba(251,247,236,.24);border-bottom-width:2px;border-radius:4px;background:rgba(251,247,236,.05);color:rgba(251,247,236,.72);font-size:9px;line-height:1.5;font-family:var(--font-mono);}
+.hint-dot{opacity:.5;}
+.lab-section :focus-visible{outline-color:var(--yellow);}
+
+/* ============================================================
+   08 · 同名遮蔽实验
+   ============================================================ */
+.shadow{background:var(--paper);}
+.shadow-lab{border:1.5px solid var(--ink);border-radius:26px;background:var(--cream);box-shadow:var(--shadow-md);overflow:hidden;}
+.mini-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:54px;padding:8px 16px;background:var(--ink);color:var(--cream);border-bottom:1.5px solid #061713;}
+.seg{margin-left:auto;display:inline-flex;align-items:center;gap:3px;padding:3px;border:1px solid rgba(251,247,236,.2);border-radius:999px;background:rgba(251,247,236,.07);}
+.seg-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:5px 11px;border:1.5px solid transparent;border-radius:999px;background:transparent;color:rgba(251,247,236,.72);font-size:11.5px;font-weight:700;line-height:1.3;white-space:nowrap;cursor:pointer;transition:background .2s,color .2s,border-color .2s,box-shadow .2s;}
+.seg-btn:hover{color:var(--cream);}
+.seg-btn.is-active{background:var(--yellow);border-color:var(--ink);color:var(--ink);box-shadow:1.5px 2px 0 rgba(0,0,0,.35);}
+.seg-btn.is-active[data-shadow="off"]{background:var(--coral);color:#fff8ef;}
+.seg--light{border-color:rgba(23,35,30,.18);background:rgba(23,35,30,.05);}
+.seg--light .seg-btn{color:var(--ink-2);}
+.seg--light .seg-btn:hover{color:var(--ink);}
+.seg--light .seg-btn.is-active{background:var(--ink);border-color:var(--ink);color:var(--yellow);box-shadow:1.5px 2px 0 rgba(23,35,30,.9);}
+.shadow-grid{display:grid;grid-template-columns:minmax(0,.98fr) minmax(0,1.02fr);}
+.shadow-grid .code{font-size:12.3px;}
+.shadow-stage{position:relative;display:flex;flex-direction:column;min-width:0;padding:14px 16px 15px;background-color:#f3f1e4;background-image:radial-gradient(rgba(23,35,30,.11) 1px,transparent 1.1px);background-size:16px 16px;}
+.ss-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;margin-bottom:11px;}
+.ss-call{font-family:var(--font-mono);font-size:11.5px;font-weight:700;color:var(--ink-2);background:rgba(251,247,236,.92);border:1px solid rgba(23,35,30,.12);padding:3px 9px;border-radius:8px;white-space:nowrap;}
+.ss-boxes{display:flex;flex-direction:column;align-items:stretch;}
+.ss-box{position:relative;border:1.5px solid var(--ink);border-radius:16px;padding:10px 14px 11px;background:var(--white);box-shadow:3px 4px 0 rgba(23,35,30,.86);transition:background .3s,border-color .3s;}
+.ss-box--param{background:#ffe9a6;}
+.ss-box--member{transition:background .3s,border-color .3s;}
+.shadow-stage[data-mode="on"] .ss-box--member{background:#dff0e2;}
+.shadow-stage[data-mode="off"] .ss-box--member{background:#fbe4da;border-style:dashed;}
+.ss-head-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 8px;}
+.ss-label{font-size:12px;font-weight:800;letter-spacing:.02em;color:var(--ink);}
+.ss-tag{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:9.5px;font-weight:700;line-height:1.5;letter-spacing:.02em;white-space:nowrap;}
+.ss-box--param .ss-tag{background:rgba(23,35,30,.09);color:var(--ink-2);}
+.ss-box--member .ss-tag{background:rgba(168,59,39,.12);color:var(--coral-deep);}
+.shadow-stage[data-mode="on"] .ss-box--member .ss-tag{background:rgba(13,111,97,.14);color:#0b5a4d;}
+.ss-main{display:flex;align-items:baseline;gap:8px;margin-top:1px;}
+.ss-field{font-family:var(--font-mono);font-size:11px;font-weight:600;color:var(--muted);}
+.ss-val{font-family:var(--font-mono);font-size:30px;font-weight:800;line-height:1.2;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums;transition:color .3s;}
+.shadow-stage[data-mode="off"] .ss-val--member{color:var(--coral-deep);}
+.ss-note{margin-top:3px;font-size:10.5px;line-height:1.65;color:var(--muted);}
+.shadow-stage[data-mode="off"] .ss-box--member .ss-note{color:var(--coral-deep);font-weight:600;}
+.shadow-stage[data-mode="on"] .ss-box--member .ss-note{color:#0b5a4d;font-weight:600;}
+.ss-this{position:absolute;top:-13px;right:12px;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border:1.5px solid var(--ink);border-radius:999px;background:var(--ink);color:var(--cream);font-family:var(--font-mono);font-size:10.5px;font-weight:700;line-height:1.45;white-space:nowrap;box-shadow:1.5px 2px 0 var(--coral);opacity:0;transform:translateY(4px) rotate(1.5deg);transition:opacity .25s,transform .25s;pointer-events:none;}
+.ss-this b{color:var(--yellow);font-weight:800;}
+.shadow-stage[data-mode="on"] .ss-this{opacity:1;transform:translateY(0) rotate(1.5deg);}
+.ss-rail{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:76px;padding:5px 8px;text-align:center;}
+.rail-off,.rail-on{display:none;flex-direction:column;align-items:center;gap:3px;width:100%;}
+.shadow-stage[data-mode="off"] .rail-off{display:flex;}
+.shadow-stage[data-mode="on"] .rail-on{display:flex;}
+.rail-arrow{display:flex;align-items:center;justify-content:center;gap:4px;font-family:var(--font-mono);font-weight:800;line-height:1;}
+.rail-arrow--off{color:var(--coral-deep);font-size:13px;gap:6px;}
+.rail-arrow--off em{font-style:normal;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border:1.5px dashed var(--coral);border-radius:50%;font-size:13px;line-height:1;}
+.rail-arrow--on{flex-direction:column;gap:0;color:var(--coral);}
+.rail-chip{display:inline-flex;align-items:center;justify-content:center;padding:1px 8px;border-radius:999px;background:var(--coral);color:#fff8ef;font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1.5;animation:railDrop 1.5s ease-in-out infinite;}
+.rail-stem{display:block;font-size:18px;line-height:.95;transform:translateY(-1px);font-family:var(--font-mono);}
+.mini-code{display:inline-flex;align-items:center;padding:3px 9px;border-radius:7px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:11.5px;font-weight:700;line-height:1.55;white-space:nowrap;}
+.rail-on .mini-code{background:var(--white);color:var(--ink);border:1.5px solid var(--ink);}
+.rail-on .mini-code .mini-this{color:var(--coral-deep);font-weight:800;}
+.ss-rail p{font-size:10px;line-height:1.55;color:var(--muted);}
+.ss-output{display:flex;flex-direction:column;gap:4px;margin-top:12px;padding:9px 12px 10px;border:1.5px solid var(--ink);border-radius:14px;background:#0c1a16;color:var(--cream);}
+.ss-out-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;}
+.ss-out-label{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.07em;color:rgba(251,247,236,.52);white-space:nowrap;}
+.ss-out-label::before{content:"›_";color:var(--yellow);}
+.ss-out-value{font-family:var(--font-mono);font-size:12px;font-weight:700;line-height:1.6;color:rgba(251,247,236,.45);transition:color .3s;}
+.shadow-stage[data-mode="on"] .ss-out-value{color:var(--yellow);}
+.shadow-stage[data-mode="off"] .ss-out-value{color:#ffb09d;}
+.ss-out-note{font-size:10px;line-height:1.65;color:rgba(251,247,236,.56);}
+.ss-out-note code{background:rgba(251,247,236,.1);padding:.03em .3em;border-radius:3px;color:rgba(251,247,236,.8);font-size:.95em;}
+.shadow-foot{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:10px;line-height:1.55;color:var(--muted);}
+.shadow-foot i{flex:0 0 auto;display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 3px rgba(242,198,78,.2);}
+
+.shadow-notes{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:18px;margin-top:22px;align-items:stretch;}
+.naming-card,.compare-card{min-width:0;border:1.5px solid var(--ink);border-radius:22px;background:var(--white);box-shadow:var(--shadow-sm);overflow:hidden;}
+.naming-card{display:flex;flex-direction:column;padding:20px 22px 18px;}
+.naming-card h3,.compare-card h3{font-size:clamp(18px,1.8vw,21px);font-weight:850;line-height:1.42;letter-spacing:-.01em;}
+.naming-card p{margin-top:8px;font-size:13px;line-height:1.82;color:var(--muted);}
+.naming-code{margin-top:auto;padding-top:13px;}
+.naming-code .code-window{border-radius:14px;box-shadow:none;}
+.naming-code .code-window .code{max-height:none;overflow-x:auto;overflow-y:hidden;padding:6px 0 8px;font-size:11.8px;line-height:1.8;}
+.naming-code .code-window .code-line .ln{flex-basis:34px;width:34px;}
+.naming-code .code-window-bar{min-height:38px;padding:6px 12px;}
+.naming-code .code-window-tag{display:none;}
+.compare-card{display:flex;flex-direction:column;padding:20px 22px 18px;}
+.compare-wrap{margin-top:12px;overflow-x:auto;border:1.5px solid var(--ink);border-radius:14px;}
+table.compare{width:100%;min-width:440px;border-collapse:collapse;font-size:12.5px;line-height:1.65;}
+table.compare th{background:var(--ink);color:var(--yellow);text-align:left;font-weight:700;font-size:10.5px;letter-spacing:.04em;padding:8px 12px;white-space:nowrap;}
+table.compare td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top;color:var(--ink-2);}
+table.compare tbody tr:nth-child(2){background:var(--mint-light);}
+table.compare tbody tr:nth-child(3){background:#fff7e2;}
+table.compare td code{background:rgba(23,35,30,.07);padding:1px 5px;border-radius:5px;font-size:11px;color:var(--ink);white-space:nowrap;font-family:var(--font-mono);}
+.compare-tip{margin-top:10px;font-size:12px;line-height:1.78;color:var(--muted);}
+.compare-tip strong{color:var(--ink);font-weight:700;}
+.compare-tip code{white-space:normal;overflow-wrap:anywhere;}
+
+/* ============================================================
+   09 · 用途二：链式调用与值返回实验
+   ============================================================ */
+.chain{background:linear-gradient(180deg,var(--paper) 0%,#f0e8d8 100%);}
+.chain-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:20px;align-items:start;}
+.code-window{min-width:0;border:1.5px solid var(--ink);border-radius:22px;overflow:hidden;background:#0c1a16;box-shadow:var(--shadow-sm);}
+.code-window-bar{display:flex;align-items:center;gap:9px;min-height:44px;padding:8px 14px;background:var(--ink);color:var(--cream);border-bottom:1.5px solid #061713;}
+.code-window-tag{margin-left:auto;font-size:10px;line-height:1.5;color:rgba(251,247,236,.55);white-space:nowrap;}
+.code-window .code{max-height:548px;overflow:auto;padding:10px 0 14px;font-size:12.4px;line-height:1.82;overscroll-behavior:contain;}
+.code-window-foot{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:9px 14px;border-top:1px solid rgba(234,227,211,.1);font-size:10px;line-height:1.55;color:rgba(234,227,211,.5);}
+.code-window-foot b{color:var(--yellow);font-weight:700;}
+.result-col{display:flex;flex-direction:column;gap:14px;min-width:0;}
+.terminal-card{border:1.5px solid var(--ink);border-radius:20px;overflow:hidden;background:#0c1a16;color:var(--cream);box-shadow:4px 5px 0 rgba(23,35,30,.9);}
+.terminal-head{display:flex;align-items:center;gap:8px;padding:9px 15px;background:#10241f;border-bottom:1px solid rgba(234,227,211,.1);font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.06em;color:rgba(251,247,236,.66);}
+.term-led{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:#7fc4a3;box-shadow:0 0 0 3px rgba(127,196,163,.15);}
+.term-cmd{margin-left:auto;color:var(--yellow);font-size:9.5px;letter-spacing:.05em;white-space:nowrap;}
+.terminal-body{padding:13px 17px 11px;font-family:var(--font-mono);font-size:13.5px;line-height:1.9;white-space:pre-wrap;color:#dbe6de;}
+.terminal-body .tp{color:var(--yellow);}
+.terminal-body .out{color:rgba(251,247,236,.72);}
+.terminal-body strong{color:var(--yellow);font-weight:800;font-size:16px;}
+.terminal-foot{padding:8px 16px 10px;border-top:1px dashed rgba(234,227,211,.14);font-size:10px;line-height:1.6;color:rgba(234,227,211,.5);}
+.chain-steps-card{padding:17px 19px 15px;border:1.5px solid var(--ink);border-radius:20px;background:var(--white);box-shadow:4px 5px 0 rgba(23,35,30,.9);}
+.chain-steps-card h3{font-size:17px;font-weight:850;line-height:1.45;letter-spacing:-.01em;}
+.chain-steps-card .sub{font-size:11.5px;line-height:1.65;color:var(--muted);margin-top:2px;}
+.chain-mini{margin-top:11px;display:flex;flex-direction:column;gap:7px;}
+.chain-mini li{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:7px 9px;border-radius:11px;background:#f6f1e5;border:1px solid rgba(23,35,30,.09);font-size:11px;line-height:1.55;}
+.cm-idx{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.04em;color:var(--muted);white-space:nowrap;}
+.chain-mini code{font-family:var(--font-mono);font-size:10.5px;font-weight:700;color:var(--ink);white-space:nowrap;}
+.cm-calc{font-family:var(--font-mono);font-size:11px;color:var(--teal-deep);white-space:nowrap;}
+.cm-calc b{color:var(--coral-deep);font-weight:800;}
+.cm-ret{margin-left:auto;padding:2px 7px;border-radius:999px;background:var(--butter);color:#5e4b1c;font-size:10px;font-weight:700;white-space:nowrap;}
+.warn-note{display:flex;align-items:flex-start;gap:11px;padding:13px 15px;border:1.5px dashed var(--coral);border-radius:16px;background:#fdf0e8;}
+.warn-stamp{flex:0 0 auto;display:inline-flex;padding:3px 8px;border-radius:6px;background:var(--coral-deep);color:#fff8ef;font-size:10px;font-weight:800;letter-spacing:.03em;line-height:1.55;white-space:nowrap;transform:rotate(-2deg);}
+.warn-note p{font-size:12px;line-height:1.82;color:var(--ink-2);}
+.warn-note p strong{color:var(--coral-deep);font-weight:800;}
+.warn-note p + p{margin-top:4px;}
+.warn-note code{background:rgba(168,59,39,.1);color:var(--coral-deep);padding:.05em .3em;border-radius:4px;font-size:.9em;white-space:normal;overflow-wrap:anywhere;}
+.chain-note{display:flex;align-items:flex-start;gap:12px;margin-top:20px;padding:15px 18px;border:1.5px solid var(--ink);border-radius:18px;background:var(--butter);box-shadow:3px 4px 0 rgba(23,35,30,.88);}
+.chain-note-mark{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin-top:1px;border:1.5px solid var(--ink);border-radius:10px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:16px;font-weight:800;line-height:1;}
+.chain-note h3{font-size:14px;font-weight:850;line-height:1.5;}
+.chain-note p{margin-top:2px;font-size:12.5px;line-height:1.82;color:var(--ink-2);}
+.chain-note code{background:rgba(251,247,236,.72);padding:.05em .3em;border-radius:4px;font-size:.9em;white-space:normal;overflow-wrap:anywhere;}
+.value-lab{margin-top:28px;padding:clamp(20px,2.8vw,30px);border:1.5px solid var(--ink);border-radius:26px;background:var(--white);box-shadow:var(--shadow-md);}
+.value-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px 24px;margin-bottom:18px;}
+.value-kicker{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--coral-deep);}
+.value-kicker::before{content:"";width:22px;height:2px;border-radius:2px;background:var(--coral);}
+.value-head h3{margin-top:7px;font-size:clamp(21px,2.4vw,29px);font-weight:850;line-height:1.36;letter-spacing:-.015em;}
+.value-head h3 code{font-family:var(--font-mono);font-size:.84em;background:rgba(13,111,97,.1);padding:.04em .25em;border-radius:7px;color:#0a4a41;letter-spacing:-.03em;}
+.value-head p{margin-top:7px;max-width:640px;font-size:13px;line-height:1.8;color:var(--muted);}
+.value-grid{display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);gap:18px;align-items:stretch;}
+.value-panes{min-width:0;display:flex;}
+.value-pane{min-width:0;width:100%;}
+.value-pane .code-window{box-shadow:none;border-radius:18px;width:100%;}
+.value-pane .code{max-height:none;overflow-x:auto;overflow-y:hidden;padding:9px 0 11px;font-size:12.3px;line-height:1.82;}
+.value-pane .code-window-bar{min-height:40px;padding:7px 14px;}
+.value-state{display:flex;flex-direction:column;min-width:0;}
+.value-pane[data-mode="ref"] .v-board{--v-accent:#0d6f61;--v-soft:#e7f2e6;--v-strong:#0b5a4d;}
+.value-pane[data-mode="value"] .v-board{--v-accent:#a83b27;--v-soft:#fde8dd;--v-strong:#a83b27;}
+.v-board{display:flex;flex-direction:column;height:100%;min-width:0;padding:14px 15px 15px;border:1.5px solid var(--ink);border-radius:18px;background:#f6f1e5;}
+.v-board-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 8px;margin-bottom:9px;}
+.v-board-title{font-size:12px;font-weight:800;letter-spacing:.02em;}
+.v-board-tag{display:inline-flex;padding:2px 8px;border-radius:999px;background:var(--v-soft);color:var(--v-strong);font-family:var(--font-mono);font-size:9.5px;font-weight:700;white-space:nowrap;line-height:1.55;}
+.v-rows{display:flex;flex-direction:column;gap:6px;}
+.v-row{display:grid;grid-template-columns:24px minmax(0,1.05fr) minmax(0,.85fr) minmax(0,1.2fr);align-items:center;gap:5px 7px;padding:7px 8px;border:1px solid rgba(23,35,30,.1);border-radius:10px;background:rgba(255,253,247,.86);font-size:11px;line-height:1.5;animation:vRowIn .45s both;animation-delay:calc(var(--i,0) * 90ms);}
+.v-no{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:50%;background:var(--v-accent);color:#fff9ef;font-family:var(--font-mono);font-size:9.5px;font-weight:800;line-height:1;}
+.v-who{min-width:0;color:var(--ink-2);}
+.v-who code{font-family:var(--font-mono);font-size:10px;font-weight:800;background:rgba(23,35,30,.07);padding:1px 4px;border-radius:4px;white-space:nowrap;color:var(--ink);}
+.v-calc{font-family:var(--font-mono);font-size:11px;font-weight:600;color:var(--ink);white-space:nowrap;}
+.v-ret{font-size:10px;font-weight:700;color:var(--v-strong);text-align:right;line-height:1.45;white-space:nowrap;}
+.v-ret.is-copy{color:#9a3b25;}
+.v-final{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;margin-top:auto;padding-top:11px;}
+.v-final-label{display:flex;flex-direction:column;gap:1px;font-size:11px;line-height:1.5;color:var(--muted);}
+.v-final-label strong{font-size:12px;font-weight:800;color:var(--ink);}
+.v-final-num{display:inline-flex;align-items:baseline;gap:5px;font-family:var(--font-mono);color:var(--ink);}
+.v-final-num small{font-size:10px;font-weight:600;color:var(--muted);font-family:var(--font-body);}
+.v-final-num b{font-size:34px;font-weight:800;line-height:1.15;letter-spacing:-.03em;color:var(--v-strong);}
+.v-verdict{flex-basis:100%;padding:6px 9px;border-radius:9px;background:var(--v-soft);font-size:11px;line-height:1.7;color:var(--ink-2);}
+.v-verdict strong{font-weight:800;color:var(--v-strong);}
+.value-caption{margin-top:14px;padding-top:12px;border-top:1px dashed rgba(23,35,30,.18);font-size:12px;line-height:1.82;color:var(--muted);}
+.value-caption strong{color:var(--ink);font-weight:700;}
+.value-caption code{white-space:normal;overflow-wrap:anywhere;}
+
+/* ============================================================
+   10 · 四个生活比喻
+   ============================================================ */
+.analogies{background:var(--paper);}
+.analogy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch;}
+.analogy-card{display:flex;flex-direction:column;overflow:hidden;border:1.5px solid var(--ink);border-radius:24px;background:var(--white);box-shadow:var(--shadow-sm);transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s;}
+.analogy-card:hover{transform:translateY(-4px) rotate(-.3deg);box-shadow:7px 9px 0 var(--ink);}
+.analogy-art{display:flex;align-items:center;justify-content:center;flex:0 0 auto;height:168px;border-bottom:1.5px solid var(--ink);overflow:hidden;}
+.analogy-art svg{width:100%;height:100%;max-height:168px;}
+.analogy-art--spot{background:#0d3d36;}
+.analogy-art--parcel{background:#f6d9cf;}
+.analogy-art--copy{background:#d9e9df;}
+.analogy-art--relay{background:#cfe6ed;}
+.analogy-art svg text{font-family:var(--font-mono);font-weight:800;}
+.analogy-art svg .cn{font-family:var(--font-body);font-weight:800;}
+.analogy-body{display:flex;flex-direction:column;flex:1;padding:19px 22px 21px;}
+.analogy-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 8px;margin-bottom:9px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--ink-2);}
+.analogy-mapping{display:inline-flex;padding:3px 8px;border:1px solid rgba(23,35,30,.14);border-radius:999px;background:rgba(251,247,236,.6);font-family:var(--font-body);font-size:10.5px;font-weight:600;letter-spacing:.02em;white-space:nowrap;}
+.analogy-card h3{font-size:clamp(20px,1.9vw,25px);font-weight:850;line-height:1.38;letter-spacing:-.015em;}
+.analogy-card p{margin-top:9px;font-size:14px;line-height:1.88;color:var(--ink-2);}
+.analogy-map{display:block;margin-top:auto;padding-top:14px;border-top:1.5px dashed rgba(23,35,30,.26);font-size:12.5px;line-height:1.8;color:var(--ink);}
+.analogy-body > .analogy-map{margin-top:auto;padding-top:14px;}
+.analogy-body > p:not(.analogy-map){margin-bottom:14px;}
+.analogy-map span{display:inline-block;margin-right:5px;padding:2px 6px;border-radius:4px;background:var(--ink);color:var(--cream);font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.04em;vertical-align:1px;}
+
+/* ============================================================
+   11 · 带走三句话
+   ============================================================ */
+.recap{background:linear-gradient(180deg,var(--paper) 0%,#efe7d5 100%);}
+.take-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;}
+.take-card{position:relative;display:flex;flex-direction:column;padding:22px 22px 21px;border:1.5px solid var(--ink);border-radius:22px;background:var(--white);box-shadow:var(--shadow-sm);}
+.take-card:nth-child(2){background:var(--butter);transform:rotate(.4deg);}
+.take-card:nth-child(3){background:var(--mint);transform:rotate(-.4deg);}
+.take-no{display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--teal);}
+.take-no::after{content:"";flex:1;height:1px;background:currentColor;opacity:.3;}
+.take-card h3{margin-top:12px;font-size:clamp(20px,2vw,25px);font-weight:850;line-height:1.42;letter-spacing:-.012em;}
+.take-card h3 code{font-family:var(--font-mono);font-size:.88em;letter-spacing:-.03em;}
+.take-card p{margin-top:9px;font-size:13.5px;line-height:1.85;color:var(--ink-2);}
+.take-card p code{background:rgba(251,247,236,.62);padding:.05em .3em;border-radius:4px;font-size:.9em;white-space:normal;overflow-wrap:anywhere;}
+
+/* ============================================================
+   12 · 小测
+   ============================================================ */
+.quiz-section{background:var(--paper);}
+.quiz-top{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px 30px;margin-bottom:20px;}
+.quiz-subtitle{font-size:clamp(16px,1.6vw,20px);font-weight:800;line-height:1.5;letter-spacing:-.01em;}
+.quiz-subtitle span{display:block;margin-top:3px;font-size:12px;font-weight:500;line-height:1.7;letter-spacing:0;color:var(--muted);}
+.quiz-meter{flex:0 1 330px;min-width:230px;}
+.meter-label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:7px;font-size:12px;font-weight:600;color:var(--muted);}
+.meter-label strong{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--ink);}
+.meter-track{height:10px;padding:1.5px;overflow:hidden;border:1px solid rgba(23,35,30,.17);border-radius:999px;background:#e5dcc9;}
+.meter-track span{display:block;width:0;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--teal),#59a990);transition:width .45s cubic-bezier(.2,.8,.2,1);}
+.quiz-list{display:flex;flex-direction:column;gap:17px;}
+.quiz-card{padding:clamp(18px,2.4vw,26px);border:1.5px solid var(--ink);border-radius:24px;background:var(--white);box-shadow:4px 5px 0 rgba(23,35,30,.9);transition:background .3s,border-color .3s,box-shadow .3s;}
+.quiz-card.is-solved{border-color:var(--teal);background:#f2f7ee;box-shadow:4px 5px 0 var(--teal);}
+.quiz-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:6px 12px;}
+.quiz-index{display:inline-flex;align-items:center;justify-content:center;margin-top:2px;padding:4px 7px;border-radius:7px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:800;line-height:1.25;letter-spacing:.02em;white-space:nowrap;}
+.quiz-question{font-size:clamp(15.5px,1.45vw,18px);font-weight:800;line-height:1.68;letter-spacing:.002em;color:var(--ink);}
+.quiz-question code{background:rgba(13,111,97,.1);color:#0a4a41;padding:.05em .3em;border-radius:5px;font-size:.88em;white-space:normal;overflow-wrap:anywhere;}
+.quiz-status{margin-top:1px;padding:3px 9px;border-radius:999px;background:#efe8da;color:var(--muted);font-size:10.5px;font-weight:700;line-height:1.5;white-space:nowrap;transition:background .25s,color .25s;}
+.quiz-card.is-solved .quiz-status{background:var(--teal);color:#fffdf6;}
+.quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 10px;margin-top:14px;}
+.option{position:relative;display:flex;align-items:flex-start;gap:9px;width:100%;min-height:52px;padding:10px 11px;border:1.5px solid rgba(23,35,30,.16);border-radius:13px;background:#f8f4ea;color:var(--ink-2);font-size:13.5px;font-weight:500;line-height:1.68;text-align:left;cursor:pointer;transition:background .2s,border-color .2s,transform .2s,box-shadow .2s,opacity .2s;-webkit-appearance:none;appearance:none;}
+.option:hover:not(:disabled){background:#fffdf8;border-color:var(--ink);transform:translateY(-1px);box-shadow:2px 3px 0 rgba(23,35,30,.9);}
+.option-key{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:24px;height:24px;margin-top:1px;border:1.5px solid rgba(23,35,30,.28);border-radius:50%;background:var(--white);color:var(--ink-2);font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1;transition:background .2s,color .2s,border-color .2s;}
+.option-body{flex:1;min-width:0;overflow-wrap:anywhere;}
+.option-body code{font-family:var(--font-mono);font-size:.86em;padding:1px 4px;border-radius:4px;background:rgba(13,111,97,.08);color:#0b4b41;white-space:nowrap;}
+.option-mark{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:20px;height:20px;margin-top:2px;border:1.5px solid transparent;border-radius:50%;font-size:11px;font-weight:800;line-height:1;}
+.option.is-wrong{border-color:#d17a65;background:#fde9e1;}
+.option.is-wrong .option-key{background:var(--coral-deep);border-color:var(--coral-deep);color:#fff8ef;}
+.option.is-wrong .option-mark{background:var(--coral-deep);color:#fff8ef;}
+.option.is-wrong .option-mark::before{content:"×";font-size:14px;line-height:1;}
+.option.is-correct{border-color:var(--teal);background:#e3f0e4;box-shadow:inset 0 0 0 1px var(--teal);}
+.option.is-correct .option-key{background:var(--teal);border-color:var(--teal);color:#fffdf6;}
+.option.is-correct .option-mark{background:var(--teal);color:#fffdf6;}
+.option.is-correct .option-mark::before{content:"✓";font-size:11px;line-height:1;}
+.option:disabled{cursor:default;opacity:1;}
+.option.is-locked:not(.is-correct):not(.is-wrong){opacity:.5;}
+.quiz-feedback{display:flex;flex-direction:column;gap:5px;margin-top:13px;padding:12px 14px;border:1.5px solid;border-radius:14px;}
+.quiz-feedback.is-wrong{border-color:rgba(168,59,39,.28);background:#fdf0ea;}
+.quiz-feedback.is-correct{border-color:rgba(13,111,97,.3);background:#e9f3e8;}
+.feedback-tag{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;line-height:1.5;letter-spacing:.03em;}
+.is-wrong .feedback-tag{background:var(--coral-deep);color:#fff8ef;}
+.is-correct .feedback-tag{background:var(--teal);color:#fffdf6;}
+.quiz-feedback p{font-size:12.5px;line-height:1.8;color:var(--ink-2);}
+.quiz-feedback p strong{font-weight:800;color:var(--ink);}
+.quiz-feedback .feedback-hint{padding-top:5px;border-top:1px dashed rgba(23,35,30,.15);font-size:11.5px;line-height:1.75;color:var(--muted);}
+.quiz-footnote{margin-top:15px;font-size:11.5px;line-height:1.75;color:var(--muted);}
+.quiz-result{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:18px 22px;margin-top:20px;padding:22px 26px;overflow:hidden;border:1.5px solid var(--ink);border-radius:24px;background:var(--teal-deep);color:var(--cream);box-shadow:6px 7px 0 var(--yellow);animation:resultIn .55s cubic-bezier(.2,.8,.2,1) both;}
+.quiz-result::before{content:"";position:absolute;right:-80px;top:-110px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(242,198,78,.28),rgba(242,198,78,0) 68%);pointer-events:none;}
+.result-seal{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:0 0 auto;width:76px;height:76px;border:2px solid var(--ink);border-radius:50%;background:var(--yellow);color:var(--ink);line-height:1;box-shadow:2px 3px 0 rgba(0,0,0,.28);transform:rotate(-7deg);}
+.result-seal span{font-family:var(--font-mono);font-size:18px;font-weight:800;letter-spacing:-.03em;}
+.result-seal small{margin-top:4px;font-family:var(--font-mono);font-size:8px;font-weight:700;letter-spacing:.1em;}
+.result-copy{position:relative;z-index:1;flex:1;min-width:190px;}
+.result-kicker{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.12em;color:var(--yellow);}
+.result-copy h3{margin-top:5px;font-size:clamp(20px,2.3vw,28px);font-weight:850;line-height:1.4;color:#fff9eb;}
+.result-copy p{margin-top:6px;font-size:12px;line-height:1.78;color:rgba(251,247,236,.72);}
+.btn-result{position:relative;z-index:1;min-height:42px;padding:9px 15px;border:1.5px solid rgba(251,247,236,.36);border-radius:999px;background:transparent;color:var(--cream);font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;transition:background .2s,color .2s,border-color .2s;}
+.btn-result:hover{background:var(--cream);border-color:var(--cream);color:var(--ink);}
+
+/* ============================================================
+   13 · 页脚
+   ============================================================ */
+.site-footer{position:relative;overflow:clip;padding:clamp(54px,7vw,86px) 0 26px;background:linear-gradient(156deg,#0c2d28 0%,#0d3a33 60%,#0a2723 100%);color:var(--cream);}
+.site-footer::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(251,247,236,.08) 1px,transparent 1.2px);background-size:26px 26px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 75%);mask-image:linear-gradient(180deg,#000,transparent 75%);}
+.site-footer::after{content:"this →";position:absolute;right:-20px;bottom:-60px;font-family:var(--font-mono);font-size:clamp(100px,18vw,260px);font-weight:900;line-height:1;letter-spacing:-.08em;color:transparent;-webkit-text-stroke:1px rgba(251,247,236,.07);pointer-events:none;user-select:none;white-space:nowrap;}
+.site-footer .wrap{position:relative;z-index:1;}
+.footer-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(26px,4vw,56px);align-items:start;}
+.footer-kicker{display:inline-flex;align-items:center;gap:9px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.13em;color:var(--yellow);}
+.footer-kicker::before{content:"";width:24px;height:2px;border-radius:2px;background:var(--coral);}
+.footer-title{margin-top:15px;font-size:clamp(42px,5.9vw,78px);font-weight:900;line-height:1.12;letter-spacing:-.035em;color:#fff9ec;}
+.footer-accent{color:var(--yellow);text-decoration:underline;text-decoration-color:var(--coral);text-decoration-thickness:5px;text-underline-offset:9px;}
+.footer-lead{margin-top:19px;max-width:520px;font-size:clamp(13.5px,1.25vw,15.5px);line-height:1.9;color:rgba(251,247,236,.72);}
+.footer-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;margin-top:23px;padding:10px 19px;border:1.5px solid var(--yellow);border-radius:999px;background:var(--yellow);color:var(--ink);font-size:13.5px;font-weight:800;text-decoration:none;box-shadow:3px 4px 0 var(--coral);transition:transform .2s,box-shadow .2s;}
+.footer-btn:hover{transform:translate(-2px,-2px);box-shadow:5px 6px 0 var(--coral);}
+.footer-note{border-left:1px solid rgba(251,247,236,.16);padding-left:clamp(20px,3vw,36px);}
+.footer-brand{display:flex;align-items:baseline;gap:9px;margin-bottom:12px;font-size:14px;font-weight:800;letter-spacing:.04em;color:#fff9ec;}
+.footer-brand small{font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.14em;color:rgba(251,247,236,.45);}
+.footer-list{counter-reset:foot;display:flex;flex-direction:column;gap:9px;}
+.footer-list li{counter-increment:foot;position:relative;padding-left:26px;font-size:12.5px;line-height:1.82;color:rgba(251,247,236,.7);}
+.footer-list li::before{content:counter(foot,decimal-leading-zero);position:absolute;left:0;top:1px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.02em;color:var(--yellow);}
+.footer-list code{background:rgba(251,247,236,.1);color:#ffe29a;padding:.05em .3em;border-radius:4px;font-size:.9em;white-space:normal;overflow-wrap:anywhere;font-family:var(--font-mono);}
+.footer-bottom{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 22px;margin-top:44px;padding-top:17px;border-top:1px solid rgba(251,247,236,.14);font-size:10.5px;line-height:1.7;letter-spacing:.02em;color:rgba(251,247,236,.45);}
+.site-footer :focus-visible{outline-color:var(--yellow);}
+
+/* ============================================================
+   14 · 动画
+   ============================================================ */
+@keyframes agePop{0%{transform:scale(1);}35%{transform:scale(1.28) rotate(-2deg);color:var(--coral-deep);}100%{transform:scale(1);}}
+@keyframes deltaRise{0%{opacity:0;transform:translateY(5px);}18%{opacity:1;transform:translateY(0);}72%{opacity:1;transform:translateY(-3px);}100%{opacity:0;transform:translateY(-9px);}}
+@keyframes railDrop{0%,100%{transform:translateY(-3px);}50%{transform:translateY(4px);}}
+@keyframes vRowIn{from{opacity:0;transform:translateY(7px);}to{opacity:1;transform:none;}}
+@keyframes resultIn{from{opacity:0;transform:translateY(14px) scale(.98);}to{opacity:1;transform:none;}}
+
+/* ============================================================
+   15 · 响应式
+   ============================================================ */
+@media (max-width:1120px){
+  .header-tag{display:none;}
+  .hero-grid{gap:30px;}
+}
+@media (max-width:980px){
+  .chapter-nav{display:none;}
+  .header-tag{display:inline-flex;margin-left:auto;}
+  .hero-grid{grid-template-columns:1fr;}
+  .hero-copy{max-width:660px;}
+  .hero-art{justify-self:center;max-width:520px;margin-top:8px;}
+  .lab-grid{grid-template-columns:1fr;min-height:0;}
+  .lab-grid .run-pane{order:1;}
+  .lab-grid .code-pane{order:2;border-right:0;border-top:1.5px solid var(--ink);}
+  .lab-grid .code{max-height:360px;}
+  .lab-console{grid-template-columns:1fr;gap:15px 0;align-items:start;}
+  .chain-grid{grid-template-columns:1fr;}
+  .code-window .code{max-height:430px;}
+  .why-grid{grid-template-columns:1fr;}
+  .value-grid{grid-template-columns:1fr;}
+  .shadow-notes{grid-template-columns:1fr;}
+  .footer-grid{grid-template-columns:1fr;}
+  .footer-note{border-left:0;padding-left:0;border-top:1px solid rgba(251,247,236,.16);padding-top:22px;}
+}
+@media (max-width:900px){
+  .take-grid{grid-template-columns:1fr;}
+  .take-card{transform:none !important;}
+  .shadow-grid{grid-template-columns:1fr;}
+  .shadow-grid .shadow-stage{order:1;}
+  .shadow-grid .code-pane{order:2;border-right:0;border-top:1.5px solid var(--ink);}
+  .id-cards{grid-template-columns:1fr;}
+  .analogy-grid{grid-template-columns:1fr;}
+}
+@media (max-width:760px){
+  .wrap{width:calc(100% - 32px);}
+  .section{padding:56px 0;}
+  .hero{padding:30px 0 58px;}
+  .hero-meta span + span::before{margin:0 7px;}
+  .quiz-options{grid-template-columns:1fr;}
+  .run-pane{padding:12px 11px 13px;}
+  .stage{padding:12px 10px 11px;}
+  .fn-wrap{margin-top:88px;}
+  .fn-code{font-size:11.9px;}
+  .lab-console{padding:16px 15px 15px;}
+  .code-pane-head{padding:11px 14px 7px;}
+  .code-footnote{padding:9px 14px 10px;}
+  .lab-chrome{padding:0 12px;gap:9px;}
+  .lab-run-tag{font-size:10px;}
+  .analogy-body{padding:17px 17px 19px;}
+  .analogy-art{height:148px;}
+  .shadow-stage{padding:12px 11px 13px;}
+  .shadow-grid .code-pane-head{padding:11px 14px 7px;}
+  .mini-bar{padding:8px 12px;gap:8px;}
+  .seg{width:100%;margin-left:0;flex-wrap:wrap;}
+  .seg-btn{flex:1 1 auto;}
+  .value-lab{padding:18px 14px;}
+  .value-head .seg{width:auto;margin-left:0;}
+  .value-head{gap:10px 14px;}
+  .v-row{grid-template-columns:22px minmax(0,1fr) auto;}
+  .v-ret{grid-column:2 / -1;text-align:left;white-space:normal;}
+  .quiz-card{padding:16px 14px;}
+  .quiz-head{grid-template-columns:auto minmax(0,1fr);}
+  .quiz-status{grid-column:2;justify-self:start;margin-top:0;}
+  .footer-bottom{flex-direction:column;gap:4px;}
+}
+@media (max-width:620px){
+  .wrap{width:calc(100% - 28px);}
+  .hero-this{font-size:clamp(78px,22vw,122px);}
+  .hero-line{font-size:clamp(28px,7.6vw,38px);}
+  .who-row{gap:7px;}
+  .who-chip{padding:9px 8px 8px;}
+  .who-val{font-size:22px;}
+  .who-callrow{font-size:10.5px;gap:4px 5px;}
+  .fn-code{font-size:11.2px;}
+  .fn-badge{font-size:9.5px;}
+  .fn-line.indent{padding-left:26px;}
+  .obj-val{font-size:31px;}
+  .obj-card{padding:11px 11px 10px;}
+  .obj-name{font-size:15px;}
+  .obj-type{font-size:9.5px;}
+  .obj-hint{font-size:10px;}
+  .obj-flag{font-size:9.5px;padding:3px 7px;right:8px;}
+  .stage-top{gap:6px;}
+  .chain-launch{width:100%;justify-content:flex-start;}
+  .call-ribbon{font-size:12px;}
+  .code{font-size:11.8px;}
+  .code-window .code{font-size:11.8px;}
+  .terminal-body{font-size:12.5px;}
+  .chain-note{padding:13px 14px;}
+  .analogy-card:hover{transform:none;box-shadow:var(--shadow-sm);}
+  .quiz-result{padding:18px 16px;gap:14px;}
+  .result-seal{width:64px;height:64px;}
+  .result-seal span{font-size:15px;}
+  .mini-bar .lab-file{font-size:10.5px;}
+  .lab-file{font-size:10.5px;}
+  .control-row{gap:5px;}
+  .btn-ctrl{min-height:38px;padding:6px 9px;font-size:11px;}
+  .step-seg{width:23px;height:23px;font-size:9px;}
+  .value-head .seg{width:100%;}
+  .reason{font-size:11.5px;}
+  .reason-row{font-size:11.5px;}
+  .hero-kicker{font-size:11.5px;}
+  .kicker-lesson{display:none;}
+  .footer-title{letter-spacing:-.03em;}
+}
+@media (max-width:400px){
+  .obj-hint{font-size:9.5px;}
+  .obj-mid{gap:3px;}
+  .obj-val{font-size:28px;}
+  .fn-code{font-size:10.6px;}
+  .fn-head{gap:4px 6px;}
+  .v-row{grid-template-columns:22px minmax(0,1fr);}
+  .v-calc{grid-column:2;}
+  .v-ret{grid-column:2;}
+  .call-chip{padding:4px 6px;font-size:11.5px;}
+  .expr-rec{font-size:11.5px;padding:4px 7px;}
+  .this-dock{padding:6px 12px;}
+  .dock-k{font-size:15px;}
+  .btn-ctrl{padding:6px 8px;}
+}
+
+/* ============================================================
+   16 · 减少动态效果
+   ============================================================ */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;}
+}
+
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="scroll-progress" aria-hidden="true"><span id="progressBar"></span></div>
+
+<header class="site-header">
+  <div class="nav-shell">
+    <a class="brand" href="#main" aria-label="回到页面顶部">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="4" cy="12" r="2.2" fill="#f2c64e"/><path d="M7 12h11M13.5 7l5 5-5 5" stroke="#fbf7ec" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span class="brand-text"><strong>C++ 互动课</strong><small>OBJECT LESSON · 33</small></span>
+    </a>
+    <nav class="chapter-nav" aria-label="本课目录">
+      <a class="nav-link" href="index.html">全部目录</a>
+      
+      <a class="nav-link" href="#why"><span class="nav-num">01</span>为什么</a>
+      <a class="nav-link" href="#tracker"><span class="nav-num">02</span>追踪器</a>
+      <a class="nav-link" href="#shadow"><span class="nav-num">03</span>同名实验</a>
+      <a class="nav-link" href="#chain"><span class="nav-num">04</span>链式接力</a>
+      <a class="nav-link" href="#quiz"><span class="nav-num">07</span>小测</a>
+    </nav>
+    <span class="header-tag">黑马 C++ · 第 33 课</span>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ============================================================
+     HERO
+     ============================================================ -->
+<section class="hero" aria-labelledby="heroTitle">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="hero-kicker">
+        <span class="kicker-pip" aria-hidden="true"></span>
+        <span>第 33 课</span><span class="kicker-slash" aria-hidden="true">/</span>
+        <span>类和对象 · 对象特性</span>
+        <span class="kicker-lesson">THIS POINTER</span>
+      </p>
+      <h1 class="hero-title" id="heroTitle">
+        <span class="hero-this">this<span class="hero-this-arrow" aria-hidden="true">→</span></span>
+        <span class="hero-line">谁调用，<br>就<span class="mark">指向谁</span>。</span>
+      </h1>
+      <p class="hero-lead">一个类只有<strong>一份</strong>成员函数代码，却要同时服务很多个对象。函数里的 <code>age</code>，到底改的是 p1、p2，还是别人的？答案，就藏在这根隐形的箭头里——<code>this</code>。</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#tracker"><span>去点名现场</span><span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn-quiet" href="#why">先弄懂：为什么需要它</a>
+      </div>
+      <p class="hero-meta"><span>约 10 分钟</span><span>3 个动手实验</span><span>4 个生活比喻</span><span>5 道小测</span></p>
+    </div>
+
+    <div class="hero-art">
+      <svg class="hero-svg" viewBox="0 0 600 540" role="img" aria-label="点名现场示意：p2 调用 addAge(2) 时，this 指针指向 p2；p1 和 p3 各在各的格子里，共享一份 addAge 函数。">
+        <defs>
+          <pattern id="heroGrid" width="26" height="26" patternUnits="userSpaceOnUse">
+            <path d="M26 0H0V26" fill="none" stroke="#fbf7ec" stroke-opacity=".055" stroke-width="1"/>
+          </pattern>
+          <radialGradient id="heroGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#f2c64e" stop-opacity=".34"/>
+            <stop offset="100%" stop-color="#f2c64e" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect x="10" y="10" width="580" height="520" rx="28" fill="#0d3a33" stroke="#061713" stroke-width="2"/>
+        <rect x="12" y="12" width="576" height="516" rx="26" fill="url(#heroGrid)"/>
+        <circle cx="300" cy="268" r="188" fill="url(#heroGlow)"/>
+
+        <circle cx="44" cy="44" r="5" fill="#e75b3f"/>
+        <circle cx="64" cy="44" r="5" fill="#f2c64e"/>
+        <circle cx="84" cy="44" r="5" fill="#78b59f"/>
+        <text x="104" y="48.5" fill="#fbf7ec" fill-opacity=".62" font-size="12.5" class="mono" letter-spacing=".3">点名现场 · roll-call.cpp</text>
+        <rect x="424" y="27" width="140" height="32" rx="16" fill="#f2c64e" fill-opacity=".12" stroke="#f2c64e" stroke-opacity=".42"/>
+        <text x="494" y="47.5" text-anchor="middle" fill="#f2c64e" font-size="12.5" class="mono" font-weight="700">p2.addAge(2)</text>
+        <line x1="30" y1="72" x2="570" y2="72" stroke="#fbf7ec" stroke-opacity=".12"/>
+
+        <!-- p1 -->
+        <rect x="49" y="107" width="156" height="98" rx="16" fill="#061713" fill-opacity=".5"/>
+        <rect x="44" y="102" width="156" height="98" rx="16" fill="#fbf7ec" stroke="#061713" stroke-width="1.5"/>
+        <text x="60" y="129" fill="#56655c" font-size="12" class="mono">Person <tspan fill="#17231e" font-weight="800" font-size="15">p1</tspan></text>
+        <text x="60" y="179" fill="#17231e" font-size="34" font-weight="800" class="mono">18</text>
+        <text x="184" y="177" text-anchor="end" fill="#56655c" font-size="11" class="mono">age</text>
+
+        <!-- p3 -->
+        <rect x="405" y="107" width="156" height="98" rx="16" fill="#061713" fill-opacity=".5"/>
+        <rect x="400" y="102" width="156" height="98" rx="16" fill="#fbf7ec" stroke="#061713" stroke-width="1.5"/>
+        <text x="416" y="129" fill="#56655c" font-size="12" class="mono">Person <tspan fill="#17231e" font-weight="800" font-size="15">p3</tspan></text>
+        <text x="416" y="179" fill="#17231e" font-size="34" font-weight="800" class="mono">26</text>
+        <text x="540" y="177" text-anchor="end" fill="#56655c" font-size="11" class="mono">age</text>
+
+        <!-- p2 (被点名) -->
+        <rect x="218" y="220" width="176" height="112" rx="18" fill="#061713" fill-opacity=".55"/>
+        <rect x="212" y="214" width="176" height="112" rx="18" fill="#f2c64e" stroke="#061713" stroke-width="2"/>
+        <text x="228" y="242" fill="#3f3a21" font-size="12" class="mono">Person <tspan fill="#17231e" font-weight="800" font-size="15">p2</tspan></text>
+        <text x="228" y="302" fill="#17231e" font-size="38" font-weight="800" class="mono">10</text>
+        <text x="370" y="300" text-anchor="end" fill="#3f3a21" font-size="11" class="mono">age</text>
+
+        <!-- this 指向我 -->
+        <g transform="rotate(3 352 210)">
+          <rect x="300" y="195" width="106" height="30" rx="9" fill="#061713" fill-opacity=".35"/>
+          <rect x="298" y="193" width="106" height="30" rx="9" fill="#e75b3f" stroke="#061713" stroke-width="1.5"/>
+          <text x="351" y="213" text-anchor="middle" fill="#fff9ef" font-size="12.5" class="cn" font-weight="800">this 指向我</text>
+        </g>
+
+        <!-- this 指针 -->
+        <rect x="447" y="237" width="104" height="52" rx="26" fill="#061713" fill-opacity=".45"/>
+        <rect x="442" y="232" width="104" height="52" rx="26" fill="#e75b3f" stroke="#061713" stroke-width="2"/>
+        <text x="494" y="266" text-anchor="middle" fill="#fff9ef" font-size="25" font-weight="800" class="mono">this</text>
+        <text x="494" y="307" text-anchor="middle" fill="#fbf7ec" fill-opacity=".7" font-size="11" class="cn">指向 p2</text>
+
+        <!-- 箭头：this → p2 -->
+        <path d="M438 258 C426 258 414 258 398 258" fill="none" stroke="#fbf7ec" stroke-opacity=".28" stroke-width="8" stroke-linecap="round"/>
+        <path d="M438 258 C426 258 414 258 398 258" fill="none" stroke="#f2c64e" stroke-width="4" stroke-linecap="round"/>
+        <path d="M401 248 L384 258 L401 268 Z" fill="#f2c64e"/>
+
+        <!-- 共享函数 -->
+        <rect x="52" y="362" width="508" height="152" rx="18" fill="#061713" fill-opacity=".5"/>
+        <rect x="46" y="356" width="508" height="152" rx="18" fill="#fbf7ec" stroke="#061713" stroke-width="2"/>
+        <text x="64" y="383" fill="#2d3d35" font-size="12.5" class="cn" font-weight="800">共享的成员函数</text>
+        <text x="536" y="383" text-anchor="end" fill="#56655c" font-size="10.5" class="cn">所有对象共用这一份</text>
+        <text x="64" y="412" fill="#17231e" font-size="15" class="mono"><tspan fill="#0d6f61" font-weight="700">Person&amp;</tspan> <tspan font-weight="800">addAge</tspan>(<tspan fill="#0d6f61">Person</tspan> &amp;p) {</text>
+        <text x="88" y="437" fill="#17231e" font-size="15" class="mono"><tspan fill="#a83b27" font-weight="800">this</tspan>-&gt;age += p.age;</text>
+        <text x="88" y="462" fill="#17231e" font-size="15" class="mono">return *<tspan fill="#a83b27" font-weight="800">this</tspan>;</text>
+        <text x="64" y="487" fill="#17231e" font-size="15" class="mono">}</text>
+        <g transform="rotate(2 517 356)">
+          <rect x="476" y="340" width="88" height="28" rx="8" fill="#061713" fill-opacity=".32"/>
+          <rect x="474" y="338" width="88" height="28" rx="8" fill="#f2c64e" stroke="#061713" stroke-width="1.5"/>
+          <text x="518" y="357" text-anchor="middle" fill="#17231e" font-size="12" class="cn" font-weight="800">只有一份</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     01 · 为什么需要 this
+     ============================================================ -->
+<section class="section why" id="why" aria-labelledby="whyTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow"><span class="eyebrow-no">01</span><span class="eyebrow-label">先问一句</span><span class="eyebrow-rule" aria-hidden="true"></span></p>
+      <h2 class="section-title" id="whyTitle">函数只有一份，<br>对象却有好多个。</h2>
+      <p class="section-lede">上一节我们说过：成员变量和成员函数是分开存储的，每个<strong>非静态成员函数只有一份</strong>。所有对象都来调用这一份代码——那么函数里的 <code>age</code>，到底该改谁的？</p>
+    </div>
+
+    <div class="why-grid">
+      <article class="why-shared" aria-label="内存里的事实：一份函数，多个对象">
+        <div class="panel-top"><span>内存里的事实</span><span class="panel-note">成员变量各存各的，成员函数只有一份</span></div>
+        <div class="who-row">
+          <div class="who-chip"><span class="who-name">Person <b>p1</b></span><span class="who-field">age</span><span class="who-val">18</span></div>
+          <div class="who-chip"><span class="who-name">Person <b>p2</b></span><span class="who-field">age</span><span class="who-val">10</span></div>
+          <div class="who-chip"><span class="who-name">Person <b>p3</b></span><span class="who-field">age</span><span class="who-val">26</span></div>
+        </div>
+        <p class="who-callrow"><i aria-hidden="true">1</i><span>p1.addAge(2)</span><i aria-hidden="true">1</i><span>p2.addAge(2)</span><i aria-hidden="true">1</i><span>p3.addAge(2)</span></p>
+        <div class="shared-fn">
+          <div class="shared-fn-head"><span class="shared-fn-dot" aria-hidden="true"></span> 共享的成员函数 · 只有这一份</div>
+          <code class="shared-fn-code"><span class="tok-kw">void</span> <span class="tok-fn">addAge</span>(<span class="tok-type">int</span> n) { <mark class="q-mark">age</mark> += n; }</code>
+          <p class="shared-fn-q">编译器会把它当作 <code>this-&gt;age += n;</code>。可此刻的 <strong>this</strong> 该指向谁？</p>
+        </div>
+      </article>
+
+      <article class="why-answer" aria-label="this 的出场">
+        <div class="panel-top"><span>THIS 的出场</span><span class="quote-badge">先记住这一句</span></div>
+        <blockquote class="definition">“this 指针指向<em>被调用的成员函数</em>所属的<em>对象</em>。”</blockquote>
+        <p class="plain">说人话：<strong>谁调用，就指向谁。</strong></p>
+        <ul class="bind-list" aria-label="调用者与 this 指向的对应关系">
+          <li><code>p1.addAge(2)</code><span class="bind-arrow" aria-hidden="true">→</span><span class="bind-this">this</span><span class="bind-arrow" aria-hidden="true">→</span><span class="bind-target">p1</span></li>
+          <li><code>p2.addAge(2)</code><span class="bind-arrow" aria-hidden="true">→</span><span class="bind-this">this</span><span class="bind-arrow" aria-hidden="true">→</span><span class="bind-target">p2</span></li>
+          <li><code>p3.addAge(2)</code><span class="bind-arrow" aria-hidden="true">→</span><span class="bind-this">this</span><span class="bind-arrow" aria-hidden="true">→</span><span class="bind-target">p3</span></li>
+        </ul>
+      </article>
+    </div>
+
+    <div class="id-cards">
+      <article class="id-card">
+        <div class="id-top"><span>它是什么</span><span class="id-no">01</span></div>
+        <h3><code>this</code> 是一根<strong>指针</strong></h3>
+        <p>它存的是“当前对象”的地址。对它解引用，<code>*this</code> 就是这个对象本身——不是指针，更不是函数的副本。</p>
+      </article>
+      <article class="id-card">
+        <div class="id-top"><span>它在哪</span><span class="id-no">02</span></div>
+        <h3>藏在每个非静态成员函数里</h3>
+        <p>不用你从外面传进来，进入函数它就已经就位；构造函数里也能用（<code>this-&gt;age = age;</code> 就是例子）。</p>
+      </article>
+      <article class="id-card">
+        <div class="id-top"><span>要定义吗</span><span class="id-no">03</span></div>
+        <h3>不用定义，也不用传参</h3>
+        <p>它是关键字，不是成员变量。不需要写 <code>Person* this;</code>，也不用在调用时多写一个参数——直接用就好。</p>
+      </article>
+    </div>
+    <p class="aside-note"><strong>为什么一直强调“非静态”？</strong> 静态成员函数属于类本身，不绑定某一个对象，所以没有 <code>this</code>。本课接下来提到的“成员函数”，都指非静态成员函数。</p>
+  </div>
+</section>
+
+<!-- ============================================================
+     02 · this 指针追踪器（核心互动）
+     ============================================================ -->
+<section class="section lab-section" id="tracker" aria-labelledby="trackerTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow"><span class="eyebrow-no">02</span><span class="eyebrow-label">动手实验</span><span class="eyebrow-rule" aria-hidden="true"></span></p>
+      <h2 class="section-title" id="trackerTitle">点谁的名，箭头就<span class="hl">指向谁</span>。</h2>
+      <p class="section-lede">下面这份 <code>Person</code> 里，<code>addAge</code> 只写了一份，p1 和 p2 共用它。点 <strong>p1 或 p2 的卡片</strong>，看 <code>this</code> 的箭头怎么摆；再点「看链式调用」，一步步看 <code>return *this</code> 的回执怎样接上第二次调用。</p>
+    </div>
+
+    <div class="lab-shell" id="trackerLab" tabindex="0" role="group" aria-label="this 指针追踪器互动实验，可用左右方向键切换步骤">
+      <div class="lab-chrome">
+        <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="lab-file">this_tracker.cpp</span>
+        <span class="lab-run-tag"><i aria-hidden="true"></i> 实时追踪 · this 指针</span>
+      </div>
+
+      <div class="lab-grid">
+        <div class="code-pane">
+          <div class="code-pane-head"><span class="active-file">this_tracker.cpp</span><span>简化演示 · 每次加 2 岁</span></div>
+          <div class="code" id="trackerCode" role="group" aria-label="追踪器对应的 C++ 代码，随当前调用高亮"></div>
+          <div class="code-footnote"><i aria-hidden="true"></i><span>为聚焦 this，追踪器把教材里的 <code>addAge(Person &amp;p)</code> 简化成 <code>addAge(int n)</code>，原理完全相同。构造函数里的 <code>this</code> 也指向正在被创建的那个对象。</span></div>
+        </div>
+
+        <div class="run-pane">
+          <div class="run-topline">
+            <span class="zone-title"><span class="zone-pin" aria-hidden="true"></span>点名现场 <small>谁调用，箭头就指向谁</small></span>
+            <span class="stage-status" id="trackerStatus" data-tone="idle"><i aria-hidden="true"></i><span>等你点名</span></span>
+          </div>
+
+          <div class="stage" id="trackerStage">
+            <svg class="this-wire" id="thisWire" aria-hidden="true" focusable="false">
+              <defs>
+                <marker id="wireHead" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+                  <path d="M0,0 L10,5 L0,10 Z" fill="#e75b3f"/>
+                </marker>
+              </defs>
+              <path id="wireHalo" class="wire-halo" d=""></path>
+              <path id="wirePath" class="wire-path" d="" marker-end="url(#wireHead)"></path>
+            </svg>
+
+            <div class="stage-top">
+              <div class="call-ribbon" id="callRibbon" aria-label="当前调用表达式"></div>
+              <button class="chain-launch" id="btnChain" type="button" aria-label="演示链式调用 p2.addAge(2).addAge(2)">
+                <span class="chain-ico" aria-hidden="true">▶</span>
+                <span class="chain-label" id="chainLabel">看链式调用</span>
+                <span class="chain-expr">p2.addAge(2).addAge(2)</span>
+              </button>
+            </div>
+
+            <div class="objects-row">
+              <button class="obj-card" type="button" data-obj="p1" id="objP1" aria-label="让 p1 调用 addAge(2)，观察 this 指向 p1">
+                <span class="obj-flag" aria-hidden="true">this 指向我</span>
+                <span class="obj-top"><span class="obj-type">Person</span><span class="obj-name">p1</span></span>
+                <span class="obj-mid"><span class="obj-field">age</span><span class="obj-val" data-val="p1">18</span><span class="obj-delta" data-delta="p1" aria-hidden="true"></span></span>
+                <span class="obj-bottom"><span class="obj-hint" data-hint="p1">点我 · 调用 addAge(2)</span></span>
+              </button>
+              <button class="obj-card" type="button" data-obj="p2" id="objP2" aria-label="让 p2 调用 addAge(2)，观察 this 指向 p2">
+                <span class="obj-flag" aria-hidden="true">this 指向我</span>
+                <span class="obj-top"><span class="obj-type">Person</span><span class="obj-name">p2</span></span>
+                <span class="obj-mid"><span class="obj-field">age</span><span class="obj-val" data-val="p2">10</span><span class="obj-delta" data-delta="p2" aria-hidden="true"></span></span>
+                <span class="obj-bottom"><span class="obj-hint" data-hint="p2">点我 · 调用 addAge(2)</span></span>
+              </button>
+            </div>
+
+            <div class="fn-wrap" id="fnWrap">
+              <div class="this-dock" id="thisDock" aria-live="polite" aria-atomic="true"><span class="dock-k">this</span><span class="dock-arrow" aria-hidden="true">→</span><span class="dock-t" id="dockTarget">?</span></div>
+              <div class="fn-card" id="fnCard">
+                <div class="fn-head"><span class="fn-title"><span class="fn-keyword">shared</span> 共享的 addAge</span><span class="fn-badge">只有一份 · p1 / p2 共用</span></div>
+                <div class="fn-code" role="group" aria-label="共享成员函数体，当前执行行会高亮">
+                  <div class="fn-line" data-fn="sig" id="fnSig"><span class="tok-type">Person&amp;</span> <span class="tok-fn">addAge</span>(<span class="tok-type">int</span> n) {</div>
+                  <div class="fn-line indent" data-fn="exec" id="fnExec"><span class="tok-this">this</span>-&gt;age += n;</div>
+                  <div class="fn-line indent" data-fn="ret" id="fnRet"><span class="tok-kw">return</span> *<span class="tok-this">this</span>;</div>
+                  <div class="fn-line">}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="receipt-strip">
+              <span class="receipt-label"><b aria-hidden="true">↩</b> return 回执</span>
+              <span class="receipt-pill" id="receiptPill" data-state="idle">还没有回执 · return *this 后才会出现</span>
+            </div>
+          </div>
+
+          <p class="stage-hint">小提示：p1、p2 是彼此独立的对象，各有自己的 <code>age</code>；箭头只会指向此刻正在调用 <code>addAge</code> 的那一个。每次点卡片，都会从 18 / 10 重新开始。</p>
+        </div>
+      </div>
+
+      <div class="lab-console">
+        <div class="console-main" aria-live="polite" aria-atomic="true">
+          <div class="console-meta"><span class="step-count" id="stepCount">准备就绪</span><span class="dot-sep" aria-hidden="true">·</span><span id="scenarioLabel">等待第一次点名</span></div>
+          <h3 id="stepTitle">先点一个对象，让它调用 addAge(2)</h3>
+          <p id="stepDesc">点上面的 <strong>p1</strong> 或 <strong>p2</strong> 卡片，看看 <code>this</code> 指向谁；或者点右上角的「看链式调用」，让 p2 连着加两次。</p>
+        </div>
+        <div class="console-controls">
+          <div class="step-track" id="stepTrack" aria-label="演示步骤"><span class="track-empty">点一个对象后，这里会出现步骤圆点</span></div>
+          <div class="control-row">
+            <button class="btn-ctrl btn-ghost" id="btnPrev" type="button" disabled>← 上一步</button>
+            <button class="btn-ctrl btn-next" id="btnNext" type="button" disabled>下一步 →</button>
+            <button class="btn-ctrl btn-ghost btn-auto" id="btnAuto" type="button" aria-pressed="false">▶ 自动演示</button>
+            <button class="btn-ctrl btn-reset" id="btnReset" type="button" disabled>重置</button>
+          </div>
+          <p class="key-hint">聚焦本实验后：<kbd>←</kbd><kbd>→</kbd> 切换步骤 <span class="hint-dot" aria-hidden="true">·</span> 自动演示时随时可暂停</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ============================================================
+     03 · 用途一：同名遮蔽实验
+     ============================================================ -->
+<section class="section shadow" id="shadow" aria-labelledby="shadowTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow"><span class="eyebrow-no">03</span><span class="eyebrow-label">用途一 · 同名实验</span><span class="eyebrow-rule" aria-hidden="true"></span></p>
+      <h2 class="section-title" id="shadowTitle">都叫 <code>age</code>，编译器<span class="hl">听谁的</span>？</h2>
+      <p class="section-lede">写构造函数时，形参和成员变量很容易重名。此刻 <code>age</code> 这个名字有两层含义：离得近的形参，和属于对象的成员。不加前缀，编译器只认形参；加上 <code>this-&gt;</code>，它才知道你要的是“这个对象的成员”。拨一下开关，看 18 究竟落进了哪个格子。</p>
+    </div>
+
+    <div class="shadow-lab" id="shadowLab">
+      <div class="mini-bar">
+        <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="lab-file" style="font-family:var(--font-mono);font-size:11px;color:rgba(251,247,236,.78);">person_ctor.cpp</span>
+        <div class="seg" role="group" aria-label="切换构造函数写法：不用 this-> 或用 this->">
+          <button class="seg-btn is-active" type="button" data-shadow="off" aria-pressed="true">不用 this-&gt;</button>
+          <button class="seg-btn" type="button" data-shadow="on" aria-pressed="false">用 this-&gt;</button>
+        </div>
+      </div>
+
+      <div class="shadow-grid">
+        <div class="code-pane">
+          <div class="code-pane-head"><span class="active-file">person_ctor.cpp</span><span>构造函数 · 正在创建 Person p1(18);</span></div>
+          <div class="code" id="shadowCode" role="group" aria-label="构造函数代码，随开关切换写法，并高亮关键的赋值语句"></div>
+          <div class="code-footnote"><i aria-hidden="true"></i><span>同一个 <code>Person(int age)</code> 构造函数，只改赋值语句的写法。形参 <code>age</code> 是函数自己的局部变量，生命周期只在这次调用里。</span></div>
+        </div>
+
+        <div class="shadow-stage" id="shadowStage" data-mode="off">
+          <div class="ss-head">
+            <span class="zone-title"><span class="zone-pin" aria-hidden="true"></span>此刻的内存里 <small>构造函数执行中</small></span>
+            <span class="ss-call">Person p1(18);</span>
+          </div>
+
+          <div class="ss-boxes">
+            <div class="ss-box ss-box--param">
+              <div class="ss-head-row"><span class="ss-label">形参 age</span><span class="ss-tag">函数自己的局部变量</span></div>
+              <div class="ss-main"><span class="ss-field">age =</span><span class="ss-val">18</span></div>
+              <p class="ss-note">它是从实参 18 拷贝过来的，函数一结束就消失。它不属于任何对象。</p>
+            </div>
+
+            <div class="ss-rail">
+              <div class="rail-off">
+                <span class="rail-arrow rail-arrow--off" aria-hidden="true"><em>✕</em> 没有 this-&gt;，进不去</span>
+                <p>两个 age 撞名了。不加前缀，编译器就近只看形参，成员 age 被“遮住”了。</p>
+              </div>
+              <div class="rail-on">
+                <span class="rail-arrow rail-arrow--on" aria-hidden="true"><span class="rail-chip">this-&gt;age</span><span class="rail-stem">↓</span></span>
+                <span class="mini-code"><span class="mini-this">this</span>-&gt;age = age;</span>
+                <p>前缀指明：等号左边是 p1 的成员，等号右边才是形参。</p>
+              </div>
+            </div>
+
+            <div class="ss-box ss-box--member">
+              <span class="ss-this"><b>this</b> → p1</span>
+              <div class="ss-head-row"><span class="ss-label">p1 的成员 age</span><span class="ss-tag" id="shadowMemberTag">未初始化 · 没人给它赋值</span></div>
+              <div class="ss-main"><span class="ss-field">age =</span><span class="ss-val ss-val--member" id="shadowMemberVal">?</span></div>
+              <p class="ss-note" id="shadowMemberNote">没有 this-&gt;，18 没有进到这里</p>
+            </div>
+          </div>
+
+          <div class="ss-output" aria-live="polite" aria-atomic="true">
+            <div class="ss-out-line"><span class="ss-out-label">运行结果</span><span class="ss-out-value" id="shadowOut">p1.age = -858993460（VS 里看到的垃圾值）</span></div>
+            <p class="ss-out-note" id="shadowOutNote">未初始化的内存里本来是什么，读出来就是什么。这是未定义行为，换个环境数字还会变（本机 g++ 实测读到 0）。</p>
+          </div>
+
+          <p class="shadow-foot"><i aria-hidden="true"></i><span>两种写法只差一个 <code>this-&gt;</code>，但 18 进没进 p1 的成员，结果完全不同。</span></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="shadow-notes">
+      <article class="naming-card">
+        <h3>不想每次都写 <code>this-&gt;</code>？给成员换个名字。</h3>
+        <p>教程里常见的做法，是给成员变量加 <code>m_</code> 前缀（m 代表 member，成员）。这样构造函数里写 <code>m_Age = age;</code>，两个名字根本不会撞车，编译器一眼就分得清，<code>this-&gt;</code> 就可以省了。</p>
+        <div class="naming-code">
+          <div class="code-window">
+            <div class="code-window-bar">
+              <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="code-window-tag">naming_style.cpp</span>
+            </div>
+            <div class="code" id="mSnippet" role="group" aria-label="用 m_ 前缀命名成员变量的写法"></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="compare-card">
+        <h3>三种赋值写法，<code>p1.age</code> 各是多少？</h3>
+        <div class="compare-wrap">
+          <table class="compare">
+            <thead>
+              <tr><th scope="col">构造函数里的写法</th><th scope="col">18 给了谁</th><th scope="col">p1.age 的结果</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>age = age;</code></td><td>形参 age 自己（自己赋给自己）</td><td>成员从未初始化：VS 读 <code>-858993460</code>，g++ 读 <code>0</code>（未定义行为）</td></tr>
+              <tr><td><code>this-&gt;age = age;</code></td><td>p1 的成员 age</td><td><code>18</code></td></tr>
+              <tr><td><code>m_Age = age;</code></td><td>p1 的成员 m_Age</td><td><code>18</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="compare-tip"><strong>小提醒：</strong>很多编辑器（如 VS）会把同名冲突的变量标成不同颜色，或在悬停时显示“成员 / 参数”。看到名字一模一样时，先问自己：<strong>左边这个 age，到底是谁的 age？</strong> 另外，这里的数字是老师在 VS 里的实测结果；C++ 标准没有规定未初始化 int 的具体值，换编译器、换环境都可能变，唯一确定的是它不是 18。</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     04 · 用途二：链式调用与值返回实验
+     ============================================================ -->
+<section class="section chain" id="chain" aria-labelledby="chainTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow"><span class="eyebrow-no">04</span><span class="eyebrow-label">用途二 · 链式接力</span><span class="eyebrow-rule" aria-hidden="true"></span></p>
+      <h2 class="section-title" id="chainTitle">把 <code>*this</code> 交回去，就能<span class="hl">一棒接一棒</span>。</h2>
+      <p class="section-lede">如果想在同一个对象上连着加：<code>p2.addAge(p1).addAge(p1).addAge(p1);</code>，就得让第一次调用把 <strong>p2 本人</strong>交出来，第二次才有得可调。C++ 里，这把接力棒就是 <code>return *this;</code>——而返回类型，必须写成引用 <code>Person&amp;</code>。</p>
+    </div>
+
+    <div class="chain-grid">
+      <div class="code-window">
+        <div class="code-window-bar">
+          <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="code-window-tag">this_chain.cpp · 修正错字后的本课示例</span>
+        </div>
+        <div class="code" id="demoRef" role="group" aria-label="本课完整示例代码：返回 Person& 实现链式调用"></div>
+        <div class="code-window-foot"><b>读法：</b><code>Person&amp;</code> 是“Person 的引用”，返回的是调用者本人，不会另造一个副本。</div>
+      </div>
+
+      <div class="result-col">
+        <div class="terminal-card">
+          <div class="terminal-head"><span class="term-led" aria-hidden="true"></span><span>运行结果 · 本机 g++ 实测</span><span class="term-cmd">./this_chain</span></div>
+          <div class="terminal-body"><span class="tp">$ ./this_chain</span>
+<span class="out">p1的年龄为：18</span>
+<span class="out">p2的年龄为：<strong>40</strong></span></div>
+          <div class="terminal-foot">test01 里 p1 只被打印，没被加过 → 18。test02 里 p2 被连加三次 → 40；p1 一直是 10。</div>
+        </div>
+
+        <div class="chain-steps-card">
+          <h3>三次加法，接力棒一直留在 p2 手里</h3>
+          <p class="sub">test02 的初始状态：<code>Person p1(10); Person p2(10);</code></p>
+          <ol class="chain-mini">
+            <li><span class="cm-idx">第 1 棒</span><code>p2.addAge(p1)</code><span class="cm-calc">p2：10 + 10 = <b>20</b></span><span class="cm-ret">↩ 交回 p2 本体</span></li>
+            <li><span class="cm-idx">第 2 棒</span><code>(p2).addAge(p1)</code><span class="cm-calc">p2：20 + 10 = <b>30</b></span><span class="cm-ret">↩ 交回 p2 本体</span></li>
+            <li><span class="cm-idx">第 3 棒</span><code>(p2).addAge(p1)</code><span class="cm-calc">p2：30 + 10 = <b>40</b></span><span class="cm-ret">↩ 交回 p2 本体</span></li>
+          </ol>
+        </div>
+
+        <div class="warn-note">
+          <span class="warn-stamp">易错</span>
+          <div>
+            <p><strong>别写成 <code>return this;</code></strong>：<code>this</code> 是 <code>Person*</code>（指针），函数声明的返回类型是 <code>Person&amp;</code>（引用），类型对不上，编译不通过。先解引用，再返回。</p>
+            <p><strong>也别返回局部对象的引用。</strong>比如在函数里写 <code>Person temp;</code> 再 <code>return temp;</code>，函数一结束 temp 就销毁了，交回去的引用指向一块已经失效的内存。如果改成按值返回 <code>Person</code>，返回的又是副本——不仅链式调用会失效，还多一次拷贝。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chain-note">
+      <span class="chain-note-mark" aria-hidden="true">→</span>
+      <div>
+        <h3>为什么这一课总在说“返回对象本身”？</h3>
+        <p>因为 <code>*this</code> 就是调用者本人。<code>p2.addAge(p1)</code> 执行完，交回的是 p2；于是后面的 <code>.addAge(p1)</code> 继续在 p2 身上执行，<code>this</code> 也一直指向 p2。换成别的对象可不行：<code>p2.addAge(p1)</code> 里，<code>this</code> 指向 p2，而形参 <code>p</code> 指向 p1——两个对象的 <code>age</code> 各在各的格子里。</p>
+      </div>
+    </div>
+
+    <!-- 值返回对比实验 -->
+    <div class="value-lab" id="valueLab">
+      <div class="value-head">
+        <div>
+          <span class="value-kicker">对比实验 · 引用 vs 值</span>
+          <h3>把 <code>Person&amp;</code> 改成 <code>Person</code>，链式调用还灵吗？</h3>
+          <p>只改一个符号：返回类型从引用变成值。同样是 <code>p2.addAge(p1).addAge(p1).addAge(p1);</code>，p2 最后的年龄却不一样。点右边切换，对照两边的每一棒。</p>
+        </div>
+        <div class="seg seg--light" role="group" aria-label="切换 addAge 的返回类型：引用或值">
+          <button class="seg-btn is-active" type="button" data-value="ref" aria-pressed="true">Person&amp; 引用</button>
+          <button class="seg-btn" type="button" data-value="value" aria-pressed="false">Person 值</button>
+        </div>
+      </div>
+
+      <div class="value-grid">
+        <div class="value-panes">
+          <div class="value-pane" data-mode="ref">
+            <div class="code-window">
+              <div class="code-window-bar">
+                <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="code-window-tag">return_ref.cpp · 返回引用</span>
+              </div>
+              <div class="code" id="valueRef" role="group" aria-label="返回类型为 Person& 的示例代码"></div>
+            </div>
+          </div>
+          <div class="value-pane" data-mode="value" hidden>
+            <div class="code-window">
+              <div class="code-window-bar">
+                <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="code-window-tag">return_value.cpp · 返回值（拷贝）</span>
+              </div>
+              <div class="code" id="valueVal" role="group" aria-label="返回类型为 Person 的示例代码"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="value-state">
+          <div class="value-pane" data-mode="ref">
+            <div class="v-board">
+              <div class="v-board-head"><span class="v-board-title">三棒之后，p2.age 是多少？</span><span class="v-board-tag">Person&amp; · 返回引用</span></div>
+              <div class="v-rows">
+                <div class="v-row" style="--i:0"><span class="v-no">1</span><span class="v-who"><code>p2.addAge(p1)</code> this → p2</span><span class="v-calc">p2：10 + 10 = 20</span><span class="v-ret">↩ 交回 p2 本体（引用）</span></div>
+                <div class="v-row" style="--i:1"><span class="v-no">2</span><span class="v-who"><code>(p2).addAge(p1)</code> this → p2</span><span class="v-calc">p2：20 + 10 = 30</span><span class="v-ret">↩ 交回 p2 本体（引用）</span></div>
+                <div class="v-row" style="--i:2"><span class="v-no">3</span><span class="v-who"><code>(p2).addAge(p1)</code> this → p2</span><span class="v-calc">p2：30 + 10 = 40</span><span class="v-ret">↩ 交回 p2 本体（引用）</span></div>
+              </div>
+              <div class="v-final">
+                <span class="v-final-label"><strong>最后 p2.age</strong>p1 一直是 10</span>
+                <span class="v-final-num"><small>p2.age =</small><b>40</b></span>
+                <p class="v-verdict">每一棒都加在 <strong>p2 本人</strong>身上：返回引用，链式调用成立。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="value-pane" data-mode="value" hidden>
+            <div class="v-board">
+              <div class="v-board-head"><span class="v-board-title">三棒之后，p2.age 是多少？</span><span class="v-board-tag">Person · 返回值（拷贝）</span></div>
+              <div class="v-rows">
+                <div class="v-row" style="--i:0"><span class="v-no">1</span><span class="v-who"><code>p2.addAge(p1)</code> this → p2</span><span class="v-calc">p2：10 + 10 = 20</span><span class="v-ret is-copy">↩ 交回拷贝 A（20）</span></div>
+                <div class="v-row" style="--i:1"><span class="v-no">2</span><span class="v-who"><code>拷贝 A.addAge(p1)</code> this → A</span><span class="v-calc">A：20 + 10 = 30</span><span class="v-ret is-copy">↩ 交回拷贝 B（30）</span></div>
+                <div class="v-row" style="--i:2"><span class="v-no">3</span><span class="v-who"><code>拷贝 B.addAge(p1)</code> this → B</span><span class="v-calc">B：30 + 10 = 40</span><span class="v-ret is-copy">↩ 交回拷贝 C（40）</span></div>
+              </div>
+              <div class="v-final">
+                <span class="v-final-label"><strong>最后 p2.age</strong>p1 一直是 10</span>
+                <span class="v-final-num"><small>p2.age =</small><b>20</b></span>
+                <p class="v-verdict">第一棒之后，接力棒一直在副本手里：<strong>p2 停在 20</strong>，40 只是最后一个副本的值。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="value-caption"><strong>把 <code>&amp;</code> 记住：</strong>它让函数交回“本人”，而不是“本人的复印件”。返回 <code>Person&amp;</code> 时，三次调用修改的是同一个 p2（10 → 20 → 30 → 40）；返回 <code>Person</code> 时，第一棒改的是 p2，后面两棒都加在临时拷贝上（p2 停在 20），而且每返回一次就拷贝一次。本机 g++ 实测：引用版输出 40，值版输出 20。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     05 · 四个生活比喻
+     ============================================================ -->
+<section class="section analogies" id="analogies" aria-labelledby="analogiesTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow"><span class="eyebrow-no">05</span><span class="eyebrow-label">换个说法 · 生活比喻</span><span class="eyebrow-rule" aria-hidden="true"></span></p>
+      <h2 class="section-title" id="analogiesTitle">术语先放一边，记住这四个<span class="hl">画面</span>。</h2>
+      <p class="section-lede">聚光灯、包裹、复印件、接力棒——它们都不是 <code>this</code> 本身，却能帮你把“指向谁、区分谁、交回什么”想明白。看完一个画面，把下面那行“翻译”也对上号。</p>
+    </div>
+
+    <div class="analogy-grid">
+      <article class="analogy-card">
+        <div class="analogy-art analogy-art--spot">
+          <svg viewBox="0 0 520 170" role="img" aria-label="点名现场：聚光灯照在中间的 p2 卡片上，this 指向 p2；旁边的 p1 和 p3 没有被打亮。">
+            <text x="24" y="26" fill="#fbf7ec" fill-opacity=".6" font-size="11">点名现场</text>
+            <text x="496" y="26" text-anchor="end" fill="#f2c64e" font-size="11">p2.addAge(2)</text>
+            <polygon points="244,30 276,30 350,152 170,152" fill="#f2c64e" fill-opacity=".16"/>
+            <rect x="36" y="90" width="92" height="60" rx="14" fill="#103f38" stroke="#fbf7ec" stroke-opacity=".22"/>
+            <text x="50" y="114" fill="#fbf7ec" fill-opacity=".55" font-size="11">Person p1</text>
+            <text x="50" y="138" fill="#fbf7ec" fill-opacity=".45" font-size="20">18</text>
+            <rect x="392" y="90" width="92" height="60" rx="14" fill="#103f38" stroke="#fbf7ec" stroke-opacity=".22"/>
+            <text x="406" y="114" fill="#fbf7ec" fill-opacity=".55" font-size="11">Person p3</text>
+            <text x="406" y="138" fill="#fbf7ec" fill-opacity=".45" font-size="20">26</text>
+            <rect x="202" y="84" width="128" height="76" rx="14" fill="#061713" fill-opacity=".55"/>
+            <rect x="196" y="78" width="128" height="76" rx="14" fill="#fbf7ec" stroke="#f2c64e" stroke-width="2"/>
+            <text x="208" y="101" fill="#56655c" font-size="11">Person <tspan fill="#17231e" font-weight="800" font-size="14">p2</tspan></text>
+            <text x="208" y="140" fill="#17231e" font-size="32" font-weight="800">10</text>
+            <text x="312" y="138" text-anchor="end" fill="#56655c" font-size="11">age</text>
+            <rect x="214" y="38" width="76" height="26" rx="13" fill="#f2c64e"/>
+            <text x="252" y="56" text-anchor="middle" fill="#17231e" font-size="13">this →</text>
+          </svg>
+        </div>
+        <div class="analogy-body">
+          <div class="analogy-meta"><span>比喻 01 / 点名</span><span class="analogy-mapping">聚光灯 = this</span></div>
+          <h3>谁被点名，聚光灯就照谁</h3>
+          <p>p1、p2、p3 各有一张卡片，却共用同一份点名册 addAge。老师喊“p2.addAge(2)”，聚光灯“啪”地打到 p2 上——点名册还是那一份，但灯照着谁，this 就指向谁。</p>
+          <p class="analogy-map"><span>this</span>是聚光灯，只照此刻被调用的那个对象；<code>this-&gt;age</code> 是被照亮卡片上的 age；<code>*this</code> 是被照亮的那张卡片本身。</p>
+        </div>
+      </article>
+
+      <article class="analogy-card">
+        <div class="analogy-art analogy-art--parcel">
+          <svg viewBox="0 0 520 170" role="img" aria-label="两个都叫 age 的盒子：左边是形参 age，右边是成员 age；this-&gt; 指明要把 18 放进成员 age 的盒子。">
+            <line x1="24" y1="150" x2="496" y2="150" stroke="#17231e" stroke-opacity=".18" stroke-width="1.5" stroke-dasharray="2 6"/>
+            <rect x="75" y="62" width="140" height="68" rx="12" fill="#17231e" fill-opacity=".14"/>
+            <rect x="68" y="54" width="140" height="68" rx="12" fill="#ffe9a6" stroke="#17231e" stroke-width="1.6"/>
+            <rect x="112" y="49" width="40" height="9" rx="2" fill="#17231e" fill-opacity=".16"/>
+            <text x="82" y="80" fill="#17231e" font-size="12" class="cn">形参 age</text>
+            <text x="82" y="108" fill="#17231e" font-size="26" font-weight="800">18</text>
+            <text x="138" y="146" text-anchor="middle" fill="#56655c" font-size="10.5" class="cn">刚送到的包裹</text>
+            <rect x="318" y="61" width="150" height="76" rx="12" fill="#17231e" fill-opacity=".14"/>
+            <rect x="310" y="52" width="150" height="76" rx="12" fill="#dff0e2" stroke="#17231e" stroke-width="1.6"/>
+            <text x="326" y="77" fill="#17231e" font-size="12" class="cn">成员 age</text>
+            <text x="326" y="108" fill="#17231e" font-size="26" font-weight="800">18</text>
+            <rect x="384" y="30" width="76" height="24" rx="12" fill="#17231e"/>
+            <text x="422" y="46" text-anchor="middle" fill="#f2c64e" font-size="11.5">this-&gt;</text>
+            <path d="M212 88 C 240 58, 282 58, 304 84" fill="none" stroke="#a83b27" stroke-width="2.4" stroke-linecap="round"/>
+            <polygon points="308,88 295,85 302,74" fill="#a83b27"/>
+            <text x="256" y="48" text-anchor="middle" fill="#a83b27" font-size="11" class="cn">指明去处</text>
+            <text x="410" y="162" text-anchor="middle" fill="#56655c" font-size="10.5" class="cn">写着“我家的”柜子</text>
+          </svg>
+        </div>
+        <div class="analogy-body">
+          <div class="analogy-meta"><span>比喻 02 / 包裹</span><span class="analogy-mapping">this-&gt;age = 我家的柜子</span></div>
+          <h3>两个包裹都写着 age，别放错柜子</h3>
+          <p>形参是刚送到门口的包裹，成员变量是自己家里的柜子，偏偏两者都贴着“age”。<code>age = age;</code> 等于把包裹又塞回给快递员；<code>this-&gt;age = age;</code> 才是打开“我家的 age 柜”，把 18 放进去。</p>
+          <p class="analogy-map"><span>this-&gt;</span>是“我家的”这个前缀；<code>this-&gt;age</code> 才是 p1 的柜子；等号右边的 age 是刚送来的形参。</p>
+        </div>
+      </article>
+
+      <article class="analogy-card">
+        <div class="analogy-art analogy-art--copy">
+          <svg viewBox="0 0 520 170" role="img" aria-label="值返回像把原件 p2 复印一份交出去：原件还是 20，后面两棒只把复印件从 20 改到 30、40。">
+            <rect x="66" y="42" width="118" height="100" rx="10" fill="#17231e" fill-opacity=".14"/>
+            <rect x="58" y="34" width="118" height="100" rx="10" fill="#fffdf7" stroke="#17231e" stroke-width="1.6"/>
+            <rect x="94" y="30" width="44" height="9" rx="2" fill="#17231e" fill-opacity=".15"/>
+            <text x="72" y="60" fill="#17231e" font-size="12" class="cn">原件 p2</text>
+            <text x="72" y="96" fill="#0d3d36" font-size="19" font-weight="800">age 20</text>
+            <text x="72" y="120" fill="#56655c" font-size="10.5" class="cn">只改到这一次</text>
+            <path d="M190 86 H 282" fill="none" stroke="#a83b27" stroke-width="2.4" stroke-linecap="round"/>
+            <polygon points="291,86 279,80 279,92" fill="#a83b27"/>
+            <text x="236" y="72" text-anchor="middle" fill="#a83b27" font-size="11" class="cn">值返回：复印</text>
+            <rect x="328" y="58" width="118" height="94" rx="10" fill="#fffdf7" stroke="#17231e" stroke-opacity=".4" stroke-width="1.4"/>
+            <rect x="340" y="50" width="118" height="94" rx="10" fill="#fffdf7" stroke="#17231e" stroke-opacity=".6" stroke-width="1.4"/>
+            <rect x="354" y="42" width="118" height="94" rx="10" fill="#fffdf7" stroke="#17231e" stroke-width="1.6"/>
+            <text x="368" y="66" fill="#17231e" font-size="12" class="cn">拷贝 A</text>
+            <text x="368" y="92" fill="#17231e" font-size="17" font-weight="800">age 20</text>
+            <text x="368" y="114" fill="#56655c" font-size="10" class="cn">下一棒改它</text>
+            <text x="122" y="160" text-anchor="middle" fill="#0b5a4d" font-size="10.5" class="cn">p2 最后仍是 20</text>
+            <text x="418" y="160" text-anchor="middle" fill="#56655c" font-size="10.5" class="cn">接力：A 20 → B 30 → C 40</text>
+          </svg>
+        </div>
+        <div class="analogy-body">
+          <div class="analogy-meta"><span>比喻 03 / 复印件</span><span class="analogy-mapping">Person 值 = 复印件</span></div>
+          <h3>返回类型少了 &amp;，交出去的是复印件</h3>
+          <p>返回类型写成 Person（没有 &amp;），就像每次把结果复印一份递出去。第一棒在原件 p2 上加了 10，递出去的却是复印件；第二、三棒只能继续改复印件，原件 p2 停在 20。</p>
+          <p class="analogy-map"><span>Person&amp;</span> = 交回原件本人；<code>Person</code> = 交回复印件；想继续改 p2，就得交回原件。</p>
+        </div>
+      </article>
+
+      <article class="analogy-card">
+        <div class="analogy-art analogy-art--relay">
+          <svg viewBox="0 0 520 170" role="img" aria-label="接力调用：第一棒把写有 p2 本体的接力棒交给第二棒，两棒都让 p2 加 2，年龄从 10 到 12 再到 14。">
+            <rect x="36" y="56" width="196" height="64" rx="14" fill="#17231e" fill-opacity=".16"/>
+            <rect x="30" y="50" width="196" height="64" rx="14" fill="#fffdf7" stroke="#17231e" stroke-width="1.6"/>
+            <text x="44" y="74" fill="#17231e" font-size="11.5">第 1 棒 p2.addAge(2)</text>
+            <text x="44" y="99" fill="#0b5a4d" font-size="13" font-weight="800">p2.age：10 → 12</text>
+            <rect x="296" y="56" width="196" height="64" rx="14" fill="#17231e" fill-opacity=".16"/>
+            <rect x="290" y="50" width="196" height="64" rx="14" fill="#fffdf7" stroke="#17231e" stroke-width="1.6"/>
+            <text x="304" y="74" fill="#17231e" font-size="11.5">第 2 棒 .addAge(2)</text>
+            <text x="304" y="99" fill="#0b5a4d" font-size="13" font-weight="800">p2.age：12 → 14</text>
+            <rect x="206" y="12" width="108" height="26" rx="13" fill="#f2c64e" stroke="#17231e" stroke-width="1.4"/>
+            <text x="260" y="30" text-anchor="middle" fill="#17231e" font-size="12">*this → p2</text>
+            <line x1="260" y1="38" x2="260" y2="76" stroke="#17231e" stroke-width="1.4" stroke-dasharray="3 4" stroke-opacity=".5"/>
+            <line x1="238" y1="82" x2="278" y2="82" stroke="#17231e" stroke-width="2.6" stroke-linecap="round"/>
+            <polygon points="288,82 276,76 276,88" fill="#17231e"/>
+            <text x="260" y="148" text-anchor="middle" fill="#2d3d35" font-size="10.5" class="cn">两棒都加在同一个 p2 身上</text>
+          </svg>
+        </div>
+        <div class="analogy-body">
+          <div class="analogy-meta"><span>比喻 04 / 接力</span><span class="analogy-mapping">return *this = 交棒</span></div>
+          <h3>接力棒上写的名字，是 p2</h3>
+          <p><code>p2.addAge(2).addAge(2)</code> 像两人接力：第一棒跑完，交出去的不是“成绩 12”，而是写着 p2 的接力棒本人。第二棒接过 p2，继续在它身上加 2，于是 10 → 12 → 14。</p>
+          <p class="analogy-map"><span>return *this</span> = 把接力棒（p2 本人）交回；<code>Person&amp;</code> = 规则写明“必须本人来接”；连着的两个 <code>.addAge(2)</code> = 两棒落在同一个 p2 上。</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     06 · 带走三句话
+     ============================================================ -->
+<section class="section recap" id="recap" aria-labelledby="recapTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow"><span class="eyebrow-no">06</span><span class="eyebrow-label">收束 · 带走三句话</span><span class="eyebrow-rule" aria-hidden="true"></span></p>
+      <h2 class="section-title" id="recapTitle">关掉页面之前，把这三句<span class="hl">带走</span>。</h2>
+      <p class="section-lede">不用背定义。下次写成员函数卡住时，回来想这三句话就够了。</p>
+    </div>
+
+    <div class="take-grid">
+      <article class="take-card">
+        <span class="take-no">TAKE 01 · 指谁</span>
+        <h3><code>this</code> 指向调用者</h3>
+        <p>每个<strong>非静态</strong>成员函数里都隐含着一个 <code>this</code>，不用定义、不用传参。谁调用，就指向谁：<code>p1.addAge(...)</code> 时它是 <code>&amp;p1</code>，<code>p2.addAge(...)</code> 时它是 <code>&amp;p2</code>。构造函数里也一样，它指向正在被创建的那个对象。静态成员函数没有 <code>this</code>。</p>
+      </article>
+      <article class="take-card">
+        <span class="take-no">TAKE 02 · 消歧</span>
+        <h3>同名时，用 <code>this-&gt;</code> 点名成员</h3>
+        <p>形参和成员变量同名，不加前缀就只看见形参——<code>age = age;</code> 是把形参赋给自己，成员从未初始化（VS 里读到 -858993460）。写 <code>this-&gt;age = age;</code> 才能把 18 放进成员；也可以给成员加 <code>m_</code> 前缀，从根上避开重名。</p>
+      </article>
+      <article class="take-card">
+        <span class="take-no">TAKE 03 · 回交</span>
+        <h3>返回 <code>*this</code>，用 <code>Person&amp;</code> 接住</h3>
+        <p><code>return *this;</code> 交回的是对象本身，配合引用返回类型 <code>Person&amp;</code>，就能连着写 <code>p2.addAge(2).addAge(2)</code>。返回 <code>Person</code> 是值返回，会拷贝，后面的调用改的是副本；更不能返回局部对象的引用。</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     07 · 小测
+     ============================================================ -->
+<section class="section quiz-section" id="quiz" aria-labelledby="quizTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow"><span class="eyebrow-no">07</span><span class="eyebrow-label">小测 · 5 道选择题</span><span class="eyebrow-rule" aria-hidden="true"></span></p>
+      <h2 class="section-title" id="quizTitle">五道题，检验你和 <code>this</code> 的<span class="hl">默契</span>。</h2>
+      <p class="section-lede">选错不扣分：会告诉你为什么错，并把这一个选项锁定，你可以接着试，直到选对。选对后整题锁定并给出解析。全部答对，会收到一张本课的通关回执。</p>
+    </div>
+
+    <div class="quiz-top">
+      <p class="quiz-subtitle">先想一想：<code>this</code> 此刻指着谁？<span>共 5 题 · 选错可重试 · 每题只有 1 个正确答案</span></p>
+      <div class="quiz-meter">
+        <div class="meter-label"><span>已答对</span><strong id="quizScore">0 / 5</strong></div>
+        <div class="meter-track" aria-hidden="true"><span id="quizBar"></span></div>
+      </div>
+    </div>
+
+    <div class="quiz-list" id="quizList"></div>
+
+    <p class="quiz-footnote">说明：题目里的“垃圾值”是 C++ 未定义行为的通俗说法，标准没有规定未初始化 <code>int</code> 的具体数字。老师演示用的 VS 读到了 -858993460，本机 g++ 实测读到 0——数字会变，但“它不是 18”这件事不会变。</p>
+
+    <div class="quiz-result" id="quizResult" role="status" aria-live="polite" hidden>
+      <div class="result-seal" aria-hidden="true"><span id="resultSeal">5/5</span><small>THIS · PASS</small></div>
+      <div class="result-copy">
+        <p class="result-kicker">通关回执 · THIS POINTER</p>
+        <h3 id="resultTitle">五题都拿下了。</h3>
+        <p id="resultCopy"></p>
+      </div>
+      <button class="btn-result" id="btnRetry" type="button">↻ 重新挑战</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============================================================
+     页脚
+     ============================================================ -->
+<footer class="site-footer" aria-labelledby="footerTitle">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-copy">
+        <p class="footer-kicker">ONE LAST THING · 下课之前</p>
+        <h2 class="footer-title" id="footerTitle">下次见到 <span class="footer-accent">this</span>，先问：谁在调用我？</h2>
+        <p class="footer-lead">this 不是第 33 课才要背的新名词，它只是把一句大实话写进了语法：成员函数只有一份，谁调用，它就在为谁干活。下次写 <code>this-&gt;age = age;</code> 或 <code>return *this;</code> 的时候，你已经在用对象自己的口吻说话了。</p>
+        <a class="footer-btn" href="#tracker">再点一次名，回到追踪器 <span aria-hidden="true">↑</span></a>
+      </div>
+
+      <div class="footer-note">
+        <div class="footer-brand">本课回执清单 <small>LESSON 33 · RECAP</small></div>
+        <ol class="footer-list">
+          <li><code>this</code> 隐含在每个非静态成员函数里，不用定义、不用传参；静态成员函数没有 <code>this</code>。</li>
+          <li>谁调用，<code>this</code> 就指向谁：<code>p1.addAge(...)</code> → <code>&amp;p1</code>；<code>p2.addAge(...)</code> → <code>&amp;p2</code>。</li>
+          <li>形参和成员同名时，用 <code>this-&gt;age</code> 区分成员；<code>age = age;</code> 只是形参自赋值。也可以给成员加 <code>m_</code> 前缀。</li>
+          <li><code>return *this;</code> 交回对象本身；返回类型写 <code>Person&amp;</code>（引用），链式调用才能一直加在同一个对象上。</li>
+          <li>返回 <code>Person</code> 是值返回，会拷贝，链式调用改的是副本；不要返回局部对象的引用。</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>个人学习整理 · 基于黑马程序员 C++ 第 33 课《this 指针的用途》</span>
+      <span>单文件离线互动课件 · 无需联网 · 示例代码已用本机 g++ 实测</span>
+    </div>
+  </div>
+</footer>
+
+<!-- ============================================================
+     内嵌 C++ 示例源码（由脚本读取并自绘高亮，不参与 HTML 渲染）
+     ============================================================ -->
+<script type="text/plain" class="cpp-source" data-code="demoRef">
+#include <iostream>
+using namespace std;
+
+class Person {
+public:
+    int age;
+
+    Person(int age) {
+        this->age = age;          // 形参与成员同名：用 this-> 区分
+    }
+
+    // 返回类型是 Person&：交回的是调用者本人（引用）
+    Person& addAge(Person &p) {
+        this->age += p.age;       // this 指向 p2，p.age 是 p1 的 age
+        return *this;             // *this 就是 p2 本身
+    }
+};
+
+void test01() {
+    Person p1(18);
+    cout << "p1的年龄为：" << p1.age << endl;
+}
+
+void test02() {
+    Person p1(10);
+    Person p2(10);
+
+    // 链式调用：p2.addAge(p1) 返回 p2 本人，可以继续 .addAge(p1)
+    p2.addAge(p1).addAge(p1).addAge(p1);
+
+    cout << "p2的年龄为：" << p2.age << endl;
+}
+
+int main() {
+    test01();
+    test02();
+    return 0;
+}
+</script>
+
+<script type="text/plain" class="cpp-source" data-code="mSnippet">
+class Person {
+public:
+    int m_Age;              // m_ 开头：一看就是成员变量
+
+    Person(int age) {
+        m_Age = age;        // 名字不同，不用 this-> 也不会撞名
+    }
+};
+</script>
+
+<script type="text/plain" class="cpp-source" data-code="valueRef">
+class Person {
+public:
+    int age;
+
+    Person(int age) { this->age = age; }
+
+    // ① 引用返回：return *this → 交回 p2 本人
+    Person& addAge(Person &p) {
+        this->age += p.age;
+        return *this;
+    }
+};
+
+int main() {
+    Person p1(10);
+    Person p2(10);
+    p2.addAge(p1).addAge(p1).addAge(p1);
+    cout << p2.age << endl;   // 输出：40
+    return 0;
+}
+</script>
+
+<script type="text/plain" class="cpp-source" data-code="valueVal">
+class Person {
+public:
+    int age;
+
+    Person(int age) { this->age = age; }
+
+    // ② 值返回：return *this → p2 的副本
+    Person addAge(Person &p) {
+        this->age += p.age;
+        return *this;
+    }
+};
+
+int main() {
+    Person p1(10);
+    Person p2(10);
+    p2.addAge(p1).addAge(p1).addAge(p1);
+    cout << p2.age << endl;   // 输出：20
+    return 0;
+}
+</script>
+
+<script type="text/plain" class="cpp-source" data-code="srcShadowOff">
+class Person {
+public:
+    int age;
+
+    // 形参也叫 age
+    Person(int age) {
+        age = age;      // 左右两边都是形参 → 自己赋给自己
+    }
+};
+
+int main() {
+    Person p1(18);
+    // 成员 age 从未被赋值：读出来是未定义行为
+    return 0;
+}
+</script>
+
+<script type="text/plain" class="cpp-source" data-code="srcShadowOn">
+class Person {
+public:
+    int age;
+
+    Person(int age) {
+        this->age = age;   // 等号左边是 p1 的成员，右边是形参
+    }
+};
+
+int main() {
+    Person p1(18);
+    return 0;
+}
+</script>
+
+<script>
+/* ============================================================
+   互动-33this指针 · 全部交互逻辑（零依赖，离线可用）
+   01 工具函数
+   02 自绘 C++ 语法高亮与示例代码
+   03 this 指针追踪器（核心动画）
+   04 同名遮蔽实验
+   05 值返回对比实验
+   06 小测
+   07 页眉进度条与目录高亮
+   ============================================================ */
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------
+     01 · 工具函数
+     ------------------------------------------------------------ */
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function stripHtml(s) { return String(s).replace(/<[^>]*>/g, ''); }
+  function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function round1(n) { return Math.round(n * 10) / 10; }
+  function makeSet(words) {
+    var o = {};
+    words.split(' ').forEach(function (w) { o[w] = true; });
+    return o;
+  }
+  var reduceMotion = false;
+  try {
+    reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  } catch (e) { reduceMotion = false; }
+  var raf = window.requestAnimationFrame || function (fn) { return window.setTimeout(fn, 16); };
+  var cancelRaf = window.cancelAnimationFrame || window.clearTimeout;
+
+  /* ------------------------------------------------------------
+     02 · 自绘 C++ 语法高亮
+     ------------------------------------------------------------ */
+  var KEYWORDS = makeSet('class public private protected return using namespace const static void new delete if else for while true false nullptr struct operator virtual inline break continue do switch case default friend template typename try catch throw sizeof');
+  var TYPES = makeSet('int double float char bool long short unsigned signed string size_t auto');
+  var BUILTINS = makeSet('cout cin cerr clog endl std ostream istream');
+
+  function highlightLine(line) {
+    // 预处理指令整行着色（#include <iostream> 等）
+    if (/^\s*#/.test(line)) return '<span class="tok-pre">' + esc(line) + '</span>';
+    var out = '';
+    var i = 0;
+    var n = line.length;
+    while (i < n) {
+      var rest = line.slice(i);
+      // 行注释
+      if (rest.charAt(0) === '/' && rest.charAt(1) === '/') {
+        out += '<span class="tok-com">' + esc(rest) + '</span>';
+        break;
+      }
+      // 字符串字面量
+      var strM = rest.match(/^"(?:\\.|[^"\\])*"?/);
+      if (strM) {
+        out += '<span class="tok-str">' + esc(strM[0]) + '</span>';
+        i += strM[0].length;
+        continue;
+      }
+      // 字符字面量
+      var chrM = rest.match(/^'(?:\\.|[^'\\])*'?/);
+      if (chrM) {
+        out += '<span class="tok-str">' + esc(chrM[0]) + '</span>';
+        i += chrM[0].length;
+        continue;
+      }
+      var ch = rest.charAt(0);
+      // 空白原样输出
+      if (/\s/.test(ch)) { out += ch; i += 1; continue; }
+      // 标识符 / 关键字 / 类型 / 函数名
+      var idM = rest.match(/^[A-Za-z_][A-Za-z0-9_]*/);
+      if (idM) {
+        var word = idM[0];
+        var after = rest.slice(word.length);
+        var cls = 'tok-id';
+        if (word === 'this') cls = 'tok-this';
+        else if (KEYWORDS[word]) cls = 'tok-kw';
+        else if (TYPES[word]) cls = 'tok-type';
+        else if (BUILTINS[word]) cls = 'tok-builtin';
+        else if (/^[A-Z]/.test(word)) cls = 'tok-type';
+        else if (/^\s*\(/.test(after)) cls = 'tok-fn';
+        out += '<span class="' + cls + '">' + esc(word) + '</span>';
+        i += word.length;
+        continue;
+      }
+      // 数字
+      var numM = rest.match(/^\d+(?:\.\d+)?/);
+      if (numM) {
+        out += '<span class="tok-num">' + esc(numM[0]) + '</span>';
+        i += numM[0].length;
+        continue;
+      }
+      // 运算符与标点
+      var opM = rest.match(/^(?:\+=|-=|\*=|\/=|==|!=|<=|>=|&&|\|\||<<|>>|->|::|[+\-*\/%=<>!&|^~?:])/);
+      if (opM) {
+        out += '<span class="tok-op">' + esc(opM[0]) + '</span>';
+        i += opM[0].length;
+        continue;
+      }
+      out += '<span class="tok-punc">' + esc(ch) + '</span>';
+      i += 1;
+    }
+    return out;
+  }
+
+  // 把源码渲染成带行号与自绘高亮的代码区；isCurrent(line, index) 可指定高亮行
+  function renderCode(el, code, isCurrent) {
+    if (!el) return;
+    var lines = String(code == null ? '' : code).replace(/^\r?\n/, '').replace(/\s+$/, '').split(/\r?\n/);
+    el.innerHTML = lines.map(function (line, i) {
+      var current = isCurrent && isCurrent(line, i);
+      return '<div class="code-line' + (current ? ' is-current' : '') + '" data-line="' + i + '">' +
+        '<span class="ln" aria-hidden="true">' + (i + 1) + '</span>' +
+        '<span class="code-text">' + (highlightLine(line) || ' ') + '</span></div>';
+    }).join('');
+  }
+
+  // 读取内嵌的示例代码，并渲染静态高亮区域
+  var SOURCES = {};
+  $$('script.cpp-source').forEach(function (node) {
+    SOURCES[node.getAttribute('data-code')] = node.textContent || '';
+  });
+  ['demoRef', 'mSnippet', 'valueRef', 'valueVal'].forEach(function (id) {
+    renderCode(document.getElementById(id), SOURCES[id]);
+  });
+
+  /* ------------------------------------------------------------
+     03 · this 指针追踪器
+     ------------------------------------------------------------ */
+  var TRACK_BASE = [
+    '#include <iostream>',
+    'using namespace std;',
+    '',
+    'class Person {',
+    'public:',
+    '    int age;',
+    '',
+    '    // 构造函数：this 指向正在被创建的对象',
+    '    Person(int age) {',
+    '        this->age = age;',
+    '    }',
+    '',
+    '    // 返回引用 Person&：交回的是调用者本人',
+    '    Person& addAge(int n) {',
+    '        this->age += n;   // this->age 就是当前对象的 age',
+    '        return *this;     // *this 就是当前对象本身',
+    '    }',
+    '};',
+    '',
+    'int main() {',
+    '    Person p1(18);',
+    '    Person p2(10);',
+    '',
+    '    p2.addAge(2);',
+    '    return 0;',
+    '}'
+  ];
+  // 追踪器代码中的关键行号（TRACK_BASE 的索引）
+  var FN = { call: 23, sig: 13, exec: 14, ret: 15 };
+  var CALL_IDLE = '    p2.addAge(2);';
+  var PREPARE_RECEIPT = '还没有回执 · return *this 后才会出现';
+  var STEP_DELAY = { idle: 1100, call: 1500, exec: 1600, return: 2000, handoff: 2500, done: 0 };
+  var BASE_AGES = { p1: 18, p2: 10 };
+
+  function agesCopy() { return { p1: BASE_AGES.p1, p2: BASE_AGES.p2 }; }
+
+  var S = {
+    scenario: null,      // null | 'single-p1' | 'single-p2' | 'chain'
+    steps: [],
+    index: 0,
+    cur: null,
+    playing: false,
+    timer: null,
+    callStmt: CALL_IDLE,
+    chipEls: [],
+    flyTimers: []
+  };
+  var T = {};            // 追踪器 DOM 缓存
+
+  function cacheTrackerDom() {
+    T.lab = document.getElementById('trackerLab');
+    T.stage = document.getElementById('trackerStage');
+    T.wire = document.getElementById('thisWire');
+    T.wireHalo = document.getElementById('wireHalo');
+    T.wirePath = document.getElementById('wirePath');
+    T.codeEl = document.getElementById('trackerCode');
+    T.status = document.getElementById('trackerStatus');
+    T.ribbon = document.getElementById('callRibbon');
+    T.btnChain = document.getElementById('btnChain');
+    T.chainLabel = document.getElementById('chainLabel');
+    T.dock = document.getElementById('thisDock');
+    T.dockTarget = document.getElementById('dockTarget');
+    T.fnLines = {
+      sig: $('.fn-line[data-fn="sig"]', T.stage),
+      exec: $('.fn-line[data-fn="exec"]', T.stage),
+      ret: $('.fn-line[data-fn="ret"]', T.stage)
+    };
+    T.receipt = document.getElementById('receiptPill');
+    T.stepCount = document.getElementById('stepCount');
+    T.scenarioLabel = document.getElementById('scenarioLabel');
+    T.stepTitle = document.getElementById('stepTitle');
+    T.stepDesc = document.getElementById('stepDesc');
+    T.stepTrack = document.getElementById('stepTrack');
+    T.btnPrev = document.getElementById('btnPrev');
+    T.btnNext = document.getElementById('btnNext');
+    T.btnAuto = document.getElementById('btnAuto');
+    T.btnReset = document.getElementById('btnReset');
+    T.cards = {
+      p1: $('.obj-card[data-obj="p1"]', T.stage),
+      p2: $('.obj-card[data-obj="p2"]', T.stage)
+    };
+    T.vals = {
+      p1: $('.obj-val[data-val="p1"]', T.stage),
+      p2: $('.obj-val[data-val="p2"]', T.stage)
+    };
+    T.deltas = {
+      p1: $('.obj-delta[data-delta="p1"]', T.stage),
+      p2: $('.obj-delta[data-delta="p2"]', T.stage)
+    };
+    T.hints = {
+      p1: $('.obj-hint[data-hint="p1"]', T.stage),
+      p2: $('.obj-hint[data-hint="p2"]', T.stage)
+    };
+    T.fnWrap = document.getElementById('fnWrap');
+  }
+
+  var IDLE_STEP = {
+    phase: 'idle', thisTarget: null, activeCall: -1, callStates: [],
+    ages: agesCopy(), delta: 0, fnLine: null, codeLines: [],
+    receiptState: 'idle', receiptText: PREPARE_RECEIPT,
+    status: ['idle', '等你点名'], stepLabel: '准备就绪', scenarioLabel: '等待第一次点名',
+    title: '先点一个对象，让它调用 addAge(2)',
+    desc: '点上面的 <strong>p1</strong> 或 <strong>p2</strong> 卡片，看看 <code>this</code> 指向谁；或者点右上角的「看链式调用」，让 p2 连着加两次。'
+  };
+
+  function prepareStep(scenarioLabel, title, desc, chain) {
+    return {
+      phase: 'idle',
+      thisTarget: null,
+      activeCall: -1,
+      callStates: chain ? ['pending', 'pending'] : ['pending'],
+      ages: agesCopy(),
+      delta: 0,
+      fnLine: null,
+      codeLines: [FN.call],
+      receiptState: 'idle',
+      receiptText: PREPARE_RECEIPT,
+      status: ['idle', '等你点名'],
+      stepLabel: '准备就绪',
+      scenarioLabel: scenarioLabel,
+      title: title,
+      desc: desc
+    };
+  }
+
+  function makeSingleSteps(caller) {
+    var other = caller === 'p1' ? 'p2' : 'p1';
+    var startAges = agesCopy();
+    var afterAges = agesCopy();
+    afterAges[caller] += 2;
+    var label = '单次调用 · ' + caller;
+    var call = caller + '.addAge(2)';
+    var steps = [];
+
+    steps.push(prepareStep(label,
+      '准备好了吗？点「下一步」开始。',
+      '接下来看 <code>' + call + '</code>：this 会指向谁？<code>' + caller + '.age</code> 又会变成多少？', false));
+
+    steps.push({
+      phase: 'call', thisTarget: caller, activeCall: 0, callStates: ['active'],
+      ages: startAges, delta: 0, fnLine: 'sig', codeLines: [FN.call, FN.sig],
+      receiptState: 'idle', receiptText: '还没有回执 · 刚进入函数',
+      status: ['hot', 'this → ' + caller], stepLabel: '① 进入成员函数', scenarioLabel: label,
+      title: 'this 指向 ' + caller + '：被调用的 addAge 属于它。',
+      desc: '调用 <code>' + call + '</code>，进入那份共享的 <code>addAge</code>。编译器偷偷把 <code>this</code> 设为 <code>&amp;' + caller + '</code>：箭头指向 <strong>' + caller + '</strong>，而不是 ' + other + '。'
+    });
+
+    steps.push({
+      phase: 'exec', thisTarget: caller, activeCall: 0, callStates: ['active'],
+      ages: afterAges, delta: 2, fnLine: 'exec', codeLines: [FN.call, FN.exec],
+      receiptState: 'idle', receiptText: '还没有回执 · 正在改 age',
+      status: ['hot', '正在改 ' + caller + '.age'], stepLabel: '② 执行 this->age += 2', scenarioLabel: label,
+      title: 'this->age += 2：改的是 ' + caller + '.age，' + startAges[caller] + ' → ' + afterAges[caller] + '。',
+      desc: '<code>this</code> 正指着 <strong>' + caller + '</strong>，所以 <code>this-&gt;age</code> 就是 <code>' + caller + '.age</code>。' + other + ' 的 <code>age</code> 原封不动，还是 ' + startAges[other] + '：每个对象各有自己的成员变量。'
+    });
+
+    steps.push({
+      phase: 'return', thisTarget: caller, activeCall: 0, callStates: ['active'],
+      ages: afterAges, delta: 2, fnLine: 'ret', codeLines: [FN.call, FN.ret],
+      receiptState: 'live', receiptText: '*this = ' + caller + ' 本体（引用）',
+      status: ['run', '正在交回回执'], stepLabel: '③ return *this', scenarioLabel: label,
+      title: '*this 解引用：把 ' + caller + ' 本体作为回执交出去。',
+      desc: '<code>this</code> 是地址，<code>*this</code> 是地址上的那个对象。返回类型是 <code>Person&amp;</code>（引用），所以交回的是 <strong>' + caller + ' 本人</strong>，不是它的拷贝。'
+    });
+
+    steps.push({
+      phase: 'done', thisTarget: caller, activeCall: 0, callStates: ['done'],
+      ages: afterAges, delta: 0, fnLine: null, codeLines: [FN.call],
+      receiptState: 'sent', receiptText: '回执：' + caller + ' 本体（Person&）',
+      status: ['done', '调用完成'], stepLabel: '④ 调用结束', scenarioLabel: label,
+      title: '调用结束：' + caller + '.age 从 ' + startAges[caller] + ' 变成 ' + afterAges[caller] + '。',
+      desc: '函数执行完，<code>this</code> 这根临时的指针也就失效了。想知道为什么能连着写 <code>.addAge()</code>？点右上角「看链式调用」，看看 <code>return *this</code> 的回执怎么送到下一棒。'
+    });
+
+    return steps;
+  }
+
+  function makeChainSteps() {
+    var label = '链式调用 · p2 × 2';
+    var a0 = agesCopy();
+    var a1 = { p1: 18, p2: 12 };
+    var a2 = { p1: 18, p2: 14 };
+    var steps = [];
+
+    steps.push(prepareStep(label,
+      '准备好了吗？点「下一步」，看 p2 连加两次。',
+      '接下来执行 <code>p2.addAge(2).addAge(2)</code>：先点第一次，第一棒会用 <code>return *this</code> 把东西交给第二棒。猜一猜，第二棒加在谁身上？', true));
+
+    steps.push({
+      phase: 'call', thisTarget: 'p2', activeCall: 0, callStates: ['active', 'pending'],
+      ages: a0, delta: 0, fnLine: 'sig', codeLines: [FN.call, FN.sig],
+      receiptState: 'idle', receiptText: '还没有回执 · 刚进入第 1 次调用',
+      status: ['hot', 'this → p2'], stepLabel: '① 第 1 次调用', scenarioLabel: label,
+      title: '第 1 次调用：this 指向 p2。',
+      desc: '先执行最左边的 <code>p2.addAge(2)</code>。进入 <code>addAge</code> 时 <code>this</code> 指向 p2，因为这次是 p2 在调用。后面的第二个 <code>.addAge(2)</code> 还在等：等第一棒把东西交回来。'
+    });
+
+    steps.push({
+      phase: 'exec', thisTarget: 'p2', activeCall: 0, callStates: ['active', 'pending'],
+      ages: a1, delta: 2, fnLine: 'exec', codeLines: [FN.call, FN.exec],
+      receiptState: 'idle', receiptText: '还没有回执 · 正在改 p2.age',
+      status: ['hot', '正在改 p2.age'], stepLabel: '② 第 1 次加法', scenarioLabel: label,
+      title: 'this->age += 2：p2.age 从 10 变成 12。',
+      desc: 'this 指向 p2，所以 this-&gt;age 就是 p2.age。12 只是这一棒的结果，还没结束：接下来要决定函数交回什么。'
+    });
+
+    steps.push({
+      phase: 'return', thisTarget: 'p2', activeCall: 0, callStates: ['active', 'pending'],
+      ages: a1, delta: 2, fnLine: 'ret', codeLines: [FN.call, FN.ret],
+      receiptState: 'live', receiptText: '*this = p2 本体（引用）',
+      status: ['run', '正在交回回执'], stepLabel: '③ 第 1 次 return *this', scenarioLabel: label,
+      title: 'return *this：把 p2 本体交出去。',
+      desc: '注意！<code>*this</code> 是 p2 自己，不是年龄 12，也不是什么临时变量。回执上写的是：p2 本体（引用）。它马上会被送往第二个 <code>.addAge(2)</code>。'
+    });
+
+    steps.push({
+      phase: 'handoff', thisTarget: 'p2', activeCall: 1, callStates: ['done', 'active'],
+      ages: a1, delta: 0, fnLine: 'sig', codeLines: [FN.call, FN.sig],
+      receiptState: 'sent', receiptText: '已送到第 2 次调用 · 还是 p2 本体',
+      status: ['hot', 'this → p2'], stepLabel: '④ 回执交到下一棒', scenarioLabel: label,
+      title: '第二个 .addAge(2) 接棒：调用的还是 p2 本人。',
+      desc: '第一棒交回的是 <strong>p2 本体</strong>，所以 <code>p2.addAge(2).addAge(2)</code> 相当于在 p2 身上再调一次 <code>addAge(2)</code>。新一轮进入函数，<code>this</code> 依旧指向 p2。'
+    });
+
+    steps.push({
+      phase: 'exec', thisTarget: 'p2', activeCall: 1, callStates: ['done', 'active'],
+      ages: a2, delta: 2, fnLine: 'exec', codeLines: [FN.call, FN.exec],
+      receiptState: 'sent', receiptText: '回执已送达第 2 棒 · this 仍指向 p2',
+      status: ['hot', '正在改 p2.age'], stepLabel: '⑤ 第 2 次加法', scenarioLabel: label,
+      title: 'this->age += 2：p2.age 从 12 变成 14。',
+      desc: '第二次进入共享的 addAge，this 又指向 p2。所以这一棒继续改 p2.age：12 + 2 = 14。'
+    });
+
+    steps.push({
+      phase: 'return', thisTarget: 'p2', activeCall: 1, callStates: ['done', 'active'],
+      ages: a2, delta: 2, fnLine: 'ret', codeLines: [FN.call, FN.ret],
+      receiptState: 'live', receiptText: '*this = p2 本体（引用）',
+      status: ['run', '正在交回回执'], stepLabel: '⑥ 第 2 次 return *this', scenarioLabel: label,
+      title: '第二次 return *this：再次把 p2 本体交回。',
+      desc: '两棒结束，没有下一棒了。整个表达式的结果就是 p2 本体（引用），p2.age 此刻是 14。'
+    });
+
+    steps.push({
+      phase: 'done', thisTarget: 'p2', activeCall: 1, callStates: ['done', 'done'],
+      ages: a2, delta: 0, fnLine: null, codeLines: [FN.call],
+      receiptState: 'sent', receiptText: '整条链式调用返回：p2 本体（Person&）',
+      status: ['done', '链式调用完成'], stepLabel: '⑦ 链式调用完成', scenarioLabel: label,
+      title: '两棒都落在 p2 身上：10 → 12 → 14。',
+      desc: '<code>p2.addAge(2).addAge(2)</code> 全程只改了 p2 的 age，p1 还是 18。如果返回类型改成值 <code>Person</code>，第一棒交回的是拷贝，第二棒就加在拷贝上了——p2 只会到 12。'
+    });
+
+    return steps;
+  }
+
+  function renderTrackerCode() {
+    if (!T.codeEl) return;
+    var lines = TRACK_BASE.slice();
+    lines[FN.call] = S.callStmt;
+    T.codeEl.innerHTML = lines.map(function (line, i) {
+      return '<div class="code-line" data-line="' + i + '">' +
+        '<span class="ln" aria-hidden="true">' + (i + 1) + '</span>' +
+        '<span class="code-text">' + (highlightLine(line) || ' ') + '</span></div>';
+    }).join('');
+  }
+
+  function renderRibbon(step) {
+    if (!T.ribbon) return;
+    var sc = S.scenario;
+    if (!sc) {
+      T.ribbon.innerHTML = '<span class="ribbon-idle">点 p1 / p2 的卡片，或点右上角「看链式调用」</span>';
+      S.chipEls = [];
+      return;
+    }
+    var caller = sc === 'single-p1' ? 'p1' : 'p2';
+    var html = '<span class="expr-rec">' + caller + '</span>';
+    var states = step.callStates || [];
+    if (sc === 'chain') {
+      for (var i = 0; i < 2; i++) {
+        html += '<span class="call-chip" data-call="' + i + '" data-state="' + (states[i] || 'pending') + '">' +
+          '<span class="call-no" aria-hidden="true">' + (i + 1) + '</span>.addAge(2)</span>';
+      }
+    } else {
+      html += '<span class="call-chip" data-call="0" data-state="' + (states[0] || 'pending') + '">.addAge(2)</span>';
+    }
+    T.ribbon.innerHTML = html;
+    S.chipEls = $$('.call-chip', T.ribbon);
+  }
+
+  function syncAutoButton() {
+    if (!T.btnAuto) return;
+    var atEnd = !!(S.scenario && S.steps.length > 0 && S.index >= S.steps.length - 1);
+    T.btnAuto.setAttribute('aria-pressed', S.playing ? 'true' : 'false');
+    T.btnAuto.textContent = S.playing ? '❚❚ 暂停演示' : (atEnd ? '↻ 重播演示' : '▶ 自动演示');
+  }
+
+  function syncStepTrack(total) {
+    if (!T.stepTrack) return;
+    if (!S.scenario || !total) {
+      T.stepTrack.innerHTML = '<span class="track-empty">点一个对象后，这里会出现步骤圆点</span>';
+      return;
+    }
+    var buttons = $$('.step-seg', T.stepTrack);
+    if (buttons.length !== total) {
+      var dots = '';
+      for (var k = 1; k <= total; k++) {
+        dots += '<button type="button" class="step-seg" data-step="' + k + '" aria-label="跳到第 ' + k + ' 步：' + esc(stripHtml(S.steps[k].stepLabel)) + '">' + k + '</button>';
+      }
+      T.stepTrack.innerHTML = dots;
+      buttons = $$('.step-seg', T.stepTrack);
+    }
+    buttons.forEach(function (btn, idx) {
+      var k = idx + 1;
+      btn.classList.toggle('is-done', k < S.index);
+      btn.classList.toggle('is-current', k === S.index);
+      if (k === S.index) btn.setAttribute('aria-current', 'step');
+      else btn.removeAttribute('aria-current');
+      btn.setAttribute('aria-label', '跳到第 ' + k + ' 步：' + stripHtml(S.steps[k].stepLabel));
+    });
+  }
+
+  function renderTracker(step, opts) {
+    opts = opts || {};
+    step = step || IDLE_STEP;
+    S.cur = step;
+    var ages = step.ages || BASE_AGES;
+    var animate = !!opts.animate;
+
+    // 代码区：当前执行行高亮
+    if (T.codeEl) {
+      $$('.code-line', T.codeEl).forEach(function (el) {
+        var ln = Number(el.getAttribute('data-line'));
+        el.classList.toggle('is-current', (step.codeLines || []).indexOf(ln) !== -1);
+      });
+    }
+
+    // 调用表达式
+    renderRibbon(step);
+
+    // 两个对象卡片
+    ['p1', 'p2'].forEach(function (name) {
+      var card = T.cards[name];
+      var val = T.vals[name];
+      var dlt = T.deltas[name];
+      var hint = T.hints[name];
+      var active = step.thisTarget === name;
+
+      if (card) card.classList.toggle('is-active', active);
+
+      if (val) {
+        val.textContent = String(ages[name]);
+        val.classList.remove('is-pop');
+      }
+      if (dlt) {
+        dlt.classList.remove('is-show');
+        dlt.textContent = '';
+      }
+      if (hint) {
+        if (active) {
+          if (step.phase === 'exec') hint.textContent = 'this 正指向它 · age +2';
+          else if (step.phase === 'return') hint.textContent = 'return *this：交回它本体';
+          else if (step.phase === 'handoff') hint.textContent = '接棒：第 2 次调用仍指向它';
+          else if (step.phase === 'done') hint.textContent = '调用完成 · 它被改了 age';
+          else hint.textContent = 'this 指向它 · 正在调用';
+        } else {
+          hint.textContent = '点我 · 调用 addAge(2)';
+        }
+      }
+
+      // 数字弹跳与 +2 只在“向前播放”且有真实数值变化时触发
+      if (animate && step.phase === 'exec' && active) {
+        if (val) { void val.offsetWidth; val.classList.add('is-pop'); }
+        if (dlt) {
+          dlt.textContent = '+' + step.delta;
+          void dlt.offsetWidth;
+          dlt.classList.add('is-show');
+        }
+      }
+    });
+
+    // this 停靠标签
+    if (T.dock) T.dock.classList.toggle('is-live', !!step.thisTarget);
+    if (T.dockTarget) T.dockTarget.textContent = step.thisTarget || '?';
+
+    // 共享函数体的当前执行行
+    if (T.fnLines) {
+      ['sig', 'exec', 'ret'].forEach(function (k) {
+        if (T.fnLines[k]) T.fnLines[k].classList.toggle('is-active', step.fnLine === k);
+      });
+    }
+
+    // return 回执
+    if (T.receipt) {
+      T.receipt.setAttribute('data-state', step.receiptState || 'idle');
+      T.receipt.textContent = step.receiptText || '';
+    }
+
+    // 状态胶囊
+    if (T.status) {
+      T.status.setAttribute('data-tone', step.status[0]);
+      var statusText = T.status.querySelector('span');
+      if (statusText) statusText.textContent = step.status[1];
+    }
+
+    // 文字讲解
+    if (T.stepTitle) T.stepTitle.innerHTML = step.title;
+    if (T.stepDesc) T.stepDesc.innerHTML = step.desc;
+    if (T.scenarioLabel) T.scenarioLabel.textContent = step.scenarioLabel;
+
+    var total = S.steps.length ? S.steps.length - 1 : 0;
+    if (T.stepCount) {
+      T.stepCount.textContent = (S.scenario && S.index > 0 && total > 0) ? ('步骤 ' + pad2(S.index) + ' / ' + pad2(total)) : '准备就绪';
+    }
+
+    syncStepTrack(total);
+
+    // 控制按钮
+    var hasScenario = !!S.scenario && S.steps.length > 0;
+    // 步骤从 1 开始编号，0 是不可见的“准备步”：第 1 步时“上一步”必须禁用
+    if (T.btnPrev) T.btnPrev.disabled = !(hasScenario && S.index > 1);
+    if (T.btnNext) T.btnNext.disabled = !(hasScenario && S.index < total);
+    if (T.btnReset) T.btnReset.disabled = !hasScenario;
+    if (T.btnChain) T.btnChain.classList.toggle('is-current', S.scenario === 'chain');
+    if (T.chainLabel) T.chainLabel.textContent = S.scenario === 'chain' ? '重播链式调用' : '看链式调用';
+    syncAutoButton();
+
+    scheduleArrowDraw();
+  }
+
+  /* -------- 箭头：从 this 停靠牌指向当前对象卡片 -------- */
+  var arrowRaf = 0;
+
+  function scheduleArrowDraw() {
+    if (arrowRaf) cancelRaf(arrowRaf);
+    arrowRaf = raf(function () { arrowRaf = 0; drawArrow(); });
+  }
+
+  function hideWire() {
+    if (T.wire) T.wire.classList.remove('is-visible');
+  }
+
+  function drawArrow() {
+    if (!T.wire || !T.stage || !T.dock) return;
+    var step = S.cur || IDLE_STEP;
+    var target = step.thisTarget;
+    if (!target || !T.cards[target]) { hideWire(); return; }
+
+    var stageR = T.stage.getBoundingClientRect();
+    var dockR = T.dock.getBoundingClientRect();
+    var cardR = T.cards[target].getBoundingClientRect();
+    if (!stageR.width || !stageR.height || !dockR.width || !cardR.width) { hideWire(); return; }
+
+    var w = Math.round(stageR.width);
+    var h = Math.round(stageR.height);
+    T.wire.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+
+    // 起点：this 停靠牌上沿中点；终点：目标卡片下沿，略微探入卡内让箭头尖贴着卡片
+    var sx = dockR.left - stageR.left + dockR.width / 2;
+    var sy = dockR.top - stageR.top - 3;
+    var ex = cardR.left - stageR.left + cardR.width / 2;
+    var ey = cardR.bottom - stageR.top + 5;
+    var d;
+    if (sy - ey >= 22) {
+      var lift = Math.min(70, Math.max(22, (sy - ey) * 0.52));
+      d = 'M ' + round1(sx) + ' ' + round1(sy) +
+        ' C ' + round1(sx) + ' ' + round1(sy - lift) +
+        ', ' + round1(ex) + ' ' + round1(ey + lift) +
+        ', ' + round1(ex) + ' ' + round1(ey);
+    } else {
+      // 极端窄屏或缩放异常时的保底曲线：从侧面绕回目标卡片
+      var side = ex + (ex < w / 2 ? 1 : -1) * Math.min(70, cardR.width / 2 + 16);
+      d = 'M ' + round1(sx) + ' ' + round1(sy) +
+        ' C ' + round1(sx) + ' ' + round1(Math.min(sy, ey) - 26) +
+        ', ' + round1(side) + ' ' + round1(ey - 4) +
+        ', ' + round1(ex) + ' ' + round1(ey);
+    }
+    if (T.wireHalo) T.wireHalo.setAttribute('d', d);
+    if (T.wirePath) T.wirePath.setAttribute('d', d);
+    T.wire.classList.add('is-visible');
+  }
+
+  /* -------- return 回执飞行小球 -------- */
+  function removeFlyTokens() {
+    S.flyTimers.forEach(function (t) { window.clearTimeout(t); });
+    S.flyTimers = [];
+    if (T.stage) {
+      $$('.fly-token', T.stage).forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); });
+    }
+  }
+
+  function flyToken(fromEl, toEl, label) {
+    if (reduceMotion || !fromEl || !toEl || !T.stage) return;
+    var stageR = T.stage.getBoundingClientRect();
+    var a = fromEl.getBoundingClientRect();
+    var b = toEl.getBoundingClientRect();
+    if (!stageR.width || !stageR.height || !a.width || !b.width) return;
+    removeFlyTokens();
+    var ax = a.left - stageR.left + a.width / 2;
+    var ay = a.top - stageR.top + a.height / 2;
+    var bx = b.left - stageR.left + b.width / 2;
+    var by = b.top - stageR.top + b.height / 2;
+
+    var tok = document.createElement('span');
+    tok.className = 'fly-token';
+    tok.setAttribute('aria-hidden', 'true');
+    tok.textContent = label;
+    tok.style.left = round1(ax) + 'px';
+    tok.style.top = round1(ay) + 'px';
+    tok.style.transform = 'translate(-50%, -50%) scale(.86)';
+    T.stage.appendChild(tok);
+    void tok.offsetWidth;
+    raf(function () {
+      tok.style.transform = 'translate(calc(-50% + ' + round1(bx - ax) + 'px), calc(-50% + ' + round1(by - ay) + 'px)) scale(1) rotate(-3deg)';
+      tok.classList.add('is-gone');
+    });
+    S.flyTimers.push(window.setTimeout(function () {
+      if (tok.parentNode) tok.parentNode.removeChild(tok);
+    }, 1100));
+  }
+
+  function triggerFlight(step) {
+    if (reduceMotion || !step) return;
+    if (step.phase === 'return') {
+      flyToken(T.fnLines && T.fnLines.ret, T.receipt, '*this → ' + step.thisTarget);
+    } else if (step.phase === 'handoff' && S.scenario === 'chain') {
+      flyToken(T.receipt, S.chipEls[1], 'p2 本体 → 第 2 棒');
+    }
+  }
+
+  /* -------- 流程控制 -------- */
+  function clearAutoTimer() {
+    if (S.timer) { window.clearTimeout(S.timer); S.timer = null; }
+  }
+
+  function scheduleAuto(delay) {
+    clearAutoTimer();
+    S.timer = window.setTimeout(function () {
+      S.timer = null;
+      if (!S.playing) return;
+      if (S.scenario && S.index < S.steps.length - 1) goTo(S.index + 1, { animate: true });
+      else { S.playing = false; syncAutoButton(); }
+    }, delay);
+  }
+
+  function stopAuto() {
+    clearAutoTimer();
+    S.playing = false;
+    syncAutoButton();
+  }
+
+  function goTo(index, opts) {
+    opts = opts || {};
+    if (!S.scenario || !S.steps.length) return;
+    clearAutoTimer();
+    index = clamp(index, 0, S.steps.length - 1);
+    S.index = index;
+    if (!opts.animate) removeFlyTokens();
+    var step = S.steps[index];
+    renderTracker(step, { animate: !!opts.animate });
+    if (opts.animate) triggerFlight(step);
+    if (S.playing) {
+      if (index < S.steps.length - 1) scheduleAuto(STEP_DELAY[step.phase] || 900);
+      else { S.playing = false; syncAutoButton(); }
+    }
+  }
+
+  function startScenario(sc) {
+    clearAutoTimer();
+    removeFlyTokens();
+    S.scenario = sc;
+    S.steps = sc === 'chain' ? makeChainSteps() : makeSingleSteps(sc === 'single-p1' ? 'p1' : 'p2');
+    S.index = 0;
+    S.playing = true;
+    if (sc === 'chain') {
+      S.callStmt = '    p2.addAge(2).addAge(2);  // 链式调用：连加两次';
+    } else {
+      var c = sc === 'single-p1' ? 'p1' : 'p2';
+      S.callStmt = '    ' + c + '.addAge(2);         // this 指向 ' + c;
+    }
+    renderTrackerCode();
+    goTo(1, { animate: true });
+  }
+
+  function resetTracker() {
+    stopAuto();
+    removeFlyTokens();
+    clearAutoTimer();
+    S.scenario = null;
+    S.steps = [];
+    S.index = 0;
+    S.callStmt = CALL_IDLE;
+    S.chipEls = [];
+    S.cur = IDLE_STEP;
+    renderTrackerCode();
+    renderTracker(IDLE_STEP, { animate: false });
+  }
+
+  function onAutoClick() {
+    if (S.playing) {
+      stopAuto();
+      return;
+    }
+    if (!S.scenario) { startScenario('chain'); return; }
+    if (S.index >= S.steps.length - 1 || S.index === 0) {
+      S.playing = true;
+      goTo(1, { animate: true });
+    } else {
+      S.playing = true;
+      syncAutoButton();
+      scheduleAuto(STEP_DELAY[S.steps[S.index].phase] || 900);
+    }
+  }
+
+  function initTracker() {
+    cacheTrackerDom();
+    if (!T.stage || !T.codeEl) return;
+
+    S.cur = IDLE_STEP;
+    renderTrackerCode();
+    renderTracker(IDLE_STEP, { animate: false });
+
+    ['p1', 'p2'].forEach(function (name) {
+      if (T.cards[name]) {
+        T.cards[name].addEventListener('click', function () { startScenario('single-' + name); });
+      }
+    });
+    if (T.btnChain) T.btnChain.addEventListener('click', function () { startScenario('chain'); });
+    if (T.btnNext) T.btnNext.addEventListener('click', function () {
+      if (!S.scenario) return;
+      stopAuto();
+      goTo(S.index + 1, { animate: true });
+    });
+    if (T.btnPrev) T.btnPrev.addEventListener('click', function () {
+      if (!S.scenario) return;
+      stopAuto();
+      goTo(S.index - 1, { animate: false });
+    });
+    if (T.btnReset) T.btnReset.addEventListener('click', resetTracker);
+    if (T.btnAuto) T.btnAuto.addEventListener('click', onAutoClick);
+    if (T.stepTrack) T.stepTrack.addEventListener('click', function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('.step-seg') : null;
+      if (!btn) return;
+      stopAuto();
+      goTo(Number(btn.getAttribute('data-step')), { animate: false });
+    });
+    if (T.lab) T.lab.addEventListener('keydown', function (ev) {
+      if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      var tag = ev.target && ev.target.tagName ? ev.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (ev.key === 'ArrowRight') {
+        if (!S.scenario) { startScenario('single-p2'); }
+        else if (S.index < S.steps.length - 1) {
+          ev.preventDefault();
+          stopAuto();
+          goTo(S.index + 1, { animate: true });
+        }
+      } else if (ev.key === 'ArrowLeft') {
+        if (S.scenario && S.index > 1) {
+          ev.preventDefault();
+          stopAuto();
+          goTo(S.index - 1, { animate: false });
+        }
+      }
+    });
+
+    window.addEventListener('resize', scheduleArrowDraw);
+    window.addEventListener('scroll', scheduleArrowDraw, { passive: true });
+    // 首次布局完成后再画一次，避免字体/布局切换造成的尺寸偏差
+    window.setTimeout(scheduleArrowDraw, 240);
+  }
+
+  /* ------------------------------------------------------------
+     04 · 同名遮蔽实验
+     ------------------------------------------------------------ */
+  function initShadow() {
+    var stage = document.getElementById('shadowStage');
+    var codeEl = document.getElementById('shadowCode');
+    var out = document.getElementById('shadowOut');
+    var outNote = document.getElementById('shadowOutNote');
+    var memberVal = document.getElementById('shadowMemberVal');
+    var memberTag = document.getElementById('shadowMemberTag');
+    var memberNote = document.getElementById('shadowMemberNote');
+    var buttons = $$('.seg-btn[data-shadow]');
+    if (!stage || !codeEl) return;
+
+    function paint(mode) {
+      stage.setAttribute('data-mode', mode);
+      buttons.forEach(function (b) {
+        var on = b.getAttribute('data-shadow') === mode;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      var src = mode === 'on' ? SOURCES.srcShadowOn : SOURCES.srcShadowOff;
+      renderCode(codeEl, src, function (line) { return /age\s*=\s*age/.test(line); });
+      if (mode === 'on') {
+        if (memberVal) memberVal.textContent = '18';
+        if (memberTag) memberTag.textContent = '已赋值 · 18 进来了';
+        if (memberNote) memberNote.textContent = 'this->age 才是 p1 的成员，赋值成功';
+        if (out) out.textContent = 'p1.age = 18';
+        if (outNote) outNote.textContent = 'this 指向 p1，18 落进成员变量；运行后输出 18。';
+      } else {
+        if (memberVal) memberVal.textContent = '?';
+        if (memberTag) memberTag.textContent = '未初始化 · 没人给它赋值';
+        if (memberNote) memberNote.textContent = '没有 this->，18 没有进到这里';
+        if (out) out.textContent = 'p1.age = -858993460（VS 里看到的垃圾值）';
+        if (outNote) outNote.textContent = '未初始化的内存里本来是什么，读出来就是什么。这是未定义行为，换个环境数字还会变（本机 g++ 实测读到 0）。';
+      }
+    }
+
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () { paint(b.getAttribute('data-shadow')); });
+    });
+    paint('off');
+  }
+
+  /* ------------------------------------------------------------
+     05 · 值返回对比实验
+     ------------------------------------------------------------ */
+  function initValueLab() {
+    var lab = document.getElementById('valueLab');
+    if (!lab) return;
+    var buttons = $$('.seg-btn[data-value]', lab);
+    var panes = $$('.value-pane', lab);
+
+    function paint(mode) {
+      buttons.forEach(function (b) {
+        var on = b.getAttribute('data-value') === mode;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      panes.forEach(function (p) { p.hidden = p.getAttribute('data-mode') !== mode; });
+    }
+
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () { paint(b.getAttribute('data-value')); });
+    });
+    paint('ref');
+  }
+
+  /* ------------------------------------------------------------
+     06 · 小测（5 题，选错可重试，选对后讲解并锁定）
+     ------------------------------------------------------------ */
+  var QUIZ = [
+    {
+      q: '执行 <code>p1.addAge(2)</code> 时，函数里的 <code>this</code> 指向谁？',
+      options: [
+        {
+          text: '<code>p1</code>',
+          correct: true,
+          right: '<strong>对！谁调用，就指向谁。</strong>这次是 p1 调用 addAge，所以 this 指向 p1——改的也是 p1 的 age。'
+        },
+        {
+          text: '<code>p2</code>',
+          why: '<strong>p2 没有参与这次调用。</strong>this 不会随便指向另一个对象，它只认此刻的调用者。'
+        },
+        {
+          text: '<code>addAge</code> 这个函数本身',
+          why: '<strong>this 指向的是对象，不是函数。</strong>成员函数只有一份，this 的作用恰恰是分辨“这一次是哪个对象在调用它”。'
+        },
+        {
+          text: '调用结束后产生的临时副本',
+          why: '<strong>临时副本是“值返回”时才会出现的东西。</strong>而 this 在进入函数时就已经指向调用者本体了，不会等到调用结束。'
+        }
+      ]
+    },
+    {
+      q: '关于 <code>this</code>，下面哪种说法是正确的？',
+      options: [
+        {
+          text: '每个对象里都存着一根 this 指针，所以对象会变大',
+          why: '<strong>this 不是对象的数据成员。</strong>它隐含在每个非静态成员函数里，不会占对象的内存；对象里只存自己的成员变量（以及虚函数表指针等）。'
+        },
+        {
+          text: '每个非静态成员函数都隐含 this，不用定义、不用传参',
+          correct: true,
+          right: '<strong>对！</strong>this 是关键字，进入非静态成员函数就自动就位；构造函数里同样能用，而静态成员函数没有 this。'
+        },
+        {
+          text: '只有构造函数里才有 this',
+          why: '<strong>构造函数只是最常用的场合之一。</strong>普通成员函数 addAge 里一样有 this——它在每个非静态成员函数里都存在。'
+        },
+        {
+          text: '得先写一句 <code>Person* this;</code> 才能使用',
+          why: '<strong>this 是关键字，不是你自己声明的变量。</strong>它由编译器自动提供，不需要也不能手动定义；不用声明、不用传参，直接用就好。'
+        }
+      ]
+    },
+    {
+      q: '执行 <code>Person p1(18);</code> 后，<code>p1.age</code> 的值是？<br><code>Person(int age) { age = age; }</code>',
+      options: [
+        {
+          text: '一定是 18',
+          why: '<strong>不一定哦。</strong>形参 age 确实拿到了 18，但 <code>age = age;</code> 左右两边都是形参自己，成员变量一直没被赋值。'
+        },
+        {
+          text: '一定是 0',
+          why: '<strong>成员变量不会自动清零。</strong>没有初始化的 int 成员里是内存中原本残留的内容，是什么都有可能，0 只是碰巧可能出现的值。'
+        },
+        {
+          text: '未初始化，读到的是垃圾值',
+          correct: true,
+          right: '<strong>对！</strong>成员 age 从未被赋值，读它属于未定义行为：老师在 VS 里看到 -858993460，本机 g++ 实测读到 0，数字会随环境变，唯一确定的是——它不是 18。'
+        },
+        {
+          text: '一定编译报错，程序跑不起来',
+          why: '<strong>语法本身没有错，所以能编译通过。</strong><code>age = age;</code> 是合法的赋值，错在语义：它把形参赋给了自己，没碰成员变量。'
+        }
+      ]
+    },
+    {
+      q: '<code>Person&amp; addAge(Person &amp;p) { this-&gt;age += p.age; return ___; }</code> 横线处应该填？',
+      options: [
+        {
+          text: '<code>this</code>',
+          why: '<strong>类型对不上。</strong>this 是 <code>Person*</code>（指针），而这里要返回 <code>Person&amp;</code>（引用），不能直接返回指针。'
+        },
+        {
+          text: '<code>*this</code>',
+          correct: true,
+          right: '<strong>对！</strong>*this 是对 this 解引用，得到调用者对象本身；按引用返回它，交回的就是 p2 本人，后面的 .addAge(p1) 才能接着加在 p2 上。'
+        },
+        {
+          text: '<code>p</code>',
+          why: '<strong>返回 p 就把接力棒交给了 p1。</strong>第一棒后 p2 到 20；下一棒变成在 p1 自身上加：p1 的 10 → 20 → 40，而 p2 停在 20。最终 p2.age 不是 40。'
+        },
+        {
+          text: '<code>Person(age)</code>（临时对象）',
+          why: '<strong>临时对象不是 p2 本人。</strong>它活不过这一条完整表达式，而且不能绑定到非常量引用 Person&amp;（这样写编译都过不了），更不是链式调用想要的结果。'
+        }
+      ]
+    },
+    {
+      q: '把返回类型 <code>Person&amp;</code> 改成 <code>Person</code> 后，<code>p1</code>、<code>p2</code> 都从 10 开始，仍执行 <code>p2.addAge(p1).addAge(p1).addAge(p1);</code>，最后 <code>p2.age</code> 是？',
+      options: [
+        {
+          text: '40',
+          why: '<strong>40 是“返回引用”时的结果。</strong>改成值返回后，第一棒结束交回的是副本，后两棒并没有继续加在 p2 身上。'
+        },
+        {
+          text: '30',
+          why: '<strong>第二次加法的 20 → 30 落在副本 A 身上，不是 p2。</strong>三次调用里只有第一棒改到了 p2：10 → 20。'
+        },
+        {
+          text: '20',
+          correct: true,
+          right: '<strong>对！</strong>第一次调用把 p2 从 10 加到 20，然后返回 p2 的拷贝；第二、三次加在副本上（20→30→40），p2 本体停在 20。'
+        },
+        {
+          text: '10',
+          why: '<strong>第一棒其实改到了 p2。</strong>第一次调用是直接在 p2 上执行的，10 → 20；只是交回副本之后，p2 才不再被修改。'
+        }
+      ]
+    }
+  ];
+
+  function initQuiz() {
+    var list = document.getElementById('quizList');
+    var scoreEl = document.getElementById('quizScore');
+    var bar = document.getElementById('quizBar');
+    var result = document.getElementById('quizResult');
+    var seal = document.getElementById('resultSeal');
+    var resTitle = document.getElementById('resultTitle');
+    var resCopy = document.getElementById('resultCopy');
+    var retry = document.getElementById('btnRetry');
+    if (!list) return;
+
+    var state = QUIZ.map(function () {
+      return { solved: false, wrong: {}, attempts: 0, feedback: null };
+    });
+    var totalAttempts = 0;
+
+    function updateMeter() {
+      var solved = state.filter(function (s) { return s.solved; }).length;
+      if (scoreEl) scoreEl.textContent = solved + ' / ' + QUIZ.length;
+      if (bar) bar.style.width = (solved / QUIZ.length * 100) + '%';
+      return solved;
+    }
+
+    function render() {
+      list.innerHTML = '';
+      QUIZ.forEach(function (item, qi) {
+        var st = state[qi];
+        var card = document.createElement('article');
+        card.className = 'quiz-card' + (st.solved ? ' is-solved' : '');
+        card.setAttribute('aria-labelledby', 'quizQ' + qi);
+
+        var head = document.createElement('div');
+        head.className = 'quiz-head';
+        head.innerHTML = '<span class="quiz-index" aria-hidden="true">Q' + (qi + 1) + '</span>' +
+          '<p class="quiz-question" id="quizQ' + qi + '">' + item.q + '</p>' +
+          '<span class="quiz-status">' + (st.solved ? '✓ 已答对' : '待作答') + '</span>';
+        card.appendChild(head);
+
+        var opts = document.createElement('div');
+        opts.className = 'quiz-options';
+        item.options.forEach(function (opt, oi) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'option';
+          btn.setAttribute('data-q', qi);
+          btn.setAttribute('data-o', oi);
+          var letter = 'ABCD'.charAt(oi);
+          var markedWrong = !!st.wrong[oi];
+          var showCorrect = st.solved && opt.correct;
+          if (markedWrong) btn.classList.add('is-wrong');
+          if (showCorrect) btn.classList.add('is-correct');
+          if (st.solved) {
+            btn.disabled = true;
+            if (!opt.correct) btn.classList.add('is-locked');
+          } else if (markedWrong) {
+            btn.disabled = true;
+          }
+          btn.setAttribute('aria-label', letter + '：' + stripHtml(opt.text) + (markedWrong ? '（已选错）' : ''));
+          btn.innerHTML = '<span class="option-key" aria-hidden="true">' + letter + '</span>' +
+            '<span class="option-body">' + opt.text + '</span>' +
+            '<span class="option-mark" aria-hidden="true"></span>';
+          opts.appendChild(btn);
+        });
+        card.appendChild(opts);
+
+        if (st.feedback) {
+          var fb = document.createElement('div');
+          var isRight = st.feedback.type === 'correct';
+          fb.className = 'quiz-feedback ' + (isRight ? 'is-correct' : 'is-wrong');
+          fb.setAttribute('role', 'status');
+          var chosen = item.options[st.feedback.oi];
+          if (isRight) {
+            fb.innerHTML = '<span class="feedback-tag" aria-hidden="true">✓ 答对了</span><p>' + chosen.right + '</p>';
+          } else {
+            var hint;
+            if (st.attempts === 1) hint = '再想想：这道题只有一个正确选项，换一个试试。';
+            else if (st.attempts === 2) hint = '别急，把题干再读一遍，想想 this 此刻正指着谁。';
+            else hint = '已经排除了几个错项，剩下的一定是正确答案啦。';
+            fb.innerHTML = '<span class="feedback-tag" aria-hidden="true">✕ 还差一点</span><p>' + chosen.why + '</p><p class="feedback-hint">' + hint + '</p>';
+          }
+          card.appendChild(fb);
+        }
+
+        list.appendChild(card);
+      });
+    }
+
+    function focusEl(el) {
+      if (!el) return;
+      try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) {} }
+    }
+
+    function showResult() {
+      var firstTry = state.filter(function (st) { return st.solved && st.attempts === 1; }).length;
+      var wrongPicks = totalAttempts - QUIZ.length;
+      var title;
+      if (firstTry === QUIZ.length) title = '一次全对，this 已经认准你了。';
+      else if (firstTry >= 3) title = '全过关！错过的题，再看一眼解释就更稳了。';
+      else title = '五题都拿下了。回头把追踪器再点两遍，手感就回来了。';
+      if (resTitle) resTitle.textContent = title;
+      if (resCopy) {
+        resCopy.textContent = '首答正确 ' + firstTry + ' / ' + QUIZ.length + ' · 共点了 ' + totalAttempts + ' 次选项，其中 ' + wrongPicks + ' 次选错。' +
+          (firstTry === QUIZ.length
+            ? '聚光灯、包裹、原件与接力棒，你都分清了。'
+            : '错题不是坏事：每一次选错，都已经把对应的误解讲给你听了。');
+      }
+      if (seal) seal.textContent = QUIZ.length + '/' + QUIZ.length;
+      if (result) result.hidden = false;
+    }
+
+    list.addEventListener('click', function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('.option') : null;
+      if (!btn || btn.disabled) return;
+      var qi = Number(btn.getAttribute('data-q'));
+      var oi = Number(btn.getAttribute('data-o'));
+      var st = state[qi];
+      var item = QUIZ[qi];
+      if (!st || !item || st.solved || st.wrong[oi]) return;
+
+      var opt = item.options[oi];
+      st.attempts += 1;
+      totalAttempts += 1;
+      if (opt.correct) {
+        st.solved = true;
+        st.feedback = { type: 'correct', oi: oi };
+      } else {
+        st.wrong[oi] = true;
+        st.feedback = { type: 'wrong', oi: oi };
+      }
+
+      render();
+      updateMeter();
+
+      var solvedCount = state.filter(function (s) { return s.solved; }).length;
+      if (solvedCount === QUIZ.length) {
+        showResult();
+        if (result) {
+          result.setAttribute('tabindex', '-1');
+          focusEl(result);
+        }
+        return;
+      }
+
+      var card = list.children[qi];
+      if (!card) return;
+      if (opt.correct) {
+        var fb = card.querySelector('.quiz-feedback');
+        if (fb) { fb.setAttribute('tabindex', '-1'); focusEl(fb); }
+      } else {
+        focusEl(card.querySelector('.option:not(:disabled)'));
+      }
+    });
+
+    if (retry) {
+      retry.addEventListener('click', function () {
+        state.forEach(function (st) { st.solved = false; st.wrong = {}; st.attempts = 0; st.feedback = null; });
+        totalAttempts = 0;
+        if (result) result.hidden = true;
+        render();
+        updateMeter();
+        focusEl(list.querySelector('.option'));
+      });
+    }
+
+    render();
+    updateMeter();
+  }
+
+  /* ------------------------------------------------------------
+     07 · 页眉进度条与目录高亮
+     ------------------------------------------------------------ */
+  function initScrollUI() {
+    var bar = document.getElementById('progressBar');
+    var links = $$('.chapter-nav .nav-link');
+    var sections = [];
+    links.forEach(function (a) {
+      var href = a.getAttribute('href') || '';
+      if (href.charAt(0) === '#') {
+        var sec = document.getElementById(href.slice(1));
+        if (sec) sections.push(sec);
+      }
+    });
+    var ticking = false;
+
+    function update() {
+      ticking = false;
+      var doc = document.documentElement;
+      var y = window.pageYOffset || doc.scrollTop || (document.body ? document.body.scrollTop : 0) || 0;
+      var max = Math.max(0, (doc.scrollHeight || 0) - window.innerHeight);
+      if (bar) bar.style.width = (max > 0 ? clamp((y / max) * 100, 0, 100) : 0).toFixed(2) + '%';
+
+      var currentId = '';
+      var probe = window.innerHeight * 0.42;
+      sections.forEach(function (sec) {
+        if (sec.getBoundingClientRect().top <= probe) currentId = sec.id;
+      });
+      links.forEach(function (a) {
+        var on = !!currentId && a.getAttribute('href') === '#' + currentId;
+        a.classList.toggle('is-active', on);
+        if (on) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
+    }
+
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      raf(update);
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
+  }
+
+  /* ------------------------------------------------------------
+     启动（脚本位于 body 末尾，DOM 此时已就绪）
+     ------------------------------------------------------------ */
+  function boot() {
+    initTracker();
+    initShadow();
+    initValueLab();
+    initQuiz();
+    initScrollUI();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+
+</script>
+</body>
+</html>

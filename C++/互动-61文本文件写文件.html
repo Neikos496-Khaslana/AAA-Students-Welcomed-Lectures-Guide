@@ -1,0 +1,2049 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>程序会停，文件会记得｜C++ 第 61 课 · 文本文件写文件</title>
+<meta name="description" content="给零基础初学者的 C++ 文件写操作互动课：用文件流水线看懂 ofstream、open、<<、close，以及覆盖写与追加写的差别。单文件离线可用。">
+<style>
+/* ============================================================
+   01 · 纸张、油墨与基础排版
+   ============================================================ */
+:root{
+  --paper:#f3eddf;
+  --paper-soft:#faf6eb;
+  --paper-deep:#e8dfcd;
+  --card:#fffaf0;
+  --white:#fffdf7;
+  --ink:#142b25;
+  --ink-2:#2d453c;
+  --muted:#59695f;
+  --line:rgba(20,43,37,.14);
+  --line-strong:rgba(20,43,37,.29);
+  --pine:#123e35;
+  --pine-deep:#0b2a24;
+  --pine-mid:#1f5a4b;
+  --leaf:#2e8b72;
+  --mint:#d9e8db;
+  --mint-soft:#edf4e9;
+  --red:#e25a3a;
+  --red-deep:#9f3724;
+  --blush:#f8ddd0;
+  --gold:#f2c34d;
+  --gold-soft:#fae9b8;
+  --sky:#a9d2d8;
+  --sky-soft:#e4f1f2;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"Cascadia Code","JetBrains Mono","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --shadow-sm:4px 5px 0 var(--ink);
+  --shadow-md:7px 8px 0 var(--ink);
+  --header-h:68px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 18px);-webkit-text-size-adjust:100%;}
+body{
+  margin:0;background-color:var(--paper);color:var(--ink);
+  background-image:radial-gradient(rgba(20,43,37,.065) .7px,transparent .7px);
+  background-size:18px 18px;
+  font-family:var(--font-body);font-size:16px;line-height:1.75;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:clip;
+}
+h1,h2,h3,h4,p,figure,blockquote,ol,ul,fieldset{margin:0;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+ol,ul{padding:0;list-style:none;}
+fieldset{border:0;padding:0;min-width:0;}
+a{color:inherit;}
+button,input,textarea{font:inherit;color:inherit;}
+button{cursor:pointer;}
+svg{display:block;max-width:100%;}
+[hidden]{display:none !important;}
+::selection{background:var(--red);color:var(--white);}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px;border-radius:6px;}
+.sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.wrap{width:min(1160px,calc(100% - 48px));margin-inline:auto;}
+p code,li code,.analogy code,.quiz-feedback code,.lab-view-note code,.path-note code{
+  font-family:var(--font-mono);font-size:.87em;background:rgba(20,43,37,.08);color:var(--pine-deep);
+  padding:.08em .36em;border-radius:5px;overflow-wrap:anywhere;white-space:normal;
+}
+.skip-link{position:fixed;left:14px;top:-80px;z-index:1000;background:var(--ink);color:var(--cream,#fff9ec);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+
+/* ============================================================
+   02 · 阅读进度、顶部导航
+   ============================================================ */
+.scroll-progress{position:fixed;inset:0 0 auto 0;height:3px;background:rgba(20,43,37,.08);z-index:600;pointer-events:none;}
+#progressBar{display:block;width:0;height:100%;background:linear-gradient(90deg,var(--red),var(--gold));border-radius:0 4px 4px 0;transition:width .08s linear;}
+.site-header{position:sticky;top:0;z-index:500;background:rgba(243,237,223,.92);-webkit-backdrop-filter:blur(13px);backdrop-filter:blur(13px);border-bottom:1px solid var(--line);}
+.nav-shell{width:min(1220px,calc(100% - 40px));min-height:var(--header-h);margin-inline:auto;display:flex;align-items:center;gap:16px;}
+.brand{display:inline-flex;align-items:center;gap:11px;flex:0 0 auto;color:var(--ink);text-decoration:none;}
+.brand-badge{position:relative;width:40px;height:40px;flex:0 0 auto;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:10px;background:var(--pine);color:var(--gold);box-shadow:2px 3px 0 var(--ink);font-family:var(--font-mono);font-size:15px;font-weight:800;letter-spacing:-.02em;transform:rotate(-3deg);}
+.brand-badge::after{content:"";position:absolute;right:-1px;top:-1px;width:11px;height:11px;background:var(--red);border-left:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);border-radius:0 8px 0 6px;}
+.brand-text{display:flex;flex-direction:column;gap:3px;line-height:1.1;}
+.brand-text strong{font-size:15.5px;font-weight:800;letter-spacing:.07em;white-space:nowrap;}
+.brand-text small{font-family:var(--font-mono);font-size:8px;font-weight:600;letter-spacing:.13em;color:var(--muted);white-space:nowrap;}
+.chapter-nav{margin-left:auto;display:flex;align-items:center;gap:2px;}
+.nav-link{display:inline-flex;align-items:center;padding:8px 10px;border-radius:999px;text-decoration:none;color:var(--ink-2);font-size:12.8px;font-weight:650;white-space:nowrap;transition:background .2s,color .2s;}
+.nav-link:hover{background:rgba(20,43,37,.07);}
+.nav-link.is-active{background:var(--ink);color:var(--paper-soft);}
+.header-tag{flex:0 0 auto;display:inline-flex;align-items:center;padding:6px 10px;border:1px solid var(--line-strong);border-radius:999px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.11em;color:var(--muted);white-space:nowrap;}
+
+/* ============================================================
+   03 · HERO：纸面主视觉
+   ============================================================ */
+.hero{position:relative;overflow:clip;padding:clamp(36px,5.6vw,72px) 0 clamp(48px,6.5vw,84px);}
+.hero::after{content:"<<";position:absolute;left:-18px;bottom:-190px;z-index:0;font-family:var(--font-mono);font-size:clamp(260px,42vw,560px);font-weight:800;line-height:1;letter-spacing:-.12em;color:transparent;-webkit-text-stroke:1px rgba(20,43,37,.07);pointer-events:none;user-select:none;white-space:nowrap;}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);align-items:center;gap:clamp(22px,4vw,54px);}
+.hero-copy{min-width:0;}
+.hero-kicker{display:inline-flex;align-items:stretch;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--card);font-size:12px;font-weight:700;box-shadow:2px 3px 0 var(--ink);animation:riseIn .65s both;}
+.kicker-lesson{display:inline-flex;align-items:center;padding:6px 11px;background:var(--red);color:var(--white);font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;white-space:nowrap;}
+.kicker-text{display:inline-flex;align-items:center;padding:6px 13px 6px 11px;color:var(--pine);letter-spacing:.03em;white-space:nowrap;}
+.hero h1{margin-top:22px;font-size:clamp(46px,7.3vw,94px);font-weight:900;line-height:1.08;letter-spacing:-.055em;animation:riseIn .7s .06s both;}
+.hero-em{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.hero-em::after{content:"";position:absolute;z-index:-1;left:-4px;right:-5px;bottom:.07em;height:.29em;border-radius:3px;background:var(--gold);transform:rotate(-1.1deg);}
+.title-dot{color:var(--red);}
+.hero-lead{margin-top:24px;max-width:545px;font-size:clamp(15.5px,1.35vw,17.5px);line-height:1.9;color:var(--ink-2);animation:riseIn .7s .12s both;}
+.hero-lead strong{color:var(--ink);font-weight:750;}
+.hero-lead code{font-family:var(--font-mono);font-size:.91em;font-weight:700;background:rgba(20,43,37,.08);padding:.07em .35em;border-radius:5px;white-space:nowrap;}
+.hero-actions{margin-top:25px;display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;animation:riseIn .7s .18s both;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:10px 20px;border:1.5px solid var(--ink);border-radius:999px;font-size:14px;font-weight:750;line-height:1.4;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background .2s,color .2s,opacity .2s;}
+.btn-ink{background:var(--ink);color:var(--cream,#fff9ec);box-shadow:4px 5px 0 var(--red);}
+.btn-ink:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--red);}
+.btn-ink .arrow{display:inline-block;transition:transform .2s;}
+.btn-ink:hover .arrow{transform:translateY(2px);}
+.btn-quiet{display:inline-flex;align-items:center;gap:7px;min-height:46px;padding:9px 5px;border-bottom:1.5px solid var(--ink);border-radius:0;text-decoration:none;font-size:14px;font-weight:750;color:var(--ink);transition:color .2s,border-color .2s;}
+.btn-quiet:hover{color:var(--red-deep);border-color:var(--red);}
+.hero-meta{margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font-size:12px;font-weight:650;letter-spacing:.02em;color:var(--muted);animation:riseIn .7s .24s both;}
+.hero-meta li{display:inline-flex;align-items:center;}
+.hero-meta li + li::before{content:"✦";margin:0 10px;font-size:8px;color:var(--red);}
+.hero-art{position:relative;min-width:0;width:100%;max-width:535px;justify-self:end;animation:riseIn .9s .12s both;}
+.hero-svg{width:100%;height:auto;overflow:visible;filter:drop-shadow(0 20px 30px rgba(10,36,30,.15));}
+.hero-svg text{font-family:var(--font-body);}
+.hero-svg .ha-mono{font-family:var(--font-mono);}
+.hero-svg .ha-label{letter-spacing:.04em;}
+.hero-svg .ha-float{animation:heroBob 6.2s ease-in-out infinite;}
+.hero-svg .ha-float--late{animation-delay:-2.7s;}
+
+/* ============================================================
+   04 · 通用 SECTION、眉题、强调
+   ============================================================ */
+.section{position:relative;padding:clamp(62px,7.8vw,102px) 0;}
+.section-head{max-width:800px;margin-bottom:clamp(28px,3.6vw,44px);}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:11.5px;font-weight:700;letter-spacing:.085em;color:var(--pine-mid);}
+.eyebrow-no{display:inline-grid;place-items:center;min-width:31px;height:23px;padding:0 7px;border-radius:6px;background:var(--ink);color:var(--gold);font-family:var(--font-mono);font-size:10px;letter-spacing:.04em;line-height:1;transform:rotate(-2deg);}
+.section-title{margin-top:15px;font-size:clamp(30px,4vw,48px);font-weight:850;line-height:1.27;letter-spacing:-.025em;}
+.hl{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.hl::after{content:"";position:absolute;z-index:-1;left:-3px;right:-4px;bottom:.04em;height:.31em;border-radius:3px;background:var(--gold);transform:rotate(-1deg);}
+.section-lede{margin-top:15px;max-width:700px;font-size:clamp(15px,1.3vw,16.8px);line-height:1.92;color:var(--muted);}
+.section-lede strong{color:var(--ink);font-weight:750;}
+.analogy{position:relative;margin-top:24px;padding:18px 19px 17px 20px;border:1.5px dashed var(--line-strong);border-radius:16px;background:var(--gold-soft);}
+.analogy-label{display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:3px 9px;border-radius:999px;background:var(--ink);color:var(--gold);font-size:10.5px;font-weight:700;letter-spacing:.07em;line-height:1.6;}
+.analogy p{font-size:14.2px;line-height:1.88;color:var(--ink);}
+.analogy p strong{font-weight:800;}
+.analogy code{background:rgba(255,253,247,.7);}
+
+/* ============================================================
+   05 · 01 为什么写文件
+   ============================================================ */
+.why-grid{display:grid;grid-template-columns:minmax(0,.93fr) minmax(0,1.07fr);gap:24px;align-items:stretch;}
+.why-story{position:relative;overflow:hidden;display:flex;flex-direction:column;padding:clamp(24px,3vw,36px) clamp(22px,2.9vw,36px) clamp(24px,3vw,32px) clamp(30px,3.5vw,44px);border:1.5px solid var(--ink);border-radius:22px;background:var(--card);box-shadow:var(--shadow-sm);}
+.why-story::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:repeating-linear-gradient(180deg,var(--red) 0 15px,var(--gold) 15px 30px);border-right:1.5px solid var(--ink);}
+.story-kicker{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--red-deep);}
+.story-kicker::before{content:"";width:19px;height:2px;background:currentColor;}
+.why-story h3{margin-top:12px;font-size:clamp(25px,2.6vw,34px);font-weight:850;line-height:1.4;letter-spacing:-.02em;}
+.why-story > p{margin-top:15px;font-size:15px;line-height:1.92;color:var(--ink-2);}
+.why-story .analogy{margin-top:auto;}
+.two-worlds{display:grid;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);align-items:stretch;min-width:0;}
+.world{position:relative;display:flex;flex-direction:column;min-width:0;padding:20px 18px 18px;border-radius:20px;}
+.world--ram{overflow:hidden;background:var(--pine);color:#f8f2e5;border:1.5px solid var(--ink);box-shadow:var(--shadow-sm);}
+.world--ram::before{content:"";position:absolute;right:-55px;bottom:-58px;width:155px;height:155px;border-radius:50%;border:1px dashed rgba(255,249,236,.17);pointer-events:none;}
+.world--ram::after{content:"";position:absolute;left:-35px;top:-42px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(242,195,77,.2),transparent 68%);pointer-events:none;}
+.world--ram > *{position:relative;z-index:1;}
+.world--file{background:var(--white);border:1.5px solid var(--ink);box-shadow:var(--shadow-sm);}
+.world-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px 7px;font-family:var(--font-mono);font-size:9.3px;font-weight:700;letter-spacing:.06em;}
+.world--ram .world-head{color:var(--gold);}
+.world--file .world-head{color:var(--red-deep);}
+.world-signal{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-body);font-size:9.5px;font-weight:600;letter-spacing:.02em;color:rgba(255,249,236,.7);}
+.world-signal i{display:block;width:5px;height:5px;border-radius:50%;background:#86d6ad;box-shadow:0 0 0 3px rgba(134,214,173,.14);animation:pulse 2.2s ease-in-out infinite;}
+.world h3{margin-top:13px;font-size:clamp(22px,2.1vw,28px);font-weight:850;line-height:1.35;letter-spacing:-.02em;}
+.world--ram h3{color:#fff9ec;}
+.world-rows{margin-top:13px;display:flex;flex-direction:column;gap:6px;}
+.world-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;font-size:13px;line-height:1.65;}
+.world-row b{font-weight:700;}
+.world--ram .world-row{background:rgba(255,249,236,.075);border:1px solid rgba(255,249,236,.13);color:rgba(255,249,236,.68);}
+.world--ram .world-row b{color:#fff9ec;}
+.world--file .world-row{background:var(--paper-soft);border:1px solid var(--line);color:var(--muted);}
+.world--file .world-row b{color:var(--ink);}
+.world-end{margin-top:14px;border-radius:9px;padding:9px 10px;font-size:11.5px;font-weight:700;line-height:1.55;}
+.world-end--ram{display:flex;flex-direction:column;gap:1px;background:rgba(226,90,58,.24);border:1px solid rgba(226,90,58,.38);color:#ffd9cd;}
+.world-end--ram strong{font-size:12.5px;font-weight:800;}
+.world-end--file{display:flex;align-items:center;gap:5px;background:var(--mint);border:1px solid rgba(18,62,53,.22);color:var(--pine-deep);}
+.world-end code{font-family:var(--font-mono);font-size:.95em;background:transparent;padding:0;color:inherit;}
+.world-note{margin-top:auto;padding-top:12px;font-size:11.3px;line-height:1.65;}
+.world--ram .world-note{color:rgba(255,249,236,.6);}
+.world--file .world-note{color:var(--muted);}
+.world-join{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:var(--red-deep);padding:0 2px;}
+.join-line{display:block;width:0;height:25px;border-left:1.5px dashed currentColor;}
+.join-arrow{font-family:var(--font-mono);font-size:18px;line-height:1;font-weight:700;}
+.join-word{font-family:var(--font-mono);font-size:7.8px;line-height:1.5;text-align:center;letter-spacing:.01em;white-space:nowrap;}
+
+/* ============================================================
+   06 · 02 认识文件流
+   ============================================================ */
+.stream{background:var(--paper-soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.stream-top{display:grid;grid-template-columns:minmax(0,1.03fr) minmax(0,.97fr);gap:22px;align-items:stretch;}
+.toolbox-card{position:relative;overflow:hidden;padding:clamp(24px,3vw,32px);border:1.5px solid var(--ink);border-radius:22px;background:var(--pine);color:#f8f2e5;box-shadow:var(--shadow-md);}
+.toolbox-card::after{content:"";position:absolute;right:-55px;top:-65px;width:220px;height:220px;border-radius:50%;border:1px dashed rgba(255,249,236,.16);pointer-events:none;}
+.toolbox-card::before{content:"";position:absolute;right:8%;top:-20%;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(242,195,77,.2),transparent 68%);pointer-events:none;}
+.toolbox-card > *{position:relative;z-index:1;}
+.toolbox-kicker{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.11em;color:var(--gold);}
+.toolbox-card h3{margin-top:9px;font-size:clamp(23px,2.5vw,31px);font-weight:850;line-height:1.45;letter-spacing:-.015em;color:#fff9ec;}
+.toolbox-card p{margin-top:12px;font-size:14.3px;line-height:1.9;color:rgba(255,249,236,.77);}
+.toolbox-card p strong{color:var(--gold);font-weight:700;}
+.include-chip{display:inline-flex;align-items:center;margin-top:16px;padding:10px 16px;border-radius:12px;border:1px solid rgba(255,249,236,.22);background:#0a211c;box-shadow:3px 4px 0 var(--red);font-family:var(--font-mono);font-size:clamp(16px,2vw,20px);line-height:1.5;white-space:nowrap;}
+.stream-analogy{display:flex;flex-direction:column;justify-content:center;padding:24px 25px 21px;border:1.5px solid var(--ink);border-radius:22px;background:var(--card);box-shadow:var(--shadow-sm);}
+.stream-analogy .analogy-label{margin-bottom:10px;}
+.stream-analogy h3{font-size:clamp(21px,2.1vw,27px);font-weight:850;line-height:1.45;letter-spacing:-.015em;}
+.stream-analogy p{margin-top:8px;font-size:13.5px;line-height:1.85;color:var(--ink-2);}
+.pipe-svg{width:100%;height:auto;margin-top:10px;overflow:visible;}
+.pipe-svg text{font-family:var(--font-body);font-weight:700;fill:var(--ink);}
+.pipe-svg .ps-mono{font-family:var(--font-mono);font-weight:600;font-size:9.5px;fill:var(--muted);letter-spacing:.01em;}
+.pipe-flow{stroke-dasharray:4 8;animation:flowDash 1.2s linear infinite;}
+.class-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px;}
+.class-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:21px 21px 19px;border:1.5px solid var(--ink);border-radius:20px;background:var(--card);box-shadow:var(--shadow-sm);transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s;}
+.class-card:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--ink);}
+.class-card--main{background:var(--pine);color:#f8f2e5;}
+.class-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 8px;}
+.class-badge{display:inline-flex;align-items:center;padding:3px 8px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(20,43,37,.04);font-size:10.3px;font-weight:700;letter-spacing:.02em;color:var(--ink-2);white-space:nowrap;}
+.class-card--main .class-badge{background:var(--gold);color:var(--ink);border-color:var(--ink);}
+.class-symbol{font-family:var(--font-mono);font-size:10px;color:var(--muted);white-space:nowrap;}
+.class-card--main .class-symbol{color:rgba(255,249,236,.55);}
+.class-name{margin-top:16px;font-family:var(--font-mono);font-size:clamp(25px,2.8vw,33px);font-weight:800;line-height:1.2;letter-spacing:-.035em;}
+.class-name .initial{font-size:1.13em;color:var(--red);}
+.class-card--main .class-name .initial{color:var(--gold);}
+.class-meaning{margin-top:5px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.02em;color:var(--red-deep);}
+.class-card--main .class-meaning{color:var(--gold);}
+.class-dir{align-self:flex-start;display:inline-flex;margin-top:12px;padding:3px 8px;border-radius:6px;background:var(--paper-deep);font-size:11.3px;font-weight:700;color:var(--ink-2);line-height:1.6;}
+.class-card--main .class-dir{background:rgba(255,249,236,.11);color:#fff9ec;}
+.class-desc{margin-top:10px;font-size:13.4px;line-height:1.82;color:var(--muted);}
+.class-card--main .class-desc{color:rgba(255,249,236,.76);}
+.class-snippet{margin-top:auto;padding-top:16px;}
+.class-snippet code{display:inline-block;padding:7px 11px;border-radius:8px;border:1px solid rgba(255,249,236,.1);background:#0a211c;color:#f1ebdc;font-family:var(--font-mono);font-size:11.8px;line-height:1.55;white-space:nowrap;}
+.class-card--main .class-snippet code{background:rgba(7,25,21,.54);}
+.stream-foot{display:flex;align-items:flex-start;gap:8px;margin-top:18px;font-size:12.4px;line-height:1.85;color:var(--muted);}
+.stream-foot::before{content:"✎";flex:0 0 auto;color:var(--red);font-size:14px;line-height:1.6;}
+.stream-foot code{white-space:normal;}
+
+/* ============================================================
+   07 · 03 写文件五步
+   ============================================================ */
+.steps-layout{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,.74fr);gap:24px;align-items:start;}
+.step-list{display:flex;flex-direction:column;gap:13px;min-width:0;}
+.step-item{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start;}
+.step-no{display:grid;place-items:center;width:50px;height:50px;margin-top:4px;border:1.5px solid var(--ink);border-radius:14px;background:var(--ink);color:var(--gold);box-shadow:3px 4px 0 var(--red);font-family:var(--font-mono);font-size:16px;font-weight:800;letter-spacing:.02em;}
+.step-card{min-width:0;padding:16px 18px 17px;border:1.5px solid var(--ink);border-radius:16px;background:var(--card);}
+.step-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;}
+.step-head h3{font-size:18px;font-weight:850;line-height:1.45;letter-spacing:-.005em;}
+.step-tag{display:inline-flex;align-items:center;padding:2px 7px;border:1px solid var(--line-strong);border-radius:999px;background:var(--paper-soft);font-size:10px;font-weight:650;color:var(--muted);white-space:nowrap;}
+.step-card p{margin-top:5px;font-size:14px;line-height:1.82;color:var(--ink-2);}
+.step-card p code{font-size:.86em;background:rgba(20,43,37,.08);padding:.06em .33em;border-radius:4px;}
+.step-code{margin:10px 0 0;padding:9px 12px;border-radius:10px;background:#102722;color:#f1ebdc;font-family:var(--font-mono);font-size:12.5px;line-height:1.65;white-space:pre;overflow-x:auto;scrollbar-width:thin;scrollbar-color:rgba(241,235,220,.25) transparent;}
+.step-code code{font:inherit;background:none;padding:0;border-radius:0;color:inherit;white-space:inherit;overflow-wrap:normal;}
+.steps-aside{display:flex;flex-direction:column;gap:13px;min-width:0;}
+.aside-card{min-width:0;padding:18px 18px 17px;border:1.5px solid var(--ink);border-radius:16px;background:var(--card);}
+.aside-kicker{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.085em;color:var(--red-deep);}
+.aside-card h3{margin-top:7px;font-size:17px;font-weight:850;line-height:1.5;letter-spacing:-.005em;}
+.aside-card p{margin-top:7px;font-size:13px;line-height:1.82;color:var(--muted);}
+.aside-card p strong{color:var(--ink);font-weight:750;}
+.param-list{margin-top:12px;display:flex;flex-direction:column;gap:9px;}
+.param-row{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper-soft);}
+.param-index{flex:0 0 20px;width:20px;height:20px;display:grid;place-items:center;margin-top:1px;border-radius:50%;background:var(--ink);color:var(--gold);font-family:var(--font-mono);font-size:10px;font-weight:700;}
+.param-row strong{display:block;font-size:12.4px;font-weight:800;line-height:1.5;}
+.param-row code{display:inline-block;margin-top:2px;padding:1px 5px;border-radius:4px;background:rgba(20,43,37,.07);font-family:var(--font-mono);font-size:11.4px;line-height:1.6;color:var(--pine);overflow-wrap:anywhere;}
+.param-row small{display:block;margin-top:3px;font-size:11.4px;line-height:1.68;color:var(--muted);}
+.aside-card--dark{position:relative;overflow:hidden;background:var(--pine);color:#f8f2e5;}
+.aside-card--dark::after{content:"";position:absolute;right:-30px;bottom:-45px;width:115px;height:115px;border:1px dashed rgba(255,249,236,.17);border-radius:50%;pointer-events:none;}
+.aside-card--dark > *{position:relative;z-index:1;}
+.aside-card--dark .aside-kicker{color:var(--gold);}
+.aside-card--dark h3{color:#fff9ec;}
+.dest-list{margin-top:10px;display:flex;flex-direction:column;gap:7px;}
+.dest-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 10px;padding:8px 10px;border:1px solid rgba(255,249,236,.14);border-radius:9px;background:rgba(255,249,236,.07);font-family:var(--font-mono);font-size:11px;line-height:1.6;}
+.dest-row code{font:inherit;background:none;padding:0;color:#f1ebdc;white-space:normal;}
+.dest-row span{font-family:var(--font-body);font-size:10.8px;font-weight:700;color:var(--gold);white-space:nowrap;}
+.aside-card--gold{border-style:dashed;background:var(--gold-soft);}
+.aside-card--gold .aside-kicker{color:var(--ink);}
+.aside-card--gold p{color:var(--ink-2);}
+.analogy--wide{display:flex;align-items:flex-start;flex-wrap:wrap;gap:10px 14px;margin-top:22px;padding:16px 20px;border:1.5px dashed var(--line-strong);border-radius:16px;background:var(--gold-soft);}
+.analogy--wide .analogy-label{flex:0 0 auto;margin:0;}
+.analogy--wide p{flex:1;min-width:240px;font-size:14px;line-height:1.88;color:var(--ink);}
+
+/* ============================================================
+   08 · 04 打开方式
+   ============================================================ */
+.modes{background-color:#ecf0e4;background-image:radial-gradient(rgba(20,43,37,.06) .7px,transparent .7px);background-size:18px 18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.modes-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
+.mode-tile{--tile-accent:var(--ink);position:relative;display:flex;flex-direction:column;min-width:0;padding:17px 18px 15px;border:1.5px solid var(--ink);border-top:6px solid var(--tile-accent);border-radius:16px;background:var(--card);box-shadow:3px 4px 0 var(--ink);}
+.mode-tile[data-tone="in"]{--tile-accent:var(--sky);}
+.mode-tile[data-tone="out"]{--tile-accent:var(--red);background:#fff6ef;}
+.mode-tile[data-tone="ate"]{--tile-accent:#8eb5a4;}
+.mode-tile[data-tone="app"]{--tile-accent:var(--leaf);background:#f0f7ed;}
+.mode-tile[data-tone="trunc"]{--tile-accent:var(--gold);background:#fff8e8;}
+.mode-tile[data-tone="binary"]{--tile-accent:#7caab1;background:#f0f7f7;}
+.mode-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.mode-flag{font-family:var(--font-mono);font-size:13px;font-weight:700;line-height:1.45;padding:4px 9px;border-radius:6px;background:var(--ink);color:var(--gold);white-space:nowrap;}
+.mode-no{font-family:var(--font-mono);font-size:10px;letter-spacing:.05em;color:var(--muted);}
+.mode-tile h3{margin-top:12px;font-size:19px;font-weight:850;line-height:1.45;letter-spacing:-.01em;}
+.mode-tile p{margin-top:5px;font-size:13.4px;line-height:1.82;color:var(--ink-2);}
+.mode-tile p code{font-size:.88em;background:rgba(20,43,37,.07);padding:.04em .28em;border-radius:4px;overflow-wrap:anywhere;}
+.mode-key{display:flex;align-items:center;gap:6px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line-strong);font-size:11.3px;font-weight:700;line-height:1.65;color:var(--pine-mid);}
+.mode-key::before{content:"✦";flex:0 0 auto;color:var(--red);font-size:8px;}
+.combine-card{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;align-items:center;margin-top:24px;padding:clamp(22px,3vw,32px);border:1.5px solid var(--ink);border-radius:22px;background:var(--pine);color:#f8f2e5;box-shadow:var(--shadow-md);}
+.combine-card::before{content:"";position:absolute;left:-70px;bottom:-100px;width:260px;height:260px;border:1px dashed rgba(255,249,236,.15);border-radius:50%;pointer-events:none;}
+.combine-copy,.combine-code{position:relative;z-index:1;min-width:0;}
+.mini-eyebrow{font-family:var(--font-mono);font-size:9.8px;font-weight:700;letter-spacing:.1em;color:var(--gold);}
+.combine-copy h3{margin-top:8px;font-size:clamp(22px,2.5vw,31px);font-weight:850;line-height:1.42;letter-spacing:-.02em;color:#fff9ec;}
+.combine-copy h3 .bar{display:inline-block;padding:0 .12em;color:var(--gold);font-family:var(--font-mono);font-weight:800;}
+.combine-copy p{margin-top:11px;font-size:14px;line-height:1.9;color:rgba(255,249,236,.77);}
+.combine-copy p code{background:rgba(255,249,236,.1);color:var(--gold);}
+.combine-note{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:14px;padding:8px 10px;border:1px solid rgba(255,249,236,.16);border-radius:9px;background:rgba(255,249,236,.06);font-size:12px;line-height:1.7;color:rgba(255,249,236,.8);}
+.combine-note code{font-family:var(--font-mono);font-size:11.6px;color:var(--gold);}
+.combine-code{padding:14px 15px;border:1px solid rgba(255,249,236,.16);border-radius:12px;background:#0a211c;overflow-x:auto;}
+.combine-code pre{margin:0;font-family:var(--font-mono);font-size:12.4px;line-height:2.08;white-space:pre;color:#f1ebdc;min-width:max-content;}
+.combine-code code{font:inherit;background:none;padding:0;color:inherit;white-space:inherit;}
+.fork{margin-top:30px;}
+.fork-head{max-width:840px;}
+.fork-head .mini-eyebrow{color:var(--red-deep);}
+.fork-head h3{margin-top:7px;font-size:clamp(24px,2.7vw,32px);font-weight:850;line-height:1.4;letter-spacing:-.015em;}
+.fork-head p{margin-top:8px;font-size:13.8px;line-height:1.86;color:var(--muted);}
+.fork-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:18px;}
+.outcome{min-width:0;padding:17px 17px 15px;border:1.5px solid var(--ink);border-radius:18px;background:var(--white);box-shadow:4px 5px 0 var(--ink);}
+.outcome--trunc{box-shadow:4px 5px 0 var(--red);}
+.outcome-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:7px 10px;margin-bottom:11px;}
+.outcome-head code{font-family:var(--font-mono);font-size:12px;font-weight:700;line-height:1.5;padding:4px 8px;border-radius:6px;background:var(--ink);color:var(--gold);white-space:nowrap;}
+.outcome-mark{display:inline-flex;align-items:center;padding:3px 8px;border:1px solid var(--line-strong);border-radius:999px;background:var(--paper-soft);font-size:10.3px;font-weight:700;letter-spacing:.02em;color:var(--ink-2);white-space:nowrap;}
+.outcome-file{padding:10px;border:1.5px solid var(--line-strong);border-radius:12px;background:var(--paper-soft);}
+.outcome-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 2px 8px;font-family:var(--font-mono);font-size:10px;line-height:1.5;color:var(--muted);}
+.outcome-cells{display:flex;flex-direction:column;gap:6px;}
+.mini-cell{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:6px;padding:6px 7px;border:1px solid var(--line-strong);border-radius:7px;background:#f3ecdf;font-size:12px;line-height:1.6;}
+.mini-cell.is-new{background:var(--mint);border-color:rgba(18,62,53,.3);}
+.mini-no{font-family:var(--font-mono);font-size:9px;text-align:right;color:var(--muted);}
+.mini-text{min-width:0;font-weight:600;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;}
+.mini-tag{padding:1px 5px;border:1px solid currentColor;border-radius:999px;font-size:8.5px;font-weight:700;line-height:1.55;color:var(--muted);white-space:nowrap;}
+.mini-cell.is-new .mini-tag{color:var(--pine);}
+.outcome-note{margin-top:10px;font-size:12.4px;line-height:1.75;color:var(--muted);}
+.fine-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px;}
+.fine-card{display:flex;align-items:flex-start;gap:11px;padding:13px 14px;border:1.5px solid var(--line-strong);border-radius:13px;background:rgba(255,250,240,.72);}
+.fine-card.is-warn{background:var(--blush);border-color:rgba(159,55,36,.32);}
+.fine-mark{flex:0 0 auto;display:inline-flex;align-items:center;margin-top:1px;padding:3px 8px;border-radius:6px;background:var(--ink);color:var(--gold);font-size:10px;font-weight:700;letter-spacing:.04em;line-height:1.6;white-space:nowrap;}
+.fine-card.is-warn .fine-mark{background:var(--red-deep);color:var(--white);}
+.fine-card p{font-size:12.6px;line-height:1.82;color:var(--ink-2);}
+.fine-card p strong{color:var(--ink);}
+.fine-card code{background:rgba(20,43,37,.07);}
+
+/* ============================================================
+   09 · 05 写文件流水线实验室
+   ============================================================ */
+.lab-section{position:relative;overflow:clip;color:#f8f2e5;background:radial-gradient(circle at 88% 4%,rgba(242,195,77,.17),transparent 26%),radial-gradient(circle at 4% 90%,rgba(226,90,58,.17),transparent 27%),linear-gradient(152deg,#0b2b24 0%,#123e35 55%,#0d2f29 100%);}
+.lab-section::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,249,236,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,249,236,.05) 1px,transparent 1px);background-size:46px 46px;-webkit-mask-image:radial-gradient(ellipse at 56% 42%,#000 5%,transparent 78%);mask-image:radial-gradient(ellipse at 56% 42%,#000 5%,transparent 78%);}
+.lab-section .wrap{position:relative;z-index:1;}
+.lab-section .section-head{margin-bottom:28px;}
+.lab-section .eyebrow{color:var(--gold);}
+.lab-section .eyebrow-no{background:var(--gold);color:var(--ink);}
+.lab-section .section-title{color:#fff9ec;}
+.lab-section .hl{color:#fff9ec;}
+.lab-section .hl::after{background:var(--red);opacity:.95;}
+.lab-section .section-lede{color:rgba(255,249,236,.72);}
+.lab-section .section-lede strong{color:var(--gold);}
+.lab-shell{position:relative;overflow:hidden;border:2px solid #061713;border-radius:24px;background:var(--paper-soft);color:var(--ink);box-shadow:10px 11px 0 var(--gold),0 30px 70px rgba(0,0,0,.32);}
+.lab-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;min-height:46px;padding:9px 18px;background:var(--ink);color:#f8f2e5;border-bottom:2px solid #061713;}
+.lab-bar-left{display:flex;align-items:center;flex-wrap:wrap;gap:9px;min-width:0;}
+.lab-leds{display:inline-flex;gap:5px;flex:0 0 auto;}
+.lab-leds i{display:block;width:9px;height:9px;border-radius:50%;background:var(--red);}
+.lab-leds i:nth-child(2){background:var(--gold);}
+.lab-leds i:nth-child(3){background:#78b59f;}
+.lab-bar-title{font-family:var(--font-mono);font-size:11.3px;font-weight:600;letter-spacing:.025em;color:rgba(255,249,236,.9);white-space:nowrap;}
+.lab-demo-tag{display:inline-flex;align-items:center;padding:2px 7px;border:1px solid rgba(242,195,77,.35);border-radius:5px;background:rgba(242,195,77,.12);font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.06em;color:var(--gold);white-space:nowrap;}
+.lab-reset-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid rgba(255,249,236,.25);border-radius:999px;background:transparent;color:rgba(255,249,236,.86);font-size:11.5px;font-weight:650;line-height:1.5;white-space:nowrap;transition:background .2s,border-color .2s,color .2s;}
+.lab-reset-btn:hover{background:rgba(255,249,236,.1);border-color:rgba(255,249,236,.48);color:#fff9ec;}
+.pipeline-wrap{padding:15px 20px 18px;background:#f4eddd;border-bottom:1.5px solid var(--line-strong);}
+.pipeline-note{margin-bottom:10px;font-size:11.2px;line-height:1.7;color:var(--muted);}
+.pipeline-note code{font-family:var(--font-mono);font-size:10.8px;background:rgba(20,43,37,.07);padding:.08em .35em;border-radius:4px;color:var(--pine);white-space:normal;}
+.pipeline{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr);align-items:stretch;gap:0;}
+.pipe-node{position:relative;display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border:1.5px solid var(--line-strong);border-radius:12px;background:var(--white);transition:border-color .25s,background .25s,box-shadow .25s,transform .25s;}
+.pipe-icon{flex:0 0 39px;width:39px;height:39px;display:grid;place-items:center;border:1.5px solid var(--line-strong);border-radius:9px;background:var(--paper);color:var(--muted);font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:-.02em;transition:background .25s,border-color .25s,color .25s;}
+.pipe-copy{display:flex;flex-direction:column;min-width:0;gap:1px;}
+.pipe-kicker{font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.04em;line-height:1.5;color:var(--muted);white-space:nowrap;}
+.pipe-copy strong{font-size:13.2px;font-weight:800;line-height:1.4;white-space:nowrap;}
+.pipe-copy code{display:block;font-family:var(--font-mono);font-size:10px;line-height:1.5;color:var(--muted);background:none;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pipe-check{position:absolute;top:-8px;right:-8px;display:none;place-items:center;width:21px;height:21px;border:1.5px solid var(--white);border-radius:50%;background:var(--leaf);color:var(--white);font-size:11px;font-weight:800;line-height:1;}
+.pipe-node.is-active{border-color:var(--ink);background:var(--gold-soft);box-shadow:3px 4px 0 var(--ink);transform:translate(-2px,-2px);}
+.pipe-node.is-active .pipe-icon{border-color:var(--ink);background:var(--gold);color:var(--ink);}
+.pipe-node.is-active .pipe-kicker{color:var(--red-deep);}
+.pipe-node.is-active .pipe-copy code{color:var(--ink-2);}
+.pipe-node.is-done{border-color:rgba(18,62,53,.35);background:var(--mint-soft);}
+.pipe-node.is-done .pipe-icon{border-color:rgba(18,62,53,.35);background:var(--mint);color:var(--pine);}
+.pipe-node.is-done .pipe-check{display:grid;}
+.pipe-node.is-done .pipe-kicker{color:var(--pine-mid);}
+.pipe-arrow{display:grid;place-items:center;color:var(--line-strong);}
+.pipe-arrow span{display:block;width:8px;height:8px;border-top:1.7px solid currentColor;border-right:1.7px solid currentColor;transform:rotate(45deg);}
+.pipe-arrow.is-done{color:var(--leaf);}
+.lab-body{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);gap:24px;align-items:start;padding:clamp(18px,2.4vw,28px);}
+.lab-console{display:flex;flex-direction:column;gap:15px;min-width:0;}
+.lab-field{min-width:0;margin:0;padding:0;border:0;}
+.field-heading{display:flex;align-items:flex-start;gap:10px;margin-bottom:9px;color:inherit;}
+.field-heading > span:last-child{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.field-heading > div{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.field-step{flex:0 0 auto;width:24px;height:24px;display:grid;place-items:center;margin-top:1px;border-radius:8px;background:var(--ink);color:var(--gold);font-family:var(--font-mono);font-size:10.5px;font-weight:700;line-height:1;}
+.field-heading strong{font-size:15px;font-weight:800;line-height:1.5;color:var(--ink);}
+.field-heading small{font-size:12.2px;line-height:1.55;color:var(--muted);}
+.mode-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.mode-opt{position:relative;display:block;min-width:0;cursor:pointer;}
+.mode-opt input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;}
+.mode-card{display:flex;flex-direction:column;gap:4px;height:100%;padding:11px 12px 10px;border:1.5px solid var(--line-strong);border-radius:12px;background:var(--white);transition:border-color .2s,background .2s,box-shadow .2s,transform .2s;}
+.mode-opt:hover .mode-card{border-color:var(--ink);}
+.mode-opt input:checked + .mode-card{border-color:var(--ink);background:var(--mint-soft);box-shadow:3px 3px 0 var(--ink);}
+.mode-opt input:focus-visible + .mode-card{outline:3px solid var(--red);outline-offset:2px;}
+.mode-opt input:disabled + .mode-card{opacity:.6;cursor:not-allowed;}
+.mode-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.mode-card-head strong{font-size:14.5px;font-weight:800;line-height:1.4;}
+.mode-radio-dot{position:relative;flex:0 0 auto;width:15px;height:15px;display:grid;place-items:center;border:1.5px solid var(--line-strong);border-radius:50%;background:var(--white);}
+.mode-radio-dot::after{content:"";width:7px;height:7px;border-radius:50%;background:transparent;}
+.mode-opt input:checked + .mode-card .mode-radio-dot{border-color:var(--ink);background:var(--gold);}
+.mode-opt input:checked + .mode-card .mode-radio-dot::after{background:var(--ink);}
+.mode-card code{display:block;font-family:var(--font-mono);font-size:11.2px;font-weight:700;line-height:1.65;color:var(--pine);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mode-card small{font-size:11.5px;line-height:1.55;color:var(--muted);}
+#labText{display:block;width:100%;min-height:88px;resize:vertical;padding:11px 13px;border:1.5px solid var(--ink);border-radius:12px;background:var(--white);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.72;box-shadow:inset 0 0 0 3px rgba(242,195,77,.16);transition:box-shadow .2s,border-color .2s,background .2s;}
+#labText:focus{outline:none;box-shadow:inset 0 0 0 3px var(--gold-soft),0 0 0 3px rgba(226,90,58,.22);}
+#labText:disabled{opacity:.72;background:#f4efe3;}
+.input-foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:6px;min-height:26px;}
+.input-hint{font-size:11.4px;line-height:1.65;color:var(--muted);}
+.input-hint.is-error{color:var(--red-deep);font-weight:700;}
+.text-btn{border:0;border-bottom:1px dashed var(--line-strong);border-radius:0;background:none;padding:2px 0;font-size:11.8px;font-weight:700;line-height:1.6;color:var(--pine);transition:color .2s,border-color .2s,opacity .2s;}
+.text-btn:hover{color:var(--red-deep);border-color:var(--red);}
+.text-btn:disabled{opacity:.45;cursor:not-allowed;}
+.lab-code-card{overflow:hidden;border:1.5px solid var(--ink);border-radius:14px;background:#102722;color:#f1ebdc;}
+.lab-code-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:8px 13px;border-bottom:1px solid rgba(241,235,220,.12);font-family:var(--font-mono);font-size:9.8px;line-height:1.6;letter-spacing:.025em;color:rgba(241,235,220,.6);}
+.lab-code-sub{color:var(--gold);}
+.lab-code{margin:0;padding:11px 13px 12px;font-family:var(--font-mono);font-size:12px;line-height:1.75;color:#f1ebdc;white-space:pre;overflow:auto;max-height:235px;tab-size:4;scrollbar-width:thin;scrollbar-color:rgba(241,235,220,.25) transparent;}
+.lab-code:focus-visible{outline:2px solid var(--gold);outline-offset:-3px;}
+.lab-code code{display:block;font:inherit;background:none;padding:0;color:inherit;white-space:inherit;overflow-wrap:normal;}
+.code-placeholder{color:rgba(241,235,220,.6);white-space:pre-wrap;}
+.lab-controls{display:flex;align-items:center;flex-wrap:wrap;gap:9px 13px;}
+.lab-run{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 20px;border:1.5px solid var(--ink);border-radius:999px;background:var(--red);color:var(--white);box-shadow:4px 5px 0 var(--ink);font-size:14.5px;font-weight:800;line-height:1.4;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background .2s,opacity .2s;}
+.lab-run:not(:disabled):hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--ink);background:#cf4a2c;}
+.lab-run:disabled{opacity:.58;cursor:not-allowed;box-shadow:2px 3px 0 var(--ink);transform:none;}
+.lab-run.is-running .run-icon{animation:pulse 1s ease-in-out infinite;}
+.run-icon{font-size:9px;line-height:1;}
+.run-arrow{font-family:var(--font-mono);font-weight:700;}
+.lab-run.is-running .run-arrow{display:none;}
+.lab-control-note{flex:1;min-width:170px;font-size:11.4px;line-height:1.65;color:var(--muted);}
+.lab-status{display:flex;align-items:flex-start;gap:10px;padding:11px 13px;border:1.5px solid var(--ink);border-radius:13px;background:var(--gold-soft);transition:background .25s;}
+.lab-status[data-tone="work"]{background:var(--blush);}
+.lab-status[data-tone="done"]{background:var(--mint);}
+.status-dot{flex:0 0 auto;width:9px;height:9px;margin-top:7px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 3px rgba(20,43,37,.08);}
+.lab-status[data-tone="work"] .status-dot{background:var(--red);animation:pulse 1.15s ease-in-out infinite;}
+.lab-status[data-tone="done"] .status-dot{background:var(--leaf);}
+.lab-status strong{display:block;font-size:13.5px;font-weight:800;line-height:1.55;}
+.lab-status p{margin-top:1px;font-size:12.4px;line-height:1.72;color:var(--ink-2);}
+.lab-view{display:flex;flex-direction:column;gap:12px;min-width:0;}
+.file-window{position:relative;padding:15px 15px 12px;border:2px solid var(--ink);border-radius:18px;background:var(--white);box-shadow:6px 7px 0 var(--ink);transition:background .3s,box-shadow .3s;}
+.file-titlebar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 10px;margin-bottom:13px;}
+.file-ident{display:flex;align-items:center;gap:9px;min-width:0;}
+.file-glyph{flex:0 0 33px;width:33px;height:33px;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:9px;background:var(--gold-soft);}
+.file-glyph svg{width:18px;height:18px;}
+.file-ident strong{display:block;font-family:var(--font-mono);font-size:17px;font-weight:800;line-height:1.25;letter-spacing:-.02em;}
+.file-ident small{display:block;margin-top:2px;font-family:var(--font-mono);font-size:9.3px;line-height:1.5;color:var(--muted);}
+.file-tag{display:inline-flex;align-items:center;padding:4px 9px;border:1px solid var(--line-strong);border-radius:999px;background:var(--paper-soft);font-size:10.7px;font-weight:700;line-height:1.6;color:var(--ink-2);white-space:nowrap;transition:background .2s,border-color .2s,color .2s;}
+.file-tag.is-working{background:var(--blush);border-color:rgba(159,55,36,.35);color:var(--red-deep);}
+.file-tag.is-complete{background:var(--mint);border-color:rgba(18,62,53,.3);color:var(--pine);}
+.file-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px 10px;padding-bottom:8px;border-bottom:1px dashed var(--line-strong);font-size:10.5px;font-weight:700;line-height:1.7;letter-spacing:.025em;color:var(--muted);}
+.file-legend{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:500;letter-spacing:0;white-space:nowrap;}
+.file-legend i{display:inline-block;flex:0 0 auto;width:9px;height:9px;border:1px solid rgba(20,43,37,.24);border-radius:3px;}
+.file-legend .dot-old{background:#f1eadc;}
+.file-legend .dot-new{margin-left:4px;background:var(--mint);}
+.file-stage{display:flex;flex-direction:column;justify-content:flex-start;min-height:258px;padding:12px 0 9px;}
+.file-grid{display:grid;gap:7px;align-content:start;}
+.file-empty{flex:1;min-height:236px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:18px;border:1.5px dashed var(--line-strong);border-radius:12px;color:var(--muted);font-size:12.4px;line-height:1.75;text-align:center;}
+.empty-mark{display:block;font-family:var(--font-mono);font-size:27px;line-height:1;color:rgba(20,43,37,.28);}
+.file-cell{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:start;gap:7px;padding:8px 9px 8px 6px;border:1px solid var(--line-strong);border-radius:9px;background:#f3ecdf;line-height:1.6;transition:background .25s,border-color .25s,opacity .24s,transform .24s,box-shadow .25s;}
+.file-cell.is-new{background:var(--mint);border-color:rgba(18,62,53,.32);}
+.file-window.is-keeping .file-cell.is-old{box-shadow:inset 0 0 0 1.5px var(--gold);}
+.file-window.is-clearing .file-cell{opacity:0;transform:translateX(-9px);animation:none;}
+.file-cell.is-arriving{animation:cellIn .34s cubic-bezier(.2,.8,.2,1) both;}
+.cell-no{padding-top:3px;font-family:var(--font-mono);font-size:9.5px;line-height:1.4;text-align:right;color:var(--muted);}
+.cell-text{min-width:0;font-size:14px;font-weight:650;line-height:1.65;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;}
+.cell-text.is-blank{font-size:12.4px;font-weight:500;font-style:italic;color:var(--muted);}
+.cell-tag{padding:1px 6px;border:1px solid currentColor;border-radius:999px;font-size:9px;font-weight:700;line-height:1.65;color:var(--muted);white-space:nowrap;opacity:.82;}
+.file-cell.is-new .cell-tag{color:var(--pine);}
+.file-foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 10px;padding-top:10px;border-top:1px solid var(--line);}
+.gate-wrap{display:inline-flex;align-items:center;gap:8px;font-size:11.4px;font-weight:700;line-height:1.6;color:var(--ink-2);}
+.gate-icon{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:1px;width:24px;height:17px;padding:2px;border:1.5px solid currentColor;border-radius:4px;}
+.gate-icon i{display:block;width:7px;height:100%;border-radius:1px;background:currentColor;transition:transform .35s ease;}
+.file-window.is-open .gate-icon i:first-child{transform:translateX(-2.5px);}
+.file-window.is-open .gate-icon i:last-child{transform:translateX(2.5px);}
+.file-seal{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border:1.5px solid var(--red);border-radius:8px;background:var(--blush);color:var(--red-deep);font-size:10.8px;font-weight:800;letter-spacing:.03em;line-height:1.6;transform:rotate(-2deg);}
+.file-seal:not([hidden]){animation:sealIn .36s cubic-bezier(.2,.9,.2,1) both;}
+.lab-view-note{margin:4px 2px 0;font-size:11.8px;line-height:1.8;color:var(--muted);}
+.lab-view-note strong{color:var(--ink-2);font-weight:700;}
+
+/* ============================================================
+   10 · 06 完整案例与口袋小抄
+   ============================================================ */
+.case-section{background:linear-gradient(180deg,rgba(255,250,240,.56),rgba(255,250,240,0));}
+.case-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:22px;align-items:start;}
+.code-window{min-width:0;overflow:hidden;border:1.5px solid var(--ink);border-radius:20px;background:#102722;box-shadow:var(--shadow-md);}
+.code-window-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 11px;padding:10px 15px;background:var(--ink);color:#f8f2e5;}
+.win-dots{display:inline-flex;gap:5px;flex:0 0 auto;}
+.win-dots i{display:block;width:9px;height:9px;border-radius:50%;background:var(--red);}
+.win-dots i:nth-child(2){background:var(--gold);}
+.win-dots i:nth-child(3){background:#78b59f;}
+.code-file{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:12px;font-weight:600;line-height:1.5;color:rgba(255,249,236,.9);white-space:nowrap;}
+.cpp-chip{display:inline-flex;align-items:center;padding:1px 5px;border:1px solid rgba(242,195,77,.32);border-radius:4px;background:rgba(242,195,77,.12);color:var(--gold);font-size:8.5px;letter-spacing:.04em;}
+.code-compile{margin-left:auto;font-family:var(--font-mono);font-size:9.2px;letter-spacing:.035em;color:rgba(255,249,236,.52);white-space:nowrap;}
+.code-block{counter-reset:cln;margin:0;padding:16px 22px 18px 0;overflow-x:auto;font-family:var(--font-mono);font-size:12.7px;line-height:1.92;color:#f1ebdc;background:#102722;white-space:pre;tab-size:4;scrollbar-width:thin;scrollbar-color:rgba(241,235,220,.25) transparent;}
+.code-block:focus-visible{outline:2px solid var(--gold);outline-offset:-3px;}
+.code-block code{display:block;font:inherit;background:none;padding:0;border-radius:0;color:inherit;white-space:inherit;}
+.code-block .cl{position:relative;display:block;min-width:max-content;padding-left:54px;white-space:pre;}
+.code-block .cl::before{counter-increment:cln;content:counter(cln,decimal-leading-zero);position:absolute;left:0;width:38px;text-align:right;font-size:10.5px;color:rgba(241,235,220,.3);user-select:none;pointer-events:none;}
+.case-result{display:flex;flex-direction:column;gap:14px;min-width:0;}
+.run-card{position:relative;overflow:hidden;padding:15px 16px 15px;border:1.5px solid var(--ink);border-radius:18px;background:#102722;color:#f3ede0;box-shadow:var(--shadow-sm);}
+.run-card-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px 10px;font-family:var(--font-mono);font-size:9.5px;line-height:1.6;letter-spacing:.06em;color:rgba(243,237,224,.54);}
+.run-exit{padding:2px 7px;border:1px solid rgba(166,217,195,.26);border-radius:999px;color:#a6d9c3;font-size:8.8px;letter-spacing:.02em;white-space:nowrap;}
+.run-terminal{margin-top:9px;padding:10px 11px;border:1px solid rgba(243,237,224,.1);border-radius:10px;background:#0a1e1a;font-family:var(--font-mono);font-size:11.8px;line-height:1.95;color:#f0eadc;white-space:normal;overflow-wrap:anywhere;}
+.terminal-mark{color:var(--gold);}
+.terminal-file{color:#b8dcca;}
+.terminal-blank{color:rgba(240,234,220,.43);font-style:italic;}
+.terminal-comment{color:#88a79a;}
+.run-note{margin-top:10px;font-size:12.6px;line-height:1.8;color:rgba(243,237,224,.78);}
+.run-note strong{color:#fff9ec;font-weight:750;}
+.run-note code{background:rgba(255,249,236,.1);color:var(--gold);}
+.paper-result{position:relative;padding:17px 18px 14px;border:1.5px solid var(--ink);border-radius:18px;background:var(--white);box-shadow:var(--shadow-sm);}
+.paper-result::before{content:"";position:absolute;top:-11px;left:26px;width:88px;height:22px;border-left:1px dashed rgba(20,43,37,.22);border-right:1px dashed rgba(20,43,37,.22);background:rgba(242,195,77,.82);transform:rotate(-2deg);}
+.paper-result-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:7px 10px;margin-top:2px;}
+.paper-kicker{display:block;font-family:var(--font-mono);font-size:8.8px;line-height:1.6;letter-spacing:.05em;color:var(--muted);}
+.paper-result h3{margin-top:2px;font-family:var(--font-mono);font-size:23px;font-weight:800;line-height:1.3;letter-spacing:-.03em;}
+.paper-check{display:inline-flex;align-items:center;padding:3px 8px;border:1.5px solid var(--pine);border-radius:999px;background:var(--mint);color:var(--pine);font-size:10px;font-weight:800;line-height:1.6;white-space:nowrap;transform:rotate(2deg);}
+.result-lines{margin-top:10px;border:1px solid var(--line);border-radius:11px;background:var(--paper-soft);overflow:hidden;}
+.result-line{display:flex;align-items:center;gap:9px;padding:7px 11px;border-bottom:1px dashed var(--line);font-family:var(--font-mono);font-size:12.8px;font-weight:600;line-height:1.65;color:var(--ink);}
+.result-line:last-child{border-bottom:0;}
+.res-no{flex:0 0 18px;font-size:9.2px;font-weight:500;color:var(--muted);}
+.res-tick{margin-left:auto;color:var(--red);font-family:var(--font-mono);font-size:12.5px;}
+.paper-note{margin-top:9px;font-size:11.3px;line-height:1.65;color:var(--muted);}
+.path-note{display:flex;align-items:flex-start;gap:11px;margin-top:18px;padding:13px 15px;border:1.5px dashed var(--line-strong);border-radius:13px;background:rgba(255,250,240,.68);}
+.path-mark{flex:0 0 26px;width:26px;height:26px;display:grid;place-items:center;margin-top:1px;border-radius:8px;background:var(--gold);border:1px solid var(--ink);font-family:var(--font-mono);font-size:12px;font-weight:800;color:var(--ink);}
+.path-note p{font-size:12.8px;line-height:1.85;color:var(--ink-2);}
+.path-note strong{color:var(--ink);font-weight:750;}
+.pocket{position:relative;overflow:hidden;margin-top:28px;padding:21px 23px 18px;border:1.5px solid var(--ink);border-radius:20px;background:var(--gold-soft);box-shadow:var(--shadow-sm);}
+.pocket::after{content:"05";position:absolute;right:14px;bottom:-28px;font-family:var(--font-mono);font-size:118px;font-weight:800;line-height:1;letter-spacing:-.08em;color:transparent;-webkit-text-stroke:1px rgba(20,43,37,.13);pointer-events:none;user-select:none;}
+.pocket > *{position:relative;z-index:1;}
+.pocket-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;}
+.pocket-label{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--red-deep);}
+.pocket h3{font-size:clamp(20px,2.3vw,25px);font-weight:850;line-height:1.4;letter-spacing:-.012em;}
+.pocket-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:9px;margin-top:15px;}
+.pocket-step{display:flex;flex-direction:column;gap:3px;min-width:0;padding:9px 10px 8px;border:1px solid rgba(20,43,37,.21);border-radius:11px;background:rgba(255,250,240,.73);}
+.pocket-step-top{display:flex;align-items:baseline;gap:6px;}
+.pocket-no{font-family:var(--font-mono);font-size:9px;color:var(--muted);}
+.pocket-verb{font-size:14.5px;font-weight:850;line-height:1.4;color:var(--ink);}
+.pocket-code{font-family:var(--font-mono);font-size:10px;line-height:1.68;color:var(--ink-2);overflow-wrap:anywhere;}
+.next-teaser{display:flex;align-items:center;gap:9px;margin-top:13px;font-size:12px;line-height:1.7;color:var(--muted);}
+.next-teaser span{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:var(--ink);color:var(--gold);font-size:9.5px;font-weight:700;letter-spacing:.04em;white-space:nowrap;}
+
+/* ============================================================
+   11 · 07 随堂小测
+   ============================================================ */
+.quiz-section{position:relative;overflow:clip;background:radial-gradient(circle at 90% 2%,rgba(242,195,77,.24),transparent 28%),linear-gradient(180deg,#f2ecde 0%,var(--paper) 100%);border-top:1px solid var(--line);}
+.quiz-wrap{max-width:960px;margin-inline:auto;}
+.quiz-meter{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 24px;margin-bottom:17px;padding:12px 16px;border:1.5px solid var(--ink);border-radius:15px;background:var(--card);box-shadow:3px 4px 0 var(--ink);}
+.quiz-meter-copy{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 11px;}
+.quiz-meter-copy .mini-eyebrow{color:var(--red-deep);}
+.quiz-score{font-family:var(--font-mono);font-size:19px;font-weight:800;line-height:1.4;color:var(--ink);white-space:nowrap;}
+.quiz-meter-note{font-size:11.8px;line-height:1.6;color:var(--muted);white-space:nowrap;}
+.quiz-track{flex:1;min-width:150px;height:8px;border-radius:999px;background:rgba(20,43,37,.1);overflow:hidden;}
+.quiz-track i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--gold),var(--red));transition:width .3s ease;}
+.quiz-list{display:flex;flex-direction:column;gap:16px;}
+.quiz-card{padding:19px 20px 18px;border:1.5px solid var(--ink);border-radius:19px;background:var(--card);box-shadow:var(--shadow-sm);}
+.quiz-head{display:flex;align-items:flex-start;gap:11px;}
+.quiz-no{flex:0 0 auto;display:inline-grid;place-items:center;min-width:42px;height:29px;margin-top:2px;padding:0 8px;border:1.5px solid var(--ink);border-radius:9px;background:var(--ink);color:var(--gold);font-family:var(--font-mono);font-size:11px;font-weight:800;letter-spacing:.02em;transform:rotate(-2deg);}
+.quiz-head h3{font-size:clamp(16.5px,1.75vw,19px);font-weight:800;line-height:1.58;letter-spacing:-.005em;}
+.quiz-head h3 code{font-family:var(--font-mono);font-size:.88em;background:rgba(20,43,37,.08);color:var(--pine-deep);padding:.08em .34em;border-radius:5px;overflow-wrap:anywhere;white-space:normal;}
+.quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:13px;}
+.quiz-option{display:flex;align-items:flex-start;gap:9px;width:100%;min-width:0;padding:9px 11px;border:1.5px solid var(--line-strong);border-radius:12px;background:var(--white);color:var(--ink);text-align:left;line-height:1.65;transition:border-color .2s,background .2s,transform .2s,box-shadow .2s,opacity .2s;}
+.quiz-option:not(:disabled):hover{border-color:var(--ink);background:var(--gold-soft);transform:translateY(-1px);box-shadow:2px 3px 0 var(--ink);}
+.quiz-option:not(:disabled):hover .option-key{border-color:var(--ink);background:var(--gold);}
+.quiz-option:disabled{cursor:default;opacity:.5;}
+.option-key{flex:0 0 auto;width:25px;height:25px;display:grid;place-items:center;margin-top:1px;border:1.5px solid var(--line-strong);border-radius:7px;background:var(--paper-soft);font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1;transition:background .2s,border-color .2s,color .2s;}
+.option-text{flex:1;min-width:0;font-family:var(--font-mono);font-size:12.5px;font-weight:600;line-height:1.75;color:var(--ink);overflow-wrap:anywhere;}
+.option-verdict{flex:0 0 auto;align-self:center;font-size:9.8px;font-weight:750;line-height:1.5;white-space:nowrap;}
+.quiz-option.is-correct:disabled{opacity:1;border-color:var(--pine);background:var(--mint);box-shadow:2px 3px 0 var(--pine);}
+.quiz-option.is-correct .option-key{border-color:var(--pine);background:var(--pine);color:var(--white);}
+.quiz-option.is-correct .option-verdict{color:var(--pine);}
+.quiz-option.is-wrong:disabled{opacity:1;border-color:var(--red-deep);background:var(--blush);box-shadow:2px 3px 0 var(--red-deep);}
+.quiz-option.is-wrong .option-key{border-color:var(--red-deep);background:var(--red);color:var(--white);}
+.quiz-option.is-wrong .option-verdict{color:var(--red-deep);}
+.quiz-option.is-dim:disabled{opacity:.44;}
+.quiz-feedback{display:flex;align-items:flex-start;gap:10px;margin-top:12px;padding:11px 13px;border:1.5px solid var(--line-strong);border-radius:12px;background:var(--paper-soft);}
+.quiz-feedback.is-correct{border-color:rgba(18,62,53,.42);background:var(--mint-soft);}
+.quiz-feedback.is-wrong{border-color:rgba(159,55,36,.4);background:var(--blush);}
+.feedback-symbol{flex:0 0 26px;width:26px;height:26px;display:grid;place-items:center;margin-top:1px;border-radius:50%;background:var(--ink);color:var(--white);font-family:var(--font-mono);font-size:14px;font-weight:800;line-height:1;}
+.quiz-feedback.is-correct .feedback-symbol{background:var(--pine);}
+.quiz-feedback.is-wrong .feedback-symbol{background:var(--red-deep);}
+.feedback-copy{min-width:0;}
+.feedback-copy strong{display:block;font-size:13.2px;font-weight:800;line-height:1.6;color:var(--ink);}
+.feedback-copy p{margin-top:3px;font-size:12.9px;line-height:1.82;color:var(--ink-2);}
+.feedback-copy b{color:var(--ink);font-weight:750;}
+.quiz-end{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 18px;margin-top:18px;}
+.quiz-summary{flex:1;min-width:220px;font-size:13px;font-weight:600;line-height:1.8;color:var(--ink-2);}
+.quiz-summary[data-state="all-right"]{color:var(--pine);font-weight:750;}
+.quiz-summary[data-state="done"]{color:var(--ink);font-weight:700;}
+.quiz-reset-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:7px 15px;border:1.5px solid var(--ink);border-radius:999px;background:var(--card);color:var(--ink);font-size:12.5px;font-weight:750;line-height:1.5;white-space:nowrap;box-shadow:2px 3px 0 var(--ink);transition:transform .2s,box-shadow .2s,background .2s;}
+.quiz-reset-btn:hover{transform:translate(-2px,-2px);box-shadow:4px 5px 0 var(--ink);background:var(--gold-soft);}
+
+/* ============================================================
+   12 · 页脚、代码配色、动效
+   ============================================================ */
+.site-footer{background:var(--ink);color:rgba(255,249,236,.7);padding:26px 0 30px;}
+.footer-inner{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:18px 28px;}
+.footer-brand{display:flex;align-items:center;gap:11px;}
+.footer-badge{width:36px;height:36px;flex:0 0 auto;display:grid;place-items:center;border:1px solid #071b17;border-radius:9px;background:var(--gold);color:var(--ink);font-family:var(--font-mono);font-size:14px;font-weight:800;transform:rotate(-3deg);}
+.footer-brand strong{display:block;color:#fff9ec;font-size:14px;font-weight:750;letter-spacing:.06em;line-height:1.5;}
+.footer-brand small{display:block;margin-top:1px;font-size:11px;line-height:1.6;color:rgba(255,249,236,.52);}
+.footer-note{font-size:11.3px;line-height:1.9;color:rgba(255,249,236,.55);}
+.footer-note a{color:var(--gold);text-decoration:none;border-bottom:1px solid rgba(242,195,77,.38);}
+.footer-note a:hover{border-color:var(--gold);}
+/* 自绘语法着色：所有代码区共用 */
+.c-pre{color:#f4b29d;}
+.c-str{color:#c6e2b3;}
+.c-kw{color:#f5ca61;}
+.c-type{color:#a5dbe1;}
+.c-fn{color:#ffd2a5;}
+.c-num{color:#ffb08e;}
+.c-flag{color:#ffc38e;}
+.c-op{color:#f0c7d7;}
+.c-var{color:#f1ebdc;}
+.c-punc{color:#b9c9be;}
+.c-com{color:#8aa99b;font-style:italic;}
+.copyright{font-family:var(--font-mono);font-size:12px;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+@keyframes flowDash{to{stroke-dashoffset:-24;}}
+@keyframes heroBob{0%,100%{transform:translateY(0);}50%{transform:translateY(-7px);}}
+@keyframes riseIn{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+@keyframes cellIn{from{opacity:0;transform:translateY(7px) scale(.985);}to{opacity:1;transform:translateY(0) scale(1);}}
+@keyframes sealIn{from{opacity:0;transform:rotate(-8deg) scale(1.25);}to{opacity:1;transform:rotate(-2deg) scale(1);}}
+
+/* ============================================================
+   13 · 响应式
+   ============================================================ */
+@media (max-width:1080px){
+  .header-tag{display:none;}
+}
+@media (max-width:960px){
+  .why-grid{grid-template-columns:1fr;}
+  .why-story .analogy{margin-top:22px;}
+  .steps-layout{grid-template-columns:1fr;}
+  .steps-aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+  .aside-card--gold{grid-column:1/-1;}
+  .case-grid{grid-template-columns:1fr;}
+  .lab-body{grid-template-columns:1fr;}
+  .modes-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .stream-top{grid-template-columns:1fr;}
+  .hero-grid{grid-template-columns:1fr;}
+  .hero-art{justify-self:center;max-width:500px;margin-top:10px;}
+  .hero .section-lede{max-width:640px;}
+}
+@media (max-width:860px){
+  :root{--header-h:102px;}
+  .nav-shell{flex-wrap:wrap;gap:0 14px;padding-top:7px;}
+  .brand{height:50px;}
+  .chapter-nav{order:3;width:100%;margin-left:0;padding:1px 0 9px;overflow-x:auto;scrollbar-width:none;}
+  .chapter-nav::-webkit-scrollbar{display:none;}
+  .nav-link{padding:6px 10px;font-size:12.3px;}
+  .class-grid{grid-template-columns:1fr;}
+  .combine-card{grid-template-columns:1fr;gap:18px;}
+  .fine-grid{grid-template-columns:1fr;}
+  .fork-grid{grid-template-columns:1fr;}
+  .pipeline{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 10px;}
+  .pipe-arrow{display:none;}
+  .pipe-node{padding:9px 10px;}
+}
+@media (max-width:720px){
+  .wrap{width:calc(100% - 32px);}
+  .section{padding:56px 0;}
+  .section-head{margin-bottom:27px;}
+  .section-title{font-size:clamp(27px,7.3vw,36px);line-height:1.32;}
+  .hero{padding-top:34px;padding-bottom:48px;}
+  .hero h1{font-size:clamp(43px,13vw,64px);line-height:1.1;letter-spacing:-.055em;}
+  .hero-lead{font-size:15.5px;line-height:1.88;margin-top:20px;}
+  .hero-art{max-width:440px;}
+  .hero-kicker{font-size:11px;}
+  .kicker-lesson{font-size:9px;padding:5px 9px;}
+  .kicker-text{padding:5px 10px 5px 9px;}
+  .two-worlds{grid-template-columns:1fr;}
+  .world-join{flex-direction:row;padding:8px 12px;gap:9px;}
+  .world-join .join-line{flex:1;height:0;width:auto;border-left:0;border-top:1.5px dashed currentColor;}
+  .join-arrow{transform:rotate(90deg);font-size:16px;}
+  .join-word br{display:none;}
+  .join-word{font-size:9px;white-space:nowrap;}
+  .steps-aside{grid-template-columns:1fr;}
+  .aside-card--gold{grid-column:auto;}
+  .modes-grid{grid-template-columns:1fr;}
+  .quiz-options{grid-template-columns:1fr;}
+  .pipeline-wrap{padding:13px 14px 15px;}
+  .lab-body{padding:17px 14px 18px;gap:18px;}
+  .lab-bar{padding:9px 14px;}
+  .file-window{padding:13px 12px 10px;box-shadow:4px 5px 0 var(--ink);}
+  .file-stage{min-height:225px;}
+  .file-empty{min-height:205px;}
+  .lab-view-note{font-size:11.5px;}
+  .case-grid{gap:18px;}
+  .code-block{font-size:11.5px;line-height:1.9;padding-right:16px;}
+  .code-block .cl{padding-left:46px;}
+  .code-block .cl::before{width:32px;font-size:10px;}
+  .quiz-card{padding:16px 14px 15px;}
+  .quiz-head{gap:9px;}
+  .quiz-option{padding:9px 10px;}
+  .pocket{padding:18px 15px 15px;}
+  .pocket::after{display:none;}
+  .footer-note{text-align:left;}
+}
+@media (max-width:560px){
+  .wrap{width:calc(100% - 28px);}
+  .mode-options{grid-template-columns:1fr;}
+  .pipeline{grid-template-columns:1fr;}
+  .pipe-node{padding:9px 11px;}
+  .pipe-icon{flex-basis:36px;width:36px;height:36px;}
+  .lab-control-note{flex-basis:100%;}
+  .lab-run{flex:1;min-width:180px;}
+  .combine-code pre{font-size:11.2px;line-height:2;}
+  .fine-card{flex-direction:column;gap:7px;}
+  .outcome{padding:14px 12px 13px;}
+  .outcome-head code{font-size:11px;}
+  .file-cell{grid-template-columns:21px minmax(0,1fr) auto;padding:7px 8px 7px 5px;gap:5px;}
+  .cell-text{font-size:13.2px;}
+  .cell-tag{font-size:8.5px;padding:1px 5px;}
+  .quiz-meter{padding:11px 13px;}
+  .quiz-track{min-width:100%;order:3;}
+  .quiz-head h3{font-size:16px;}
+  .option-text{font-size:11.8px;}
+  .option-verdict{font-size:9px;}
+  .run-card{padding:13px 13px 14px;}
+  .paper-result{padding:16px 13px 12px;}
+  .hero h1{font-size:clamp(41px,13vw,57px);}
+  .section-title{font-size:clamp(26px,7.6vw,33px);}
+  .section-lede{font-size:14.6px;}
+  .analogy{padding:15px 15px 15px 16px;}
+  .analogy--wide{padding:14px 15px;}
+  .hero-meta{font-size:11.5px;}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important;}
+  .pipe-flow{animation:none;}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="scroll-progress" aria-hidden="true"><span id="progressBar"></span></div>
+
+<header class="site-header">
+  <div class="nav-shell">
+    <a class="brand" href="#top" aria-label="落笔成档，回到页首">
+      <span class="brand-badge" aria-hidden="true">61</span>
+      <span class="brand-text"><strong>落笔成档</strong><small>C++ FILE NOTES</small></span>
+    </a>
+    <nav class="chapter-nav" aria-label="本课章节">
+      <a class="nav-link" href="index.html">全部目录</a>
+      
+      <a class="nav-link" href="#why">为什么</a>
+      <a class="nav-link" href="#stream">认识流</a>
+      <a class="nav-link" href="#steps">五步</a>
+      <a class="nav-link" href="#modes">打开方式</a>
+      <a class="nav-link" href="#lab">实验室</a>
+      <a class="nav-link" href="#case">案例</a>
+      <a class="nav-link" href="#quiz">测验</a>
+    </nav>
+    <span class="header-tag">LESSON 061 · 离线可用</span>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ============================================================
+       HERO
+       ============================================================ -->
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="hero-kicker"><span class="kicker-lesson">LESSON 61</span><span class="kicker-text">C++ 零基础 · 文本文件写文件</span></p>
+        <h1 id="hero-title">程序会停，<br><span class="hero-em">文件会记得</span><span class="title-dot">。</span></h1>
+        <p class="hero-lead">内存是临时工作台，程序一结束，里面的数据就可能被系统回收。文件不一样：它能把结果留住，等你下次再来读。今天只学一件事——用 <code>ofstream</code>，把想留住的文字写进一个 <code>.txt</code>。</p>
+        <div class="hero-actions">
+          <a class="btn btn-ink" href="#lab">去流水线亲手写一次 <span class="arrow" aria-hidden="true">↓</span></a>
+          <a class="btn-quiet" href="#steps">先看五步拆解 <span aria-hidden="true">→</span></a>
+        </div>
+        <ul class="hero-meta" aria-label="课程信息">
+          <li>零基础友好</li>
+          <li>约 12 分钟</li>
+          <li>含可操作实验室</li>
+        </ul>
+      </div>
+      <div class="hero-art">
+        <svg class="hero-svg" viewBox="0 0 560 520" role="img" aria-labelledby="heroArtTitle heroArtDesc">
+          <title id="heroArtTitle">程序把数据写进 test.txt 的小剧场</title>
+          <desc id="heroArtDesc">左边是内存里暂存的三行数据，程序结束就会被回收；通过 ofstream 写入后，右边 test.txt 文件保存了同样的三行内容，并已关闭。</desc>
+          <defs>
+            <pattern id="heroDots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#142b25" opacity=".16"/></pattern>
+            <linearGradient id="heroGlow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2c34d"/><stop offset="1" stop-color="#f1ad52"/></linearGradient>
+          </defs>
+          <circle cx="428" cy="118" r="122" fill="url(#heroGlow)" opacity=".82"/>
+          <circle cx="452" cy="98" r="138" fill="none" stroke="#142b25" stroke-opacity=".14" stroke-width="1.6" stroke-dasharray="3 9"/>
+          <rect x="24" y="34" width="136" height="72" rx="8" fill="url(#heroDots)" opacity=".9"/>
+          <path d="M86 70 l6 12 M80 82 l12 -6 M70 64 l5 7 M89 68 l8 -4" fill="none" stroke="#e25a3a" stroke-width="2" stroke-linecap="round"/>
+          <path d="M238 55 C 294 28, 372 30, 428 71" fill="none" stroke="#e25a3a" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="3 8"/>
+          <path d="M421 61 l11 10 l-13 3" fill="none" stroke="#e25a3a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <g transform="translate(278 13) rotate(-3 83 18)">
+            <rect x="0" y="0" width="166" height="37" rx="18.5" fill="#142b25"/>
+            <circle cx="17" cy="18.5" r="4.5" fill="#f2c34d"/>
+            <text x="29" y="24" class="ha-mono" fill="#fff9ec" font-size="13.5" font-weight="700">ofs &lt;&lt; "..."</text>
+          </g>
+
+          <!-- 内存卡片 -->
+          <g transform="rotate(-5 148 258)">
+            <g class="ha-float">
+              <rect x="32" y="118" width="244" height="290" rx="18" fill="#142b25" opacity=".92"/>
+              <rect x="24" y="110" width="244" height="290" rx="18" fill="#fffaf0" stroke="#142b25" stroke-width="2.5"/>
+              <circle cx="47" cy="139" r="4.6" fill="#2e8b72"/>
+              <text x="60" y="144" class="ha-label" font-size="14" font-weight="700" fill="#123e35">内存 · 运行中</text>
+              <text x="248" y="143" text-anchor="end" class="ha-mono" font-size="9.5" fill="#5a6a60" letter-spacing="1">RAM</text>
+              <line x1="42" y1="159" x2="250" y2="159" stroke="#142b25" stroke-opacity=".17"/>
+              <text x="46" y="193" class="ha-label" font-size="12.5" fill="#5a6a60">姓名</text>
+              <text x="246" y="194" text-anchor="end" font-size="18" font-weight="700" fill="#142b25">张三</text>
+              <line x1="46" y1="208" x2="246" y2="208" stroke="#142b25" stroke-opacity=".18" stroke-dasharray="2 6"/>
+              <text x="46" y="239" class="ha-label" font-size="12.5" fill="#5a6a60">性别</text>
+              <text x="246" y="240" text-anchor="end" font-size="18" font-weight="700" fill="#142b25">男</text>
+              <line x1="46" y1="254" x2="246" y2="254" stroke="#142b25" stroke-opacity=".18" stroke-dasharray="2 6"/>
+              <text x="46" y="285" class="ha-label" font-size="12.5" fill="#5a6a60">年龄</text>
+              <text x="246" y="286" text-anchor="end" class="ha-mono" font-size="18" font-weight="700" fill="#142b25">18</text>
+              <rect x="41" y="314" width="210" height="50" rx="11" fill="#f8ddd0" stroke="#9f3724" stroke-width="1.2"/>
+              <text x="146" y="335" text-anchor="middle" class="ha-label" font-size="10.5" font-weight="700" fill="#9f3724">程序结束</text>
+              <text x="146" y="353" text-anchor="middle" font-size="13" font-weight="700" fill="#9f3724">数据被系统回收</text>
+              <text x="44" y="385" font-size="11" fill="#5a6a60">临时待机，不负责长期保管。</text>
+            </g>
+          </g>
+
+          <!-- 文件卡片 -->
+          <g transform="rotate(2.4 412 260)">
+            <g class="ha-float ha-float--late">
+              <rect x="288" y="100" width="264" height="336" rx="18" fill="#142b25" opacity=".92"/>
+              <rect x="280" y="92" width="264" height="336" rx="18" fill="#fffdf7" stroke="#142b25" stroke-width="2.5"/>
+              <path d="M298 92 H526 a18 18 0 0 1 18 18 V141 H280 V110 a18 18 0 0 1 18-18 Z" fill="#123e35"/>
+              <circle cx="302" cy="116" r="4" fill="#f2c34d"/>
+              <text x="314" y="122" class="ha-mono" font-size="15.5" font-weight="700" fill="#fff9ec">test.txt</text>
+              <text x="526" y="121" text-anchor="end" class="ha-mono" font-size="8.5" fill="#fff9ec" opacity=".62" letter-spacing="1.2">TEXT</text>
+              <text x="301" y="167" class="ha-mono" font-size="9.5" fill="#5a6a60" letter-spacing="1.2">文件内容</text>
+              <circle cx="303" cy="197" r="3" fill="#e25a3a"/>
+              <text x="314" y="203" font-size="17" font-weight="700" fill="#142b25">姓名：张三</text>
+              <line x1="301" y1="216" x2="523" y2="216" stroke="#142b25" stroke-opacity=".15"/>
+              <circle cx="303" cy="240" r="3" fill="#f2c34d"/>
+              <text x="314" y="246" font-size="17" font-weight="700" fill="#142b25">性别：男</text>
+              <line x1="301" y1="259" x2="523" y2="259" stroke="#142b25" stroke-opacity=".15"/>
+              <circle cx="303" cy="283" r="3" fill="#2e8b72"/>
+              <text x="314" y="289" font-size="17" font-weight="700" fill="#142b25">年龄：18</text>
+              <line x1="301" y1="302" x2="523" y2="302" stroke="#142b25" stroke-opacity=".17" stroke-dasharray="2 6"/>
+              <text x="302" y="329" class="ha-mono" font-size="11.5" fill="#123e35">ofs.close();</text>
+              <text x="522" y="329" text-anchor="end" font-size="11.5" font-weight="700" fill="#123e35">已关闭 ✓</text>
+              <text x="302" y="367" font-size="11.5" fill="#5a6a60">下一次打开，还能读回来。</text>
+            </g>
+          </g>
+
+          <!-- 已落盘印章 -->
+          <g transform="translate(504 65) rotate(8)">
+            <circle r="37" fill="#fffaf0" stroke="#e25a3a" stroke-width="2.4"/>
+            <circle r="31" fill="none" stroke="#e25a3a" stroke-width="1" stroke-dasharray="2 3"/>
+            <text y="-1" text-anchor="middle" font-size="15" font-weight="800" fill="#e25a3a">已落盘</text>
+            <text y="14" text-anchor="middle" class="ha-mono" font-size="8" letter-spacing="1.2" fill="#e25a3a">SAVED</text>
+          </g>
+          <text x="38" y="474" class="ha-mono" fill="#5a6a60" font-size="10" letter-spacing="1.2">SAVE IT BEFORE IT VANISHES</text>
+          <path d="M38 486 H286" stroke="#142b25" stroke-opacity=".2"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       01 · WHY
+       ============================================================ -->
+  <section class="section why" id="why" aria-labelledby="why-title">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">01</span><span>先问一句：为什么要写文件？</span></p>
+        <h2 class="section-title" id="why-title">算得再对，也要<span class="hl">留得下来</span>。</h2>
+        <p class="section-lede">程序里算出的数据，不会自动陪你到下一次运行。要让重要的结果“过夜”，得给它找一个更稳的地方。</p>
+      </header>
+      <div class="why-grid">
+        <article class="why-story">
+          <span class="story-kicker">THE PROBLEM</span>
+          <h3>数据在内存里，<br>只够活到程序结束。</h3>
+          <p>程序运行时，算出来的整数、字符串，不管住在栈上还是堆上，都只是临时住户。程序一结束，系统就会把这块内存回收——下次再打开程序，上一次的结果早就没了。</p>
+          <p>文件不一样：它是硬盘上的长期抽屉。把数据写进去，下次启动程序还可以再读出来。想继续算、继续看，都行。</p>
+          <div class="analogy">
+            <span class="analogy-label">打个比方 · 01</span>
+            <p><strong>内存像课间草稿纸，文件像一本带锁的笔记本。</strong>草稿纸下课就被收走；写进笔记本的内容，下节课翻开还在。</p>
+          </div>
+        </article>
+        <div class="two-worlds" aria-label="内存与文件的对比">
+          <article class="world world--ram">
+            <div class="world-head"><span>内存 · MEMORY</span><span class="world-signal"><i aria-hidden="true"></i>运行中</span></div>
+            <h3>暂住的工作台</h3>
+            <div class="world-rows" aria-hidden="true">
+              <div class="world-row"><span>姓名</span><b>张三</b></div>
+              <div class="world-row"><span>性别</span><b>男</b></div>
+              <div class="world-row"><span>年龄</span><b>18</b></div>
+            </div>
+            <div class="world-end world-end--ram"><span>程序结束</span><strong>→ 被系统回收</strong></div>
+            <p class="world-note">运行时很勤快，但不负责长期保管。</p>
+          </article>
+          <div class="world-join" aria-hidden="true">
+            <span class="join-line"></span>
+            <span class="join-arrow">→</span>
+            <span class="join-word">写入<br>ofstream</span>
+            <span class="join-line"></span>
+          </div>
+          <article class="world world--file">
+            <div class="world-head"><span>文件 · FILE</span><span class="world-signal" style="color:var(--muted);">已保存</span></div>
+            <h3>长期的抽屉</h3>
+            <div class="world-rows" aria-hidden="true">
+              <div class="world-row"><span>姓名</span><b>张三</b></div>
+              <div class="world-row"><span>性别</span><b>男</b></div>
+              <div class="world-row"><span>年龄</span><b>18</b></div>
+            </div>
+            <div class="world-end world-end--file">✓ 已写入 <code>test.txt</code></div>
+            <p class="world-note">下一次运行，还能把内容读回来。</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       02 · STREAM
+       ============================================================ -->
+  <section class="section stream" id="stream" aria-labelledby="stream-title">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">02</span><span>认识文件流：先接通，再动笔</span></p>
+        <h2 class="section-title" id="stream-title">写文件，先接一条<span class="hl">文件流</span>。</h2>
+        <p class="section-lede">C++ 把文件操作也做成了“面向对象”的样子：先请出<strong>文件流对象</strong>，让它替你对接程序与文件。不管读还是写，第一件事都是——包含头文件。</p>
+      </header>
+      <div class="stream-top">
+        <article class="toolbox-card">
+          <span class="toolbox-kicker">THE TOOLBOX · 文件流的工具箱</span>
+          <h3>一个头文件，管住文件和程序之间的来去。</h3>
+          <p>写文件、读文件，都要先写 <strong><code>&lt;fstream&gt;</code></strong>。尖括号表示它是系统头文件。这个工具箱里住着三个类：<code>ofstream</code>、<code>ifstream</code>、<code>fstream</code>。</p>
+          <div class="include-chip" aria-label="#include &lt;fstream&gt;"><span class="c-pre">#include</span>&nbsp;<span class="c-str">&lt;fstream&gt;</span></div>
+          <p>名字拆开很好记：<strong>f</strong> = file（文件），<strong>stream</strong> = 流；前面的 <strong>o</strong> / <strong>i</strong> 决定方向。</p>
+        </article>
+        <article class="stream-analogy">
+          <span class="analogy-label">打个比方 · 02</span>
+          <h3>文件流，是程序与文件之间的水管。</h3>
+          <p><code>ofstream</code> 是把数据从程序送向文件的<strong>出水管</strong>；<code>ifstream</code> 方向相反，把文件内容送回程序。今天，我们只拧开“出水”这一头。</p>
+          <svg class="pipe-svg" viewBox="0 0 430 94" aria-hidden="true">
+            <rect x="5" y="20" width="92" height="50" rx="13" fill="#f2c34d" stroke="#142b25" stroke-width="1.5"/>
+            <text x="51" y="51" text-anchor="middle" font-size="15">程序</text>
+            <path d="M97 45 H334" fill="none" stroke="#142b25" stroke-width="10" stroke-linecap="round"/>
+            <path d="M97 45 H334" fill="none" stroke="#fffaf0" stroke-width="6" stroke-linecap="round"/>
+            <path class="pipe-flow" d="M100 45 H330" fill="none" stroke="#e25a3a" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M324 37 L335 45 L324 53" fill="none" stroke="#142b25" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="214" y="26" text-anchor="middle" class="ps-mono" style="fill:#9f3724;font-weight:700;">ofstream · 出水管</text>
+            <text x="214" y="76" text-anchor="middle" class="ps-mono">数据从程序流向文件</text>
+            <rect x="334" y="17" width="90" height="56" rx="12" fill="#d9e8db" stroke="#142b25" stroke-width="1.5"/>
+            <text x="379" y="50" text-anchor="middle" class="ps-mono" style="fill:#142b25;font-weight:700;font-size:11px;">test.txt</text>
+          </svg>
+        </article>
+      </div>
+      <div class="class-grid">
+        <article class="class-card class-card--main">
+          <div class="class-head"><span class="class-badge">本课主角</span><span class="class-symbol">o = output</span></div>
+          <h3 class="class-name"><span class="initial">o</span>fstream</h3>
+          <p class="class-meaning">output file stream → 输出文件流</p>
+          <span class="class-dir">只写 · 把数据送进文件</span>
+          <p class="class-desc">从程序出发，把内容写进文件。本课的写文件代码，都请它来帮忙。对象名可以自己起，比如 <code>ofs</code>。</p>
+          <div class="class-snippet"><code><span class="c-type">ofstream</span> ofs<span class="c-punc">;</span></code></div>
+        </article>
+        <article class="class-card">
+          <div class="class-head"><span class="class-badge">下一课登场</span><span class="class-symbol">i = input</span></div>
+          <h3 class="class-name"><span class="initial">i</span>fstream</h3>
+          <p class="class-meaning">input file stream → 输入文件流</p>
+          <span class="class-dir">只读 · 把内容取回程序</span>
+          <p class="class-desc">把文件里的内容读回程序。它是“读文件”的主角；今天先认识它的名字和方向，下一课再真正用它。</p>
+          <div class="class-snippet"><code><span class="c-type">ifstream</span> ifs<span class="c-punc">;</span></code></div>
+        </article>
+        <article class="class-card">
+          <div class="class-head"><span class="class-badge">两副本事</span><span class="class-symbol">f = file</span></div>
+          <h3 class="class-name"><span class="initial">f</span>stream</h3>
+          <p class="class-meaning">file stream → 通用文件流</p>
+          <span class="class-dir">可读可写 · 两边都能走</span>
+          <p class="class-desc">同时需要读和写时，用它就对了。它把读写两种功能都带上；不过只想写文件时，<code>ofstream</code> 更直接。</p>
+          <div class="class-snippet"><code><span class="c-type">fstream</span> fs<span class="c-punc">;</span></code></div>
+        </article>
+      </div>
+      <p class="stream-foot">一个小提醒：头文件 <code>&lt;fstream&gt;</code> 和类 <code>fstream</code> 同名，别把“工具箱”和“工具”混在一起。读文件用 <code>ifstream</code> 或 <code>fstream</code>；写文件用 <code>ofstream</code> 或 <code>fstream</code>。本课统一用最贴合“只写”的 <code>ofstream</code>。</p>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       03 · FIVE STEPS
+       ============================================================ -->
+  <section class="section steps" id="steps" aria-labelledby="steps-title">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">03</span><span>写文件五步：从工具到收尾</span></p>
+        <h2 class="section-title" id="steps-title">五步，把一句话<span class="hl">送进文件</span>。</h2>
+        <p class="section-lede">别急着背整段代码。先记住五个动作：<strong>包 → 建 → 开 → 写 → 关</strong>。每一段代码，都对应其中一个动作。</p>
+      </header>
+      <div class="steps-layout">
+        <ol class="step-list" aria-label="写文件的五个步骤">
+          <li class="step-item">
+            <span class="step-no" aria-hidden="true">01</span>
+            <article class="step-card">
+              <div class="step-head"><h3>先包头文件</h3><span class="step-tag">准备工具</span></div>
+              <p>要操作文件，先把文件流的工具箱请进来：<code>#include &lt;fstream&gt;</code>。系统头文件用尖括号包住。不管读还是写，这一步都不能省。</p>
+              <pre class="step-code" aria-label="包含 fstream 头文件"><code><span class="c-pre">#include</span> <span class="c-str">&lt;fstream&gt;</span></code></pre>
+            </article>
+          </li>
+          <li class="step-item">
+            <span class="step-no" aria-hidden="true">02</span>
+            <article class="step-card">
+              <div class="step-head"><h3>创建输出流对象</h3><span class="step-tag">请出水管</span></div>
+              <p>用 <code>ofstream</code> 这个类创建一个对象，我们给它起名叫 <code>ofs</code>。名字可以换，前面的类名不能写错。记住：<strong>o = output（输出）</strong>，它负责写。</p>
+              <pre class="step-code" aria-label="创建 ofstream 对象"><code><span class="c-type">ofstream</span> ofs<span class="c-punc">;</span></code></pre>
+            </article>
+          </li>
+          <li class="step-item">
+            <span class="step-no" aria-hidden="true">03</span>
+            <article class="step-card">
+              <div class="step-head"><h3>open：打开文件</h3><span class="step-tag">告诉它去哪儿、怎么写</span></div>
+              <p>让对象打开文件，要给两个信息：写到哪个文件（路径），以及用什么方式打开（打开方式）。写文件时，大家最容易把这里写成 <code>ios::in</code>——一定记清：<strong>写，用 <code>ios::out</code></strong>。</p>
+              <pre class="step-code" aria-label="打开文件并指定写入方式"><code>ofs<span class="c-punc">.</span><span class="c-fn">open</span><span class="c-punc">(</span><span class="c-str">"test.txt"</span><span class="c-punc">,</span> <span class="c-var">ios</span><span class="c-punc">::</span><span class="c-flag">out</span><span class="c-punc">);</span></code></pre>
+            </article>
+          </li>
+          <li class="step-item">
+            <span class="step-no" aria-hidden="true">04</span>
+            <article class="step-card">
+              <div class="step-head"><h3>用 &lt;&lt; 写入数据</h3><span class="step-tag">放水</span></div>
+              <p>它和以前用过的 <code>cout &lt;&lt;</code> 长得很像：都是把内容往右边送。区别是——<code>cout</code> 送往屏幕，<code>ofs</code> 送往文件。换行符 <code>endl</code> 在文件里也好使，写完会换到下一行。</p>
+              <pre class="step-code" aria-label="用插入运算符写入一行数据"><code>ofs <span class="c-op">&lt;&lt;</span> <span class="c-str">"姓名：张三"</span> <span class="c-op">&lt;&lt;</span> endl<span class="c-punc">;</span></code></pre>
+            </article>
+          </li>
+          <li class="step-item">
+            <span class="step-no" aria-hidden="true">05</span>
+            <article class="step-card">
+              <div class="step-head"><h3>close：关闭文件</h3><span class="step-tag">关闸收尾</span></div>
+              <p>用完文件要把它关上。<code>open</code> 是打开，<code>close</code> 是关门，两者是一对。写完全部内容后调用 <code>ofs.close();</code>，这一次写入才算走完整。</p>
+              <pre class="step-code" aria-label="关闭文件"><code>ofs<span class="c-punc">.</span><span class="c-fn">close</span><span class="c-punc">();</span></code></pre>
+            </article>
+          </li>
+        </ol>
+        <aside class="steps-aside" aria-label="写文件要点补充">
+          <article class="aside-card">
+            <span class="aside-kicker">OPEN 的两个参数</span>
+            <h3>先交代：写到哪、怎么开</h3>
+            <div class="param-list">
+              <div class="param-row">
+                <span class="param-index" aria-hidden="true">1</span>
+                <div><strong>文件路径</strong><code>"test.txt"</code><small>写到哪个文件。可以直接写文件名，也可以写相对路径或绝对路径。</small></div>
+              </div>
+              <div class="param-row">
+                <span class="param-index" aria-hidden="true">2</span>
+                <div><strong>打开方式</strong><code>ios::out</code><small>用什么方式打开。想写文件，就得指定写的方式。</small></div>
+              </div>
+            </div>
+            <p>路径像“门牌号”，打开方式像“进门权限”。两样都说清楚，<code>open</code> 才知道怎么干活。</p>
+          </article>
+          <article class="aside-card aside-card--dark">
+            <span class="aside-kicker">SAME OPERATOR, TWO DESTINATIONS</span>
+            <h3>同一个 &lt;&lt;，两个去向</h3>
+            <div class="dest-list">
+              <div class="dest-row"><code>cout &lt;&lt; "你好";</code><span>→ 屏幕</span></div>
+              <div class="dest-row"><code>ofs &lt;&lt; "你好";</code><span>→ 文件</span></div>
+            </div>
+            <p style="color:rgba(255,249,236,.68);">运算符没变，变的是“接水的那一头”。所以用 <code>ofs</code> 写完，屏幕上什么都不会打印。</p>
+          </article>
+          <article class="aside-card aside-card--gold">
+            <span class="aside-kicker">WHY CLOSE?</span>
+            <h3>关门不是客套。</h3>
+            <p>打开文件，就相当于占用着它；写完调用 <code>close()</code>，是给这次操作画上句号。养成 <strong>open 和 close 成对出现</strong>的习惯，流程才完整，也能避免后面读写时“文件还开着”的麻烦。</p>
+          </article>
+        </aside>
+      </div>
+      <div class="analogy analogy--wide">
+        <span class="analogy-label">打个比方 · 03</span>
+        <p><strong>把后四步想成接水管：</strong>先摆好工具箱（<code>#include &lt;fstream&gt;</code>）→ 拿出出水管（<code>ofstream ofs;</code>）→ 对准接口、拧开阀门（<code>open</code>）→ 放水（<code>&lt;&lt;</code>）→ 用完关闸（<code>close</code>）。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       04 · OPEN MODES
+       ============================================================ -->
+  <section class="section modes" id="modes" aria-labelledby="modes-title">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">04</span><span>打开方式：决定旧内容去哪</span></p>
+        <h2 class="section-title" id="modes-title">同一份文件，<span class="hl">六种开法</span>。</h2>
+        <p class="section-lede">打开方式就是在告诉文件：“我这次来，是读，还是写？旧内容要留，还是不要？”先认识六枚常用“阀门”。记不住全部没关系，先抓住 <code>in</code>、<code>out</code>、<code>app</code>、<code>trunc</code>。</p>
+      </header>
+      <div class="modes-grid">
+        <article class="mode-tile" data-tone="in">
+          <div class="mode-top"><code class="mode-flag">ios::in</code><span class="mode-no">01 / 06</span></div>
+          <h3>为读而开</h3>
+          <p>为读取文件而打开，数据方向是“文件 → 程序”。读文件时会用到它；它不负责把内容写出去。</p>
+          <span class="mode-key">in = 读进来</span>
+        </article>
+        <article class="mode-tile" data-tone="out">
+          <div class="mode-top"><code class="mode-flag">ios::out</code><span class="mode-no">02 / 06</span></div>
+          <h3>为写而开</h3>
+          <p>为写入文件而打开。对 <code>ofstream</code> 来说，单独用它就会清空已有内容、从头写；文件不存在就创建。</p>
+          <span class="mode-key">out = 写出去 · 默认截断</span>
+        </article>
+        <article class="mode-tile" data-tone="ate">
+          <div class="mode-top"><code class="mode-flag">ios::ate</code><span class="mode-no">03 / 06</span></div>
+          <h3>打开时先到末尾</h3>
+          <p>打开之后，先把读写位置放到文件末尾，方便接着写。之后仍可移动位置，它不强制“每次写入都在末尾”。</p>
+          <span class="mode-key">ate = 初始在末尾</span>
+        </article>
+        <article class="mode-tile" data-tone="app">
+          <div class="mode-top"><code class="mode-flag">ios::app</code><span class="mode-no">04 / 06</span></div>
+          <h3>末尾追加</h3>
+          <p>已有内容原样保留，新写入的内容总是接在末尾。想“接着写、不覆盖”，选它。文件不存在时会创建。</p>
+          <span class="mode-key">app = append · 追加</span>
+        </article>
+        <article class="mode-tile" data-tone="trunc">
+          <div class="mode-top"><code class="mode-flag">ios::trunc</code><span class="mode-no">05 / 06</span></div>
+          <h3>截断重写</h3>
+          <p>如果文件里已有内容，先清空，再从开头写。常与 <code>ios::out</code> 搭配。准确说，是“内容被截断”，不是把文件删掉再新建。</p>
+          <span class="mode-key">trunc = 先清空</span>
+        </article>
+        <article class="mode-tile" data-tone="binary">
+          <div class="mode-top"><code class="mode-flag">ios::binary</code><span class="mode-no">06 / 06</span></div>
+          <h3>二进制方式</h3>
+          <p>不按普通文本的方式处理，而以二进制方式读写。本课先学文本文件；注意：二进制让人更难直接看懂，但它<strong>不是加密</strong>。</p>
+          <span class="mode-key">binary = 二进制方式</span>
+        </article>
+      </div>
+      <div class="combine-card">
+        <div class="combine-copy">
+          <p class="mini-eyebrow">COMBINE MODES</p>
+          <h3>两个愿望？用一根竖线 <span class="bar">|</span> 接起来。</h3>
+          <p><code>|</code> 是按位或运算符。把多个“打开方式”用 <code>|</code> 连起来，就能同时生效——不是 <code>+</code>，也不是 <code>&amp;</code>。</p>
+          <div class="combine-note"><span>比如：</span><code>ios::out | ios::binary</code><span>＝ 用二进制方式写文件。</span></div>
+        </div>
+        <div class="combine-code">
+<pre aria-label="组合打开方式示例"><code><span class="cl">ofs<span class="c-punc">.</span><span class="c-fn">open</span><span class="c-punc">(</span><span class="c-str">"test.txt"</span><span class="c-punc">,</span> <span class="c-var">ios</span><span class="c-punc">::</span><span class="c-flag">out</span> <span class="c-op">|</span> <span class="c-var">ios</span><span class="c-punc">::</span><span class="c-flag">app</span><span class="c-punc">);</span>    <span class="c-com">// 写 + 追加</span></span><span class="cl">ofs<span class="c-punc">.</span><span class="c-fn">open</span><span class="c-punc">(</span><span class="c-str">"test.txt"</span><span class="c-punc">,</span> <span class="c-var">ios</span><span class="c-punc">::</span><span class="c-flag">out</span> <span class="c-op">|</span> <span class="c-var">ios</span><span class="c-punc">::</span><span class="c-flag">trunc</span><span class="c-punc">);</span>  <span class="c-com">// 写 + 清空</span></span><span class="cl">ofs<span class="c-punc">.</span><span class="c-fn">open</span><span class="c-punc">(</span><span class="c-str">"test.dat"</span><span class="c-punc">,</span> <span class="c-var">ios</span><span class="c-punc">::</span><span class="c-flag">out</span> <span class="c-op">|</span> <span class="c-var">ios</span><span class="c-punc">::</span><span class="c-flag">binary</span><span class="c-punc">);</span> <span class="c-com">// 写 + 二进制</span></span></code></pre>
+        </div>
+      </div>
+
+      <div class="fork">
+        <div class="fork-head">
+          <p class="mini-eyebrow">SAME START, TWO ENDINGS</p>
+          <h3>同一份旧文件，两种结局。</h3>
+          <p>假设 <code>test.txt</code> 原本已有 3 行旧内容，现在再写入课堂案例的 3 行新内容。选覆盖还是追加，结果完全不同：</p>
+        </div>
+        <div class="fork-grid">
+          <article class="outcome outcome--trunc">
+            <div class="outcome-head"><code>ios::out | ios::trunc</code><span class="outcome-mark">清空 → 从头写</span></div>
+            <div class="outcome-file" aria-label="覆盖写后的文件内容：仅有三行新内容">
+              <div class="outcome-bar"><span>test.txt</span><span>3 格</span></div>
+              <div class="outcome-cells">
+                <div class="mini-cell is-new"><span class="mini-no">01</span><span class="mini-text">姓名：张三</span><span class="mini-tag">新</span></div>
+                <div class="mini-cell is-new"><span class="mini-no">02</span><span class="mini-text">性别：男</span><span class="mini-tag">新</span></div>
+                <div class="mini-cell is-new"><span class="mini-no">03</span><span class="mini-text">年龄：18</span><span class="mini-tag">新</span></div>
+              </div>
+            </div>
+            <p class="outcome-note">旧的三行已经不在，新的三行从第一格开始占位。</p>
+          </article>
+          <article class="outcome outcome--app">
+            <div class="outcome-head"><code>ios::out | ios::app</code><span class="outcome-mark">旧的不动 → 接在后面</span></div>
+            <div class="outcome-file" aria-label="追加写后的文件内容：三行旧内容加三行新内容，共六行">
+              <div class="outcome-bar"><span>test.txt</span><span>6 格</span></div>
+              <div class="outcome-cells">
+                <div class="mini-cell is-old"><span class="mini-no">01</span><span class="mini-text">学号：1001</span><span class="mini-tag">旧</span></div>
+                <div class="mini-cell is-old"><span class="mini-no">02</span><span class="mini-text">姓名：李华</span><span class="mini-tag">旧</span></div>
+                <div class="mini-cell is-old"><span class="mini-no">03</span><span class="mini-text">备注：上次保存</span><span class="mini-tag">旧</span></div>
+                <div class="mini-cell is-new"><span class="mini-no">04</span><span class="mini-text">姓名：张三</span><span class="mini-tag">新</span></div>
+                <div class="mini-cell is-new"><span class="mini-no">05</span><span class="mini-text">性别：男</span><span class="mini-tag">新</span></div>
+                <div class="mini-cell is-new"><span class="mini-no">06</span><span class="mini-text">年龄：18</span><span class="mini-tag">新</span></div>
+              </div>
+            </div>
+            <p class="outcome-note">旧的三行原样保留，新的三行接在末尾，一共 6 格。</p>
+          </article>
+        </div>
+      </div>
+
+      <div class="fine-grid">
+        <div class="fine-card">
+          <span class="fine-mark">易混点</span>
+          <p><strong><code>ios::ate</code> 和 <code>ios::app</code> 不一样：</strong><code>ate</code> 管的是“打开那一瞬间先到哪儿”，之后还能移动位置；<code>app</code> 管的是“每次写入都必须在末尾”。想保留旧内容接着写，初学先用 <code>ios::out | ios::app</code>。</p>
+        </div>
+        <div class="fine-card is-warn">
+          <span class="fine-mark">小心</span>
+          <p><strong>覆盖写会清空旧内容。</strong>用 <code>ios::out</code>（对 <code>ofstream</code>）或 <code>ios::trunc</code> 打开已有文件前，先确认里面的东西不再需要，或做好备份。写错了可没有“撤销键”。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       05 · LAB
+       ============================================================ -->
+  <section class="section lab-section" id="lab" aria-labelledby="lab-title">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">05</span><span>HANDS-ON LAB · 写文件流水线</span></p>
+        <h2 class="section-title" id="lab-title">现在，让 <span class="hl">ofs</span> 自己跑一遍。</h2>
+        <p class="section-lede">改一改文字、换一种打开方式，再按「开始写入」。盯住流水线：建流、开文件、写入、关闸，<strong>文件里的格子会一步一步变。</strong></p>
+      </header>
+
+      <div class="lab-shell" id="writeLab">
+        <div class="lab-bar">
+          <div class="lab-bar-left">
+            <span class="lab-leds" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="lab-bar-title">write_file / 流水线实验室</span>
+            <span class="lab-demo-tag">离线模拟</span>
+          </div>
+          <button class="lab-reset-btn" id="labReset" type="button" title="恢复演示的初始文件；保留输入内容和当前打开方式">↺ 恢复初始文件</button>
+        </div>
+
+        <div class="pipeline-wrap">
+          <p class="pipeline-note"><code>#include &lt;fstream&gt;</code> 已经写在代码最上面；接下来，是流水线的四步。每一步亮起，右侧的文件格子都会跟着变化。</p>
+          <ol class="pipeline" aria-label="写入流水线的四个阶段">
+            <li class="pipe-node" data-stage="create">
+              <span class="pipe-icon" aria-hidden="true">ofs</span>
+              <span class="pipe-copy"><span class="pipe-kicker">01 · 创建</span><strong>创建流对象</strong><code>ofstream ofs;</code></span>
+              <span class="pipe-check" aria-hidden="true">✓</span>
+            </li>
+            <li class="pipe-arrow" aria-hidden="true"><span></span></li>
+            <li class="pipe-node" data-stage="open">
+              <span class="pipe-icon" aria-hidden="true">open</span>
+              <span class="pipe-copy"><span class="pipe-kicker">02 · 打开</span><strong>打开文件</strong><code>ofs.open(...)</code></span>
+              <span class="pipe-check" aria-hidden="true">✓</span>
+            </li>
+            <li class="pipe-arrow" aria-hidden="true"><span></span></li>
+            <li class="pipe-node" data-stage="write">
+              <span class="pipe-icon" aria-hidden="true">&lt;&lt;</span>
+              <span class="pipe-copy"><span class="pipe-kicker">03 · 写入</span><strong>写入数据</strong><code>ofs &lt;&lt; "...";</code></span>
+              <span class="pipe-check" aria-hidden="true">✓</span>
+            </li>
+            <li class="pipe-arrow" aria-hidden="true"><span></span></li>
+            <li class="pipe-node" data-stage="close">
+              <span class="pipe-icon" aria-hidden="true">close</span>
+              <span class="pipe-copy"><span class="pipe-kicker">04 · 关闭</span><strong>关闸收尾</strong><code>ofs.close();</code></span>
+              <span class="pipe-check" aria-hidden="true">✓</span>
+            </li>
+          </ol>
+        </div>
+
+        <div class="lab-body">
+          <div class="lab-console">
+            <fieldset class="lab-field" id="labModeField">
+              <legend class="sr-only">选择打开方式</legend>
+              <div class="field-heading">
+                <span class="field-step" aria-hidden="true">A</span>
+                <div><strong>先选打开方式</strong><small>打开时，文件里的旧内容怎么办？</small></div>
+              </div>
+              <div class="mode-options">
+                <label class="mode-opt">
+                  <input type="radio" name="labMode" value="trunc" checked>
+                  <span class="mode-card">
+                    <span class="mode-card-head"><strong>覆盖写</strong><i class="mode-radio-dot" aria-hidden="true"></i></span>
+                    <code>ios::out | ios::trunc</code>
+                    <small>旧内容清空，从第一格重写</small>
+                  </span>
+                </label>
+                <label class="mode-opt">
+                  <input type="radio" name="labMode" value="app">
+                  <span class="mode-card">
+                    <span class="mode-card-head"><strong>追加写</strong><i class="mode-radio-dot" aria-hidden="true"></i></span>
+                    <code>ios::out | ios::app</code>
+                    <small>旧内容不动，新内容接在后面</small>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="lab-field">
+              <label class="field-heading" for="labText">
+                <span class="field-step" aria-hidden="true">B</span>
+                <span><strong>写下要送进文件的话</strong><small>按行写入，最多 6 行、160 个字符。</small></span>
+              </label>
+              <textarea id="labText" name="labText" rows="3" maxlength="160" spellcheck="false" autocomplete="off" aria-describedby="labInputHint" aria-label="要写入 test.txt 的文字">姓名：张三
+性别：男
+年龄：18</textarea>
+              <div class="input-foot">
+                <span id="labInputHint" class="input-hint" role="status">3 行 · 16 个字符</span>
+                <button class="text-btn" id="labPreset" type="button">填入课堂示例</button>
+              </div>
+            </div>
+
+            <div class="lab-code-card">
+              <div class="lab-code-head"><span>本次会执行的代码</span><span class="lab-code-sub">随输入实时更新</span></div>
+              <pre class="lab-code" tabindex="0" aria-label="本次写入会执行的 C++ 代码预览"><code id="labCode"></code></pre>
+            </div>
+
+            <div class="lab-controls">
+              <button class="lab-run" id="labRun" type="button"><span class="run-icon" aria-hidden="true">▶</span><span id="labRunText">开始写入</span><span class="run-arrow" aria-hidden="true">→</span></button>
+              <span class="lab-control-note">跟着流水线看：对象 → 开文件 → 写入 → 关闸。中途可以点右上角恢复重来。</span>
+            </div>
+
+            <div class="lab-status" id="labStatus" role="status" aria-live="polite" aria-atomic="true">
+              <span class="status-dot" aria-hidden="true"></span>
+              <div><strong id="labStatusTitle">流水线待命</strong><p id="labStatusText">选好打开方式、写下内容，再点「开始写入」。</p></div>
+            </div>
+          </div>
+
+          <div class="lab-view">
+            <div class="file-window" id="fileWindow" aria-label="演示文件 test.txt">
+              <div class="file-titlebar">
+                <div class="file-ident">
+                  <span class="file-glyph" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M6 3.5h8l4 4V20.5H6z" stroke="#142b25" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6" stroke="#142b25" stroke-width="1.6" stroke-linecap="round"/></svg>
+                  </span>
+                  <div><strong>test.txt</strong><small>./test.txt · 演示文件</small></div>
+                </div>
+                <span class="file-tag" id="fileTag">初始文件</span>
+              </div>
+              <div class="file-toolbar">
+                <span>文件内容格子</span>
+                <span class="file-legend"><i class="dot-old" aria-hidden="true"></i>原有 <i class="dot-new" aria-hidden="true"></i>本次新写入</span>
+              </div>
+              <div class="file-stage">
+                <div class="file-grid" id="fileGrid" role="list" aria-label="test.txt 的内容"></div>
+                <div class="file-empty" id="fileEmpty" hidden><span class="empty-mark" aria-hidden="true">▢</span><span id="fileEmptyText">（空文件）</span></div>
+              </div>
+              <div class="file-foot">
+                <div class="gate-wrap"><span class="gate-icon" aria-hidden="true"><i></i><i></i></span><span id="gateText">闸门：待命</span></div>
+                <span class="file-seal" id="fileSeal" hidden>✓ 已关闭</span>
+              </div>
+            </div>
+            <p class="lab-view-note">同一个文件，两种开头：先切到「覆盖写」跑一次，再切到「追加写」跑一次，对比旧内容的去留。<strong>本实验室只做模拟，不会碰你电脑里的真实文件。</strong></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       06 · CASE
+       ============================================================ -->
+  <section class="section case-section" id="case" aria-labelledby="case-title">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">06</span><span>完整案例：把五步连成一段程序</span></p>
+        <h2 class="section-title" id="case-title">案例：把这三行，<span class="hl">写进 test.txt</span>。</h2>
+        <p class="section-lede">课堂里给这个案例起名 <code>test01</code>。它只做一件事：把张三的姓名、性别、年龄，各占一行写进 <code>test.txt</code>，然后关门。</p>
+      </header>
+      <div class="case-grid">
+        <div class="code-window" role="group" aria-label="课堂案例 test01.cpp 完整代码">
+          <div class="code-window-bar">
+            <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="code-file"><span class="cpp-chip">C++</span> test01.cpp</span>
+            <span class="code-compile">完整代码 · 可编译运行</span>
+          </div>
+<pre class="code-block" tabindex="0" aria-label="test01.cpp 完整源代码"><code><span class="cl"><span class="c-pre">#include</span> <span class="c-str">&lt;iostream&gt;</span></span><span class="cl"><span class="c-pre">#include</span> <span class="c-str">&lt;fstream&gt;</span>   <span class="c-com">// 第 1 步：包含文件流头文件</span></span><span class="cl"><span class="c-kw">using</span> <span class="c-kw">namespace</span> std<span class="c-punc">;</span></span><span class="cl"> </span><span class="cl"><span class="c-type">int</span> <span class="c-fn">main</span><span class="c-punc">()</span></span><span class="cl"><span class="c-punc">{</span></span><span class="cl">    <span class="c-type">ofstream</span> ofs<span class="c-punc">;</span>                     <span class="c-com">// 第 2 步：创建输出流对象</span></span><span class="cl">    ofs<span class="c-punc">.</span><span class="c-fn">open</span><span class="c-punc">(</span><span class="c-str">"test.txt"</span><span class="c-punc">,</span> <span class="c-var">ios</span><span class="c-punc">::</span><span class="c-flag">out</span><span class="c-punc">);</span>    <span class="c-com">// 第 3 步：打开文件（路径 + 方式）</span></span><span class="cl"> </span><span class="cl">    ofs <span class="c-op">&lt;&lt;</span> <span class="c-str">"姓名：张三"</span> <span class="c-op">&lt;&lt;</span> endl<span class="c-punc">;</span>      <span class="c-com">// 第 4 步：用 &lt;&lt; 写入数据</span></span><span class="cl">    ofs <span class="c-op">&lt;&lt;</span> <span class="c-str">"性别：男"</span> <span class="c-op">&lt;&lt;</span> endl<span class="c-punc">;</span></span><span class="cl">    ofs <span class="c-op">&lt;&lt;</span> <span class="c-str">"年龄：18"</span> <span class="c-op">&lt;&lt;</span> endl<span class="c-punc">;</span></span><span class="cl"> </span><span class="cl">    ofs<span class="c-punc">.</span><span class="c-fn">close</span><span class="c-punc">();</span>                    <span class="c-com">// 第 5 步：关闭文件</span></span><span class="cl">    <span class="c-kw">return</span> <span class="c-num">0</span><span class="c-punc">;</span></span><span class="cl"><span class="c-punc">}</span></span></code></pre>
+        </div>
+        <div class="case-result">
+          <article class="run-card" aria-label="程序运行结果说明">
+            <div class="run-card-head"><span>运行窗口</span><span class="run-exit">退出码 0</span></div>
+            <div class="run-terminal">
+              <span class="terminal-mark">›</span> <span class="terminal-file">test01.exe</span><br>
+              <span class="terminal-blank">（屏幕上没有输出）</span><br>
+              <span class="terminal-comment">// 数据去了 test.txt，不是屏幕</span>
+            </div>
+            <p class="run-note"><strong>屏幕安静，不代表没写成功。</strong>以前用 <code>cout</code>，字会出现在屏幕上；这回我们请的是 <code>ofs</code>，它把数据送进了文件。</p>
+          </article>
+          <article class="paper-result" aria-label="生成的 test.txt 文件内容">
+            <div class="paper-result-head">
+              <div><span class="paper-kicker">同目录下，多了一个文件</span><h3>test.txt</h3></div>
+              <span class="paper-check">✓ 生成成功</span>
+            </div>
+            <div class="result-lines" role="img" aria-label="test.txt 的内容共有三行：姓名：张三；性别：男；年龄：18">
+              <div class="result-line"><span class="res-no">01</span><span>姓名：张三</span><span class="res-tick" aria-hidden="true">↵</span></div>
+              <div class="result-line"><span class="res-no">02</span><span>性别：男</span><span class="res-tick" aria-hidden="true">↵</span></div>
+              <div class="result-line"><span class="res-no">03</span><span>年龄：18</span><span class="res-tick" aria-hidden="true">↵</span></div>
+            </div>
+            <p class="paper-note">双击用记事本打开，就能看到上面的明文内容。</p>
+          </article>
+        </div>
+      </div>
+
+      <div class="path-note">
+        <span class="path-mark" aria-hidden="true">⌂</span>
+        <p><strong>文件到底生成在哪儿？</strong>只写 <code>"test.txt"</code> 而不带路径时，文件通常落在程序的<strong>当前工作目录</strong>；课堂演示里，它与 <code>test01.cpp</code> 位于同一级目录。也可以写相对路径或绝对路径来指定位置，初学先用简单文件名就好。</p>
+      </div>
+
+      <div class="pocket" aria-labelledby="pocket-title">
+        <div class="pocket-head"><span class="pocket-label">ONE-MINUTE RECAP</span><h3 id="pocket-title">合上页面前，默念这五步。</h3></div>
+        <ol class="pocket-steps">
+          <li class="pocket-step"><div class="pocket-step-top"><span class="pocket-no">01</span><span class="pocket-verb">包</span></div><span class="pocket-code">#include &lt;fstream&gt;</span></li>
+          <li class="pocket-step"><div class="pocket-step-top"><span class="pocket-no">02</span><span class="pocket-verb">建</span></div><span class="pocket-code">ofstream ofs;</span></li>
+          <li class="pocket-step"><div class="pocket-step-top"><span class="pocket-no">03</span><span class="pocket-verb">开</span></div><span class="pocket-code">ofs.open("test.txt", ios::out);</span></li>
+          <li class="pocket-step"><div class="pocket-step-top"><span class="pocket-no">04</span><span class="pocket-verb">写</span></div><span class="pocket-code">ofs &lt;&lt; "内容" &lt;&lt; endl;</span></li>
+          <li class="pocket-step"><div class="pocket-step-top"><span class="pocket-no">05</span><span class="pocket-verb">关</span></div><span class="pocket-code">ofs.close();</span></li>
+        </ol>
+        <p class="next-teaser"><span>下一课预告</span>读文件：把今天写进去的内容，再读回程序里。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       07 · QUIZ
+       ============================================================ -->
+  <section class="section quiz-section" id="quiz" aria-labelledby="quiz-title">
+    <div class="wrap quiz-wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">07</span><span>随堂小测：把知识真正带走</span></p>
+        <h2 class="section-title" id="quiz-title">最后一关，<span class="hl">5 道选择题</span>。</h2>
+        <p class="section-lede">选一个答案，立刻看解析。答错也没关系——知道为什么错，才是真的学会。选完每题后，整道题会自动锁定并讲解。</p>
+      </header>
+      <div class="quiz-meter" aria-label="答题进度">
+        <div class="quiz-meter-copy"><span class="mini-eyebrow">YOUR SCORE</span><span class="quiz-score" id="quizScore">0 / 5</span><span class="quiz-meter-note" id="quizMeterNote">已答 0 / 5</span></div>
+        <div class="quiz-track" aria-hidden="true"><i id="quizMeterFill"></i></div>
+      </div>
+      <div class="quiz-list" id="quizList"></div>
+      <div class="quiz-end">
+        <p class="quiz-summary" id="quizSummary" role="status" aria-live="polite">5 道题都答完，这里会给出你的小计。</p>
+        <button class="quiz-reset-btn" id="quizReset" type="button">↺ 重新测一次</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <span class="footer-badge" aria-hidden="true">61</span>
+      <div><strong>落笔成档</strong><small>C++ 从 0 到 1 · 第 61 课 · 文本文件写文件</small></div>
+    </div>
+    <p class="footer-note">个人学习整理 · 单文件离线课件 · 无外部依赖<br>页面中的文件流水线为模拟演示，不会写入你的磁盘。<a href="#top">回到页首 ↑</a></p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  const $ = function (selector, root) { return (root || document).querySelector(selector); };
+  const $$ = function (selector, root) { return Array.from((root || document).querySelectorAll(selector)); };
+  const prefersReducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* ==========================================================
+     阅读进度与章节导航
+     ========================================================== */
+  (function initNavigation() {
+    const bar = document.getElementById('progressBar');
+    const links = $$('.chapter-nav .nav-link');
+    const sections = links.map(function (link) {
+      return document.getElementById(link.getAttribute('href').slice(1));
+    }).filter(Boolean);
+    let ticking = false;
+
+    function update() {
+      const doc = document.documentElement;
+      const y = window.pageYOffset || doc.scrollTop || 0;
+      const max = doc.scrollHeight - window.innerHeight;
+      if (bar) {
+        bar.style.width = (max > 0 ? Math.min(100, Math.max(0, y / max * 100)) : 0) + '%';
+      }
+      let currentId = '';
+      sections.forEach(function (section) {
+        if (section.getBoundingClientRect().top <= 140) currentId = section.id;
+      });
+      links.forEach(function (link) {
+        const on = link.getAttribute('href') === '#' + currentId;
+        link.classList.toggle('is-active', on);
+        if (on) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      });
+      ticking = false;
+    }
+
+    function requestUpdate() {
+      if (ticking) return;
+      ticking = true;
+      if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(update);
+      else update();
+    }
+
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate);
+    update();
+  })();
+
+  /* ==========================================================
+     写文件流水线实验室
+     ========================================================== */
+  (function initLab() {
+    const lab = document.getElementById('writeLab');
+    if (!lab) return;
+
+    const els = {
+      modeField: document.getElementById('labModeField'),
+      text: document.getElementById('labText'),
+      hint: document.getElementById('labInputHint'),
+      preset: document.getElementById('labPreset'),
+      code: document.getElementById('labCode'),
+      run: document.getElementById('labRun'),
+      runText: document.getElementById('labRunText'),
+      reset: document.getElementById('labReset'),
+      status: document.getElementById('labStatus'),
+      statusTitle: document.getElementById('labStatusTitle'),
+      statusText: document.getElementById('labStatusText'),
+      fileWindow: document.getElementById('fileWindow'),
+      fileTag: document.getElementById('fileTag'),
+      grid: document.getElementById('fileGrid'),
+      empty: document.getElementById('fileEmpty'),
+      emptyText: document.getElementById('fileEmptyText'),
+      gateText: document.getElementById('gateText'),
+      seal: document.getElementById('fileSeal')
+    };
+    const radios = $$('input[name="labMode"]', lab);
+    const pipeNodes = $$('.pipe-node', lab);
+    const pipeArrows = $$('.pipe-arrow', lab);
+    const STAGES = ['create', 'open', 'write', 'close'];
+    const INITIAL_FILE = ['学号：1001', '姓名：李华', '备注：上次保存'];
+    const DEMO_TEXT = '姓名：张三\n性别：男\n年龄：18';
+    const MAX_LINES = 6;
+    const state = {
+      mode: 'trunc',
+      running: false,
+      hasRun: false,
+      token: 0,
+      cells: INITIAL_FILE.map(function (text) { return { text: text, origin: 'old' }; }),
+      emptyText: '（空文件）'
+    };
+
+    function wait(ms) {
+      const duration = prefersReducedMotion ? Math.min(ms, 100) : ms;
+      return new Promise(function (resolve) { setTimeout(resolve, duration); });
+    }
+
+    async function alive(token, ms) {
+      await wait(ms);
+      return token === state.token;
+    }
+
+    function normalizeInput() {
+      let raw = els.text.value.replace(/\r\n?/g, '\n');
+      if (raw.endsWith('\n')) raw = raw.slice(0, -1);
+      const lines = raw.split('\n');
+      const hasContent = raw.trim().length > 0;
+      let error = '';
+      if (!hasContent) error = '先写点内容，再让 ofs 开始写入。';
+      else if (lines.length > MAX_LINES) error = '每次最多写 6 行，让每一格都看得清。';
+      return {
+        raw: raw,
+        lines: lines,
+        hasContent: hasContent,
+        ok: !error,
+        error: error,
+        lineCount: hasContent ? lines.length : 0,
+        charCount: Array.from(raw).length
+      };
+    }
+
+    function escapeCpp(value) {
+      return value
+        .replace(/\\/g, '\\\\')
+        .replace(/"/g, '\\"')
+        .replace(/\t/g, '\\t')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function buildLabCode(lines) {
+      const flag = state.mode === 'app' ? 'app' : 'trunc';
+      const out = [];
+      const push = function (html) { out.push('<span class="cl">' + html + '</span>'); };
+      push('<span class="c-pre">#include</span> <span class="c-str">&lt;iostream&gt;</span>');
+      push('<span class="c-pre">#include</span> <span class="c-str">&lt;fstream&gt;</span>');
+      push('<span class="c-kw">using</span> <span class="c-kw">namespace</span> std<span class="c-punc">;</span>');
+      push(' ');
+      push('<span class="c-type">int</span> <span class="c-fn">main</span><span class="c-punc">() {</span>');
+      push('    <span class="c-type">ofstream</span> ofs<span class="c-punc">;</span>');
+      push('    ofs<span class="c-punc">.</span><span class="c-fn">open</span><span class="c-punc">(</span><span class="c-str">"test.txt"</span><span class="c-punc">,</span> <span class="c-var">ios</span><span class="c-punc">::</span><span class="c-flag">out</span> <span class="c-op">|</span> <span class="c-var">ios</span><span class="c-punc">::</span><span class="c-flag">' + flag + '</span><span class="c-punc">);</span>');
+      lines.forEach(function (line) {
+        if (line === '') {
+          push('    ofs <span class="c-op">&lt;&lt;</span> endl<span class="c-punc">;</span>');
+        } else {
+          push('    ofs <span class="c-op">&lt;&lt;</span> <span class="c-str">"' + escapeCpp(line) + '"</span> <span class="c-op">&lt;&lt;</span> endl<span class="c-punc">;</span>');
+        }
+      });
+      push(' ');
+      push('    ofs<span class="c-punc">.</span><span class="c-fn">close</span><span class="c-punc">();</span>');
+      push('    <span class="c-kw">return</span> <span class="c-num">0</span><span class="c-punc">;</span>');
+      push('<span class="c-punc">}</span>');
+      return out.join('');
+    }
+
+    function syncRunState(info) {
+      const data = info || normalizeInput();
+      els.run.disabled = state.running || !data.ok;
+      els.run.classList.toggle('is-running', state.running);
+      els.runText.textContent = state.running ? '正在写入…' : (state.hasRun ? '再运行一次' : '开始写入');
+      if (state.running) {
+        els.run.setAttribute('aria-busy', 'true');
+        lab.setAttribute('aria-busy', 'true');
+      } else {
+        els.run.removeAttribute('aria-busy');
+        lab.removeAttribute('aria-busy');
+      }
+      radios.forEach(function (radio) { radio.disabled = state.running; });
+      els.text.disabled = state.running;
+      els.preset.disabled = state.running;
+    }
+
+    function refreshInput() {
+      const info = normalizeInput();
+      if (info.error) {
+        els.hint.textContent = info.error;
+        els.hint.classList.add('is-error');
+        els.text.setAttribute('aria-invalid', 'true');
+        const placeholder = info.hasContent
+          ? '写内容控制在 6 行以内，这里就会生成对应的写入代码。'
+          : '先在上方写下内容，这里会生成对应的写入代码。';
+        els.code.innerHTML = '<span class="code-placeholder">' + placeholder + '</span>';
+      } else {
+        els.hint.textContent = info.lineCount + ' 行 · ' + info.charCount + ' 个字符';
+        els.hint.classList.remove('is-error');
+        els.text.removeAttribute('aria-invalid');
+        els.code.innerHTML = buildLabCode(info.lines);
+      }
+      syncRunState(info);
+      return info;
+    }
+
+    function setStatus(tone, title, text) {
+      els.status.dataset.tone = tone;
+      els.statusTitle.textContent = title;
+      els.statusText.textContent = text;
+    }
+
+    function setFileTag(text, tone) {
+      els.fileTag.textContent = text;
+      els.fileTag.className = 'file-tag' + (tone ? ' is-' + tone : '');
+    }
+
+    function renderFile(options) {
+      const opts = options || {};
+      const count = state.cells.length;
+      els.grid.replaceChildren();
+      els.grid.hidden = count === 0;
+      els.empty.hidden = count !== 0;
+      if (count === 0) {
+        els.emptyText.textContent = state.emptyText || '（空文件）';
+        return;
+      }
+      const fragment = document.createDocumentFragment();
+      state.cells.forEach(function (cell, index) {
+        const row = document.createElement('div');
+        const arriving = opts.animateLast && index === count - 1;
+        row.className = 'file-cell is-' + cell.origin + (arriving ? ' is-arriving' : '');
+        row.setAttribute('role', 'listitem');
+        const no = document.createElement('span');
+        no.className = 'cell-no';
+        no.setAttribute('aria-hidden', 'true');
+        no.textContent = String(index + 1).padStart(2, '0');
+        const content = document.createElement('span');
+        content.className = 'cell-text' + (cell.text === '' ? ' is-blank' : '');
+        content.textContent = cell.text === '' ? '（空行）' : cell.text;
+        const tag = document.createElement('span');
+        tag.className = 'cell-tag';
+        tag.textContent = cell.origin === 'old' ? '原有' : '新写入';
+        row.append(no, content, tag);
+        fragment.appendChild(row);
+      });
+      els.grid.appendChild(fragment);
+    }
+
+    function resetPipeline() {
+      pipeNodes.forEach(function (node) { node.classList.remove('is-active', 'is-done'); });
+      pipeArrows.forEach(function (arrow) { arrow.classList.remove('is-done'); });
+    }
+
+    function stageNode(stage) {
+      return pipeNodes.filter(function (node) { return node.dataset.stage === stage; })[0];
+    }
+
+    function activateStage(stage) {
+      pipeNodes.forEach(function (node) { node.classList.remove('is-active'); });
+      const node = stageNode(stage);
+      if (node) node.classList.add('is-active');
+    }
+
+    function finishStage(stage) {
+      const node = stageNode(stage);
+      if (node) {
+        node.classList.remove('is-active');
+        node.classList.add('is-done');
+      }
+      const index = STAGES.indexOf(stage);
+      if (index >= 0 && index < pipeArrows.length) pipeArrows[index].classList.add('is-done');
+    }
+
+    function resetFileWindow() {
+      els.fileWindow.classList.remove('is-open', 'is-closed', 'is-clearing', 'is-keeping');
+      els.seal.hidden = true;
+      els.gateText.textContent = '闸门：待命';
+    }
+
+    function resetLab(message) {
+      state.token += 1;
+      state.running = false;
+      state.hasRun = false;
+      state.cells = INITIAL_FILE.map(function (text) { return { text: text, origin: 'old' }; });
+      state.emptyText = '（空文件）';
+      resetPipeline();
+      resetFileWindow();
+      renderFile();
+      setFileTag('初始文件', '');
+      setStatus('idle', '流水线待命', '选好打开方式、写下内容，再点「开始写入」。');
+      refreshInput();
+      if (message) setStatus('idle', message.title, message.text);
+    }
+
+    function handleModeChange(event) {
+      const target = event.target;
+      if (!target || target.name !== 'labMode') return;
+      if (state.running) return;
+      state.mode = target.value === 'app' ? 'app' : 'trunc';
+      const isApp = state.mode === 'app';
+      resetLab({
+        title: '已切到「' + (isApp ? '追加写' : '覆盖写') + '」',
+        text: '文件回到演示初始状态；点「开始写入」，看看' + (isApp ? '旧内容是不是还在。' : '旧内容怎样被清空。')
+      });
+    }
+
+    async function runLab() {
+      if (state.running) return;
+      const info = refreshInput();
+      if (!info.ok) {
+        els.text.focus();
+        return;
+      }
+      const lines = info.lines.slice();
+      const token = ++state.token;
+      state.running = true;
+      state.hasRun = false;
+      state.cells = state.cells.map(function (cell) { return { text: cell.text, origin: 'old' }; });
+      state.emptyText = '（空文件）';
+      resetPipeline();
+      resetFileWindow();
+      renderFile();
+      syncRunState(info);
+      const oldCount = state.cells.length;
+
+      setFileTag('准备写入…', 'working');
+      activateStage('create');
+      setStatus('work', '01 · 创建流对象', 'ofstream ofs; 先在程序里请出输出流对象。它像一根准备送水的出水管，此刻还没接上文件。');
+      if (!(await alive(token, 760))) return;
+
+      finishStage('create');
+      activateStage('open');
+      if (state.mode === 'trunc') {
+        setStatus('work', '02 · open：清空旧内容', 'open() 带着 ios::out | ios::trunc 上岗：已有内容先被截断清空，准备从第一格从头写。');
+        setFileTag('正在清空旧内容…', 'working');
+        if (state.cells.length > 0) {
+          els.fileWindow.classList.add('is-clearing');
+          if (!(await alive(token, 430))) return;
+          els.fileWindow.classList.remove('is-clearing');
+          state.cells = [];
+          state.emptyText = '旧内容已清空，等待第一行写入…';
+          renderFile();
+        } else {
+          state.emptyText = '文件是空的，等待第一行写入…';
+          renderFile();
+        }
+        if (!(await alive(token, 520))) return;
+      } else {
+        setStatus('work', '02 · open：保留旧内容', 'open() 带着 ios::out | ios::app 上岗：旧内容原样不动，写入的位置来到文件末尾。');
+        setFileTag('保留旧内容 · 准备追加', 'working');
+        els.fileWindow.classList.add('is-keeping');
+        if (!(await alive(token, 780))) return;
+        els.fileWindow.classList.remove('is-keeping');
+      }
+
+      finishStage('open');
+      activateStage('write');
+      els.fileWindow.classList.add('is-open');
+      els.gateText.textContent = '闸门：打开';
+      setFileTag('正在写入 0 / ' + lines.length, 'working');
+      setStatus('work', '03 · 用 << 写入', '数据一行行流进 ofs，再落进 test.txt 的格子里。屏幕不会收到这些字。');
+      for (let i = 0; i < lines.length; i += 1) {
+        state.cells.push({ text: lines[i], origin: 'new' });
+        state.emptyText = '（空文件）';
+        renderFile({ animateLast: true });
+        setFileTag('正在写入 ' + (i + 1) + ' / ' + lines.length, 'working');
+        if (!(await alive(token, i === lines.length - 1 ? 520 : 380))) return;
+      }
+
+      finishStage('write');
+      activateStage('close');
+      setStatus('work', '04 · close 关闸', 'ofs.close(); —— 把闸门合上，关闭文件，结束这一次写入。');
+      setFileTag('正在关闭文件…', 'working');
+      els.fileWindow.classList.remove('is-open');
+      els.gateText.textContent = '闸门：正在合上…';
+      if (!(await alive(token, 560))) return;
+
+      finishStage('close');
+      els.fileWindow.classList.add('is-closed');
+      els.seal.hidden = false;
+      els.gateText.textContent = '闸门：已关闭';
+      setFileTag('已关闭 · 写入完成', 'complete');
+      state.running = false;
+      state.hasRun = true;
+      const newCount = lines.length;
+      if (state.mode === 'trunc') {
+        const lead = oldCount > 0 ? '原有的 ' + oldCount + ' 格已被清空，' : '文件原本是空的，';
+        setStatus('done', '写入完成，文件已关闭', '覆盖写完成：' + lead + '现在文件里是这次写入的 ' + newCount + ' 格新内容。');
+      } else {
+        const lead = oldCount > 0 ? '原有的 ' + oldCount + ' 格原样保留，' : '文件原本是空的，';
+        setStatus('done', '写入完成，文件已关闭', '追加写完成：' + lead + '新写入的 ' + newCount + ' 格接在后面，现在一共 ' + state.cells.length + ' 格。');
+      }
+      syncRunState(info);
+    }
+
+    const checkedRadio = radios.filter(function (radio) { return radio.checked; })[0] || radios[0];
+    state.mode = checkedRadio && checkedRadio.value === 'app' ? 'app' : 'trunc';
+    radios.forEach(function (radio) {
+      radio.checked = radio.value === state.mode;
+      radio.addEventListener('change', handleModeChange);
+    });
+    els.text.value = DEMO_TEXT;
+    els.text.addEventListener('input', function () {
+      if (!state.running) refreshInput();
+    });
+    els.preset.addEventListener('click', function () {
+      if (state.running) return;
+      els.text.value = DEMO_TEXT;
+      refreshInput();
+    });
+    els.run.addEventListener('click', runLab);
+    els.reset.addEventListener('click', function () {
+      resetLab({
+        title: '已恢复初始文件',
+        text: '输入和打开方式都还在，点「开始写入」可以再跑一次。'
+      });
+    });
+    resetLab();
+  })();
+
+  /* ==========================================================
+     随堂小测：5 道单选题
+     ========================================================== */
+  (function initQuiz() {
+    const QUIZ = [
+      {
+        id: 'q1',
+        title: '想把数据写进文件，第一行应该包含哪个头文件？',
+        correct: 'B',
+        options: [
+          { key: 'A', label: '<iostream>', why: '<code>&lt;iostream&gt;</code> 管的是 <code>cin</code>、<code>cout</code> 这类标准输入输出，不负责文件流。' },
+          { key: 'B', label: '<fstream>', why: '<code>&lt;fstream&gt;</code> 是文件流的“工具箱”；不管读文件还是写文件，都要先包含它。' },
+          { key: 'C', label: '<ofstream>', why: '并没有名为 <code>&lt;ofstream&gt;</code> 的标准头文件；<code>ofstream</code> 是 <code>&lt;fstream&gt;</code> 里的一个类，别把“工具箱”和“工具”弄混。' },
+          { key: 'D', label: '<stdio.h>', why: '<code>&lt;stdio.h&gt;</code> 是 C 语言的输入输出头文件，不是本课 C++ 文件流要用的头文件。' }
+        ]
+      },
+      {
+        id: 'q2',
+        title: '<code>test.txt</code> 里存着上周的笔记。现在想在后面接着写，不覆盖旧内容，应该选哪种打开方式？',
+        correct: 'C',
+        options: [
+          { key: 'A', label: 'ios::out', why: '<code>ios::out</code> 对 <code>ofstream</code> 来说默认会清空已有内容再从头写，旧笔记会不见。' },
+          { key: 'B', label: 'ios::in', why: '<code>ios::in</code> 是为“读取”而打开，不是用来在文件末尾接着写。' },
+          { key: 'C', label: 'ios::app', why: '对！<code>ios::app</code> 里的 app 就是 append（追加）：旧内容保留，新写入的内容总接在末尾。常用写法是 <code>ios::out | ios::app</code>。' },
+          { key: 'D', label: 'ios::trunc', why: '<code>ios::trunc</code> 是“截断”，会把旧内容清空，正好和“保留旧笔记”相反。' }
+        ]
+      },
+      {
+        id: 'q3',
+        title: '只想往文件里写数据，下面哪个对象声明最贴合本课？',
+        correct: 'B',
+        options: [
+          { key: 'A', label: 'ifstream ofs;', why: '类型不对：<code>ifstream</code> 是输入文件流，用来读文件，不负责写。' },
+          { key: 'B', label: 'ofstream ofs;', why: '对！<code>o</code> = output，<code>ofstream</code> 是输出文件流，专门负责把数据写进文件。对象名 <code>ofs</code> 可以自己起，类名不能写错。' },
+          { key: 'C', label: 'fstream ofs;', why: '<code>fstream</code> 确实可读可写，也能完成写入；但题目问的是“只想写”时最贴合的选择，<code>ofstream</code> 更直接。' },
+          { key: 'D', label: 'ostream ofs;', why: '<code>ostream</code> 是通用输出流，不是文件流，不能直接拿来打开磁盘文件。' }
+        ]
+      },
+      {
+        id: 'q4',
+        title: '五步写完后，哪一句负责把文件关好？',
+        correct: 'A',
+        options: [
+          { key: 'A', label: 'ofs.close();', why: '对！<code>close()</code> 就是“关门”，和 <code>open()</code> 成对出现；调用后这次写文件流程才完整。' },
+          { key: 'B', label: 'ofs.end();', why: '<code>ofstream</code> 没有 <code>end()</code> 这个用于关闭文件的成员函数；不要和迭代器的 <code>end</code> 弄混。' },
+          { key: 'C', label: 'ofs.clear();', why: '<code>clear()</code> 用来清除流的错误状态标志，并不是关闭文件。' },
+          { key: 'D', label: 'ofs.open("test.txt");', why: '这句是在“打开文件”，不是关闭；<code>open</code> 和 <code>close</code> 要配对。' }
+        ]
+      },
+      {
+        id: 'q5',
+        title: '想把 <code>data.dat</code> 以二进制方式写出，<code>ofs.open("data.dat", ____);</code> 的横线处应填？',
+        correct: 'C',
+        options: [
+          { key: 'A', label: 'ios::in | ios::binary', why: '方向不对：<code>in</code> 表示为读取而打开；这里要写出文件，应当有 <code>out</code>。' },
+          { key: 'B', label: 'ios::out & ios::binary', why: '思路对，但符号不对：组合打开方式要用按位或 <code>|</code>，不是 <code>&amp;</code>。' },
+          { key: 'C', label: 'ios::out | ios::binary', why: '对！<code>out</code> 负责写，<code>binary</code> 负责二进制方式，中间用 <code>|</code> 把两个方式接在一起。' },
+          { key: 'D', label: 'ios::out | ios::app', why: '这是“写 + 追加”，并没有指定二进制方式；要二进制读写，需要加的是 <code>ios::binary</code>。' }
+        ]
+      }
+    ];
+
+    const list = document.getElementById('quizList');
+    if (!list) return;
+    const scoreEl = document.getElementById('quizScore');
+    const noteEl = document.getElementById('quizMeterNote');
+    const fillEl = document.getElementById('quizMeterFill');
+    const summaryEl = document.getElementById('quizSummary');
+    const resetBtn = document.getElementById('quizReset');
+    let answered = 0;
+    let correct = 0;
+
+    function addVerdict(button, text) {
+      const verdict = document.createElement('span');
+      verdict.className = 'option-verdict';
+      verdict.textContent = text;
+      button.appendChild(verdict);
+    }
+
+    function updateMeter() {
+      scoreEl.textContent = correct + ' / ' + QUIZ.length;
+      noteEl.textContent = '已答 ' + answered + ' / ' + QUIZ.length;
+      fillEl.style.width = (answered / QUIZ.length * 100) + '%';
+      let message;
+      let stateName = '';
+      if (answered === 0) {
+        message = '5 道题都答完，这里会给出你的小计。';
+      } else if (answered < QUIZ.length) {
+        message = '已答 ' + answered + ' / ' + QUIZ.length + ' 题，还差 ' + (QUIZ.length - answered) + ' 题。';
+      } else if (correct === QUIZ.length) {
+        message = '全对！' + correct + ' / ' + QUIZ.length + '。这个写文件流程，你已经走通了。';
+        stateName = 'all-right';
+      } else {
+        message = '答对 ' + correct + ' / ' + QUIZ.length + '。把错题旁的解析再读一遍，就可以收起小抄了。';
+        stateName = 'done';
+      }
+      summaryEl.textContent = message;
+      summaryEl.dataset.state = stateName;
+    }
+
+    function answerQuestion(q, chosen, card, opts, feedback) {
+      if (card.dataset.answered === '1') return;
+      card.dataset.answered = '1';
+      answered += 1;
+      const isRight = chosen === q.correct;
+      if (isRight) correct += 1;
+
+      const buttons = $$('.quiz-option', opts);
+      buttons.forEach(function (button) {
+        const key = button.dataset.key;
+        button.disabled = true;
+        button.setAttribute('aria-pressed', key === chosen ? 'true' : 'false');
+        if (key === q.correct) {
+          button.classList.add('is-correct');
+          addVerdict(button, isRight ? '✓ 正确' : '✓ 正确答案');
+        } else if (key === chosen) {
+          button.classList.add('is-wrong');
+          addVerdict(button, '✗ 你的选择');
+        } else {
+          button.classList.add('is-dim');
+        }
+      });
+
+      const chosenOpt = q.options.filter(function (option) { return option.key === chosen; })[0];
+      const correctOpt = q.options.filter(function (option) { return option.key === q.correct; })[0];
+      feedback.hidden = false;
+      feedback.classList.add(isRight ? 'is-correct' : 'is-wrong');
+      const heading = isRight ? '答对了！' : '再想一想：你选的是 ' + chosen + '。';
+      const body = isRight
+        ? chosenOpt.why
+        : chosenOpt.why + '<br><b>正确答案是 ' + q.correct + '：</b>' + correctOpt.why;
+      feedback.innerHTML = '<span class="feedback-symbol" aria-hidden="true">' + (isRight ? '✓' : '×') + '</span><div class="feedback-copy"><strong>' + heading + '</strong><p>' + body + '</p></div>';
+      updateMeter();
+    }
+
+    function renderQuiz() {
+      answered = 0;
+      correct = 0;
+      list.replaceChildren();
+      QUIZ.forEach(function (q, qi) {
+        const card = document.createElement('article');
+        card.className = 'quiz-card';
+        card.dataset.qid = q.id;
+
+        const head = document.createElement('div');
+        head.className = 'quiz-head';
+        const number = document.createElement('span');
+        number.className = 'quiz-no';
+        number.setAttribute('aria-hidden', 'true');
+        number.textContent = 'Q' + (qi + 1);
+        const title = document.createElement('h3');
+        title.id = 'quiz-' + q.id;
+        title.innerHTML = q.title;
+        head.append(number, title);
+
+        const opts = document.createElement('div');
+        opts.className = 'quiz-options';
+        opts.setAttribute('role', 'group');
+        opts.setAttribute('aria-labelledby', 'quiz-' + q.id);
+
+        const feedback = document.createElement('div');
+        feedback.className = 'quiz-feedback';
+        feedback.id = 'quiz-feedback-' + q.id;
+        feedback.hidden = true;
+        feedback.setAttribute('role', 'status');
+        feedback.setAttribute('aria-live', 'polite');
+
+        q.options.forEach(function (option) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'quiz-option';
+          button.dataset.key = option.key;
+          button.setAttribute('aria-pressed', 'false');
+          const key = document.createElement('span');
+          key.className = 'option-key';
+          key.setAttribute('aria-hidden', 'true');
+          key.textContent = option.key;
+          const label = document.createElement('span');
+          label.className = 'option-text';
+          label.textContent = option.label;
+          button.append(key, label);
+          button.addEventListener('click', function () {
+            answerQuestion(q, option.key, card, opts, feedback);
+          });
+          opts.appendChild(button);
+        });
+
+        card.append(head, opts, feedback);
+        list.appendChild(card);
+      });
+      updateMeter();
+    }
+
+    resetBtn.addEventListener('click', function () {
+      renderQuiz();
+      const target = document.getElementById('quiz-title');
+      if (target && typeof target.scrollIntoView === 'function') {
+        try {
+          target.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
+        } catch (error) { /* 某些环境不支持滚动参数，不影响答题。 */ }
+      }
+    });
+    renderQuiz();
+  })();
+})();
+</script>
+</body>
+</html>

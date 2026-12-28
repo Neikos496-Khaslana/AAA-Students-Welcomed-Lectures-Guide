@@ -1,0 +1,2006 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f3ecdc">
+<title>全局区 · 开演前就位，散场后清场｜C++ 内存模型互动课</title>
+<meta name="description" content="给 C++ 零基础初学者的全局区互动课件：用取地址步进实验看懂全局变量、静态变量、字符串常量与 const 全局变量住在全局区，而 const 局部变量不在；含生活比喻、避坑口诀和 5 道带解析的小测。">
+<style>
+/* ============================================================
+   01 · 设计变量与基础
+   ============================================================ */
+:root{
+  --paper:#f3ecdc;
+  --paper-deep:#e9dfca;
+  --cream:#fbf6e9;
+  --white:#fffdf6;
+  --ink:#18241f;
+  --ink-2:#304139;
+  --muted:#58675d;
+  --line:rgba(24,36,31,.14);
+  --line-strong:rgba(24,36,31,.28);
+  --teal:#0e6f61;
+  --teal-deep:#0c342e;
+  --teal-deeper:#07221e;
+  --mint:#d6e8dd;
+  --mint-light:#e9f3ea;
+  --sky:#cfe4e7;
+  --sky-deep:#2f6b76;
+  --coral:#e76041;
+  --coral-deep:#a93c26;
+  --blush:#f7ddd1;
+  --yellow:#f1c34e;
+  --butter:#f8e9bb;
+  --butter-light:#fcf4dc;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"JetBrains Mono","Cascadia Code","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --font-serif:"Songti SC","STSong","Source Han Serif SC","Noto Serif SC","SimSun",serif;
+  --shadow-sm:4px 5px 0 var(--ink);
+  --shadow-md:7px 8px 0 var(--ink);
+  --header-h:68px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 22px);-webkit-text-size-adjust:100%;}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:16px;line-height:1.75;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:clip;
+}
+h1,h2,h3,h4,p,figure,blockquote,ul,ol{margin:0;}
+ul,ol{padding:0;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+a{color:inherit;}
+button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;}
+svg{display:block;max-width:100%;}
+code,kbd,pre{font-family:var(--font-mono);}
+code{font-size:.9em;}
+[hidden]{display:none !important;}
+::selection{background:var(--coral);color:var(--white);}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:8px;}
+.lab-section :focus-visible,.sort-game :focus-visible,.site-footer :focus-visible{outline-color:var(--yellow);}
+.sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.wrap{width:min(1160px,calc(100% - 48px));margin-inline:auto;}
+p code,li code,.quiz-q code,.opt-text code{background:rgba(14,111,97,.1);color:#0a4a41;padding:.08em .36em;border-radius:5px;white-space:nowrap;font-size:.88em;}
+.skip-link{position:fixed;left:14px;top:-80px;z-index:1000;background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+.noscript{width:min(1160px,calc(100% - 48px));margin:14px auto 0;padding:10px 15px;border:1.5px solid var(--ink);border-radius:12px;background:var(--butter);font-size:13px;line-height:1.75;color:var(--ink-2);}
+
+/* ============================================================
+   02 · 阅读进度与顶部导航
+   ============================================================ */
+.scroll-progress{position:fixed;inset:0 0 auto 0;height:3px;background:rgba(24,36,31,.08);z-index:600;pointer-events:none;}
+#progressBar{display:block;width:0;height:100%;border-radius:0 4px 4px 0;background:linear-gradient(90deg,var(--coral),var(--yellow));transition:width .08s linear;}
+.site-header{position:sticky;top:0;z-index:400;background:rgba(243,236,220,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(24,36,31,.12);}
+.nav-shell{position:relative;width:min(1220px,calc(100% - 40px));min-height:var(--header-h);margin-inline:auto;display:flex;align-items:center;gap:20px;}
+.brand{display:inline-flex;align-items:center;gap:11px;flex-shrink:0;text-decoration:none;color:var(--ink);}
+.brand-mark{position:relative;width:38px;height:38px;flex:0 0 auto;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:11px;background:var(--teal-deep);color:var(--yellow);font-family:var(--font-mono);font-weight:800;font-size:13px;letter-spacing:.02em;box-shadow:2px 2px 0 var(--ink);transform:rotate(-3deg);}
+.brand-mark i{position:absolute;right:5px;bottom:5px;width:7px;height:7px;border-radius:50%;background:var(--coral);}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;}
+.brand-text strong{font-size:15px;font-weight:800;letter-spacing:.04em;white-space:nowrap;}
+.brand-text small{margin-top:4px;font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.12em;color:var(--muted);white-space:nowrap;}
+.chapter-nav{margin-left:auto;display:flex;align-items:center;gap:2px;}
+.nav-link{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border-radius:999px;text-decoration:none;color:var(--ink-2);font-size:13px;font-weight:700;white-space:nowrap;transition:background .2s,color .2s;}
+.nav-link:hover{background:rgba(24,36,31,.07);}
+.nav-num{font-family:var(--font-mono);font-size:9.5px;font-weight:700;opacity:.55;}
+.nav-link.is-active{background:var(--ink);color:var(--cream);}
+.nav-link.is-active .nav-num{color:var(--yellow);opacity:1;}
+.header-tag{display:inline-flex;align-items:center;flex-shrink:0;padding:6px 10px;border:1px solid var(--line-strong);border-radius:999px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.12em;color:var(--muted);white-space:nowrap;}
+.nav-toggle{display:none;margin-left:auto;align-items:center;gap:8px;min-height:40px;padding:5px 14px;border:1.5px solid var(--ink);border-radius:999px;background:var(--white);font-size:13px;font-weight:700;cursor:pointer;}
+.nav-toggle-icon{font-family:var(--font-mono);font-size:15px;line-height:1;}
+
+/* ============================================================
+   03 · 首屏 HERO
+   ============================================================ */
+.hero{position:relative;padding:clamp(40px,6vw,76px) 0 clamp(52px,6.4vw,88px);overflow:clip;}
+.hero::before{content:"";position:absolute;width:660px;height:660px;right:-220px;top:-280px;border-radius:50%;background:radial-gradient(circle,rgba(241,195,78,.4),rgba(241,195,78,0) 66%);pointer-events:none;z-index:0;}
+.hero::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(24,36,31,.14) 1.1px,transparent 1.1px);background-size:22px 22px;-webkit-mask-image:linear-gradient(90deg,transparent 40%,#000 100%);mask-image:linear-gradient(90deg,transparent 40%,#000 100%);opacity:.5;pointer-events:none;z-index:0;}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(360px,.95fr);align-items:center;gap:clamp(26px,4.5vw,58px);}
+.hero-copy{min-width:0;}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:7px;padding:7px 14px 7px 11px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(251,246,233,.78);font-size:12.5px;font-weight:700;letter-spacing:.03em;color:var(--teal-deep);}
+.kicker-pip{display:block;width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(231,96,65,.14);}
+.kicker-slash{color:var(--line-strong);font-weight:400;}
+.kicker-lesson{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+.hero h1{margin-top:18px;font-weight:900;line-height:.95;letter-spacing:-.045em;}
+.hero-title-row{display:flex;align-items:flex-start;gap:16px;}
+.hero-han{display:inline-block;font-size:clamp(74px,10.6vw,140px);line-height:.95;letter-spacing:-.065em;font-weight:900;}
+.hero-han-alt{display:inline-block;color:var(--coral);transform:rotate(-2.5deg);transform-origin:50% 80%;margin-left:.02em;}
+.hero-stamp{flex:0 0 auto;width:76px;height:76px;margin-top:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1.6px solid var(--coral);border-radius:50%;color:var(--coral-deep);font-family:var(--font-mono);font-size:8.5px;font-weight:800;letter-spacing:.14em;line-height:1.35;transform:rotate(8deg);box-shadow:inset 0 0 0 4px var(--paper),inset 0 0 0 5.5px var(--coral);opacity:.94;}
+.hero-stamp b{font-size:11px;letter-spacing:.1em;}
+.hero-sub{display:block;margin-top:12px;font-size:clamp(25px,3.2vw,40px);font-weight:800;line-height:1.42;letter-spacing:.01em;}
+.hero-sub .hl{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.hero-sub .hl::after{content:"";position:absolute;z-index:-1;left:-4px;right:-5px;bottom:5px;height:.36em;border-radius:3px;background:var(--yellow);transform:rotate(-1.2deg);}
+.hero-sub .hl--coral::after{background:#f2ad99;}
+.hero-lead{margin-top:21px;max-width:535px;font-size:clamp(16px,1.32vw,18px);font-weight:500;line-height:1.9;color:var(--ink-2);}
+.hero-lead code{font-family:var(--font-mono);font-size:.9em;font-weight:700;background:rgba(24,36,31,.08);padding:.06em .38em;border-radius:5px;white-space:nowrap;}
+.hero-desc{margin-top:8px;max-width:510px;font-size:14px;line-height:1.85;color:var(--muted);}
+.hero-actions{margin-top:24px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 21px;border:1.5px solid var(--ink);border-radius:999px;font-size:14.5px;font-weight:700;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background .2s,color .2s;}
+.btn-primary{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--coral);}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral);}
+.btn-primary .arrow{display:inline-block;transition:transform .2s;}
+.btn-primary:hover .arrow{transform:translateX(3px);}
+.btn-quiet{display:inline-flex;align-items:center;gap:7px;min-height:48px;padding:9px 5px;border-bottom:1.5px solid var(--ink);border-radius:0;text-decoration:none;font-size:14.5px;font-weight:700;color:var(--ink);transition:color .2s,border-color .2s;}
+.btn-quiet:hover{color:var(--coral-deep);border-color:var(--coral);}
+.hero-meta{margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.hero-meta span{display:inline-flex;align-items:center;}
+.hero-meta span + span::before{content:"✦";margin:0 10px;font-size:8px;color:var(--coral);}
+.hero-art-wrap{position:relative;justify-self:end;width:100%;max-width:500px;padding-bottom:36px;min-width:0;}
+.hero-svg{width:100%;height:auto;overflow:visible;filter:drop-shadow(0 22px 32px rgba(8,36,30,.16));}
+.hero-svg text{font-family:var(--font-body);}
+.hero-svg .mono{font-family:var(--font-mono);}
+.hero-note{position:absolute;left:0;bottom:0;z-index:2;max-width:232px;display:flex;flex-direction:column;gap:2px;padding:10px 15px 9px;border:1.5px solid var(--ink);border-radius:14px;background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--yellow);transform:rotate(-2deg);}
+.hero-note small{font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.14em;color:var(--yellow);}
+.hero-note strong{font-size:15px;font-weight:800;line-height:1.45;letter-spacing:.02em;}
+.hero-note span{font-size:11.5px;line-height:1.55;color:rgba(251,246,233,.8);}
+.hero-copy > *{animation:riseIn .68s cubic-bezier(.2,.7,.2,1) both;}
+.hero-copy > *:nth-child(2){animation-delay:.05s;}
+.hero-copy > *:nth-child(3){animation-delay:.1s;}
+.hero-copy > *:nth-child(4){animation-delay:.15s;}
+.hero-copy > *:nth-child(5){animation-delay:.2s;}
+.hero-copy > *:nth-child(6){animation-delay:.25s;}
+.hero-art-wrap{animation:riseIn .8s .12s cubic-bezier(.2,.7,.2,1) both;}
+
+/* ============================================================
+   04 · 通用 SECTION 与标题
+   ============================================================ */
+.section{position:relative;padding:clamp(62px,7.6vw,102px) 0;}
+.section-head{max-width:790px;margin-bottom:clamp(28px,3.6vw,44px);}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--teal);}
+.eyebrow-no{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:24px;padding:0 7px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.05em;line-height:1.5;}
+.eyebrow-label{padding-top:1px;}
+.section-title{margin-top:15px;font-size:clamp(30px,3.85vw,47px);font-weight:800;line-height:1.27;letter-spacing:-.022em;}
+.section-title .hl{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.section-title .hl::after{content:"";position:absolute;z-index:-1;left:-2px;right:-3px;bottom:.05em;height:.34em;border-radius:2px;background:var(--yellow);transform:rotate(-1deg);}
+.section-lede{margin-top:15px;max-width:690px;font-size:clamp(15px,1.24vw,16.5px);line-height:1.9;color:var(--muted);}
+.section-lede strong{color:var(--ink);font-weight:700;}
+.section-lede code{background:rgba(14,111,97,.1);color:#0a4a41;padding:.08em .36em;border-radius:5px;font-size:.88em;white-space:nowrap;}
+.mini-kicker{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--teal);}
+
+/* ============================================================
+   05 · 01 时间线
+   ============================================================ */
+.timeline-sec{padding-top:clamp(46px,5.5vw,72px);}
+.timeline-sec::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--line-strong) 18%,var(--line-strong) 82%,transparent);}
+.tl-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px;position:relative;}
+.tl-phase{position:relative;display:flex;flex-direction:column;min-width:0;padding:23px 22px 22px;border:1.5px solid var(--ink);border-radius:24px;box-shadow:var(--shadow-sm);}
+.tl-phase:not(:last-child)::after{content:"→";position:absolute;right:-28px;top:35px;z-index:2;font-family:var(--font-mono);font-size:18px;font-weight:800;color:var(--coral-deep);line-height:1;}
+.tl-phase--before{background:linear-gradient(180deg,var(--butter-light),var(--white));}
+.tl-phase--during{background:linear-gradient(180deg,#e8f3f3,var(--white));}
+.tl-phase--after{background:radial-gradient(circle at 92% 0%,rgba(241,195,78,.22),transparent 42%),var(--teal-deep);color:var(--cream);}
+.tl-phase-top{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.tl-step{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 auto;border-radius:10px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:11.5px;font-weight:700;line-height:1;}
+.tl-phase--after .tl-step{background:var(--yellow);color:var(--ink);}
+.tl-when{font-size:12px;font-weight:800;letter-spacing:.09em;color:var(--teal);}
+.tl-phase--after .tl-when{color:var(--yellow);}
+.tl-phase h3{font-size:clamp(20px,2vw,25px);font-weight:800;line-height:1.36;letter-spacing:-.01em;}
+.tl-phase p{margin-top:12px;font-size:13.4px;line-height:1.82;color:var(--ink-2);}
+.tl-phase--after p{color:rgba(251,246,233,.82);}
+.tl-zones{display:flex;align-items:stretch;flex-wrap:wrap;gap:8px;margin:15px 0 2px;}
+.tl-zone{display:flex;flex-direction:column;align-items:flex-start;gap:1px;flex:1 1 100px;min-width:88px;padding:9px 12px;border:1.3px solid var(--ink);border-radius:12px;line-height:1.4;}
+.tl-zone-name{font-size:14px;font-weight:800;}
+.tl-zone-note{font-size:10.5px;font-weight:600;color:var(--ink-2);opacity:.78;}
+.tl-zone--code{background:var(--mint-light);}
+.tl-zone--global{background:var(--butter);}
+.tl-zone--stack{background:#dcecee;}
+.tl-zone--heap{background:#ebe5d8;}
+.tl-plus{display:inline-flex;align-items:center;font-family:var(--font-mono);font-size:14px;font-weight:700;color:var(--muted);}
+.tl-endline{display:inline-flex;align-items:center;align-self:flex-start;gap:8px;margin-top:15px;padding:8px 12px;border:1.2px solid rgba(251,246,233,.3);border-radius:12px;background:rgba(251,246,233,.07);font-family:var(--font-mono);font-size:11.5px;font-weight:600;color:var(--butter);line-height:1.5;}
+.tl-callout{display:flex;align-items:flex-start;gap:12px;margin-top:22px;padding:14px 18px;border:1.5px dashed var(--line-strong);border-radius:16px;background:rgba(255,253,246,.66);font-size:13.5px;line-height:1.82;color:var(--ink-2);}
+.tl-callout-icon{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;margin-top:1px;border:1.4px solid var(--ink);border-radius:50%;background:var(--yellow);font-family:var(--font-mono);font-size:13px;font-weight:800;line-height:1;}
+.tl-callout strong{color:var(--ink);}
+
+/* ============================================================
+   06 · 02 住户名单
+   ============================================================ */
+.residents-sec{background:radial-gradient(circle at 94% 0%,rgba(241,195,78,.26),transparent 30%),#f8f2e4;border-block:1px solid rgba(24,36,31,.08);}
+.roster{display:grid;grid-template-columns:minmax(0,1.56fr) minmax(0,.84fr);gap:20px;align-items:stretch;}
+.roster-panel{position:relative;min-width:0;padding:clamp(20px,2.5vw,31px);border:1.5px solid var(--ink);border-radius:26px;box-shadow:var(--shadow-sm);overflow:hidden;}
+.roster-panel > *{position:relative;z-index:1;}
+.roster-panel--in{background:radial-gradient(circle at 100% 0%,rgba(241,195,78,.2),transparent 34%),var(--white);}
+.roster-panel--out{display:flex;flex-direction:column;background:linear-gradient(180deg,var(--sky),#e6f1f0);}
+.roster-panel--out::after{content:"";position:absolute;right:-46px;bottom:-58px;width:180px;height:180px;border-radius:50%;border:1.5px dashed rgba(24,36,31,.2);pointer-events:none;z-index:0;}
+.roster-kicker{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--teal);}
+.roster-panel--out .roster-kicker{color:#25545e;}
+.roster-panel h3{margin-top:8px;font-size:clamp(23px,2.25vw,30px);font-weight:800;line-height:1.32;letter-spacing:-.012em;}
+.roster-sub{margin-top:8px;max-width:550px;font-size:13.4px;line-height:1.8;color:var(--muted);}
+.roster-panel--out .roster-sub{color:var(--ink-2);}
+.roster-group{margin-top:20px;}
+.group-label{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:10px;font-size:12px;font-weight:800;letter-spacing:.03em;color:var(--ink-2);}
+.group-label::before{content:"";flex:0 0 auto;width:8px;height:8px;border-radius:2px;background:var(--teal);transform:rotate(45deg);}
+.group-label--const::before{background:var(--coral);}
+.res-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.out-list{display:flex;flex-direction:column;gap:12px;margin-top:18px;}
+.res-card{min-width:0;padding:14px 15px 14px;border:1.5px solid var(--ink);border-radius:16px;background:var(--white);transition:transform .2s ease,box-shadow .2s ease;}
+.res-card:hover{transform:translateY(-3px);}
+.res-card--mint{background:var(--mint-light);}
+.res-card--coral{background:#fff0e9;}
+.res-card--out{background:rgba(255,253,246,.8);}
+.res-card--out:hover{box-shadow:3px 4px 0 var(--ink);}
+.res-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;}
+.res-index{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+.res-tag{display:inline-flex;align-items:center;padding:2px 8px;border:1px solid rgba(24,36,31,.16);border-radius:999px;background:rgba(255,253,246,.72);font-size:10.5px;font-weight:700;color:var(--ink-2);white-space:nowrap;line-height:1.6;}
+.res-card h4{font-size:17px;font-weight:800;line-height:1.42;}
+.res-code{display:inline-block;max-width:100%;margin-top:8px;padding:5px 9px;border-radius:7px;background:var(--ink);color:#f5e9c9;font-family:var(--font-mono);font-size:11.5px;font-weight:500;line-height:1.65;white-space:nowrap;overflow-x:auto;vertical-align:top;scrollbar-width:none;}
+.res-code::-webkit-scrollbar{display:none;}
+.res-card p{margin-top:8px;font-size:12.5px;line-height:1.78;color:var(--ink-2);}
+.res-card p code{white-space:nowrap;}
+.roster-note{margin-top:auto;padding-top:16px;font-size:12.5px;line-height:1.82;color:var(--ink-2);border-top:1px dashed rgba(24,36,31,.28);}
+.roster-note strong{color:var(--ink);}
+.roster-foot{display:flex;align-items:flex-start;gap:11px;margin-top:18px;padding:13px 16px;border:1.5px dashed var(--line-strong);border-radius:16px;background:rgba(255,253,246,.62);font-size:13px;line-height:1.82;color:var(--ink-2);}
+.roster-foot .foot-pin{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-top:1px;border:1.4px solid var(--ink);border-radius:8px;background:var(--mint);font-family:var(--font-mono);font-size:11px;font-weight:700;}
+.roster-foot strong{color:var(--ink);}
+.naming-tip{display:flex;flex-wrap:wrap;align-items:center;gap:9px 12px;margin-top:16px;padding:15px 17px;border-radius:18px;background:var(--ink);color:var(--cream);}
+.naming-title{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;letter-spacing:.02em;white-space:nowrap;}
+.naming-title b{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:var(--yellow);color:var(--ink);font-family:var(--font-mono);font-size:11px;font-weight:800;}
+.name-chip{padding:3px 9px;border:1px solid rgba(251,246,233,.22);border-radius:8px;background:rgba(251,246,233,.07);font-family:var(--font-mono);font-size:11.5px;line-height:1.7;color:rgba(251,246,233,.86);white-space:nowrap;}
+.name-chip b{color:var(--yellow);font-weight:700;}
+.naming-example{margin-left:auto;font-size:12px;line-height:1.7;color:rgba(251,246,233,.78);}
+.naming-example code{background:rgba(251,246,233,.12);color:var(--butter);padding:1px 5px;border-radius:4px;font-size:11.5px;white-space:nowrap;}
+
+/* ============================================================
+   07 · 03 取址实验台（深色区）
+   ============================================================ */
+.lab-section{position:relative;overflow:clip;color:var(--cream);background:radial-gradient(circle at 86% 5%,rgba(241,195,78,.15),transparent 28%),radial-gradient(circle at 3% 96%,rgba(231,96,65,.17),transparent 30%),linear-gradient(156deg,#0b2d28 0%,#103b33 56%,#0a2824 100%);}
+.lab-section::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,246,233,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,246,233,.045) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 64% 25%,#000 5%,transparent 72%);mask-image:radial-gradient(ellipse at 64% 25%,#000 5%,transparent 72%);}
+.lab-section .wrap{position:relative;z-index:1;}
+.lab-section .eyebrow{color:var(--yellow);}
+.lab-section .eyebrow-no{background:var(--yellow);color:var(--ink);}
+.lab-section .section-head{max-width:790px;margin-bottom:30px;}
+.lab-section .section-title{color:#fff8e9;}
+.lab-section .section-title .hl{color:#fff8e9;}
+.lab-section .section-title .hl::after{height:.3em;background:var(--coral);opacity:.95;}
+.lab-section .section-lede{color:rgba(251,246,233,.74);}
+.lab-section .section-lede strong{color:var(--yellow);}
+.lab-section .section-lede code{background:rgba(251,246,233,.13);color:var(--butter);}
+.lab-shell{position:relative;border:2px solid #061713;border-radius:26px;background:var(--cream);color:var(--ink);box-shadow:10px 11px 0 var(--yellow),0 28px 70px rgba(0,0,0,.3);overflow:hidden;}
+.lab-top{position:relative;display:flex;align-items:center;gap:12px;min-height:48px;padding:0 18px;background:var(--ink);color:var(--cream);border-bottom:2px solid #061713;overflow:hidden;}
+.lab-top-title{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;letter-spacing:.03em;white-space:nowrap;}
+.lab-top-title i{display:inline-flex;align-items:center;font-style:normal;font-family:var(--font-mono);font-size:8.5px;font-weight:700;line-height:1.5;color:var(--yellow);padding:1px 5px;border:1px solid rgba(241,195,78,.4);border-radius:4px;background:rgba(241,195,78,.12);letter-spacing:.04em;}
+.lab-file{font-family:var(--font-mono);font-size:10.5px;font-weight:500;color:rgba(251,246,233,.5);white-space:nowrap;}
+.lab-step{margin-left:auto;font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.06em;color:rgba(251,246,233,.68);white-space:nowrap;}
+.lab-step b{color:var(--yellow);font-size:13px;}
+.lab-progress{position:absolute;left:0;bottom:0;width:14.28%;height:3px;background:linear-gradient(90deg,var(--coral),var(--yellow));transition:width .35s ease;}
+.lab-grid{display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);}
+.lab-code-pane{display:flex;flex-direction:column;min-width:0;background:#0b1a16;color:#eae3d3;border-right:1.5px solid var(--ink);}
+.lab-code-head{display:flex;justify-content:space-between;gap:10px;padding:12px 20px 6px;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.07em;color:rgba(234,227,211,.45);}
+.lab-code-head b{color:var(--yellow);font-weight:600;}
+.lab-code-scroll{overflow-x:auto;padding:5px 0 16px;scrollbar-width:thin;scrollbar-color:rgba(251,246,233,.22) transparent;}
+.lab-code-scroll::-webkit-scrollbar{height:8px;}
+.lab-code-scroll::-webkit-scrollbar-thumb{background:rgba(251,246,233,.2);border-radius:8px;}
+.code{display:block;margin:0;font-family:var(--font-mono);font-size:12.5px;line-height:1.92;}
+.code-line{display:flex;align-items:baseline;width:max-content;min-width:100%;padding:1px 24px 1px 0;border-left:3px solid transparent;white-space:pre;transition:background .25s ease,border-color .25s ease;}
+.code-line .ln{flex:0 0 38px;width:38px;padding-right:11px;text-align:right;font-family:var(--font-mono);font-size:10px;color:rgba(234,227,211,.27);user-select:none;-webkit-user-select:none;}
+.code-line .lc{white-space:pre;}
+.code-line.is-current{background:rgba(241,195,78,.135);border-left-color:var(--yellow);}
+.code-line.is-current .ln{color:var(--yellow);}
+.code-line.is-passed{background:rgba(251,246,233,.035);}
+.t-kw{color:#ff9f80;}
+.t-ty{color:#9fe3ce;}
+.t-str{color:#f4cc62;}
+.t-num{color:#ffb08a;}
+.t-pp{color:#d9b3f5;}
+.t-obj{color:#f1d684;}
+.t-com{color:#8fa99c;}
+.t-op{color:#b9cabd;}
+.lab-stage{position:relative;display:flex;flex-direction:column;min-width:0;padding:17px 20px 15px;background:radial-gradient(circle at 100% 0%,rgba(241,195,78,.24),transparent 42%),var(--cream);}
+.stage-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;margin-bottom:11px;}
+.stage-eyebrow{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.14em;color:var(--teal);}
+.stage-head h3{margin-top:4px;font-size:clamp(18px,1.75vw,22px);font-weight:800;line-height:1.35;letter-spacing:-.012em;}
+.stage-badge{display:inline-flex;align-items:center;padding:5px 10px;border:1.2px solid var(--ink);border-radius:999px;background:var(--white);font-size:10.5px;font-weight:700;white-space:nowrap;flex-shrink:0;line-height:1.5;transition:background .25s ease,color .25s ease;}
+.stage-badge.is-stack{background:var(--sky);}
+.stage-badge.is-global{background:var(--mint);}
+.stage-badge.is-const{background:var(--blush);}
+.stage-badge.is-all{background:var(--yellow);}
+.stage-map{display:flex;align-items:stretch;gap:7px;flex:1;}
+.zone{display:flex;flex-direction:column;min-width:0;padding:10px 10px 11px;border:1.5px solid var(--ink);border-radius:16px;transition:box-shadow .25s ease,transform .25s ease,border-color .25s ease;}
+.zone--stack{flex:0 1 38%;background:#e7f1f2;}
+.zone--global{flex:1 1 62%;background:#fbf2d8;}
+.zone--stack.is-active{border-color:var(--sky-deep);box-shadow:4px 4px 0 var(--sky-deep);transform:translate(-1px,-1px);}
+.zone--global.is-active{border-color:var(--coral-deep);box-shadow:4px 4px 0 var(--coral);transform:translate(-1px,-1px);}
+.zone-head{display:flex;flex-direction:column;gap:1px;margin-bottom:8px;}
+.zone-name{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:800;letter-spacing:.02em;line-height:1.45;}
+.zone-name::before{content:"";flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--sky-deep);}
+.zone--global .zone-name::before{background:var(--coral);}
+.zone-meta{font-size:9.6px;line-height:1.55;color:var(--muted);}
+.zone--stack .zone-meta{color:#3c626b;}
+.zone--global .zone-meta{color:#6b5521;}
+.zone-body{display:flex;flex-direction:column;gap:8px;flex:1;}
+.zone-group{padding:7px 7px 8px;border:1.2px dashed rgba(24,36,31,.25);border-radius:11px;background:rgba(255,253,246,.5);transition:background .25s ease,border-color .25s ease;}
+.zone-group.is-focus{border-color:var(--ink);border-style:solid;background:var(--white);}
+.group-title{display:block;margin-bottom:6px;font-size:10px;font-weight:800;line-height:1.55;color:var(--ink-2);}
+.group-title small{font-weight:600;color:var(--muted);white-space:nowrap;}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;}
+.chip{display:flex;flex-direction:column;gap:1px;min-width:0;padding:5px 7px 5px;border:1.15px solid var(--ink);border-radius:8px;background:var(--white);line-height:1.3;}
+.chip--local{border-color:var(--sky-deep);background:#f5fbfb;}
+.chip--global{border-color:var(--teal);background:#f4fbf6;}
+.chip--const{border-color:var(--coral-deep);background:#fff8f4;}
+.chip-name{font-family:var(--font-mono);font-size:10.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.chip-addr{font-family:var(--font-mono);font-size:9px;font-weight:500;color:var(--muted);white-space:nowrap;letter-spacing:.01em;}
+.chip.is-new{animation:chipIn .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s);}
+.zone-gap{display:flex;flex:0 0 28px;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);min-width:0;}
+.zone-gap::before,.zone-gap::after{content:"";flex:1;width:0;border-left:1.5px dashed var(--line-strong);}
+.zone-gap span{writing-mode:vertical-rl;font-size:9px;font-weight:700;letter-spacing:.14em;line-height:1.3;color:var(--muted);white-space:nowrap;}
+.stage-finale{margin-top:9px;padding:7px 11px;border:1.3px solid var(--ink);border-radius:10px;background:var(--yellow);font-size:11.5px;font-weight:700;line-height:1.6;color:var(--ink);animation:chipIn .35s ease both;}
+.stage-readout{margin-top:11px;flex:0 0 auto;overflow:hidden;border:1.3px solid var(--ink);border-radius:12px;background:var(--ink);color:#eae3d3;}
+.readout-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 11px 5px;border-bottom:1px dashed rgba(251,246,233,.14);font-family:var(--font-mono);font-size:8.5px;letter-spacing:.08em;color:rgba(234,227,211,.5);}
+.readout-head span:first-child::before{content:"";display:inline-block;width:5px;height:5px;margin-right:6px;border-radius:50%;background:#86c7a6;vertical-align:1px;}
+.terminal{max-height:136px;margin:0;padding:5px 11px 7px;overflow:auto;list-style:none;font-family:var(--font-mono);font-size:10.2px;line-height:1.75;scrollbar-width:thin;scrollbar-color:rgba(251,246,233,.22) transparent;}
+.terminal::-webkit-scrollbar{width:7px;height:7px;}
+.terminal::-webkit-scrollbar-thumb{background:rgba(251,246,233,.2);border-radius:8px;}
+.term-line{color:#f0e9d9;white-space:nowrap;}
+.term-line.is-new{animation:termIn .32s ease both;animation-delay:var(--d,0s);}
+.lab-foot{display:flex;align-items:flex-start;gap:18px;padding:15px 20px 16px;border-top:1.5px solid var(--ink);background:var(--white);}
+.lab-note{flex:1;min-width:0;}
+.lab-note-kicker{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.12em;color:var(--coral-deep);}
+.lab-note-kicker::before{content:"";width:14px;height:2px;border-radius:2px;background:var(--coral);}
+.lab-note p{margin-top:4px;font-size:13px;line-height:1.82;color:var(--ink-2);}
+.lab-note b{color:var(--ink);}
+.lab-note code{background:rgba(14,111,97,.1);color:#0a4a41;padding:.08em .35em;border-radius:5px;white-space:nowrap;font-size:.88em;}
+.lab-note strong{color:var(--ink);font-weight:800;}
+.lab-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex-shrink:0;}
+.lab-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 15px;border:1.5px solid var(--ink);border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer;transition:transform .18s ease,background .18s ease,box-shadow .18s ease,opacity .18s ease;}
+.lab-btn--primary{background:var(--ink);color:var(--cream);box-shadow:3px 4px 0 var(--coral);}
+.lab-btn--primary:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:4px 5px 0 var(--coral);}
+.lab-btn--ghost{background:var(--cream);color:var(--ink);}
+.lab-btn--ghost:hover:not(:disabled){background:var(--white);transform:translateY(-1px);}
+.lab-btn--text{padding-inline:8px;border-color:transparent;background:transparent;color:var(--muted);}
+.lab-btn--text:hover:not(:disabled){color:var(--ink);}
+.lab-btn:disabled{opacity:.36;cursor:not-allowed;box-shadow:none;transform:none;}
+
+/* 完整代码 & 阅读提示 */
+.codebook{margin-top:clamp(34px,4.4vw,52px);overflow:hidden;border:1.5px solid var(--ink);border-radius:24px;background:var(--cream);color:var(--ink);box-shadow:6px 7px 0 rgba(241,195,78,.86);}
+.codebook-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:16px 21px;border-bottom:1.5px solid var(--ink);background:var(--white);}
+.codebook-title{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.codebook-kicker{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.13em;color:var(--teal);}
+.codebook-title h3{margin-top:2px;font-size:clamp(19px,2vw,24px);font-weight:800;line-height:1.35;}
+.codebook-badge{display:inline-flex;align-items:center;padding:3px 9px;border:1px solid var(--line-strong);border-radius:999px;font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap;margin-left:2px;}
+.copy-btn{display:inline-flex;align-items:center;gap:6px;min-height:38px;margin-left:auto;padding:7px 14px;border:1.5px solid var(--ink);border-radius:999px;background:var(--butter);font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .18s ease,transform .18s ease;}
+.copy-btn:hover{background:var(--yellow);transform:translateY(-1px);}
+.codebook-grid{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,.84fr);align-items:stretch;}
+.codebook-code{min-width:0;padding:11px 0 16px;overflow-x:auto;background:#0b1a16;color:#eae3d3;scrollbar-width:thin;scrollbar-color:rgba(251,246,233,.22) transparent;}
+.codebook-code::-webkit-scrollbar{height:8px;}
+.codebook-code::-webkit-scrollbar-thumb{background:rgba(251,246,233,.22);border-radius:8px;}
+.codebook-code .code{font-size:12.5px;line-height:1.92;}
+.codebook-code .code-line{padding-right:28px;}
+.codebook-code .ln{flex-basis:44px;width:44px;padding-right:14px;}
+.codebook-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start;padding:17px;border-left:1.5px solid var(--ink);background:var(--cream);}
+.note-card{padding:12px 13px;border:1.4px solid var(--ink);border-radius:13px;background:var(--white);min-width:0;}
+.note-card--warn{background:var(--blush);}
+.note-card--key{background:var(--butter-light);}
+.note-card--wide{grid-column:1/-1;}
+.note-card h4{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:800;line-height:1.5;}
+.note-tag{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex:0 0 auto;border:1.2px solid var(--ink);border-radius:6px;background:var(--cream);font-family:var(--font-mono);font-size:9px;font-weight:700;}
+.note-card p{margin-top:5px;font-size:12px;line-height:1.8;color:var(--ink-2);}
+.note-card p code{background:rgba(14,111,97,.1);color:#0a4a41;padding:.06em .32em;border-radius:4px;white-space:normal;overflow-wrap:anywhere;font-size:.9em;}
+.note-card--warn p code{background:rgba(255,253,246,.58);color:var(--coral-deep);}
+.codebook-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:12px;padding:0 2px;font-size:11.5px;line-height:1.7;color:rgba(251,246,233,.58);}
+.codebook-foot code{font-family:var(--font-mono);color:rgba(241,195,78,.86);font-size:10.5px;}
+
+/* ============================================================
+   08 · 04 一图收尾 + 分拣
+   ============================================================ */
+.map-sec{background:radial-gradient(circle at 97% 2%,rgba(241,195,78,.22),transparent 26%),var(--paper);}
+.map-board{overflow:hidden;border:1.5px solid var(--ink);border-radius:26px;background:var(--white);box-shadow:var(--shadow-sm);}
+.map-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px 12px;padding:11px 20px;background:var(--ink);font-family:var(--font-mono);font-size:9.5px;font-weight:600;letter-spacing:.08em;color:rgba(251,246,233,.7);}
+.map-top span:first-child{color:var(--yellow);}
+.map-strip{display:grid;grid-template-columns:minmax(0,.66fr) minmax(0,1.34fr);align-items:stretch;}
+.map-zone{min-width:0;padding:clamp(17px,2.4vw,27px);}
+.map-zone--out{background:linear-gradient(180deg,#e8f3f3,#f7fbfa);border-right:1.5px dashed var(--line-strong);}
+.map-zone--in{background:linear-gradient(180deg,#fdf5de,#fffdf6);}
+.map-zone-head{display:flex;flex-direction:column;gap:4px;margin-bottom:14px;}
+.map-zone-name{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:clamp(20px,2.2vw,25px);font-weight:800;line-height:1.35;letter-spacing:-.01em;}
+.map-zone-name em{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;background:var(--ink);color:var(--yellow);font-family:var(--font-body);font-size:10px;font-style:normal;font-weight:700;letter-spacing:.05em;line-height:1.5;white-space:nowrap;}
+.map-zone-sub{font-family:var(--font-mono);font-size:9.5px;font-weight:500;line-height:1.6;letter-spacing:.02em;color:var(--muted);}
+.map-items{display:flex;flex-direction:column;gap:8px;list-style:none;}
+.map-items li{display:flex;align-items:flex-start;gap:9px;padding:10px 11px;border:1.2px solid rgba(24,36,31,.2);border-radius:12px;background:rgba(255,253,246,.86);}
+.dot{flex:0 0 auto;display:inline-block;width:9px;height:9px;border-radius:50%;}
+.dot--sky{background:#3d8b96;}
+.dot--teal{background:var(--teal);}
+.dot--coral{background:var(--coral);}
+.map-items .dot{margin-top:5px;}
+.map-items strong{display:block;font-size:12.8px;font-weight:800;line-height:1.5;}
+.map-items code{display:inline-block;margin-top:3px;padding:1px 6px;border-radius:5px;background:rgba(24,36,31,.07);font-size:10.5px;line-height:1.6;white-space:nowrap;max-width:100%;overflow-x:auto;}
+.map-items small{display:block;margin-top:3px;font-size:10.5px;line-height:1.6;color:var(--muted);}
+.map-subgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;}
+.map-sub{min-width:0;padding:12px 12px 11px;border:1.3px solid var(--ink);border-radius:16px;background:var(--white);}
+.map-sub--long{background:#f1f8f3;}
+.map-sub--const{background:#fff1ea;}
+.map-sub h4{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;margin-bottom:7px;font-size:13px;font-weight:800;line-height:1.5;}
+.map-sub h4 small{padding:2px 6px;border-radius:999px;background:rgba(231,96,65,.13);color:var(--coral-deep);font-size:9px;font-weight:700;line-height:1.6;white-space:nowrap;}
+.map-sub p{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;margin-top:5px;font-size:11.5px;line-height:1.6;}
+.map-sub p strong{font-size:11.5px;font-weight:800;}
+.map-sub p code{padding:1px 5px;border-radius:4px;background:rgba(24,36,31,.07);font-size:10px;line-height:1.6;white-space:nowrap;}
+.map-sub p small{flex-basis:100%;padding-left:15px;font-size:10px;line-height:1.55;color:var(--muted);}
+.map-caption{padding:12px 20px 14px;border-top:1.5px dashed var(--line-strong);background:var(--white);font-size:12.6px;line-height:1.82;color:var(--ink-2);}
+.map-caption strong{color:var(--ink);}
+
+.mnemonic{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);gap:22px;align-items:start;margin-top:28px;}
+.mnemonic-head h3{margin-top:6px;font-size:clamp(22px,2.2vw,28px);font-weight:800;line-height:1.4;letter-spacing:-.012em;}
+.mnemonic-head p{margin-top:7px;font-size:13px;line-height:1.8;color:var(--muted);}
+.mnemonic-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;list-style:none;}
+.mnemonic-list li{display:flex;align-items:flex-start;gap:10px;padding:12px 13px;border:1.4px solid var(--ink);border-radius:14px;background:var(--white);box-shadow:2.5px 3px 0 rgba(24,36,31,.16);min-width:0;}
+.mn-no{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:24px;height:24px;border-radius:8px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1;}
+.mnemonic-list p{font-size:12.5px;line-height:1.76;color:var(--ink-2);}
+.mnemonic-list strong{color:var(--ink);font-weight:800;}
+.mnemonic-list code{font-size:.9em;background:rgba(24,36,31,.07);padding:1px 4px;border-radius:4px;white-space:nowrap;}
+
+.myth-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(248px,1fr));gap:13px;margin-top:26px;}
+.myth-card{padding:16px 16px 15px;border:1.5px solid var(--ink);border-radius:18px;background:var(--white);box-shadow:3px 4px 0 var(--ink);min-width:0;}
+.myth-card:nth-child(1){background:#fff8e6;}
+.myth-card:nth-child(2){background:#f1f9f3;}
+.myth-card:nth-child(3){background:#fff3ed;}
+.myth-label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:800;line-height:1.6;}
+.myth-label span{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.1em;color:var(--coral-deep);}
+.myth-label del{text-decoration:line-through;text-decoration-color:var(--coral);text-decoration-thickness:2px;color:var(--ink-2);font-weight:700;font-size:13.5px;line-height:1.65;}
+.myth-truth{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line-strong);font-size:12.5px;line-height:1.82;color:var(--ink-2);}
+.my-badge{display:inline-block;margin-right:5px;padding:1px 7px;border-radius:999px;background:var(--ink);color:var(--yellow);font-size:9.5px;font-weight:700;line-height:1.7;vertical-align:1px;}
+.myth-truth code{font-size:.9em;background:rgba(24,36,31,.08);padding:1px 4px;border-radius:4px;white-space:nowrap;}
+
+.sort-game{position:relative;margin-top:30px;overflow:hidden;padding:clamp(20px,2.7vw,30px);border:2px solid var(--ink);border-radius:26px;background:radial-gradient(circle at 92% 0%,rgba(241,195,78,.17),transparent 30%),radial-gradient(circle at 4% 100%,rgba(231,96,65,.16),transparent 32%),var(--teal-deep);color:var(--cream);box-shadow:8px 9px 0 var(--yellow);}
+.sort-intro{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px;position:relative;z-index:1;}
+.sort-kicker{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.14em;color:var(--yellow);}
+.sort-intro h3{margin-top:6px;font-size:clamp(23px,2.55vw,30px);font-weight:800;line-height:1.36;letter-spacing:-.012em;color:#fff8e9;}
+.sort-intro p{max-width:560px;margin-top:7px;font-size:13px;line-height:1.82;color:rgba(251,246,233,.76);}
+.sort-count{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;font-weight:600;color:rgba(251,246,233,.76);white-space:nowrap;}
+.sort-count strong{font-family:var(--font-mono);font-size:20px;font-weight:800;line-height:1;color:var(--yellow);}
+.sort-reset{margin-left:5px;padding:5px 10px;border:1px solid rgba(251,246,233,.28);border-radius:999px;background:rgba(251,246,233,.07);font-size:11px;font-weight:600;color:var(--cream);cursor:pointer;transition:background .18s ease;}
+.sort-reset:hover{background:rgba(251,246,233,.16);}
+.sort-pool{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:17px;position:relative;z-index:1;}
+.sort-pool:empty{display:block;}
+.sort-pool:empty::after{content:"六张身份牌都归位了。点「重新分拣」可以再来一轮。";display:flex;align-items:center;justify-content:center;min-height:70px;padding:10px 14px;border:1.5px dashed rgba(251,246,233,.28);border-radius:13px;font-size:12.5px;line-height:1.7;color:rgba(251,246,233,.68);text-align:center;}
+.sort-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;padding:10px 12px;border:1.3px solid rgba(251,246,233,.32);border-radius:13px;background:rgba(251,246,233,.08);color:var(--cream);text-align:left;cursor:pointer;transition:transform .16s ease,background .16s ease,border-color .16s ease,box-shadow .16s ease;}
+.sort-card:hover{background:rgba(251,246,233,.15);border-color:rgba(251,246,233,.55);}
+.sort-card .sort-card-name{font-size:11px;font-weight:600;line-height:1.5;color:rgba(251,246,233,.64);}
+.sort-card code{max-width:100%;font-family:var(--font-mono);font-size:12px;font-weight:600;line-height:1.55;color:#fff8e9;white-space:normal;overflow-wrap:anywhere;}
+.sort-card.is-selected{border-color:var(--yellow);background:var(--butter);color:var(--ink);box-shadow:3px 4px 0 var(--yellow);transform:translateY(-3px);}
+.sort-card.is-selected .sort-card-name{color:var(--ink-2);}
+.sort-card.is-selected code{color:var(--ink);}
+.sort-card.is-shake{animation:shake .38s ease;}
+.sort-bottom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:13px;position:relative;z-index:1;}
+.sort-dest{display:flex;flex-direction:column;gap:7px;min-width:0;}
+.sort-drop{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 13px;border:1.5px dashed rgba(251,246,233,.42);border-radius:14px;background:rgba(251,246,233,.04);color:var(--cream);text-align:left;cursor:pointer;transition:border-color .18s ease,background .18s ease;}
+.sort-drop:hover,.sort-drop.is-ready{border-color:var(--yellow);border-style:solid;background:rgba(241,195,78,.1);}
+.drop-title{font-size:13.5px;font-weight:800;line-height:1.5;}
+.drop-sub{font-size:10px;line-height:1.6;color:rgba(251,246,233,.62);}
+.sort-landed{display:flex;flex-wrap:wrap;gap:5px;min-height:0;}
+.landed-chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:3px 8px;border:1px solid rgba(251,246,233,.22);border-radius:999px;background:rgba(251,246,233,.11);font-family:var(--font-mono);font-size:10px;line-height:1.7;color:#fff8e9;overflow-wrap:anywhere;animation:chipIn .3s ease both;}
+.landed-chip::before{content:"✓";flex:0 0 auto;font-family:var(--font-body);font-size:9px;color:var(--yellow);}
+.sort-feedback{position:relative;z-index:1;min-height:44px;margin-top:13px;padding:9px 12px;border:1px solid rgba(251,246,233,.18);border-radius:12px;background:rgba(6,23,19,.36);font-size:12.5px;line-height:1.75;color:rgba(251,246,233,.88);transition:background .2s ease,border-color .2s ease;}
+.sort-feedback strong{color:var(--yellow);}
+.sort-feedback.is-ok{border-color:rgba(241,195,78,.5);background:rgba(241,195,78,.12);}
+.sort-feedback.is-bad{border-color:rgba(255,150,125,.62);background:rgba(231,96,65,.18);}
+.sort-feedback.is-bad strong{color:#ffc0ae;}
+
+/* ============================================================
+   09 · 05 生活比喻
+   ============================================================ */
+.analogies{background:radial-gradient(circle at 6% 2%,rgba(231,96,65,.1),transparent 25%),radial-gradient(circle at 96% 100%,rgba(241,195,78,.24),transparent 28%),#efe5d1;border-block:1px solid rgba(24,36,31,.08);}
+.analogy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
+.analogy-card{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;min-width:0;padding:clamp(19px,2.3vw,27px);border:1.5px solid var(--ink);border-radius:24px;background:var(--white);box-shadow:var(--shadow-sm);transition:transform .2s ease,box-shadow .2s ease;}
+.analogy-card:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--ink);}
+.analogy-card--wide{grid-column:1/-1;background:radial-gradient(circle at 88% 10%,rgba(241,195,78,.22),transparent 32%),var(--teal-deep);color:var(--cream);}
+.analogy-card--wide:hover{box-shadow:6px 7px 0 var(--coral);}
+.analogy-copy{flex:1;min-width:0;}
+.analogy-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-bottom:11px;}
+.analogy-no{display:inline-flex;align-items:center;padding:2px 7px;border-radius:5px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.1em;line-height:1.7;}
+.analogy-card--wide .analogy-no{background:var(--yellow);color:var(--ink);}
+.analogy-tag{display:inline-flex;align-items:center;padding:2px 8px;border:1px solid rgba(24,36,31,.2);border-radius:999px;background:rgba(255,253,246,.6);font-size:10px;font-weight:700;letter-spacing:.05em;line-height:1.7;color:var(--ink-2);white-space:nowrap;}
+.analogy-card--wide .analogy-tag{border-color:rgba(251,246,233,.25);background:rgba(251,246,233,.08);color:rgba(251,246,233,.84);}
+.analogy-card h3{font-size:clamp(19px,1.85vw,23px);font-weight:800;line-height:1.42;letter-spacing:-.01em;}
+.analogy-card--wide h3{max-width:640px;font-size:clamp(24px,2.7vw,33px);line-height:1.38;}
+.analogy-card p{max-width:640px;margin-top:9px;font-size:13.3px;line-height:1.9;color:var(--ink-2);}
+.analogy-card--wide p{max-width:650px;font-size:14.2px;line-height:1.92;color:rgba(251,246,233,.84);}
+.analogy-card p + p{margin-top:8px;}
+.analogy-card p strong{color:var(--ink);font-weight:800;}
+.analogy-card--wide p strong{color:#fff8e9;}
+.analogy-card p code{background:rgba(14,111,97,.1);color:#0a4a41;padding:.05em .34em;border-radius:5px;font-size:.9em;white-space:nowrap;}
+.analogy-card--wide p code{background:rgba(251,246,233,.13);color:var(--butter);}
+.analogy-glyph{flex:0 0 auto;width:88px;height:100px;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--ink);border-radius:18px;background:var(--butter);color:var(--ink);box-shadow:3px 4px 0 var(--ink);font-family:var(--font-serif);font-size:54px;font-weight:900;line-height:1;transform:rotate(3deg);user-select:none;}
+.analogy-glyph--mint{background:var(--mint);color:var(--teal-deep);transform:rotate(2.5deg);}
+.analogy-glyph--butter{background:var(--butter);}
+.analogy-glyph--blush{background:var(--blush);color:var(--coral-deep);transform:rotate(-2.4deg);}
+.analogy-glyph--sky{background:var(--sky);color:var(--teal-deep);transform:rotate(2deg);}
+.analogy-card--wide .analogy-glyph{width:clamp(100px,12vw,150px);height:clamp(118px,13.4vw,168px);margin-right:10px;border-color:var(--ink);background:var(--butter);color:var(--ink);box-shadow:5px 6px 0 var(--coral);font-size:clamp(62px,7.6vw,98px);transform:rotate(-4deg);}
+
+/* ============================================================
+   10 · 06 小测
+   ============================================================ */
+.quiz-sec{background:radial-gradient(circle at 92% 0%,rgba(241,195,78,.27),transparent 26%),radial-gradient(circle at 3% 100%,rgba(231,96,65,.08),transparent 24%),var(--paper);}
+.quiz-inner{max-width:900px;margin-inline:auto;}
+.quiz-meter{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;padding:14px 17px 13px;border:1.5px solid var(--ink);border-radius:17px;background:var(--ink);color:var(--cream);}
+.meter-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;}
+.meter-text{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12.5px;font-weight:600;color:rgba(251,246,233,.76);}
+.meter-text b{font-family:var(--font-mono);font-size:16px;font-weight:700;color:var(--yellow);}
+.meter-reset{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:4px 11px;border:1px solid rgba(251,246,233,.3);border-radius:999px;background:rgba(251,246,233,.06);font-size:11.5px;font-weight:600;color:var(--cream);cursor:pointer;transition:background .18s ease;}
+.meter-reset:hover{background:rgba(251,246,233,.15);}
+.meter-track{height:7px;border-radius:999px;background:rgba(251,246,233,.15);overflow:hidden;}
+.meter-track i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--yellow),var(--coral));transition:width .35s ease;}
+.meter-note{min-height:20px;font-size:11.8px;line-height:1.65;color:rgba(251,246,233,.7);}
+.quiz-list{display:flex;flex-direction:column;gap:15px;}
+.quiz-card{padding:clamp(17px,2.3vw,25px);border:1.5px solid var(--ink);border-radius:22px;background:var(--white);box-shadow:var(--shadow-sm);transition:box-shadow .2s ease,border-color .2s ease;}
+.quiz-card.is-correct{box-shadow:4px 5px 0 var(--teal);border-color:var(--teal-deep);}
+.quiz-card.is-wrong{box-shadow:4px 5px 0 var(--coral);border-color:var(--coral-deep);}
+.quiz-top{display:flex;flex-wrap:wrap;align-items:center;gap:7px 9px;margin-bottom:9px;}
+.quiz-no{display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;border-radius:7px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:700;line-height:1.7;}
+.quiz-topic{font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--teal);}
+.quiz-mark{display:none;align-items:center;margin-left:auto;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.08em;line-height:1.7;}
+.is-answered .quiz-mark{display:inline-flex;}
+.is-correct .quiz-mark{background:var(--mint);color:var(--teal-deep);}
+.is-wrong .quiz-mark{background:var(--blush);color:var(--coral-deep);}
+.quiz-q{font-size:clamp(17px,1.65vw,20px);font-weight:800;line-height:1.65;letter-spacing:-.005em;}
+.quiz-q code{white-space:normal;overflow-wrap:anywhere;}
+.quiz-options{display:flex;flex-direction:column;gap:8px;margin-top:14px;}
+.quiz-opt{display:flex;align-items:flex-start;gap:11px;width:100%;padding:10px 12px;border:1.3px solid var(--line-strong);border-radius:13px;background:var(--cream);color:var(--ink);text-align:left;cursor:pointer;transition:border-color .18s ease,background .18s ease,transform .18s ease;font:inherit;}
+.quiz-opt:hover:not(:disabled){border-color:var(--ink);background:var(--white);transform:translateX(2px);}
+.opt-key{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:25px;height:25px;border:1.2px solid var(--ink);border-radius:8px;background:var(--white);font-family:var(--font-mono);font-size:11px;font-weight:700;line-height:1;transition:background .18s ease,color .18s ease,border-color .18s ease;}
+.opt-main{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0;}
+.opt-text{font-size:13.7px;font-weight:600;line-height:1.68;}
+.opt-text code{white-space:normal;overflow-wrap:anywhere;}
+.opt-why{display:none;font-size:11.8px;font-weight:500;line-height:1.75;color:var(--muted);}
+.is-answered .opt-why{display:block;}
+.is-answered .quiz-opt{cursor:default;}
+.quiz-opt:disabled{opacity:1;}
+.quiz-opt.is-answered{cursor:default;}
+.quiz-opt.is-right{border-color:var(--teal);background:#ecf7f0;}
+.quiz-opt.is-right .opt-key{background:var(--teal);border-color:var(--teal-deep);color:var(--white);}
+.quiz-opt.is-right .opt-why{color:#0c594c;}
+.quiz-opt.is-picked-wrong{border-color:var(--coral);background:#fdf0ea;}
+.quiz-opt.is-picked-wrong .opt-key{background:var(--coral);border-color:var(--coral-deep);color:var(--white);}
+.quiz-opt.is-picked-wrong .opt-why{color:var(--coral-deep);}
+.quiz-verdict{margin-top:12px;padding:8px 11px;border-radius:10px;font-size:12.8px;font-weight:600;line-height:1.72;}
+.quiz-card.is-correct .quiz-verdict{background:var(--mint-light);color:#0b4f43;}
+.quiz-card.is-wrong .quiz-verdict{background:#fdeee7;color:#8f3220;}
+.quiz-explain{margin-top:9px;padding:11px 13px;border:1.3px dashed var(--line-strong);border-radius:12px;background:var(--butter-light);font-size:12.5px;line-height:1.82;color:var(--ink-2);}
+.quiz-explain strong{color:var(--ink);}
+.quiz-explain code{background:rgba(24,36,31,.07);padding:1px 4px;border-radius:4px;font-size:.9em;white-space:nowrap;}
+.quiz-foot-note{display:flex;align-items:flex-start;gap:8px;margin-top:16px;font-size:12px;line-height:1.75;color:var(--muted);}
+.quiz-foot-note::before{content:"✦";color:var(--coral);font-size:9px;line-height:2;}
+.quiz-foot-note code{background:rgba(24,36,31,.07);padding:1px 4px;border-radius:4px;white-space:nowrap;}
+
+/* ============================================================
+   11 · 页脚 & 动效
+   ============================================================ */
+.site-footer{position:relative;overflow:hidden;background:radial-gradient(circle at 90% 0%,rgba(241,195,78,.12),transparent 30%),var(--teal-deep);color:var(--cream);padding:clamp(42px,5vw,62px) 0 22px;}
+.site-footer::before{content:"GLOBAL";position:absolute;right:-18px;bottom:-48px;z-index:0;font-family:var(--font-mono);font-size:clamp(100px,17vw,230px);font-weight:800;line-height:1;letter-spacing:-.07em;color:transparent;-webkit-text-stroke:1px rgba(251,246,233,.08);pointer-events:none;user-select:none;white-space:nowrap;}
+.footer-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.6fr);gap:28px;align-items:start;}
+.footer-kicker{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.14em;color:var(--yellow);}
+.footer-title{margin-top:12px;font-size:clamp(25px,3.2vw,39px);font-weight:800;line-height:1.36;letter-spacing:-.015em;color:#fff8e9;}
+.footer-note{max-width:600px;margin-top:12px;font-size:12.6px;line-height:1.86;color:rgba(251,246,233,.66);}
+.footer-side > p{font-size:10.5px;font-weight:600;letter-spacing:.08em;color:rgba(251,246,233,.52);}
+.footer-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
+.footer-tags span{padding:3px 9px;border:1px solid rgba(251,246,233,.2);border-radius:999px;font-size:10.5px;line-height:1.7;color:rgba(251,246,233,.82);white-space:nowrap;}
+.footer-top{display:inline-flex;align-items:center;gap:6px;margin-top:15px;padding-bottom:3px;border-bottom:1.5px solid var(--yellow);font-size:12.5px;font-weight:700;color:var(--yellow);text-decoration:none;transition:color .18s ease,border-color .18s ease;}
+.footer-top:hover{color:var(--cream);border-color:var(--cream);}
+.footer-bottom{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;margin-top:32px;padding-top:14px;border-top:1px solid rgba(251,246,233,.14);font-size:10.5px;letter-spacing:.03em;line-height:1.7;color:rgba(251,246,233,.5);}
+
+@keyframes riseIn{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+@keyframes chipIn{from{opacity:0;transform:translateY(8px) scale(.96);}to{opacity:1;transform:translateY(0) scale(1);}}
+@keyframes termIn{from{opacity:0;transform:translateX(-5px);}to{opacity:1;transform:translateX(0);}}
+@keyframes shake{0%,100%{transform:translateX(0);}22%{transform:translateX(-5px) rotate(-1deg);}44%{transform:translateX(4px) rotate(1deg);}66%{transform:translateX(-3px);}82%{transform:translateX(2px);}}
+
+/* ============================================================
+   12 · 响应式
+   ============================================================ */
+@media (max-width:1180px){
+  .header-tag{display:none;}
+}
+@media (max-width:1040px){
+  .hero-grid{grid-template-columns:minmax(0,1fr) minmax(330px,.86fr);gap:28px;}
+  .hero-stamp{display:none;}
+  .roster{grid-template-columns:1fr;}
+  .roster-panel--out{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:0 22px;align-items:start;}
+  .roster-panel--out .roster-kicker,.roster-panel--out h3,.roster-panel--out .roster-sub{grid-column:1;}
+  .roster-panel--out .out-list{grid-column:2;grid-row:1/5;margin-top:0;}
+  .roster-panel--out .roster-note{grid-column:1/-1;}
+  .roster-panel--out::after{display:none;}
+  .lab-grid{grid-template-columns:1fr;}
+  .lab-code-pane{border-right:0;border-bottom:1.5px solid var(--ink);}
+  .lab-code-scroll{max-height:420px;overflow:auto;}
+  .codebook-grid{grid-template-columns:1fr;}
+  .codebook-notes{border-left:0;border-top:1.5px solid var(--ink);}
+  .mnemonic{grid-template-columns:1fr;gap:16px;}
+}
+@media (max-width:960px){
+  .nav-toggle{display:inline-flex;}
+  .chapter-nav{display:none;position:absolute;top:calc(100% + 12px);left:0;right:0;z-index:500;flex-direction:column;align-items:stretch;gap:2px;margin:0;padding:10px;border:1.5px solid var(--ink);border-radius:18px;background:var(--white);box-shadow:var(--shadow-sm);}
+  .chapter-nav.is-open{display:flex;}
+  .chapter-nav .nav-link{padding:11px 14px;border-radius:12px;font-size:14px;}
+  .tl-board{grid-template-columns:1fr;gap:24px;}
+  .tl-phase:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-24px;transform:translateX(-50%);}
+  .tl-phase{padding:20px 19px 19px;}
+  .hero-grid{grid-template-columns:1fr;gap:26px;}
+  .hero-art-wrap{justify-self:center;max-width:470px;padding-bottom:36px;}
+  .hero-copy{max-width:650px;}
+}
+@media (max-width:820px){
+  .wrap{width:calc(100% - 38px);}
+  .roster-panel--out{display:flex;}
+  .roster-panel--out .out-list{margin-top:17px;}
+  .map-strip{grid-template-columns:1fr;}
+  .map-zone--out{border-right:0;border-bottom:1.5px dashed var(--line-strong);}
+  .analogy-grid{grid-template-columns:1fr;}
+  .analogy-card--wide{grid-column:auto;}
+  .sort-pool{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .footer-grid{grid-template-columns:1fr;gap:20px;}
+}
+@media (max-width:700px){
+  .hero-note{position:static;margin:12px 4px 0;transform:rotate(-1.4deg);max-width:290px;}
+  .hero-art-wrap{padding-bottom:0;}
+  .roster-panel--out{display:flex;}
+  .lab-foot{flex-direction:column;gap:13px;}
+  .lab-controls{width:100%;}
+  .lab-btn--primary{flex:1;min-width:132px;}
+  .lab-btn--ghost{order:-1;}
+  .lab-btn--text{order:-1;margin-left:0;}
+  .sort-bottom{grid-template-columns:1fr;}
+  .mnemonic-list{grid-template-columns:1fr;}
+  .codebook-notes{grid-template-columns:1fr;}
+  .map-subgrid{grid-template-columns:1fr;}
+  .map-top{font-size:8.8px;}
+  .lab-file{display:none;}
+  .lab-stage{padding:14px 13px 13px;}
+  .lab-foot{padding:14px 14px 15px;}
+}
+@media (max-width:600px){
+  :root{--header-h:62px;}
+  .wrap{width:calc(100% - 32px);}
+  .nav-shell{width:calc(100% - 28px);gap:10px;}
+  .brand-text strong{font-size:13.5px;letter-spacing:.02em;}
+  .brand-text small{font-size:7.5px;letter-spacing:.08em;}
+  .brand-mark{width:34px;height:34px;font-size:12px;}
+  .hero{padding-top:30px;}
+  .hero-kicker{font-size:11.5px;padding:6px 11px 6px 9px;}
+  .hero-lead{font-size:15.5px;line-height:1.86;}
+  .hero-desc{font-size:13px;}
+  .hero-meta{font-size:11.5px;}
+  .section{padding:54px 0;}
+  .section-title{font-size:clamp(27px,8vw,35px);line-height:1.32;}
+  .section-lede{font-size:14.5px;line-height:1.86;}
+  .res-grid{grid-template-columns:1fr;}
+  .roster-panel{padding:18px 15px;border-radius:22px;}
+  .res-card{padding:13px 13px;}
+  .naming-tip{padding:13px 13px;}
+  .naming-example{margin-left:0;flex-basis:100%;}
+  .analogy-card{padding:17px 15px;gap:10px;border-radius:20px;}
+  .analogy-glyph{width:58px;height:70px;border-radius:13px;font-size:36px;box-shadow:2px 3px 0 var(--ink);}
+  .analogy-card--wide .analogy-glyph{width:70px;height:86px;margin-right:0;border-radius:14px;font-size:44px;box-shadow:3px 4px 0 var(--coral);}
+  .analogy-card p{font-size:12.7px;line-height:1.86;}
+  .analogy-card--wide p{font-size:13.2px;line-height:1.88;}
+  .sort-pool{grid-template-columns:1fr;}
+  .sort-game{padding:18px 14px 17px;border-radius:22px;}
+  .sort-intro h3{font-size:22px;}
+  .zone-gap{flex:0 0 22px;}
+  .zone-gap span{writing-mode:horizontal-tb;letter-spacing:.06em;font-size:8.5px;white-space:normal;text-align:center;line-height:1.4;max-width:22px;}
+  .stage-map{flex-direction:column;}
+  .zone-gap{flex-direction:row;flex-basis:24px;padding:1px 0;}
+  .zone-gap::before,.zone-gap::after{flex:1;width:auto;height:0;border-left:0;border-top:1.5px dashed var(--line-strong);}
+  .zone-gap span{max-width:none;font-size:9px;}
+  .zone--stack,.zone--global{flex:0 0 auto;}
+  .chips{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .chip-name{font-size:11px;}
+  .chip-addr{font-size:9.3px;}
+  .stage-head h3{font-size:18px;}
+  .lab-code-scroll{max-height:340px;}
+  .lab-code-head{padding:10px 14px 5px;}
+  .code{font-size:11.8px;}
+  .code-line{padding-right:16px;}
+  .code-line .ln{flex-basis:32px;width:32px;padding-right:8px;font-size:9.5px;}
+  .codebook-head{padding:13px 14px;}
+  .codebook-notes{padding:12px;gap:8px;}
+  .codebook-foot{padding:0 2px 2px;}
+  .copy-btn{margin-left:0;}
+  .codebook-code .ln{flex-basis:36px;width:36px;padding-right:10px;}
+  .map-top{padding:10px 13px;}
+  .map-zone{padding:16px 14px;}
+  .map-caption{padding:11px 14px 13px;}
+  .myth-grid{grid-template-columns:1fr;}
+  .tl-zones{gap:6px;}
+  .tl-zone{flex-basis:92px;}
+  .quiz-card{padding:16px 13px;border-radius:19px;}
+  .quiz-opt{padding:9px 9px;gap:9px;}
+  .opt-key{width:23px;height:23px;font-size:10px;}
+  .opt-text{font-size:13px;}
+  .quiz-meter{padding:12px 13px 11px;}
+  .site-footer{padding-top:38px;}
+  .footer-title{font-size:26px;}
+  .hero-actions{gap:8px 14px;}
+  .btn{padding:10px 17px;font-size:13.5px;min-height:45px;}
+  .btn-quiet{font-size:13.5px;min-height:45px;}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0s !important;transition-duration:.001ms !important;}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="scroll-progress" aria-hidden="true"><i id="progressBar"></i></div>
+
+<header class="site-header">
+  <div class="nav-shell">
+    <a class="brand" href="#top" aria-label="全局区互动课 · 回到页面开头">
+      <span class="brand-mark" aria-hidden="true"><span>02</span><i></i></span>
+      <span class="brand-text"><strong>内存四区 · 全局区</strong><small>MEMORY MODEL / C++</small></span>
+    </a>
+    <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="chapterNav">目录 <span class="nav-toggle-icon" aria-hidden="true">≡</span></button>
+    <nav class="chapter-nav" id="chapterNav" aria-label="章节导航">
+      <a class="nav-link" href="index.html">全部目录</a>
+      
+      <a class="nav-link" href="#timeline"><span class="nav-num">01</span>四区时间线</a>
+      <a class="nav-link" href="#residents"><span class="nav-num">02</span>住户名单</a>
+      <a class="nav-link" href="#lab"><span class="nav-num">03</span>取址实验</a>
+      <a class="nav-link" href="#map"><span class="nav-num">04</span>一图收尾</a>
+      <a class="nav-link" href="#analogies"><span class="nav-num">05</span>生活比喻</a>
+      <a class="nav-link" href="#quiz"><span class="nav-num">06</span>小测</a>
+    </nav>
+    <span class="header-tag" aria-hidden="true">C++ · MEMORY 02</span>
+  </div>
+</header>
+
+<noscript><div class="noscript">本页的步进取址实验、身份牌分拣和 5 道小测需要启用 JavaScript；正文、比喻与示例代码仍可正常阅读。</div></noscript>
+
+<main id="main">
+  <!-- ==================== HERO ==================== -->
+  <section class="hero" id="top" aria-labelledby="heroTitle">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="hero-kicker"><span class="kicker-pip"></span> C++ 入门 · 程序的内存模型 <span class="kicker-slash">/</span> <span class="kicker-lesson">LESSON 02 · 全局区</span></p>
+        <h1 id="heroTitle">
+          <span class="hero-title-row">
+            <span class="hero-han">全局<span class="hero-han-alt">区</span></span>
+            <span class="hero-stamp" aria-hidden="true">RUN<br><b>BEFORE</b></span>
+          </span>
+          <span class="hero-sub">开演前<span class="hl">就位</span>，散场后<span class="hl hl--coral">清场</span></span>
+        </h1>
+        <p class="hero-lead">代码还没跑，它已经占好了位置；程序跑完，才由操作系统统一收回。这一节，我们拿起取地址符 <code>&amp;</code>，去内存里认一认：全局变量、静态变量和常量，究竟住在哪一片。</p>
+        <p class="hero-desc">零基础也能跟：一次七站取址实验、四个生活比喻、五道带解析的小测。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#lab">开始取址实验 <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn-quiet" href="#timeline">先摆正四区时间线 <span aria-hidden="true">↓</span></a>
+        </div>
+        <p class="hero-meta"><span>先修 · 代码区</span><span>主角 · 全局区</span><span>工具 · 取地址符 &amp;</span></p>
+      </div>
+
+      <figure class="hero-art-wrap" aria-labelledby="heroArtTitle">
+        <svg class="hero-svg" viewBox="0 0 540 500" role="img" aria-labelledby="heroArtTitle heroArtDesc">
+          <title id="heroArtTitle">一条内存，四个街区：全局区是本课主角</title>
+          <desc id="heroArtDesc">运行前已有代码区和全局区；全局区包含全局变量、静态变量和常量区；运行后才出现栈区和堆区。</desc>
+          <rect x="22" y="22" width="496" height="464" rx="28" fill="#e76041"/>
+          <rect x="12" y="12" width="496" height="464" rx="28" fill="#fbf6e9" stroke="#18241f" stroke-width="2.5"/>
+          <text x="42" y="52" class="mono" font-size="10.5" font-weight="700" letter-spacing="2" fill="#0e6f61">MEMORY REGISTER</text>
+          <text x="478" y="52" text-anchor="end" class="mono" font-size="10.5" font-weight="700" fill="#58675d">FILE 02 / 04</text>
+          <line x1="42" y1="64" x2="478" y2="64" stroke="rgba(24,36,31,.18)" stroke-width="1"/>
+          <text x="42" y="99" font-size="25" font-weight="900" fill="#18241f">一条内存，四个街区</text>
+          <rect x="368" y="78" width="110" height="24" rx="12" fill="#18241f"/>
+          <text x="423" y="94.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f8e9bb">本课主角 · 全局区</text>
+
+          <!-- 代码区 -->
+          <rect x="42" y="118" width="436" height="46" rx="14" fill="#e4ebde" stroke="#18241f" stroke-width="1.5"/>
+          <text x="60" y="139" font-size="16" font-weight="800" fill="#18241f">代码区</text>
+          <text x="60" y="155" font-size="10.5" fill="#58675d">共享 · 只读（上一课）</text>
+          <rect x="382" y="130" width="90" height="22" rx="11" fill="#fbf6e9" stroke="#18241f" stroke-width="1.2"/>
+          <text x="427" y="145" text-anchor="middle" font-size="10" font-weight="700" fill="#304139">运行前</text>
+
+          <!-- 全局区 -->
+          <rect x="42" y="174" width="436" height="176" rx="18" fill="#f8e9bb" stroke="#18241f" stroke-width="2"/>
+          <text x="60" y="208" font-size="26" font-weight="900" fill="#18241f">全局区</text>
+          <text x="139" y="207" font-size="10.5" font-weight="600" fill="#6b5521">运行前已就位 · 程序结束后由操作系统释放</text>
+          <rect x="382" y="186" width="90" height="24" rx="12" fill="#18241f"/>
+          <text x="427" y="202" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f8e9bb">本课主角</text>
+          <rect x="58" y="234" width="128" height="96" rx="12" fill="#fbf6e9" stroke="#18241f" stroke-width="1.3"/>
+          <text x="72" y="257" font-size="13" font-weight="800" fill="#18241f">全局变量</text>
+          <text x="72" y="278" class="mono" font-size="10" font-weight="600" fill="#0e6f61">int g_a = 10;</text>
+          <text x="72" y="300" font-size="10" fill="#58675d">写在所有函数外</text>
+          <text x="72" y="317" class="mono" font-size="9" fill="#58675d">g = global</text>
+          <rect x="196" y="234" width="128" height="96" rx="12" fill="#fbf6e9" stroke="#18241f" stroke-width="1.3"/>
+          <text x="210" y="257" font-size="13" font-weight="800" fill="#18241f">静态变量</text>
+          <text x="210" y="278" class="mono" font-size="10" font-weight="600" fill="#0e6f61">static int s_a;</text>
+          <text x="210" y="300" font-size="10" fill="#58675d">static 修饰</text>
+          <text x="210" y="317" font-size="9.5" fill="#58675d">写进函数也在全局区</text>
+          <rect x="334" y="234" width="130" height="96" rx="12" fill="#fff0e9" stroke="#18241f" stroke-width="1.3"/>
+          <text x="348" y="257" font-size="13" font-weight="800" fill="#a93c26">常量区</text>
+          <text x="348" y="278" font-size="10.5" fill="#304139">字符串常量</text>
+          <text x="348" y="297" font-size="10.5" fill="#304139">const 全局变量</text>
+          <text x="348" y="317" font-size="9.5" fill="#a93c26">也属于全局区</text>
+
+          <!-- 栈区 -->
+          <rect x="42" y="360" width="436" height="48" rx="14" fill="#d5e7e9" stroke="#18241f" stroke-width="1.5"/>
+          <text x="60" y="382" font-size="16" font-weight="800" fill="#18241f">栈区</text>
+          <text x="60" y="398" font-size="10.5" fill="#3c5e66">普通局部变量 · const 局部变量（运行时出现）</text>
+          <rect x="382" y="372" width="90" height="22" rx="11" fill="#fbf6e9" stroke="#18241f" stroke-width="1.2"/>
+          <text x="427" y="387" text-anchor="middle" font-size="10" font-weight="700" fill="#304139">运行后</text>
+
+          <!-- 堆区 -->
+          <rect x="42" y="416" width="436" height="38" rx="13" fill="#ece6da" stroke="#18241f" stroke-width="1.5" stroke-dasharray="5 4"/>
+          <text x="60" y="440" font-size="15" font-weight="800" fill="#18241f">堆区</text>
+          <text x="113" y="439" font-size="10.5" fill="#58675d">运行时才出现 · 后续课再见</text>
+          <rect x="382" y="424" width="90" height="22" rx="11" fill="#fbf6e9" stroke="#18241f" stroke-width="1.2"/>
+          <text x="427" y="439" text-anchor="middle" font-size="10" font-weight="700" fill="#304139">运行后</text>
+        </svg>
+        <figcaption class="hero-note">
+          <small>RULE OF THUMB</small>
+          <strong>地址 = 门牌号</strong>
+          <span>同区相邻，跨区很远。别背数字，看远近。</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ==================== 01 TIMELINE ==================== -->
+  <section class="section timeline-sec" id="timeline" aria-labelledby="timelineTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">01</span><span class="eyebrow-label">先摆正时间线</span></p>
+        <h2 class="section-title" id="timelineTitle">代码还没跑，<span class="hl">它已经在场</span></h2>
+        <p class="section-lede">上一课认识了<b>代码区</b>。这一课把镜头挪到它旁边的<b>全局区</b>：这两个区在程序运行前就已经划分好；<strong>栈区、堆区</strong>要等程序真正跑起来才出现。先把“谁先出场、谁最后退场”摆正，后面的地址才看得懂。</p>
+      </header>
+
+      <div class="tl-board">
+        <article class="tl-phase tl-phase--before">
+          <div class="tl-phase-top"><span class="tl-step">01</span><span class="tl-when">运行之前</span></div>
+          <h3>先划好两个区</h3>
+          <div class="tl-zones">
+            <div class="tl-zone tl-zone--code"><span class="tl-zone-name">代码区</span><span class="tl-zone-note">共享 · 只读</span></div>
+            <span class="tl-plus" aria-hidden="true">+</span>
+            <div class="tl-zone tl-zone--global"><span class="tl-zone-name">全局区</span><span class="tl-zone-note">本课主角</span></div>
+          </div>
+          <p>程序还没开始执行，这两个区已经划分好。全局变量、静态变量和常量，会在全局区里拥有自己的位置。</p>
+        </article>
+        <article class="tl-phase tl-phase--during">
+          <div class="tl-phase-top"><span class="tl-step">02</span><span class="tl-when">运行之中</span></div>
+          <h3>栈区和堆区，才出现</h3>
+          <div class="tl-zones">
+            <div class="tl-zone tl-zone--stack"><span class="tl-zone-name">栈区</span><span class="tl-zone-note">局部变量等</span></div>
+            <span class="tl-plus" aria-hidden="true">+</span>
+            <div class="tl-zone tl-zone--heap"><span class="tl-zone-name">堆区</span><span class="tl-zone-note">后续再讲</span></div>
+          </div>
+          <p>函数跑起来以后，普通局部变量、<code>const</code> 局部变量才在栈区登场，函数一结束就退场。它们不在全局区。</p>
+        </article>
+        <article class="tl-phase tl-phase--after">
+          <div class="tl-phase-top"><span class="tl-step">03</span><span class="tl-when">运行结束</span></div>
+          <h3>操作系统统一收回</h3>
+          <p>全局区里的数据，生命周期不归我们控制：程序结束后，由<strong>操作系统</strong>管理释放。不用你手动决定它什么时候“死”。</p>
+          <span class="tl-endline">程序结束 <span aria-hidden="true">→</span> OS 释放全局区数据</span>
+        </article>
+      </div>
+
+      <p class="tl-callout"><span class="tl-callout-icon" aria-hidden="true">!</span><span><strong>一句话分清“谁出场”：</strong>运行前 → 代码区、全局区；运行后 → 栈区、堆区。这节只拆全局区，别急着背地址，先记住这张时间表。</span></p>
+    </div>
+  </section>
+
+  <!-- ==================== 02 RESIDENTS ==================== -->
+  <section class="section residents-sec" id="residents" aria-labelledby="residentsTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">02</span><span class="eyebrow-label">住户名单</span></p>
+        <h2 class="section-title" id="residentsTitle">谁把户口，落到了<span class="hl">全局区</span>？</h2>
+        <p class="section-lede">别被名字骗了：<strong>写在函数里的 <code>static</code> 变量也算全局区住户</strong>，而名字里带 <code>const</code> 的局部变量却<strong>不住全局区</strong>。判断时看两个关键词：在不在函数里、有没有 <code>static</code>。</p>
+      </header>
+
+      <div class="roster">
+        <section class="roster-panel roster-panel--in" aria-labelledby="rosterInTitle">
+          <p class="roster-kicker">GLOBAL AREA · 运行前就位</p>
+          <h3 id="rosterInTitle">住在这里的 4 类数据</h3>
+          <p class="roster-sub">全局区里既有“长期住户”，也有一间专门存放常量的<strong>常量区</strong>。记住：常量区不是第五个区，它就在全局区里面。</p>
+
+          <div class="roster-group">
+            <p class="group-label">长期住户 · 全局变量 &amp; 静态变量</p>
+            <div class="res-grid">
+              <article class="res-card res-card--mint">
+                <div class="res-top"><span class="res-index">01</span><span class="res-tag">写在函数外</span></div>
+                <h4>全局变量</h4>
+                <code class="res-code">int g_a = 10;</code>
+                <p>定义在所有函数外面的变量。程序跑起来之前，它就已经有位置了。</p>
+              </article>
+              <article class="res-card res-card--mint">
+                <div class="res-top"><span class="res-index">02</span><span class="res-tag">关键字 static</span></div>
+                <h4>静态变量</h4>
+                <code class="res-code">static int s_a = 10;</code>
+                <p>普通变量前加 <code>static</code>。哪怕写在 <code>main</code> 里，存储位置也在全局区。</p>
+              </article>
+            </div>
+          </div>
+
+          <div class="roster-group">
+            <p class="group-label group-label--const">常量区 · 全局区里的“封存柜”</p>
+            <div class="res-grid">
+              <article class="res-card res-card--coral">
+                <div class="res-top"><span class="res-index">03</span><span class="res-tag">双引号括起</span></div>
+                <h4>字符串常量</h4>
+                <code class="res-code">"hello world"</code>
+                <p>只要是用双引号引起来的字符串，都叫字符串常量，放进常量区。</p>
+              </article>
+              <article class="res-card res-card--coral">
+                <div class="res-top"><span class="res-index">04</span><span class="res-tag">也叫全局常量</span></div>
+                <h4>const 修饰的全局变量</h4>
+                <code class="res-code">const int c_g_a = 10;</code>
+                <p>在函数外面用 <code>const</code> 修饰的全局变量，叫全局常量，住在常量区。</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <aside class="roster-panel roster-panel--out" aria-labelledby="rosterOutTitle">
+          <p class="roster-kicker">STACK AREA · 运行时才出现</p>
+          <h3 id="rosterOutTitle">这 2 类，不住全局区</h3>
+          <p class="roster-sub">它们都是“局部”开头的：随函数调用出现，函数结束就退场。运行时住在栈区。</p>
+          <div class="out-list">
+            <article class="res-card res-card--out">
+              <div class="res-top"><span class="res-index">A</span><span class="res-tag">写在函数体内</span></div>
+              <h4>普通局部变量</h4>
+              <code class="res-code">int a = 10;</code>
+              <p>在函数体里创建、没有 <code>static</code>。地址和全局区隔着很远。</p>
+            </article>
+            <article class="res-card res-card--out">
+              <div class="res-top"><span class="res-index">B</span><span class="res-tag">也叫局部常量</span></div>
+              <h4>const 修饰的局部变量</h4>
+              <code class="res-code">const int c_l_a = 10;</code>
+              <p>只是“不能改”，住址没变：和普通局部变量一起待着，<strong>不在全局区</strong>。</p>
+            </article>
+          </div>
+          <p class="roster-note"><strong>最容易混的一点：</strong>同样是 <code>const</code>，在函数外就进常量区，在函数里就跟着局部变量走。别把“不能改”当成“住常量区”。</p>
+        </aside>
+      </div>
+
+      <p class="roster-foot"><span class="foot-pin" aria-hidden="true">Aa</span><span><strong>命名小词典：</strong><code>g</code> 来自 global（全局），<code>l</code> 来自 local（局部），<code>c</code> 来自 const，<code>s</code> 来自 static。看到 <code>c_l_a</code> 就能读成“const 修饰的局部变量 a”；<code>c_g_a</code> 就是全局常量。</span></p>
+
+      <div class="naming-tip" aria-label="课堂命名规律">
+        <span class="naming-title"><b>Aa</b> 老师的命名暗语</span>
+        <span class="name-chip"><b>g</b> = global 全局</span>
+        <span class="name-chip"><b>l</b> = local 局部</span>
+        <span class="name-chip"><b>c</b> = const</span>
+        <span class="name-chip"><b>s</b> = static</span>
+        <span class="naming-example">所以 <code>g_a</code> 是全局变量、<code>s_a</code> 是静态变量、<code>c_l_a</code> 是局部常量。</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 03 LAB ==================== -->
+  <section class="section lab-section" id="lab" aria-labelledby="labTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">03</span><span class="eyebrow-label">取址实验台</span></p>
+        <h2 class="section-title" id="labTitle">别背地址，去量<span class="hl">远近关系</span></h2>
+        <p class="section-lede">老师用取地址符 <code>&amp;</code> 把每类数据的“门牌号”打印出来。点<strong>下一步</strong>，跟着 <code>cout</code> 一行行看：地址数字只是示意值，每次运行都可能不同——真正要读的是<strong>谁和谁挨得近</strong>。</p>
+      </header>
+
+      <div class="lab-shell" id="labShell">
+        <div class="lab-top">
+          <span class="lab-top-title"><i>LAB 02</i> 取址实验台</span>
+          <span class="lab-file">address_probe.cpp</span>
+          <span class="lab-step">STEP <b id="labCounter">1</b> / 7</span>
+          <span class="lab-progress" id="labProgress" aria-hidden="true"></span>
+        </div>
+
+        <div class="lab-grid">
+          <div class="lab-code-pane">
+            <div class="lab-code-head"><span><b>读取地址</b> · 节选实验代码</span><span>按步骤高亮</span></div>
+            <div class="lab-code-scroll">
+              <pre class="code" id="labCode" aria-label="取址实验代码"><span class="code-line" data-line="1"><span class="ln">1</span><span class="lc"><span class="t-pp">#include</span> <span class="t-str">&lt;iostream&gt;</span></span></span>
+<span class="code-line" data-line="2"><span class="ln">2</span><span class="lc"><span class="t-kw">using</span> <span class="t-kw">namespace</span> std;</span></span>
+<span class="code-line" data-line="3"><span class="ln">3</span><span class="lc"> </span></span>
+<span class="code-line" data-line="4"><span class="ln">4</span><span class="lc"><span class="t-ty">int</span> g_a = <span class="t-num">10</span>, g_b = <span class="t-num">10</span>;                <span class="t-com">// 全局变量</span></span></span>
+<span class="code-line" data-line="5"><span class="ln">5</span><span class="lc"><span class="t-kw">const</span> <span class="t-ty">int</span> c_g_a = <span class="t-num">10</span>, c_g_b = <span class="t-num">10</span>;      <span class="t-com">// 全局常量</span></span></span>
+<span class="code-line" data-line="6"><span class="ln">6</span><span class="lc"> </span></span>
+<span class="code-line" data-line="7"><span class="ln">7</span><span class="lc"><span class="t-ty">int</span> main() {</span></span>
+<span class="code-line" data-line="8"><span class="ln">8</span><span class="lc">    <span class="t-ty">int</span> a = <span class="t-num">10</span>, b = <span class="t-num">10</span>;                <span class="t-com">// 普通局部变量</span></span></span>
+<span class="code-line" data-line="9"><span class="ln">9</span><span class="lc">    <span class="t-kw">static</span> <span class="t-ty">int</span> s_a = <span class="t-num">10</span>, s_b = <span class="t-num">10</span>;     <span class="t-com">// 静态变量</span></span></span>
+<span class="code-line" data-line="10"><span class="ln">10</span><span class="lc">    <span class="t-kw">const</span> <span class="t-ty">int</span> c_l_a = <span class="t-num">10</span>, c_l_b = <span class="t-num">10</span>;  <span class="t-com">// 局部常量</span></span></span>
+<span class="code-line" data-line="11"><span class="ln">11</span><span class="lc"> </span></span>
+<span class="code-line" data-line="12"><span class="ln">12</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"局部变量a地址为： "</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>a &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="13"><span class="ln">13</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"局部变量b地址为： "</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>b &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="14"><span class="ln">14</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"全局变量g_a地址为："</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>g_a &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="15"><span class="ln">15</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"全局变量g_b地址为："</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>g_b &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="16"><span class="ln">16</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"静态变量s_a地址为："</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>s_a &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="17"><span class="ln">17</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"静态变量s_b地址为："</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>s_b &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="18"><span class="ln">18</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"字符串常量地址为： "</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span><span class="t-str">"hello world"</span> &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="19"><span class="ln">19</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"字符串常量地址为： "</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span><span class="t-str">"hello world1"</span> &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="20"><span class="ln">20</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"全局常量c_g_a地址为："</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>c_g_a &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="21"><span class="ln">21</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"全局常量c_g_b地址为："</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>c_g_b &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="22"><span class="ln">22</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"局部常量c_l_a地址为："</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>c_l_a &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="23"><span class="ln">23</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"局部常量c_l_b地址为："</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>c_l_b &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="24"><span class="ln">24</span><span class="lc">    <span class="t-kw">return</span> <span class="t-num">0</span>;</span></span>
+<span class="code-line" data-line="25"><span class="ln">25</span><span class="lc">}</span></span></pre>
+            </div>
+          </div>
+
+          <div class="lab-stage">
+            <div class="stage-head">
+              <div>
+                <p class="stage-eyebrow">MEMORY MAP · 同一场运行</p>
+                <h3 id="stageTitle">第 1 站 · 普通局部变量</h3>
+              </div>
+              <span class="stage-badge is-stack" id="stageBadge">非全局区 · 栈区</span>
+            </div>
+
+            <div class="stage-map" id="stageMap">
+              <div class="zone zone--stack" data-zone="stack">
+                <div class="zone-head"><span class="zone-name">栈区</span><span class="zone-meta">运行时出现 · 不在全局区</span></div>
+                <div class="zone-body">
+                  <div class="zone-group" id="groupLocals">
+                    <span class="group-title">普通局部变量 / 局部常量</span>
+                    <div class="chips" id="chipsLocal"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="zone-gap" aria-hidden="true"><span>不同区域 · 门牌相隔很远</span></div>
+              <div class="zone zone--global" data-zone="global">
+                <div class="zone-head"><span class="zone-name">全局区</span><span class="zone-meta">运行前就位 · 结束后由 OS 释放</span></div>
+                <div class="zone-body">
+                  <div class="zone-group" id="groupLong">
+                    <span class="group-title">全局变量 &amp; 静态变量</span>
+                    <div class="chips" id="chipsGlobal"></div>
+                  </div>
+                  <div class="zone-group" id="groupConsts">
+                    <span class="group-title">常量区 <small>字符串常量 · 全局常量</small></span>
+                    <div class="chips" id="chipsConst"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="stage-finale" id="stageFinale" hidden>全局区住户到齐：全局变量 · 静态变量 · 字符串常量 · 全局常量</div>
+
+            <div class="stage-readout">
+              <div class="readout-head"><span>程序输出</span><span>示意地址 · 看相对远近</span></div>
+              <ol class="terminal" id="labTerminal" aria-label="取址实验的模拟输出"></ol>
+            </div>
+          </div>
+        </div>
+
+        <div class="lab-foot">
+          <div class="lab-note">
+            <span class="lab-note-kicker">本步读数</span>
+            <p id="labNote" aria-live="polite">正在准备实验……</p>
+          </div>
+          <div class="lab-controls" role="group" aria-label="步进控制">
+            <button class="lab-btn lab-btn--text" id="labReset" type="button">重置</button>
+            <button class="lab-btn lab-btn--ghost" id="labPrev" type="button">← 上一步</button>
+            <button class="lab-btn lab-btn--primary" id="labNext" type="button">下一步 →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 完整示例代码 -->
+      <div class="codebook" id="fullCodeBox">
+        <div class="codebook-head">
+          <div class="codebook-title">
+            <span class="codebook-kicker">CLASSROOM CODE · 转写错字已修正</span>
+            <h3>课堂示例 · 完整代码</h3>
+          </div>
+          <span class="codebook-badge">可直接编译运行</span>
+          <button class="copy-btn" id="copyCodeBtn" type="button"><span id="copyCodeLabel">复制全部代码</span></button>
+        </div>
+        <div class="codebook-grid">
+          <div class="codebook-code">
+            <pre class="code" id="fullCode" aria-label="全局区课堂完整示例代码"><span class="code-line" data-line="1"><span class="ln">1</span><span class="lc"><span class="t-pp">#include</span> <span class="t-str">&lt;iostream&gt;</span></span></span>
+<span class="code-line" data-line="2"><span class="ln">2</span><span class="lc"><span class="t-kw">using</span> <span class="t-kw">namespace</span> std;</span></span>
+<span class="code-line" data-line="3"><span class="ln">3</span><span class="lc"> </span></span>
+<span class="code-line" data-line="4"><span class="ln">4</span><span class="lc"><span class="t-com">// 全局变量：定义在所有函数之外</span></span></span>
+<span class="code-line" data-line="5"><span class="ln">5</span><span class="lc"><span class="t-ty">int</span> g_a = <span class="t-num">10</span>;</span></span>
+<span class="code-line" data-line="6"><span class="ln">6</span><span class="lc"><span class="t-ty">int</span> g_b = <span class="t-num">10</span>;</span></span>
+<span class="code-line" data-line="7"><span class="ln">7</span><span class="lc"> </span></span>
+<span class="code-line" data-line="8"><span class="ln">8</span><span class="lc"><span class="t-com">// 全局常量：const 修饰的全局变量</span></span></span>
+<span class="code-line" data-line="9"><span class="ln">9</span><span class="lc"><span class="t-kw">const</span> <span class="t-ty">int</span> c_g_a = <span class="t-num">10</span>;</span></span>
+<span class="code-line" data-line="10"><span class="ln">10</span><span class="lc"><span class="t-kw">const</span> <span class="t-ty">int</span> c_g_b = <span class="t-num">10</span>;</span></span>
+<span class="code-line" data-line="11"><span class="ln">11</span><span class="lc"> </span></span>
+<span class="code-line" data-line="12"><span class="ln">12</span><span class="lc"><span class="t-ty">int</span> main() {</span></span>
+<span class="code-line" data-line="13"><span class="ln">13</span><span class="lc">    <span class="t-com">// 普通局部变量：写在函数体里，没有 static</span></span></span>
+<span class="code-line" data-line="14"><span class="ln">14</span><span class="lc">    <span class="t-ty">int</span> a = <span class="t-num">10</span>;</span></span>
+<span class="code-line" data-line="15"><span class="ln">15</span><span class="lc">    <span class="t-ty">int</span> b = <span class="t-num">10</span>;</span></span>
+<span class="code-line" data-line="16"><span class="ln">16</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"局部变量a地址为： "</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>a &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="17"><span class="ln">17</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"局部变量b地址为： "</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>b &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="18"><span class="ln">18</span><span class="lc"> </span></span>
+<span class="code-line" data-line="19"><span class="ln">19</span><span class="lc">    <span class="t-com">// 全局变量</span></span></span>
+<span class="code-line" data-line="20"><span class="ln">20</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"全局变量g_a地址为："</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>g_a &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="21"><span class="ln">21</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"全局变量g_b地址为："</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>g_b &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="22"><span class="ln">22</span><span class="lc"> </span></span>
+<span class="code-line" data-line="23"><span class="ln">23</span><span class="lc">    <span class="t-com">// 静态变量：写在函数里，但有 static</span></span></span>
+<span class="code-line" data-line="24"><span class="ln">24</span><span class="lc">    <span class="t-kw">static</span> <span class="t-ty">int</span> s_a = <span class="t-num">10</span>;</span></span>
+<span class="code-line" data-line="25"><span class="ln">25</span><span class="lc">    <span class="t-kw">static</span> <span class="t-ty">int</span> s_b = <span class="t-num">10</span>;</span></span>
+<span class="code-line" data-line="26"><span class="ln">26</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"静态变量s_a地址为："</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>s_a &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="27"><span class="ln">27</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"静态变量s_b地址为："</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>s_b &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="28"><span class="ln">28</span><span class="lc"> </span></span>
+<span class="code-line" data-line="29"><span class="ln">29</span><span class="lc">    <span class="t-com">// 字符串常量</span></span></span>
+<span class="code-line" data-line="30"><span class="ln">30</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"字符串常量地址为： "</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span><span class="t-str">"hello world"</span> &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="31"><span class="ln">31</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"字符串常量地址为： "</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span><span class="t-str">"hello world1"</span> &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="32"><span class="ln">32</span><span class="lc"> </span></span>
+<span class="code-line" data-line="33"><span class="ln">33</span><span class="lc">    <span class="t-com">// 全局常量</span></span></span>
+<span class="code-line" data-line="34"><span class="ln">34</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"全局常量c_g_a地址为："</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>c_g_a &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="35"><span class="ln">35</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"全局常量c_g_b地址为："</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>c_g_b &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="36"><span class="ln">36</span><span class="lc"> </span></span>
+<span class="code-line" data-line="37"><span class="ln">37</span><span class="lc">    <span class="t-com">// 局部常量：const 修饰的局部变量</span></span></span>
+<span class="code-line" data-line="38"><span class="ln">38</span><span class="lc">    <span class="t-kw">const</span> <span class="t-ty">int</span> c_l_a = <span class="t-num">10</span>;</span></span>
+<span class="code-line" data-line="39"><span class="ln">39</span><span class="lc">    <span class="t-kw">const</span> <span class="t-ty">int</span> c_l_b = <span class="t-num">10</span>;</span></span>
+<span class="code-line" data-line="40"><span class="ln">40</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"局部常量c_l_a地址为："</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>c_l_a &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="41"><span class="ln">41</span><span class="lc">    <span class="t-obj">cout</span> &lt;&lt; <span class="t-str">"局部常量c_l_b地址为："</span> &lt;&lt; (<span class="t-ty">long long</span>)<span class="t-op">&amp;</span>c_l_b &lt;&lt; <span class="t-obj">endl</span>;</span></span>
+<span class="code-line" data-line="42"><span class="ln">42</span><span class="lc"> </span></span>
+<span class="code-line" data-line="43"><span class="ln">43</span><span class="lc">    <span class="t-kw">return</span> <span class="t-num">0</span>;</span></span>
+<span class="code-line" data-line="44"><span class="ln">44</span><span class="lc">}</span></span></pre>
+          </div>
+
+          <div class="codebook-notes">
+            <article class="note-card note-card--key">
+              <h4><span class="note-tag">A</span>取地址与强转</h4>
+              <p>在变量前加 <code>&amp;</code> 是“取地址”，拿到它住的内存门牌号。课堂里再用 <code>(int)</code> 把地址转成整数，交给 <code>cout</code> 打印出来，方便比远近；本页为适配 64 位编译器，统一改用了 <code>(long long)</code>。</p>
+            </article>
+            <article class="note-card">
+              <h4><span class="note-tag">B</span>为什么有两条字符串？</h4>
+              <p>分别对 <code>"hello world"</code> 和 <code>"hello world1"</code> 取地址，是为了看到：两块不同的“石碑”各自独立，但都挨在常量区。</p>
+            </article>
+            <article class="note-card note-card--warn">
+              <h4><span class="note-tag">C</span>64 位编译器的提醒</h4>
+              <p>课堂在 32 位环境里把地址转成 <code>int</code>。到了 64 位 g++，<code>(int)&amp;a</code> 会直接报错 <code>cast from 'int*' to 'int' loses precision</code>（加 <code>-fpermissive</code> 才降为警告），地址还可能被截成负数。想看清完整地址，应改成 <code>(long long)&amp;a</code>；分组规律完全一样。</p>
+            </article>
+            <article class="note-card note-card--wide">
+              <h4><span class="note-tag">D</span>输出数字每次都一样吗？</h4>
+              <p>不一定。地址会随编译器、系统、环境、是否开启地址随机化而变化；不同次运行，具体数字可能不同。所以课件里的地址是便于对比的示意值，<strong>只读“谁和谁挨得近”</strong>，不要背数字。</p>
+            </article>
+            <article class="note-card note-card--wide">
+              <h4><span class="note-tag">E</span>与课堂的几处小差别</h4>
+              <p>为了让 64 位 g++ 也能直接编译，本页省略了 Windows 课堂里常见的 <code>system("pause");</code>（不影响取址逻辑），把变量声明收拢到 <code>main</code> 开头，并把 <code>(int)</code> 强转统一改成了 <code>(long long)</code>，打印顺序保持一致。代码已用 g++ 16.2 实测：全局/静态变量成组相邻，字符串常量与全局常量同在常量区，局部变量和局部常量另处。</p>
+            </article>
+          </div>
+        </div>
+      </div>
+      <p class="codebook-foot"><span>本页地址均为示意值，不按比例；只需记住相对远近。</span><span>已验证：g++ 16.2.0（64 位）· 64 位下 <code>(int)</code> 写法会报精度丢失错误，本页改用 <code>(long long)</code> 后可编译运行 · 地址分组一致</span></p>
+    </div>
+  </section>
+
+  <!-- ==================== 04 MAP ==================== -->
+  <section class="section map-sec" id="map" aria-labelledby="mapTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">04</span><span class="eyebrow-label">一图收尾</span></p>
+        <h2 class="section-title" id="mapTitle">一张图，把<span class="hl">全局区</span>钉进脑子</h2>
+        <p class="section-lede">老师最后也在黑板上画了一条“内存条”：左边是不在全局区的数据，右边是全局区——全局变量、静态变量，再套着一间常量区。记住右边这块，这节就抓住了。</p>
+      </header>
+
+      <div class="map-board" role="img" aria-label="全局区归属图：不在全局区的是普通局部变量和 const 修饰的局部变量，运行时在栈区。全局区包含全局变量、静态变量以及常量区；常量区包含字符串常量和 const 修饰的全局变量，即全局常量。">
+        <div class="map-top"><span>MEMORY · 本课收束图</span><span>不是比例尺，只表示归属关系</span></div>
+        <div class="map-strip">
+          <section class="map-zone map-zone--out">
+            <div class="map-zone-head">
+              <span class="map-zone-name">不在全局区</span>
+              <span class="map-zone-sub">运行时 · 栈区 · 函数结束就退场</span>
+            </div>
+            <ul class="map-items">
+              <li><span class="dot dot--sky"></span><div><strong>普通局部变量</strong><br><code>int a = 10;</code><small>写在函数体内，没有 static</small></div></li>
+              <li><span class="dot dot--sky"></span><div><strong>const 修饰的局部变量</strong><br><code>const int c_l_a = 10;</code><small>叫它“局部常量”，但不在常量区</small></div></li>
+            </ul>
+          </section>
+          <section class="map-zone map-zone--in">
+            <div class="map-zone-head">
+              <span class="map-zone-name">全局区 <em>本课主角</em></span>
+              <span class="map-zone-sub">运行前已划分 · 程序结束后由操作系统管理释放</span>
+            </div>
+            <div class="map-subgrid">
+              <div class="map-sub map-sub--long">
+                <h4>全局 / 静态数据</h4>
+                <p><span class="dot dot--teal"></span><strong>全局变量</strong><code>int g_a = 10;</code></p>
+                <p><span class="dot dot--teal"></span><strong>静态变量</strong><code>static int s_a = 10;</code></p>
+              </div>
+              <div class="map-sub map-sub--const">
+                <h4>常量区 <small>也属于全局区</small></h4>
+                <p><span class="dot dot--coral"></span><strong>字符串常量</strong><code>"hello world"</code></p>
+                <p><span class="dot dot--coral"></span><strong>全局常量</strong><code>const int c_g_a = 10;</code><small>const 修饰的全局变量</small></p>
+              </div>
+            </div>
+          </section>
+        </div>
+        <p class="map-caption"><strong>读图顺序：</strong>全局区 = 全局变量 + 静态变量 + 常量区（字符串常量、const 修饰的全局变量）。地址上，全局变量与静态变量挨得最近；常量区就在它们旁边，稍隔一小段；局部变量和 const 局部变量则在另一片区域，离得很远。</p>
+      </div>
+
+      <div class="mnemonic">
+        <div class="mnemonic-head">
+          <p class="mini-kicker">SQUEEZE IT DOWN</p>
+          <h3>把一整节课，压成 4 句话</h3>
+          <p>背不下来也没关系，随时回到上面的图查。先记住“谁在全局区”，再记“谁负责释放”。</p>
+        </div>
+        <ol class="mnemonic-list">
+          <li><span class="mn-no">1</span><p><strong>全局变量、静态变量</strong>：全局区的长期住户，两者地址挨得最近。<code>static</code> 写在函数里也一样。</p></li>
+          <li><span class="mn-no">2</span><p><strong>字符串常量、const 全局变量（全局常量）</strong>：都住常量区，常量区也属于全局区。</p></li>
+          <li><span class="mn-no">3</span><p><strong>普通局部变量、const 局部变量（局部常量）</strong>：不在全局区；程序运行后才随栈区出现。</p></li>
+          <li><span class="mn-no">4</span><p><strong>全局区的数据</strong>：程序结束后由操作系统统一管理释放，生命周期不归我们控制。</p></li>
+        </ol>
+      </div>
+
+      <div class="myth-grid" aria-label="三个常见误区">
+        <article class="myth-card">
+          <p class="myth-label"><span>误区 01</span><del>带 const 的变量，都在常量区</del></p>
+          <p class="myth-truth"><span class="my-badge">正解</span><code>const</code> 只管“不能改”，不管“住哪儿”。<code>const</code> 全局变量（全局常量）在常量区；<code>const</code> 局部变量（局部常量）和普通局部变量一起，不在全局区。</p>
+        </article>
+        <article class="myth-card">
+          <p class="myth-label"><span>误区 02</span><del>写在 main 里的变量，都不在全局区</del></p>
+          <p class="myth-truth"><span class="my-badge">正解</span><code>static</code> 修饰的局部变量是静态变量，存全局区。作用域（名字在哪能见）和存储位置（住哪）是两回事。</p>
+        </article>
+        <article class="myth-card">
+          <p class="myth-label"><span>误区 03</span><del>背住地址数字，就能判断位置</del></p>
+          <p class="myth-truth"><span class="my-badge">正解</span>每次运行、编译器、位数都可能让地址变化；比的是同一次运行里的相对远近。64 位下若坚持课堂的 <code>(int)&amp;a</code>，会因精度丢失而编译报错，改用 <code>long long</code> 再看。</p>
+        </article>
+      </div>
+
+      <!-- 分拣小游戏 -->
+      <div class="sort-game" id="sortGame">
+        <div class="sort-intro">
+          <div>
+            <p class="sort-kicker">QUICK CHECK · 上手检验</p>
+            <h3>六张身份牌，送回它们的区</h3>
+            <p>先点一张牌，再点下方它该去的区。放错会告诉你为什么，放对会留一枚小勾。</p>
+          </div>
+          <div class="sort-count">已归位 <strong id="sortCount">0</strong> / 6 <button class="sort-reset" id="sortReset" type="button">重新分拣 ↺</button></div>
+        </div>
+        <div class="sort-pool" id="sortPool" aria-label="待归位的六张身份牌"></div>
+        <div class="sort-bottom">
+          <div class="sort-dest">
+            <button class="sort-drop" type="button" data-target="global"><span class="drop-title">住全局区</span><span class="drop-sub">全局变量 · 静态变量 · 字符串常量 · 全局常量</span></button>
+            <div class="sort-landed" id="landedGlobal" aria-label="已归位到全局区的身份牌"></div>
+          </div>
+          <div class="sort-dest">
+            <button class="sort-drop" type="button" data-target="local"><span class="drop-title">不住全局区</span><span class="drop-sub">普通局部变量 · const 局部变量（运行时在栈区）</span></button>
+            <div class="sort-landed" id="landedLocal" aria-label="已归位到非全局区的身份牌"></div>
+          </div>
+        </div>
+        <p class="sort-feedback" id="sortFeedback" role="status" aria-live="polite">先点一张身份牌，再点它该去的区。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 05 ANALOGIES ==================== -->
+  <section class="section analogies" id="analogies" aria-labelledby="analogiesTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">05</span><span class="eyebrow-label">生活里认一认</span></p>
+        <h2 class="section-title" id="analogiesTitle">把抽象概念，翻译成<span class="hl">生活场景</span></h2>
+        <p class="section-lede">内存看不见，但生活经验看得见。下面五个比喻各管一个知识点：<strong>寿命、地址、static、const、字符串</strong>。哪个卡住，就回到对应的那个场景想一想。</p>
+      </header>
+
+      <div class="analogy-grid">
+        <article class="analogy-card analogy-card--wide">
+          <div class="analogy-copy">
+            <div class="analogy-meta"><span class="analogy-no">比喻 01</span><span class="analogy-tag">生命周期</span></div>
+            <h3>剧场开演前，布景已经搭好</h3>
+            <p>开场前，舞台布景就摆好了；整场演出它都在，散场后由场馆统一撤走。全局变量、静态变量和全局区里的常量，就像这些<strong>固定布景</strong>。</p>
+            <p>普通局部变量则像演员上场才拿起的<strong>临时道具</strong>：角色上场它才出现，下场就收回。散场后的清理由“场馆”（操作系统）负责，不用演员自己拆台。</p>
+          </div>
+          <div class="analogy-glyph" aria-hidden="true">幕</div>
+        </article>
+
+        <article class="analogy-card">
+          <div class="analogy-copy">
+            <div class="analogy-meta"><span class="analogy-no">比喻 02</span><span class="analogy-tag">地址 &amp; 区域</span></div>
+            <h3>地址，就是城市里的门牌号</h3>
+            <p>同一个小区的门牌号挨得近：全局变量和静态变量是邻居，常量区在隔壁街；局部变量住在城另一头。每次运行城市可能重新编号，所以别背数字，只看<strong>相对远近</strong>。</p>
+          </div>
+          <div class="analogy-glyph analogy-glyph--mint" aria-hidden="true">址</div>
+        </article>
+
+        <article class="analogy-card">
+          <div class="analogy-copy">
+            <div class="analogy-meta"><span class="analogy-no">比喻 03</span><span class="analogy-tag">static</span></div>
+            <h3>static 是一张长期员工证</h3>
+            <p>把 <code>main</code> 想成一间办公室：<code>static</code> 给变量发了张长期宿舍门卡。工位还在 <code>main</code> 里（名字只在函数内可见），宿舍却安排在全局区——别把“作用域”和“住在哪”混为一谈。</p>
+          </div>
+          <div class="analogy-glyph analogy-glyph--butter" aria-hidden="true">牌</div>
+        </article>
+
+        <article class="analogy-card">
+          <div class="analogy-copy">
+            <div class="analogy-meta"><span class="analogy-no">比喻 04</span><span class="analogy-tag">const</span></div>
+            <h3>const 只是“禁止涂改”的封条</h3>
+            <p>贴着封条，不等于搬进保险库。函数外公告栏上的全局常量住常量区；函数内随身草稿本上的局部常量，跟着草稿本待在栈区。<code>const</code> 管“能不能改”，不管“住哪儿”。</p>
+          </div>
+          <div class="analogy-glyph analogy-glyph--blush" aria-hidden="true">封</div>
+        </article>
+
+        <article class="analogy-card">
+          <div class="analogy-copy">
+            <div class="analogy-meta"><span class="analogy-no">比喻 05</span><span class="analogy-tag">字符串常量</span></div>
+            <h3>字符串常量，是公共石碑上的字</h3>
+            <p>双引号括起来的字符串常量，像刻在公共石碑上的固定句子：只读，集中安放在常量区。<code>"hello world"</code> 和 <code>"hello world1"</code> 是两块相邻的碑。</p>
+          </div>
+          <div class="analogy-glyph analogy-glyph--sky" aria-hidden="true">碑</div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 06 QUIZ ==================== -->
+  <section class="section quiz-sec" id="quiz" aria-labelledby="quizTitle">
+    <div class="wrap quiz-inner">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">06</span><span class="eyebrow-label">最后 5 题</span></p>
+        <h2 class="section-title" id="quizTitle">5 道题：你是<span class="hl">真懂</span>，还是眼熟？</h2>
+        <p class="section-lede">选完立刻出解析：选对确认理由，选错也会逐项告诉你错在哪里。可以反复重做，直到每个“为什么”都说得出。</p>
+      </header>
+
+      <div class="quiz-meter" aria-label="测验进度">
+        <div class="meter-top">
+          <div class="meter-text"><span>已答 <b id="quizDone">0</b> / 5</span><span>答对 <b id="quizScore">0</b> 题</span></div>
+          <button class="meter-reset" id="quizReset" type="button">重新测验 ↺</button>
+        </div>
+        <div class="meter-track" aria-hidden="true"><i id="quizBar"></i></div>
+        <p class="meter-note" id="quizMeterNote">选一个答案，立刻看解析。</p>
+      </div>
+
+      <div class="quiz-list">
+        <article class="quiz-card" data-answer="3">
+          <div class="quiz-top"><span class="quiz-no">Q1</span><span class="quiz-topic">住户辨认</span><span class="quiz-mark" aria-hidden="true"></span></div>
+          <h3 class="quiz-q">下列哪一项<strong>不</strong>存放在全局区？</h3>
+          <div class="quiz-options" role="group" aria-label="第 1 题选项">
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">A</span><span class="opt-main"><span class="opt-text">全局变量</span><span class="opt-why">定义在函数外面，属于全局区里的长期住户。</span></span></button>
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">B</span><span class="opt-main"><span class="opt-text">被 <code>static</code> 修饰的局部变量</span><span class="opt-why">它是静态变量。虽然写在函数里，也住在全局区。</span></span></button>
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">C</span><span class="opt-main"><span class="opt-text">双引号括起的字符串常量</span><span class="opt-why">它住在常量区，而常量区属于全局区。</span></span></button>
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">D</span><span class="opt-main"><span class="opt-text"><code>const</code> 修饰的局部变量</span><span class="opt-why">对，它不存放在全局区：它是局部常量，和普通局部变量一起在栈区。</span></span></button>
+          </div>
+          <p class="quiz-verdict" role="status" hidden></p>
+          <div class="quiz-explain" hidden><p><strong>解析：</strong>看清关键词——“局部” + “const”。<code>const</code> 只是“不能改”的封条，并没有把局部变量的存储位置搬进常量区。前三个选项分别对应全局变量、静态变量、字符串常量，都在全局区。</p></div>
+        </article>
+
+        <article class="quiz-card" data-answer="1">
+          <div class="quiz-top"><span class="quiz-no">Q2</span><span class="quiz-topic">static 的分工</span><span class="quiz-mark" aria-hidden="true"></span></div>
+          <h3 class="quiz-q"><code>static int s = 10;</code> 写在 <code>main</code> 函数内部，下面说法正确的是？</h3>
+          <div class="quiz-options" role="group" aria-label="第 2 题选项">
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">A</span><span class="opt-main"><span class="opt-text">它是普通局部变量，地址在栈区</span><span class="opt-why">错在忽略了 <code>static</code>：它已经被修饰成静态变量了。</span></span></button>
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">B</span><span class="opt-main"><span class="opt-text">它是静态变量，存放在全局区</span><span class="opt-why">对。写在函数里只影响作用域；<code>static</code> 把它的存储位置安排在全局区。</span></span></button>
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">C</span><span class="opt-main"><span class="opt-text">它是全局变量，任何函数都能直接访问</span><span class="opt-why">错。名字的作用域仍限于 <code>main</code> 的函数体，别的函数不能直接叫 <code>s</code>；它只是“住在”全局区。</span></span></button>
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">D</span><span class="opt-main"><span class="opt-text">它是常量，存放在常量区</span><span class="opt-why">错。<code>static</code> 不是 <code>const</code>，<code>s</code> 的值仍然可以改；它待在全局区的“全局 / 静态数据”片区，不在常量区。</span></span></button>
+          </div>
+          <p class="quiz-verdict" role="status" hidden></p>
+          <div class="quiz-explain" hidden><p><strong>解析：</strong>“写在 <code>main</code> 里”决定的是作用域，“有没有 <code>static</code>”影响的才是存储位置。局部变量前加 <code>static</code>，就变成静态变量，存全局区；但它不是常量，也不是别的函数能随便访问的全局变量。</p></div>
+        </article>
+
+        <article class="quiz-card" data-answer="2">
+          <div class="quiz-top"><span class="quiz-no">Q3</span><span class="quiz-topic">生命周期</span><span class="quiz-mark" aria-hidden="true"></span></div>
+          <h3 class="quiz-q">全局区里数据的生命周期，由谁管理？</h3>
+          <div class="quiz-options" role="group" aria-label="第 3 题选项">
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">A</span><span class="opt-main"><span class="opt-text">程序员在合适的时候手动 <code>delete</code></span><span class="opt-why"><code>delete</code> 对应的是堆上 <code>new</code> 出来的空间，不是全局区的数据。</span></span></button>
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">B</span><span class="opt-main"><span class="opt-text">跟着 <code>main</code> 的花括号一起结束、自动释放</span><span class="opt-why">错。随函数结束而释放的是普通局部变量；全局区的数据不归 <code>main</code> 的花括号管。</span></span></button>
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">C</span><span class="opt-main"><span class="opt-text">程序结束后，由操作系统统一管理释放</span><span class="opt-why">对。全局区的数据在程序结束后由操作系统管理释放，生命周期不由我们控制。</span></span></button>
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">D</span><span class="opt-main"><span class="opt-text">一直留到关机，永不释放</span><span class="opt-why">错。程序结束后，操作系统会回收这片空间；不是只剩重启电脑一条路。</span></span></button>
+          </div>
+          <p class="quiz-verdict" role="status" hidden></p>
+          <div class="quiz-explain" hidden><p><strong>解析：</strong>这是老师反复强调的结论：全局区的数据在程序结束后由操作系统管理释放，不用你手动负责“它什么时候死”。</p></div>
+        </article>
+
+        <article class="quiz-card" data-answer="1">
+          <div class="quiz-top"><span class="quiz-no">Q4</span><span class="quiz-topic">const 的两种住址</span><span class="quiz-mark" aria-hidden="true"></span></div>
+          <h3 class="quiz-q">关于 <code>const</code> 修饰的变量，哪一句正确？</h3>
+          <div class="quiz-options" role="group" aria-label="第 4 题选项">
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">A</span><span class="opt-main"><span class="opt-text"><code>const</code> 修饰的变量都在常量区</span><span class="opt-why">错。<code>const</code> 局部变量不在常量区，它和普通局部变量一起在栈区。</span></span></button>
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">B</span><span class="opt-main"><span class="opt-text">字符串常量与 <code>const</code> 修饰的全局变量都在常量区</span><span class="opt-why">对。常量区里主要就是这两类：字符串常量，以及 <code>const</code> 修饰的全局变量（全局常量）。</span></span></button>
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">C</span><span class="opt-main"><span class="opt-text"><code>const</code> 修饰的局部变量在整个程序结束后才释放</span><span class="opt-why">错。它是局部常量，随函数调用结束而退场，不享受全局区的生命周期。</span></span></button>
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">D</span><span class="opt-main"><span class="opt-text"><code>const</code> 修饰的全局变量在栈区</span><span class="opt-why">错。<code>const</code> 修饰的全局变量是全局常量，住在常量区（属于全局区）。</span></span></button>
+          </div>
+          <p class="quiz-verdict" role="status" hidden></p>
+          <div class="quiz-explain" hidden><p><strong>解析：</strong>看到一个 <code>const</code>，先别急着下结论。要看它在函数外还是函数内：函数外的 <code>const</code> 全局变量进常量区；函数内的 <code>const</code> 局部变量跟着局部变量走，不在全局区。</p></div>
+        </article>
+
+        <article class="quiz-card" data-answer="1">
+          <div class="quiz-top"><span class="quiz-no">Q5</span><span class="quiz-topic">读地址</span><span class="quiz-mark" aria-hidden="true"></span></div>
+          <h3 class="quiz-q">同一次运行中，哪一组的两个地址通常靠得最近？</h3>
+          <div class="quiz-options" role="group" aria-label="第 5 题选项">
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">A</span><span class="opt-main"><span class="opt-text">普通局部变量 <code>a</code> 与全局变量 <code>g_a</code></span><span class="opt-why">错。一个在栈区，一个在全局区，属于不同区域，相隔很远。</span></span></button>
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">B</span><span class="opt-main"><span class="opt-text">全局常量 <code>c_g_a</code> 与字符串常量 <code>"hello world"</code></span><span class="opt-why">对。它们同在常量区，地址靠得很近。</span></span></button>
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">C</span><span class="opt-main"><span class="opt-text">静态变量 <code>s_a</code> 与普通局部变量 <code>a</code></span><span class="opt-why">错。静态变量住在全局区，普通局部变量在栈区，两者相隔很远。</span></span></button>
+            <button class="quiz-opt" type="button"><span class="opt-key" aria-hidden="true">D</span><span class="opt-main"><span class="opt-text"><code>const</code> 局部变量 <code>c_l_a</code> 与全局变量 <code>g_a</code></span><span class="opt-why">错。局部常量跟局部变量一起待在栈区，全局变量在全局区，二者离得远。</span></span></button>
+          </div>
+          <p class="quiz-verdict" role="status" hidden></p>
+          <div class="quiz-explain" hidden><p><strong>解析：</strong>回忆实验里的地址分组：全局变量、静态变量挨得最近；字符串常量与全局常量同处常量区，也很近；普通局部变量和 <code>const</code> 局部变量在栈区，远离它们。</p></div>
+        </article>
+      </div>
+
+      <p class="quiz-foot-note"><span>错题别只记答案，试着说出一句“为什么”：例如“<code>const</code> 局部变量虽然不能改，但仍在栈区”。能讲清楚，才是真的懂了。</span></p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <p class="footer-kicker">MEMORY MODEL · 02 / GLOBAL AREA</p>
+      <p class="footer-title">全局区：开演前就位，散场后清场。</p>
+      <p class="footer-note">个人学习整理 · 根据课程转写稿整理，示例代码已按上下文修正转写错字，并保留课堂的取址演示逻辑。页面里的地址为便于比较的示意值，真实输出随编译器、系统与运行环境而变化。</p>
+    </div>
+    <div class="footer-side">
+      <p>本节关键词</p>
+      <div class="footer-tags"><span>全局变量</span><span>静态变量</span><span>字符串常量</span><span>全局常量</span><span>const 局部变量</span><span>操作系统释放</span></div>
+      <a class="footer-top" href="#top">回到顶部 ↑</a>
+    </div>
+  </div>
+  <div class="wrap footer-bottom"><span>C++ 从 0 到 1 · 程序的内存模型</span><span>仅用于个人学习整理</span></div>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+
+  var $ = function(sel, root){ return (root || document).querySelector(sel); };
+  var $$ = function(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var escapeHtml = function(value){
+    return String(value).replace(/[&<>"']/g, function(ch){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
+    });
+  };
+
+  /* ---------- 顶部进度条 & 移动端目录 ---------- */
+  var progressBar = $('#progressBar');
+  function updateProgress(){
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - window.innerHeight;
+    var top = window.pageYOffset || doc.scrollTop || 0;
+    var ratio = max > 0 ? Math.min(1, Math.max(0, top / max)) : 0;
+    if(progressBar){ progressBar.style.width = (ratio * 100).toFixed(2) + '%'; }
+  }
+  window.addEventListener('scroll', updateProgress, { passive: true });
+  window.addEventListener('resize', updateProgress, { passive: true });
+  window.addEventListener('load', updateProgress);
+  updateProgress();
+
+  var navToggle = $('#navToggle');
+  var chapterNav = $('#chapterNav');
+  function closeNav(){
+    if(!navToggle || !chapterNav){ return; }
+    chapterNav.classList.remove('is-open');
+    navToggle.setAttribute('aria-expanded', 'false');
+  }
+  if(navToggle && chapterNav){
+    navToggle.addEventListener('click', function(event){
+      event.stopPropagation();
+      var isOpen = chapterNav.classList.toggle('is-open');
+      navToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+    chapterNav.addEventListener('click', function(event){
+      if(event.target.closest('a')){ closeNav(); }
+    });
+    document.addEventListener('click', function(event){
+      if(!chapterNav.classList.contains('is-open')){ return; }
+      if(chapterNav.contains(event.target) || navToggle.contains(event.target)){ return; }
+      closeNav();
+    });
+    document.addEventListener('keydown', function(event){
+      if(event.key === 'Escape'){ closeNav(); }
+    });
+    window.addEventListener('resize', function(){
+      if(window.innerWidth > 960){ closeNav(); }
+    }, { passive: true });
+  }
+
+  /* ---------- 章节高亮 ---------- */
+  var navLinks = $$('.chapter-nav .nav-link');
+  var watchedIds = ['timeline', 'residents', 'lab', 'map', 'analogies', 'quiz'];
+  var watched = watchedIds.map(function(id){ return document.getElementById(id); }).filter(Boolean);
+  function setActive(id){
+    navLinks.forEach(function(link){
+      var on = link.getAttribute('href') === '#' + id;
+      link.classList.toggle('is-active', on);
+      if(on){ link.setAttribute('aria-current', 'location'); } else { link.removeAttribute('aria-current'); }
+    });
+  }
+  if('IntersectionObserver' in window && watched.length){
+    var sectionObserver = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){ setActive(entry.target.id); }
+      });
+    }, { rootMargin: '-24% 0px -58% 0px', threshold: 0 });
+    watched.forEach(function(section){ sectionObserver.observe(section); });
+  }
+
+  /* ---------- 取址实验台 ---------- */
+  var labSteps = [
+    {
+      title: '普通局部变量',
+      badge: '非全局区 · 栈区',
+      badgeClass: 'is-stack',
+      focus: 'local',
+      lines: [8, 12, 13],
+      chips: [
+        { key: 'a', group: 'local', name: 'a', addr: '16123452', cls: 'local' },
+        { key: 'b', group: 'local', name: 'b', addr: '16123448', cls: 'local' }
+      ],
+      outputs: ['局部变量a地址为： 16123452', '局部变量b地址为： 16123448'],
+      note: '<b>a、b</b> 写在 <code>main</code> 的函数体里，没有 <code>static</code> → 普通局部变量。<br>两个地址紧挨着，却和右边的全局区隔着一大段：它们<strong>不在全局区</strong>。'
+    },
+    {
+      title: '全局变量',
+      badge: '全局区 · 全局/静态数据',
+      badgeClass: 'is-global',
+      focus: 'global',
+      lines: [4, 14, 15],
+      chips: [
+        { key: 'g_a', group: 'global', name: 'g_a', addr: '10338360', cls: 'global' },
+        { key: 'g_b', group: 'global', name: 'g_b', addr: '10338364', cls: 'global' }
+      ],
+      outputs: ['全局变量g_a地址为：10338360', '全局变量g_b地址为：10338364'],
+      note: '<b>g_a、g_b</b> 定义在所有函数外面 → 全局变量。<br>它们落在全局区，两个地址只差 4，挨得很近。'
+    },
+    {
+      title: '静态变量',
+      badge: '全局区 · 全局/静态数据',
+      badgeClass: 'is-global',
+      focus: 'global',
+      lines: [9, 16, 17],
+      chips: [
+        { key: 's_a', group: 'global', name: 's_a', addr: '10338356', cls: 'global' },
+        { key: 's_b', group: 'global', name: 's_b', addr: '10338352', cls: 'global' }
+      ],
+      outputs: ['静态变量s_a地址为：10338356', '静态变量s_b地址为：10338352'],
+      note: '<b>s_a、s_b</b> 确实写在 <code>main</code> 里，但前面有 <code>static</code> → 静态变量。<br>看地址：它们和全局变量挤在同一片区，<strong>也在全局区</strong>。'
+    },
+    {
+      title: '字符串常量',
+      badge: '全局区 · 常量区',
+      badgeClass: 'is-const',
+      focus: 'const',
+      lines: [18, 19],
+      chips: [
+        { key: 'str1', group: 'const', name: '"hello world"', addr: '10338524', cls: 'const' },
+        { key: 'str2', group: 'const', name: '"hello world1"', addr: '10338540', cls: 'const' }
+      ],
+      outputs: ['字符串常量地址为： 10338524', '字符串常量地址为： 10338540'],
+      note: '双引号括起来的 <code>"hello world"</code>、<code>"hello world1"</code> 都是字符串常量。<br>它们住在<strong>常量区</strong>——常量区也属于全局区，离全局变量不算远，只隔一小段。'
+    },
+    {
+      title: '全局常量',
+      badge: '全局区 · 常量区',
+      badgeClass: 'is-const',
+      focus: 'const',
+      lines: [5, 20, 21],
+      chips: [
+        { key: 'c_g_a', group: 'const', name: 'c_g_a', addr: '10338508', cls: 'const' },
+        { key: 'c_g_b', group: 'const', name: 'c_g_b', addr: '10338504', cls: 'const' }
+      ],
+      outputs: ['全局常量c_g_a地址为：10338508', '全局常量c_g_b地址为：10338504'],
+      note: '<code>const int c_g_a</code> 写在函数外面：<code>const</code> 修饰的全局变量，也叫<b>全局常量</b>。<br>它和字符串常量同在常量区，地址也很接近。'
+    },
+    {
+      title: '局部常量',
+      badge: '非全局区 · 栈区',
+      badgeClass: 'is-stack',
+      focus: 'local',
+      lines: [10, 22, 23],
+      chips: [
+        { key: 'c_l_a', group: 'local', name: 'c_l_a', addr: '16123460', cls: 'local' },
+        { key: 'c_l_b', group: 'local', name: 'c_l_b', addr: '16123456', cls: 'local' }
+      ],
+      outputs: ['局部常量c_l_a地址为：16123460', '局部常量c_l_b地址为：16123456'],
+      note: '<code>const int c_l_a</code> 写在函数里：<code>const</code> 修饰的局部变量，也叫<b>局部常量</b>。<br>名字虽带 <code>const</code>，地址却和普通局部变量挨在一起——<strong>不住全局区</strong>。'
+    },
+    {
+      title: '一张住户表',
+      badge: '全局区 vs 非全局区',
+      badgeClass: 'is-all',
+      focus: 'all',
+      lines: [],
+      chips: [],
+      outputs: [],
+      note: '全局区 = <b>全局变量 + 静态变量 + 常量区</b>（字符串常量、<code>const</code> 修饰的全局变量）。<br>普通局部变量和 <code>const</code> 局部变量都不在全局区；全局区的数据，程序结束后由操作系统统一释放。'
+    }
+  ];
+
+  var labIndex = 0;
+  var labPrevChips = {};
+  var labPrevTerms = {};
+  var labShell = $('#labShell');
+  var chipsLocal = $('#chipsLocal');
+  var chipsGlobal = $('#chipsGlobal');
+  var chipsConst = $('#chipsConst');
+  var labTerminal = $('#labTerminal');
+  var labNote = $('#labNote');
+  var stageTitle = $('#stageTitle');
+  var stageBadge = $('#stageBadge');
+  var stageFinale = $('#stageFinale');
+  var labCounter = $('#labCounter');
+  var labProgress = $('#labProgress');
+  var labPrevBtn = $('#labPrev');
+  var labNextBtn = $('#labNext');
+  var labResetBtn = $('#labReset');
+  var allLabLines = $$('.code-line', $('#labCode'));
+
+  function renderLab(nextIndex, animate){
+    labIndex = Math.max(0, Math.min(labSteps.length - 1, nextIndex));
+    var step = labSteps[labIndex];
+    var stepCount = labSteps.length;
+    var revealCount = labIndex >= stepCount - 1 ? stepCount - 1 : labIndex + 1;
+    var revealedChips = [];
+    for(var s = 0; s < revealCount; s++){
+      revealedChips = revealedChips.concat(labSteps[s].chips);
+    }
+    var containers = { local: chipsLocal, global: chipsGlobal, 'const': chipsConst };
+    var nextChips = {};
+    revealedChips.forEach(function(chip){ nextChips[chip.key] = true; });
+
+    Object.keys(containers).forEach(function(group){
+      var container = containers[group];
+      if(!container){ return; }
+      $$('.chip', container).forEach(function(el){
+        if(!nextChips[el.getAttribute('data-chip')]){ el.remove(); }
+      });
+    });
+    var newChipOrder = 0;
+    revealedChips.forEach(function(chip){
+      if(labPrevChips[chip.key]){ return; }
+      var container = containers[chip.group];
+      if(!container){ return; }
+      var el = document.createElement('div');
+      el.className = 'chip chip--' + chip.cls + (animate ? ' is-new' : '');
+      el.setAttribute('data-chip', chip.key);
+      if(animate){ el.style.setProperty('--d', (newChipOrder * 0.075).toFixed(3) + 's'); }
+      newChipOrder++;
+      var nameEl = document.createElement('span');
+      nameEl.className = 'chip-name';
+      nameEl.textContent = chip.name;
+      var addrEl = document.createElement('span');
+      addrEl.className = 'chip-addr';
+      addrEl.textContent = chip.addr;
+      el.appendChild(nameEl);
+      el.appendChild(addrEl);
+      container.appendChild(el);
+    });
+    labPrevChips = nextChips;
+
+    /* 终端输出：逐步累加 */
+    var outputs = [];
+    var outputLimit = labIndex >= stepCount - 2 ? stepCount - 1 : labIndex + 1;
+    for(var k = 0; k < outputLimit; k++){
+      labSteps[k].outputs.forEach(function(text, lineIndex){
+        outputs.push({ key: k + '-' + lineIndex, text: text });
+      });
+    }
+    if(labTerminal){
+      var frag = document.createDocumentFragment();
+      var newTermOrder = 0;
+      labTerminal.innerHTML = '';
+      var nextTerms = {};
+      outputs.forEach(function(item){
+        nextTerms[item.key] = true;
+        var li = document.createElement('li');
+        li.className = 'term-line' + (!labPrevTerms[item.key] && animate ? ' is-new' : '');
+        if(!labPrevTerms[item.key] && animate){ li.style.setProperty('--d', (newTermOrder * 0.06).toFixed(3) + 's'); }
+        newTermOrder++;
+        li.textContent = item.text;
+        frag.appendChild(li);
+      });
+      labTerminal.appendChild(frag);
+      labPrevTerms = nextTerms;
+      labTerminal.scrollTop = labTerminal.scrollHeight;
+    }
+
+    /* 代码高亮 */
+    var currentLines = {};
+    step.lines.forEach(function(lineNo){ currentLines[lineNo] = true; });
+    var passedLines = {};
+    for(var p = 0; p < labIndex; p++){
+      labSteps[p].lines.forEach(function(lineNo){ passedLines[lineNo] = true; });
+    }
+    allLabLines.forEach(function(lineEl){
+      var lineNo = lineEl.getAttribute('data-line');
+      lineEl.classList.toggle('is-current', !!currentLines[lineNo]);
+      lineEl.classList.toggle('is-passed', !!passedLines[lineNo] && !currentLines[lineNo]);
+    });
+
+    /* 地图与标题 */
+    $$('.zone', $('#stageMap')).forEach(function(zone){ zone.classList.remove('is-active'); });
+    $$('.zone-group', $('#stageMap')).forEach(function(group){ group.classList.remove('is-focus'); });
+    if(step.focus === 'local'){
+      $('.zone--stack', $('#stageMap')).classList.add('is-active');
+    } else if(step.focus === 'global'){
+      $('.zone--global', $('#stageMap')).classList.add('is-active');
+      $('#groupLong').classList.add('is-focus');
+    } else if(step.focus === 'const'){
+      $('.zone--global', $('#stageMap')).classList.add('is-active');
+      $('#groupConsts').classList.add('is-focus');
+    }
+    if(stageTitle){ stageTitle.textContent = labIndex === stepCount - 1 ? '收束 · 一张住户表' : '第 ' + (labIndex + 1) + ' 站 · ' + step.title; }
+    if(stageBadge){ stageBadge.className = 'stage-badge ' + step.badgeClass; stageBadge.textContent = step.badge; }
+    if(stageFinale){ stageFinale.hidden = labIndex !== stepCount - 1; }
+    if(labNote){ labNote.innerHTML = step.note; }
+    if(labCounter){ labCounter.textContent = String(labIndex + 1); }
+    if(labProgress){ labProgress.style.width = ((labIndex + 1) / stepCount * 100).toFixed(2) + '%'; }
+    if(labPrevBtn){ labPrevBtn.disabled = labIndex === 0; }
+    if(labResetBtn){ labResetBtn.disabled = labIndex === 0; }
+    if(labNextBtn){
+      if(labIndex === stepCount - 1){
+        labNextBtn.innerHTML = '再走一遍 <span aria-hidden="true">↺</span>';
+      } else if(labIndex === stepCount - 2){
+        labNextBtn.innerHTML = '看总结 <span aria-hidden="true">→</span>';
+      } else {
+        labNextBtn.innerHTML = '下一步 <span aria-hidden="true">→</span>';
+      }
+    }
+    if(labShell){ labShell.setAttribute('data-step', String(labIndex + 1)); }
+  }
+
+  function resetLab(){
+    [chipsLocal, chipsGlobal, chipsConst].forEach(function(el){ if(el){ el.innerHTML = ''; } });
+    if(labTerminal){ labTerminal.innerHTML = ''; }
+    labPrevChips = {};
+    labPrevTerms = {};
+    renderLab(0, true);
+  }
+
+  if(labShell){
+    renderLab(0, true);
+    if(labPrevBtn){ labPrevBtn.addEventListener('click', function(){ renderLab(labIndex - 1, true); }); }
+    if(labNextBtn){ labNextBtn.addEventListener('click', function(){
+      if(labIndex >= labSteps.length - 1){ resetLab(); } else { renderLab(labIndex + 1, true); }
+    }); }
+    if(labResetBtn){ labResetBtn.addEventListener('click', resetLab); }
+  }
+
+  /* ---------- 复制完整代码 ---------- */
+  var copyBtn = $('#copyCodeBtn');
+  var copyLabel = $('#copyCodeLabel');
+  var copyTimer = null;
+  function getFullCodeText(){
+    return $$('.code-line', $('#fullCode')).map(function(line){
+      var lc = $('.lc', line);
+      return lc ? lc.textContent : '';
+    }).join('\n');
+  }
+  function fallbackCopy(text){
+    var area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '-1000px';
+    area.style.left = '-1000px';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    var ok = false;
+    try{
+      area.focus();
+      area.select();
+      area.setSelectionRange(0, area.value.length);
+      ok = document.execCommand('copy');
+    } catch(err){ ok = false; }
+    document.body.removeChild(area);
+    return ok;
+  }
+  function showCopyState(text, isError){
+    if(!copyLabel || !copyBtn){ return; }
+    copyLabel.textContent = text;
+    copyBtn.style.background = isError ? 'var(--blush)' : '';
+    if(copyTimer){ window.clearTimeout(copyTimer); }
+    copyTimer = window.setTimeout(function(){
+      if(copyLabel){ copyLabel.textContent = '复制全部代码'; }
+      if(copyBtn){ copyBtn.style.background = ''; }
+    }, 2000);
+  }
+  if(copyBtn){
+    copyBtn.addEventListener('click', function(){
+      var text = getFullCodeText();
+      var finish = function(ok){
+        showCopyState(ok ? '已复制 ✓' : '复制失败，请手动选择', !ok);
+      };
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){ finish(true); }, function(){ finish(fallbackCopy(text)); });
+      } else {
+        finish(fallbackCopy(text));
+      }
+    });
+  }
+
+  /* ---------- 分拣小游戏 ---------- */
+  var sortCards = [
+    { id: 'g', name: '全局变量', code: 'int g_a = 10;', target: 'global', why: '定义在函数外面的变量是全局变量，住在全局区。' },
+    { id: 's', name: 'main 里的 static 变量', code: 'static int s_a = 10;', target: 'global', why: '虽然写在 main 里，但 static 把它变成静态变量，也住在全局区。' },
+    { id: 'str', name: '字符串常量', code: '"hello world"', target: 'global', why: '双引号括起来的字符串常量住在常量区，常量区属于全局区。' },
+    { id: 'cg', name: '函数外的 const 变量', code: 'const int c_g_a = 10;', target: 'global', why: 'const 修饰的全局变量叫全局常量，住在常量区，属于全局区。' },
+    { id: 'a', name: 'main 里的普通变量', code: 'int a = 10;', target: 'local', why: '写在函数体里、没有 static 的普通局部变量，运行时在栈区，不住全局区。' },
+    { id: 'cl', name: 'main 里的 const 变量', code: 'const int c_l_a = 10;', target: 'local', why: 'const 局部变量只是不能改，它和普通局部变量一起待在栈区，不在全局区。' }
+  ];
+  var sortPool = $('#sortPool');
+  var sortFeedback = $('#sortFeedback');
+  var sortCount = $('#sortCount');
+  var sortState = { selected: null, placed: {} };
+  var sortTargets = $$('.sort-drop');
+  var sortStartFeedback = '先点一张身份牌，再点它该去的区。';
+
+  function setSortFeedback(html, kind){
+    if(!sortFeedback){ return; }
+    sortFeedback.innerHTML = html;
+    sortFeedback.classList.remove('is-ok', 'is-bad');
+    if(kind === 'ok'){ sortFeedback.classList.add('is-ok'); }
+    if(kind === 'bad'){ sortFeedback.classList.add('is-bad'); }
+  }
+  function updateSortReady(){
+    sortTargets.forEach(function(target){ target.classList.toggle('is-ready', !!sortState.selected); });
+  }
+  function addLandedChip(card){
+    var box = document.getElementById(card.target === 'global' ? 'landedGlobal' : 'landedLocal');
+    if(!box){ return; }
+    var chip = document.createElement('span');
+    chip.className = 'landed-chip';
+    chip.textContent = card.code;
+    box.appendChild(chip);
+  }
+  function resetSort(){
+    if(!sortPool){ return; }
+    sortState.selected = null;
+    sortState.placed = {};
+    sortPool.innerHTML = '';
+    sortCards.forEach(function(card){
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sort-card';
+      btn.setAttribute('data-id', card.id);
+      btn.setAttribute('aria-pressed', 'false');
+      var nameEl = document.createElement('span');
+      nameEl.className = 'sort-card-name';
+      nameEl.textContent = card.name;
+      var codeEl = document.createElement('code');
+      codeEl.textContent = card.code;
+      btn.appendChild(nameEl);
+      btn.appendChild(codeEl);
+      sortPool.appendChild(btn);
+    });
+    var lg = $('#landedGlobal'); if(lg){ lg.innerHTML = ''; }
+    var ll = $('#landedLocal'); if(ll){ ll.innerHTML = ''; }
+    if(sortCount){ sortCount.textContent = '0'; }
+    updateSortReady();
+    setSortFeedback(sortStartFeedback, '');
+  }
+  function handlePoolClick(event){
+    var btn = event.target.closest('.sort-card');
+    if(!btn || !sortPool){ return; }
+    var id = btn.getAttribute('data-id');
+    var card = sortCards.filter(function(item){ return item.id === id; })[0];
+    if(!card){ return; }
+    if(sortState.selected === id){
+      sortState.selected = null;
+      btn.classList.remove('is-selected');
+      btn.setAttribute('aria-pressed', 'false');
+      setSortFeedback('已放下这张牌。再选一张继续分拣。', '');
+    } else {
+      $$('.sort-card.is-selected', sortPool).forEach(function(el){
+        el.classList.remove('is-selected');
+        el.setAttribute('aria-pressed', 'false');
+      });
+      sortState.selected = id;
+      btn.classList.add('is-selected');
+      btn.setAttribute('aria-pressed', 'true');
+      setSortFeedback('已拿起「' + escapeHtml(card.name) + '」<code>' + escapeHtml(card.code) + '</code>：它该住哪一区？', '');
+    }
+    updateSortReady();
+  }
+  function handleSortTarget(target){
+    if(!sortState.selected){
+      setSortFeedback('<strong>先选牌。</strong>点一张待归位的身份牌，再点它该去的区。', 'bad');
+      return;
+    }
+    var card = sortCards.filter(function(item){ return item.id === sortState.selected; })[0];
+    if(!card){ return; }
+    var cardEl = sortPool ? sortPool.querySelector('.sort-card[data-id="' + card.id + '"]') : null;
+    if(card.target === target){
+      sortState.placed[card.id] = true;
+      sortState.selected = null;
+      if(cardEl){ cardEl.remove(); }
+      addLandedChip(card);
+      var placedCount = Object.keys(sortState.placed).length;
+      if(sortCount){ sortCount.textContent = String(placedCount); }
+      updateSortReady();
+      if(placedCount >= sortCards.length){
+        setSortFeedback('<strong>全部归位，6 / 6！</strong>判断口诀：先看它在不在函数里，再看有没有 static；<code>const</code> 不负责“搬家”。', 'ok');
+      } else {
+        setSortFeedback('<strong>✓ 归位成功：</strong>' + escapeHtml(card.why), 'ok');
+      }
+      if(sortPool){
+        var firstLeft = sortPool.querySelector('.sort-card');
+        if(firstLeft){ firstLeft.focus({ preventScroll: true }); }
+      }
+    } else {
+      if(cardEl){
+        cardEl.classList.remove('is-shake');
+        void cardEl.offsetWidth;
+        cardEl.classList.add('is-shake');
+      }
+      setSortFeedback('<strong>还不对。</strong>' + escapeHtml(card.why) + ' 再看看它该去哪一区。', 'bad');
+    }
+  }
+  if(sortPool && sortFeedback){
+    resetSort();
+    sortPool.addEventListener('click', handlePoolClick);
+    sortTargets.forEach(function(target){
+      target.addEventListener('click', function(){ handleSortTarget(target.getAttribute('data-target')); });
+    });
+    var sortResetBtn = $('#sortReset');
+    if(sortResetBtn){ sortResetBtn.addEventListener('click', resetSort); }
+  }
+
+  /* ---------- 5 道小测 ---------- */
+  var quizCards = $$('.quiz-card');
+  var letterMap = ['A', 'B', 'C', 'D'];
+  var quizState = { answered: 0, correct: 0 };
+  var quizDone = $('#quizDone');
+  var quizScore = $('#quizScore');
+  var quizBar = $('#quizBar');
+  var quizMeterNote = $('#quizMeterNote');
+  var quizReset = $('#quizReset');
+
+  function updateQuizMeter(){
+    if(quizDone){ quizDone.textContent = String(quizState.answered); }
+    if(quizScore){ quizScore.textContent = String(quizState.correct); }
+    if(quizBar){ quizBar.style.width = (quizCards.length ? quizState.answered / quizCards.length * 100 : 0) + '%'; }
+    if(!quizMeterNote){ return; }
+    if(quizState.answered === 0){
+      quizMeterNote.textContent = '选一个答案，立刻看解析。';
+    } else if(quizState.answered < quizCards.length){
+      quizMeterNote.textContent = '已答 ' + quizState.answered + ' 题，继续；每题无论对错都会给出解析。';
+    } else if(quizState.correct === quizCards.length){
+      quizMeterNote.textContent = '5 题全对！全局区的住户表和“为什么”都已经稳稳记住。';
+    } else if(quizState.correct >= 3){
+      quizMeterNote.textContent = '答对 ' + quizState.correct + ' / 5。回看错题里的解析，把 const 和 static 的分工再捋顺一遍。';
+    } else {
+      quizMeterNote.textContent = '答对 ' + quizState.correct + ' / 5。别灰心：回到「取址实验台」再走一遍，然后重新测验。';
+    }
+  }
+
+  quizCards.forEach(function(card){
+    var answer = Number(card.getAttribute('data-answer'));
+    var opts = $$('.quiz-opt', card);
+    opts.forEach(function(opt, optIndex){
+      opt.addEventListener('click', function(){
+        if(card.classList.contains('is-answered')){ return; }
+        var isRight = optIndex === answer;
+        card.classList.add('is-answered');
+        card.classList.add(isRight ? 'is-correct' : 'is-wrong');
+        opts.forEach(function(o, j){
+          o.disabled = true;
+          if(j === answer){ o.classList.add('is-right'); }
+          if(j === optIndex && !isRight){ o.classList.add('is-picked-wrong'); }
+        });
+        var verdict = $('.quiz-verdict', card);
+        if(verdict){
+          verdict.hidden = false;
+          if(isRight){
+            verdict.innerHTML = '<strong>✓ 答对了。</strong> 解析在下面，顺手再确认一遍为什么其他选项不对。';
+          } else {
+            var pickedText = $('.opt-text', opt) ? $('.opt-text', opt).textContent.trim() : '';
+            verdict.innerHTML = '<strong>× 再想想。</strong> 你选了 ' + letterMap[optIndex] + '「' + escapeHtml(pickedText) + '」——看看下面标红的解释，正确答案是 ' + letterMap[answer] + '。';
+          }
+        }
+        var explain = $('.quiz-explain', card);
+        if(explain){ explain.hidden = false; }
+        var mark = $('.quiz-mark', card);
+        if(mark){ mark.textContent = isRight ? '答对' : '答错'; }
+        quizState.answered++;
+        if(isRight){ quizState.correct++; }
+        updateQuizMeter();
+      });
+    });
+  });
+
+  function resetQuiz(){
+    quizState.answered = 0;
+    quizState.correct = 0;
+    quizCards.forEach(function(card){
+      card.classList.remove('is-answered', 'is-correct', 'is-wrong');
+      var mark = $('.quiz-mark', card);
+      if(mark){ mark.textContent = ''; }
+      var verdict = $('.quiz-verdict', card);
+      if(verdict){ verdict.hidden = true; verdict.innerHTML = ''; }
+      var explain = $('.quiz-explain', card);
+      if(explain){ explain.hidden = true; }
+      $$('.quiz-opt', card).forEach(function(opt){
+        opt.disabled = false;
+        opt.classList.remove('is-right', 'is-picked-wrong');
+      });
+    });
+    updateQuizMeter();
+    if(quizCards[0] && quizCards[0].scrollIntoView){
+      quizCards[0].scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
+  if(quizReset){ quizReset.addEventListener('click', resetQuiz); }
+  updateQuizMeter();
+})();
+</script>
+</body>
+</html>

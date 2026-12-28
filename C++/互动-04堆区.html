@@ -1,0 +1,1989 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>堆区 · 我的内存我负责｜C++ 内存模型互动课 04</title>
+<meta name="description" content="给 C++ 零基础学习者的堆区互动课件：用寄存柜的类比和可步进的堆区 / 栈区对比动画，看懂 new、delete、指针与地址。">
+<style>
+/* ============================================================
+   01 · 设计变量与基础
+   ============================================================ */
+:root{
+  --paper:#f3eddf;
+  --paper-deep:#eae2d0;
+  --cream:#fbf7ec;
+  --white:#fffdf7;
+  --ink:#17231e;
+  --ink-2:#2c3c34;
+  --muted:#58665d;
+  --line:rgba(23,35,30,.14);
+  --line-strong:rgba(23,35,30,.28);
+  --teal:#0d6f61;
+  --teal-deep:#0c3b34;
+  --mint:#d9e9df;
+  --mint-light:#e9f3e8;
+  --coral:#e75b3f;
+  --coral-deep:#a83b27;
+  --blush:#f8dfd4;
+  --peach:#fbe7d8;
+  --yellow:#f2c64e;
+  --butter:#f8e9bd;
+  --sky:#b9dde0;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"JetBrains Mono","Cascadia Code","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --shadow-sm:4px 5px 0 var(--ink);
+  --shadow-md:7px 8px 0 var(--ink);
+  --header-h:68px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 22px);-webkit-text-size-adjust:100%;}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:16px;line-height:1.75;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:clip;
+}
+h1,h2,h3,h4,p,ul,ol,figure,blockquote,pre{margin:0;}
+ul,ol{padding:0;list-style:none;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+a{color:inherit;}
+button{font:inherit;color:inherit;}
+code,kbd,pre{font-family:var(--font-mono);}
+[hidden]{display:none !important;}
+::selection{background:var(--coral);color:var(--white);}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:8px;}
+.sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.wrap{width:min(1160px,calc(100% - 48px));margin-inline:auto;}
+p code,li code,.section-lede code,.quiz-q code{background:rgba(13,111,97,.1);color:#0a4a41;padding:.08em .36em;border-radius:5px;white-space:nowrap;font-size:.88em;}
+.skip-link{position:fixed;left:14px;top:-80px;z-index:1000;background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+
+/* ============================================================
+   02 · 阅读进度与顶部导航
+   ============================================================ */
+.scroll-progress{position:fixed;inset:0 0 auto 0;height:3px;background:rgba(23,35,30,.08);z-index:500;pointer-events:none;}
+#progressBar{display:block;width:0;height:100%;border-radius:0 4px 4px 0;background:linear-gradient(90deg,var(--coral),var(--yellow));transition:width .08s linear;}
+.site-header{position:sticky;top:0;z-index:400;background:rgba(243,237,223,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(23,35,30,.12);}
+.nav-shell{width:min(1220px,calc(100% - 40px));min-height:var(--header-h);margin-inline:auto;display:flex;align-items:center;gap:22px;}
+.brand{display:inline-flex;align-items:center;gap:10px;flex-shrink:0;text-decoration:none;color:var(--ink);}
+.brand-mark{width:34px;height:34px;flex-shrink:0;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:10px;background:var(--teal-deep);box-shadow:2px 2px 0 var(--ink);transform:rotate(-3deg);}
+.bm-grid{display:grid;grid-template-columns:repeat(2,7px);gap:3px;}
+.bm-grid i{display:block;width:7px;height:7px;border-radius:2px;background:rgba(251,247,236,.86);}
+.bm-grid i:nth-child(1){background:var(--coral);}
+.bm-grid i:nth-child(2){background:var(--yellow);}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;}
+.brand-text strong{font-size:15px;font-weight:800;letter-spacing:.06em;white-space:nowrap;}
+.brand-text small{margin-top:3px;font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.12em;color:var(--muted);}
+.chapter-nav{margin-left:auto;display:flex;align-items:center;gap:3px;}
+.nav-link{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border-radius:999px;text-decoration:none;color:var(--ink-2);font-size:13px;font-weight:600;white-space:nowrap;transition:background .2s,color .2s;}
+.nav-link:hover{background:rgba(23,35,30,.07);}
+.nav-num{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.02em;opacity:.56;}
+.nav-link.is-active{background:var(--ink);color:var(--cream);}
+.nav-link.is-active .nav-num{color:var(--yellow);opacity:1;}
+.header-tag{display:inline-flex;align-items:center;flex-shrink:0;padding:6px 10px;border:1px solid var(--line-strong);border-radius:999px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted);white-space:nowrap;}
+
+/* ============================================================
+   03 · 首屏 HERO（寄存小票 × 堆区柜）
+   ============================================================ */
+.hero{position:relative;padding:clamp(40px,5.4vw,76px) 0 clamp(52px,6vw,84px);overflow:clip;}
+.hero::before{content:"";position:absolute;width:660px;height:660px;right:-190px;top:-260px;border-radius:50%;background:radial-gradient(circle,rgba(242,198,78,.34),rgba(242,198,78,0) 66%);pointer-events:none;z-index:0;}
+.hero::after{content:"HEAP";position:absolute;left:-10px;bottom:-52px;z-index:0;font-family:var(--font-mono);font-size:clamp(110px,19vw,260px);font-weight:800;line-height:1;letter-spacing:-.07em;color:transparent;-webkit-text-stroke:1px rgba(23,35,30,.06);pointer-events:none;user-select:none;white-space:nowrap;}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);align-items:center;gap:clamp(26px,4.4vw,58px);}
+.hero-copy{min-width:0;}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 14px 7px 11px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(251,247,236,.78);font-size:12.5px;font-weight:700;letter-spacing:.03em;color:var(--teal-deep);}
+.kicker-pip{display:block;width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(231,91,63,.14);}
+.kicker-slash{color:var(--line-strong);font-weight:400;}
+.kicker-lesson{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.07em;color:var(--muted);}
+.hero-title{display:flex;align-items:flex-end;gap:18px;margin-top:18px;line-height:.92;}
+.hero-han{display:block;font-size:clamp(92px,13.6vw,174px);font-weight:900;letter-spacing:-.065em;line-height:.92;}
+.hero-han em{font-style:normal;color:var(--coral);}
+.hero-en{display:inline-flex;flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:14px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.13em;color:var(--muted);white-space:nowrap;line-height:1.5;}
+.hero-en b{font-size:13px;letter-spacing:.18em;color:var(--ink);}
+.hero-en::before{content:"";display:block;width:26px;height:2px;border-radius:2px;background:var(--coral);margin-bottom:2px;}
+.hero-sub{margin-top:10px;font-size:clamp(27px,3.5vw,43px);font-weight:850;line-height:1.35;letter-spacing:.012em;}
+.hero-sub .mark{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.hero-sub .mark::after{content:"";position:absolute;z-index:-1;left:-4px;right:-6px;bottom:.07em;height:.36em;border-radius:3px;background:var(--yellow);transform:rotate(-1.2deg);}
+.hero-lead{margin-top:22px;max-width:548px;font-size:clamp(16px,1.32vw,18px);font-weight:500;line-height:1.9;color:var(--ink-2);}
+.hero-lead strong{font-weight:800;color:var(--ink);}
+.hero-lead code{font-family:var(--font-mono);font-size:.9em;font-weight:700;background:rgba(23,35,30,.08);padding:.06em .36em;border-radius:5px;white-space:nowrap;}
+.hero-actions{margin-top:25px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 21px;border:1.5px solid var(--ink);border-radius:999px;font-size:14.5px;font-weight:700;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background .2s,color .2s;}
+.btn-primary{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--coral);}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral);}
+.btn-primary .arrow{display:inline-block;transition:transform .2s;}
+.btn-primary:hover .arrow{transform:translateX(3px);}
+.btn-quiet{display:inline-flex;align-items:center;gap:7px;min-height:48px;padding:9px 5px;border-bottom:1.5px solid var(--ink);border-radius:0;text-decoration:none;font-size:14.5px;font-weight:700;color:var(--ink);transition:color .2s,border-color .2s;}
+.btn-quiet:hover{color:var(--coral-deep);border-color:var(--coral);}
+.hero-meta{margin-top:23px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.hero-meta span{display:inline-flex;align-items:center;}
+.hero-meta span + span::before{content:"✦";margin:0 10px;font-size:8px;color:var(--coral);}
+.hero-art{position:relative;min-width:0;justify-self:end;width:100%;max-width:560px;}
+.hero-svg{width:100%;height:auto;overflow:visible;filter:drop-shadow(0 22px 32px rgba(10,36,30,.16));}
+.hero-svg text{font-family:var(--font-body);fill:var(--ink);}
+.hero-svg .ha-cab-kicker{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:2.2px;fill:var(--yellow);}
+.hero-svg .ha-cab-title{font-size:25px;font-weight:850;fill:#fbf7ec;letter-spacing:.02em;}
+.hero-svg .ha-cab-status{font-size:9.5px;font-weight:600;fill:rgba(251,247,236,.7);letter-spacing:.04em;}
+.hero-svg .ha-cab-foot{font-size:11px;font-weight:600;fill:rgba(251,247,236,.58);letter-spacing:.05em;}
+.hero-svg .ha-addr{font-family:var(--font-mono);font-size:8.6px;font-weight:700;fill:rgba(255,248,236,.86);letter-spacing:.02em;}
+.hero-svg .ha-val{font-family:var(--font-mono);font-size:29px;font-weight:800;fill:var(--ink);letter-spacing:-.04em;}
+.hero-svg .ha-tag{font-family:var(--font-mono);font-size:8px;font-weight:800;letter-spacing:.08em;fill:var(--ink);}
+.hero-svg .ht-kick{font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:1.7px;fill:var(--teal);}
+.hero-svg .ht-code{font-family:var(--font-mono);font-size:24px;font-weight:800;fill:var(--ink);letter-spacing:-.02em;}
+.hero-svg .ht-note{font-size:11px;font-weight:600;fill:var(--muted);}
+.hero-svg .ht-addr{font-family:var(--font-mono);font-size:28px;font-weight:800;fill:var(--coral-deep);letter-spacing:-.02em;}
+.hero-svg .hs-sticker{font-size:15px;font-weight:800;fill:var(--ink);letter-spacing:.01em;}
+.hero-arrow{stroke-dasharray:7 7;animation:dashFlow 1.7s linear infinite;}
+.hero-ticket-g{animation:ticketFloat 7s ease-in-out infinite;}
+.hero-live-cell{animation:liveCell 4.5s ease-in-out infinite;transform-box:fill-box;transform-origin:center;}
+.hero-svg .ha-side-note{font-size:12px;font-weight:700;fill:rgba(23,35,30,.5);letter-spacing:.03em;}
+
+/* ============================================================
+   04 · 通用 SECTION 与标题
+   ============================================================ */
+.section{position:relative;padding:clamp(64px,8vw,106px) 0;}
+.section-head{max-width:790px;margin-bottom:clamp(28px,3.6vw,44px);}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--teal);}
+.eyebrow-no{display:inline-flex;align-items:center;justify-content:center;min-width:30px;padding:3px 7px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.05em;line-height:1.5;}
+.eyebrow-label{padding-top:1px;}
+.section-title{margin-top:15px;font-size:clamp(29px,3.9vw,47px);font-weight:850;line-height:1.28;letter-spacing:-.022em;}
+.section-title .hl{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.section-title .hl::after{content:"";position:absolute;z-index:-1;left:-2px;right:-3px;bottom:.06em;height:.36em;border-radius:2px;background:var(--yellow);transform:rotate(-1deg);}
+.section-lede{margin-top:16px;max-width:700px;font-size:clamp(15.5px,1.28vw,17px);line-height:1.9;color:var(--muted);}
+.section-lede strong{color:var(--ink);font-weight:700;}
+.subhead{font-size:clamp(20px,2.2vw,25px);font-weight:850;line-height:1.4;letter-spacing:-.012em;}
+
+/* ============================================================
+   05 · 认识堆区：三句话 + 对照表
+   ============================================================ */
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;}
+.rule-card{position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:286px;padding:23px 24px 19px;border:1.5px solid var(--ink);border-radius:23px;background:var(--white);box-shadow:var(--shadow-sm);transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s;}
+.rule-card:hover{transform:translateY(-3px);box-shadow:6px 8px 0 var(--ink);}
+.rule-card--mint{background:var(--mint-light);}
+.rule-card--ink{background:var(--ink);color:var(--cream);}
+.rule-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.rule-no{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted);}
+.rule-tag{display:inline-flex;align-items:center;padding:3px 9px;border:1px solid rgba(23,35,30,.16);border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--ink-2);background:rgba(251,247,236,.55);white-space:nowrap;}
+.rule-word{margin-top:17px;font-family:var(--font-mono);font-size:clamp(36px,3.5vw,48px);font-weight:800;line-height:1;letter-spacing:-.045em;color:var(--coral-deep);}
+.rule-card--mint .rule-word{color:var(--teal);}
+.rule-card--ink .rule-word{color:var(--yellow);}
+.rule-card h3{margin-top:14px;font-size:clamp(18px,1.8vw,21px);font-weight:850;line-height:1.45;letter-spacing:-.005em;}
+.rule-card p{margin-top:8px;font-size:13.6px;line-height:1.85;color:var(--muted);}
+.rule-card p strong{color:var(--ink);font-weight:800;}
+.rule-card--ink .rule-no{color:rgba(251,247,236,.6);}
+.rule-card--ink .rule-tag{color:var(--cream);border-color:rgba(251,247,236,.22);background:rgba(251,247,236,.08);}
+.rule-card--ink p{color:rgba(251,247,236,.78);}
+.rule-card--ink p strong{color:#fff9ec;}
+.rule-card--ink p code{background:rgba(251,247,236,.12);color:var(--yellow);}
+.rule-foot{margin-top:auto;padding-top:13px;border-top:1px dashed rgba(23,35,30,.22);font-size:11.5px;line-height:1.6;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.rule-foot b{font-family:var(--font-mono);font-weight:700;color:var(--ink);}
+.rule-card--ink .rule-foot{border-top-color:rgba(251,247,236,.2);color:rgba(251,247,236,.62);}
+.rule-card--ink .rule-foot b{color:var(--yellow);}
+
+.versus-block{margin-top:clamp(34px,4vw,48px);}
+.subhead-row{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:6px 18px;margin-bottom:15px;}
+.subhead-note{font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.versus{background:var(--white);border:1.5px solid var(--ink);border-radius:22px;box-shadow:var(--shadow-sm);overflow:hidden;}
+.v-row{display:grid;grid-template-columns:minmax(112px,.58fr) minmax(0,1fr) minmax(0,1fr);}
+.v-row + .v-row{border-top:1px solid var(--line);}
+.v-th{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;padding:13px 18px;font-size:12px;color:var(--muted);}
+.v-th--stack{background:var(--teal-deep);color:var(--cream);}
+.v-th--heap{background:var(--coral);color:#fff9ef;}
+.vth-en{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.12em;opacity:.72;}
+.vth-name{font-size:15px;font-weight:800;letter-spacing:.03em;}
+.vth-desc{font-size:11px;font-weight:600;opacity:.78;margin-left:auto;white-space:nowrap;}
+.v-label{display:flex;align-items:center;gap:8px;padding:14px 18px;background:rgba(23,35,30,.028);font-size:13.5px;font-weight:800;letter-spacing:.02em;color:var(--ink-2);line-height:1.6;}
+.v-label::before{content:"";flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--coral);}
+.v-cell{display:flex;align-items:center;padding:13px 18px;border-left:1px solid var(--line);font-size:13.4px;line-height:1.8;color:var(--ink-2);}
+.v-cell--stack{background:rgba(13,111,97,.05);}
+.v-cell--heap{background:rgba(231,91,63,.052);}
+.v-cell strong{font-weight:800;color:var(--ink);}
+.v-cell code{font-size:.88em;background:rgba(251,247,236,.8);border:1px solid rgba(23,35,30,.08);padding:.04em .3em;border-radius:5px;white-space:nowrap;}
+.v-cell--stack code{color:var(--teal-deep);}
+.v-cell--heap code{color:var(--coral-deep);}
+.basics-notes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;}
+.note-tile{display:flex;align-items:flex-start;gap:12px;padding:15px 17px;border:1.5px dashed rgba(23,35,30,.3);border-radius:16px;background:rgba(251,247,236,.56);}
+.note-icon{flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;border:1.5px solid var(--ink);background:var(--butter);font-family:var(--font-mono);font-size:11px;font-weight:800;box-shadow:2px 2px 0 var(--ink);transform:rotate(-2deg);}
+.note-tile:nth-child(2) .note-icon{background:var(--mint);transform:rotate(2deg);}
+.note-tile strong{display:block;font-size:13.5px;font-weight:800;line-height:1.55;}
+.note-tile p{margin-top:2px;font-size:12.6px;line-height:1.8;color:var(--muted);}
+
+/* ============================================================
+   06 · 三个生活类比
+   ============================================================ */
+.analogies{background:linear-gradient(180deg,var(--paper) 0%,#ece4d2 14%,#ece4d2 86%,var(--paper) 100%);}
+.analogies::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(23,35,30,.12) 1px,transparent 1px);background-size:24px 24px;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent);opacity:.5;}
+.analogies .wrap{position:relative;z-index:1;}
+.ana-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch;}
+.ana-card{display:flex;flex-direction:column;overflow:hidden;background:var(--white);border:1.5px solid var(--ink);border-radius:24px;box-shadow:var(--shadow-sm);transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s;}
+.ana-card:hover{transform:translateY(-3px);box-shadow:6px 8px 0 var(--ink);}
+.ana-top{position:relative;display:flex;align-items:center;justify-content:space-between;height:126px;padding:18px 24px;border-bottom:1.5px solid var(--ink);}
+.ana-card--stack .ana-top{background:var(--mint);}
+.ana-card--heap .ana-top{background:var(--blush);}
+.ana-card--pointer .ana-top{background:var(--butter);}
+.ana-index{font-family:var(--font-mono);font-size:62px;font-weight:800;line-height:1;letter-spacing:-.07em;color:rgba(23,35,30,.18);user-select:none;}
+.ana-icon{width:64px;height:64px;flex:0 0 auto;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:17px;background:var(--cream);box-shadow:3px 4px 0 var(--ink);transform:rotate(-3deg);transition:transform .3s;}
+.ana-card:hover .ana-icon{transform:rotate(3deg) translateY(-2px);}
+.ana-icon svg{width:38px;height:38px;display:block;}
+.ana-body{display:flex;flex-direction:column;flex:1;padding:21px 24px 22px;}
+.ana-kicker{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.12em;color:var(--teal);}
+.ana-card--heap .ana-kicker{color:var(--coral-deep);}
+.ana-card--pointer .ana-kicker{color:#7c5a13;}
+.ana-body h3{margin-top:7px;font-size:clamp(21px,2vw,25px);font-weight:850;line-height:1.4;letter-spacing:-.012em;}
+.ana-body > p{margin-top:10px;font-size:14px;line-height:1.88;color:var(--ink-2);}
+.ana-body > p strong{font-weight:800;color:var(--ink);}
+.ana-body > p code{font-size:.86em;background:rgba(23,35,30,.07);color:var(--ink);padding:.05em .32em;white-space:normal;}
+.ana-map{margin-top:auto;padding-top:13px;border-top:1px dashed rgba(23,35,30,.24);display:flex;align-items:flex-start;gap:9px;font-size:12px;line-height:1.65;color:var(--muted);}
+.map-tag{flex:0 0 auto;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.06em;color:var(--ink);background:var(--butter);border:1px solid rgba(23,35,30,.22);border-radius:5px;padding:1px 6px;line-height:1.7;margin-top:2px;white-space:nowrap;}
+.ana-card--stack .map-tag{background:var(--mint);}
+.ana-card--heap .map-tag{background:var(--blush);}
+.mnemonic{margin:24px auto 0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 12px;text-align:center;font-size:13.5px;font-weight:700;letter-spacing:.02em;color:var(--ink-2);}
+.mnemonic::before,.mnemonic::after{content:"";flex:1 1 40px;max-width:110px;height:1px;background:repeating-linear-gradient(90deg,rgba(23,35,30,.35) 0 6px,transparent 6px 11px);}
+.mnemonic b{color:var(--coral-deep);font-weight:800;}
+
+/* ============================================================
+   07 · new 解剖 + 课堂原例
+   ============================================================ */
+.eq-card{display:grid;grid-template-columns:minmax(0,.92fr) auto minmax(0,1.08fr);gap:14px;align-items:stretch;margin-bottom:16px;}
+.eq-side{padding:20px 24px 21px;border:1.5px solid var(--ink);border-radius:22px;box-shadow:var(--shadow-sm);min-width:0;}
+.eq-side--stack{background:var(--mint-light);}
+.eq-side--heap{background:var(--peach);}
+.eq-kicker{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--teal-deep);}
+.eq-side--heap .eq-kicker{color:var(--coral-deep);}
+.eq-kicker::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--teal);}
+.eq-side--heap .eq-kicker::before{background:var(--coral);}
+.eq-code{margin-top:7px;font-family:var(--font-mono);font-size:clamp(26px,3vw,37px);font-weight:800;line-height:1.3;letter-spacing:-.03em;}
+.eq-side p{margin-top:5px;font-size:13.2px;line-height:1.8;color:var(--muted);}
+.eq-side p code{background:rgba(251,247,236,.7);}
+.eq-eq{display:grid;place-items:center;width:38px;font-family:var(--font-mono);font-size:38px;font-weight:800;line-height:1;color:var(--ink);}
+.new-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:clamp(38px,4.4vw,56px);}
+.new-actions li{display:flex;align-items:flex-start;gap:13px;padding:17px 18px;background:var(--white);border:1.5px solid var(--ink);border-radius:18px;min-width:0;}
+.na-no{flex:0 0 auto;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:11.5px;font-weight:800;letter-spacing:.03em;margin-top:1px;}
+.new-actions h3{font-size:17.5px;font-weight:850;line-height:1.45;}
+.new-actions p{margin-top:3px;font-size:13px;line-height:1.75;color:var(--muted);}
+.na-meta{display:inline-block;margin-top:7px;font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.01em;color:var(--coral-deep);background:rgba(231,91,63,.1);border-radius:5px;padding:1px 7px;line-height:1.8;}
+
+.example-wrap{margin-top:4px;}
+.example-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:8px 26px;margin-bottom:16px;}
+.example-head h3{margin-top:5px;font-size:clamp(21px,2.3vw,27px);font-weight:850;line-height:1.4;letter-spacing:-.012em;}
+.mini-kicker{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--coral-deep);}
+.example-head-note{max-width:440px;font-size:12.8px;line-height:1.8;color:var(--muted);}
+.example-head-note code{background:rgba(23,35,30,.07);padding:.05em .32em;border-radius:5px;white-space:nowrap;font-size:.9em;color:var(--ink);}
+.example-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:18px;align-items:start;}
+
+.code-window{background:#0c1a16;border:1.5px solid var(--ink);border-radius:20px;box-shadow:7px 8px 0 var(--ink);overflow:hidden;min-width:0;}
+.code-window-head{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 17px;background:var(--ink);color:var(--cream);border-bottom:1.5px solid #061713;}
+.window-dots{display:flex;gap:6px;flex:0 0 auto;}
+.window-dots i{display:block;width:9px;height:9px;border-radius:50%;background:var(--coral);}
+.window-dots i:nth-child(2){background:var(--yellow);}
+.window-dots i:nth-child(3){background:#79b79f;}
+.cw-file{font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:.03em;color:rgba(251,247,236,.86);white-space:nowrap;}
+.cw-lang{margin-left:auto;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.1em;color:var(--yellow);border:1px solid rgba(242,198,78,.3);background:rgba(242,198,78,.1);border-radius:5px;padding:1px 6px;line-height:1.7;}
+.code{display:block;overflow-x:auto;margin:0;padding:13px 0 15px;background:#0c1a16;color:#eae3d3;font-family:var(--font-mono);font-size:12.8px;line-height:1.86;tab-size:4;scrollbar-width:thin;scrollbar-color:rgba(251,247,236,.25) transparent;}
+.code-line{display:flex;align-items:baseline;width:max-content;min-width:100%;padding:0 20px 0 0;border-left:3px solid transparent;white-space:pre;}
+.code-line .ln{flex:0 0 42px;width:42px;padding-right:12px;text-align:right;font-size:11px;color:rgba(234,227,211,.28);user-select:none;flex-shrink:0;}
+.code-line .lc{font:inherit;color:inherit;}
+.code::-webkit-scrollbar,.q-code::-webkit-scrollbar,.mini-code::-webkit-scrollbar{height:7px;width:7px;}
+.code::-webkit-scrollbar-thumb,.q-code::-webkit-scrollbar-thumb,.mini-code::-webkit-scrollbar-thumb{background:rgba(251,247,236,.2);border-radius:6px;}
+.code-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 17px 11px;border-top:1px dashed rgba(234,227,211,.16);font-family:var(--font-mono);font-size:9.8px;letter-spacing:.03em;color:rgba(234,227,211,.48);}
+.code-foot .ok{color:#9ed2b4;}
+
+/* 自绘语法着色：浅底默认值 */
+.tok-kw{color:var(--coral-deep);font-weight:700;}
+.tok-type{color:var(--teal);}
+.tok-num{color:var(--coral-deep);}
+.tok-var{color:var(--ink);}
+.tok-op,.tok-punc{color:var(--muted);}
+.tok-com{color:var(--muted);font-style:italic;}
+.tok-pre{color:var(--coral-deep);}
+.tok-str{color:var(--teal);}
+.tok-fn{color:var(--ink);font-weight:600;}
+/* 深底配色 */
+.code .tok-kw,.q-code .tok-kw,.mini-code .tok-kw,.next-code .tok-kw{color:#ff9d82;}
+.code .tok-type,.q-code .tok-type,.mini-code .tok-type{color:#f2c64e;}
+.code .tok-num,.q-code .tok-num,.mini-code .tok-num{color:#ffc9a8;}
+.code .tok-var,.q-code .tok-var,.mini-code .tok-var{color:#f4eddb;}
+.code .tok-op,.code .tok-punc,.q-code .tok-op,.q-code .tok-punc,.mini-code .tok-op,.mini-code .tok-punc{color:#b9cbc1;}
+.code .tok-com,.q-code .tok-com,.mini-code .tok-com{color:#88a193;}
+.code .tok-pre,.q-code .tok-pre,.mini-code .tok-pre{color:#e59b7d;}
+.code .tok-str,.q-code .tok-str,.mini-code .tok-str{color:#a9d6b9;}
+.code .tok-fn,.q-code .tok-fn,.mini-code .tok-fn{color:#f7edcf;font-weight:600;}
+.code .tok-ns{color:#e5dcc6;}
+.code .tok-com{white-space:pre;}
+
+.example-side{display:flex;flex-direction:column;gap:12px;min-width:0;}
+.mini-card{padding:15px 17px 16px;border:1.5px solid var(--ink);border-radius:18px;background:var(--white);min-width:0;}
+.mini-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px;font-weight:600;color:var(--muted);line-height:1.5;}
+.mini-tag{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;background:rgba(23,35,30,.07);font-size:11px;font-weight:800;letter-spacing:.02em;color:var(--ink-2);white-space:nowrap;}
+.mini-tag--warn{background:var(--blush);color:var(--coral-deep);}
+.mini-tag--ok{background:var(--mint);color:var(--teal-deep);}
+.mini-code{margin:9px 0 8px;padding:9px 12px;border-radius:12px;background:#0c1a16;color:#eae3d3;font-family:var(--font-mono);font-size:11.5px;line-height:1.7;overflow-x:auto;white-space:pre;scrollbar-width:thin;}
+.mini-card > p{font-size:12.4px;line-height:1.8;color:var(--muted);}
+.mini-card > p strong{color:var(--ink);font-weight:800;}
+.mini-card--output{background:var(--mint-light);}
+.out-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:9px 0 9px;}
+.out-chips span{display:grid;place-items:center;padding:6px 0;border-radius:9px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:14.5px;font-weight:700;line-height:1.5;letter-spacing:.02em;box-shadow:2px 2px 0 rgba(23,35,30,.2);}
+.mini-card--takeaway{background:var(--butter);}
+.mini-card--takeaway ul{margin-top:8px;display:flex;flex-direction:column;gap:6px;}
+.mini-card--takeaway li{display:flex;align-items:flex-start;gap:8px;font-size:12.8px;line-height:1.75;color:var(--ink-2);}
+.mini-card--takeaway li b{flex:0 0 auto;font-family:var(--font-mono);color:var(--coral-deep);font-weight:800;}
+.mini-card--takeaway li code{background:rgba(251,247,236,.65);color:var(--ink);}
+.mini-card--takeaway li strong{font-weight:800;color:var(--ink);}
+
+.next-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px 26px;margin-top:20px;padding:21px 25px;border:1.5px dashed var(--coral-deep);border-radius:21px;background:linear-gradient(120deg,#fbeee2,#fdf7ea);}
+.next-pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:var(--coral);color:var(--white);font-size:11px;font-weight:800;letter-spacing:.04em;line-height:1.7;white-space:nowrap;}
+.next-copy h3{margin-top:8px;font-size:clamp(18px,1.9vw,22px);font-weight:850;line-height:1.45;letter-spacing:-.005em;}
+.next-copy p{margin-top:5px;max-width:620px;font-size:13.2px;line-height:1.82;color:var(--muted);}
+.next-copy p code{background:rgba(251,247,236,.8);color:var(--coral-deep);}
+.next-code{flex:0 0 auto;padding:14px 20px;border-radius:13px;background:var(--ink);color:var(--cream);font-family:var(--font-mono);font-size:13.5px;line-height:1.7;white-space:nowrap;box-shadow:4px 5px 0 var(--coral);}
+.next-code .tok-kw{color:#ff9d82;}
+.next-code .tok-com{color:#9eb0a4;}
+
+/* ============================================================
+   08 · 步进实验室
+   ============================================================ */
+.lab-section{
+  position:relative;overflow:clip;color:var(--cream);
+  background:
+    radial-gradient(circle at 85% 6%,rgba(242,198,78,.17),transparent 29%),
+    radial-gradient(circle at 5% 94%,rgba(231,91,63,.15),transparent 28%),
+    linear-gradient(158deg,#0b2b26 0%,#123c34 58%,#0b2c26 100%);
+}
+.lab-section::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,247,236,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,247,236,.045) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 64% 30%,#000 4%,transparent 72%);mask-image:radial-gradient(ellipse at 64% 30%,#000 4%,transparent 72%);}
+.lab-section .wrap{position:relative;z-index:1;}
+.lab-section .section-head{margin-bottom:30px;}
+.lab-section .eyebrow{color:var(--yellow);}
+.lab-section .eyebrow-no{background:var(--yellow);color:var(--ink);}
+.lab-section .section-title{color:#fff8e9;}
+.lab-section .section-title .hl{color:#fff8e9;}
+.lab-section .section-title .hl::after{background:var(--coral);opacity:.95;height:.3em;}
+.lab-section .section-lede{color:rgba(251,247,236,.73);}
+.lab-section .section-lede strong{color:var(--yellow);}
+.lab-shell{position:relative;border:2px solid #061713;border-radius:26px;background:var(--cream);color:var(--ink);box-shadow:10px 11px 0 var(--yellow),0 28px 70px rgba(0,0,0,.3);overflow:hidden;outline:none;}
+.lab-shell:focus-visible{outline:3px solid var(--yellow);outline-offset:6px;}
+.lab-chrome{display:flex;align-items:center;gap:13px;min-height:45px;padding:0 18px;background:var(--ink);color:var(--cream);border-bottom:2px solid #061713;}
+.lab-file{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:11.5px;font-weight:600;letter-spacing:.03em;color:rgba(251,247,236,.88);white-space:nowrap;}
+.lab-file::before{content:"C++";font-size:8.5px;letter-spacing:.05em;color:var(--yellow);padding:1px 4px;border:1px solid rgba(242,198,78,.32);border-radius:4px;background:rgba(242,198,78,.13);line-height:1.5;}
+.lab-run-tag{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.04em;color:rgba(251,247,236,.6);white-space:nowrap;}
+.lab-run-tag i{display:block;width:6px;height:6px;border-radius:50%;background:#7fc4a3;box-shadow:0 0 0 4px rgba(127,196,163,.13);}
+.lab-grid{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);}
+.lab-code-pane{display:flex;flex-direction:column;min-width:0;background:#0c1a16;color:#eae3d3;border-right:1.5px solid var(--ink);}
+.lab-code-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 16px 2px;font-family:var(--font-mono);font-size:10px;letter-spacing:.03em;color:rgba(234,227,211,.45);}
+.lab-code-head .active-file{color:var(--yellow);font-weight:600;}
+.code--lab{flex:1;padding:8px 0 13px;font-size:12.6px;line-height:1.92;overflow-y:hidden;}
+.code--lab .code-line{border-left:3px solid transparent;transition:background .25s ease,border-color .25s ease;}
+.code--lab .code-line.is-active{background:rgba(242,196,78,.13);border-left-color:var(--yellow);}
+.code--lab .code-line.is-active .ln{color:var(--yellow);}
+.lab-code-foot{padding:11px 16px 13px;border-top:1px dashed rgba(234,227,211,.15);font-size:10.5px;line-height:1.72;color:rgba(234,227,211,.52);}
+.lab-code-foot b{color:rgba(242,198,78,.8);font-weight:600;}
+.lab-right{min-width:0;display:flex;flex-direction:column;gap:9px;padding:11px 15px 14px;background:linear-gradient(180deg,#fbf7ec 0%,#f6f0e3 100%);}
+.stage-top{display:flex;align-items:center;gap:9px;min-height:19px;padding:0 3px;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.08em;color:var(--muted);line-height:1.5;}
+.stage-top-label{font-weight:700;}
+.key-hint{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-family:var(--font-body);font-size:10.5px;letter-spacing:.01em;color:var(--muted);}
+.key-hint kbd{font-family:var(--font-mono);font-size:9px;font-weight:700;background:var(--white);border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:4px;padding:0 4px;line-height:1.5;color:var(--ink-2);}
+.step-count{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--ink);white-space:nowrap;padding:2px 8px;border:1px solid var(--line-strong);border-radius:99px;background:var(--white);line-height:1.6;}
+.step-count b{color:var(--coral-deep);font-weight:800;}
+.stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:13px;padding:11px;border:1.5px solid var(--ink);border-radius:18px;background-color:#efe7d7;background-image:radial-gradient(rgba(23,35,30,.13) 1px,transparent 1px);background-size:15px 15px;}
+.stage-arrow{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:7;opacity:0;transition:opacity .25s ease;}
+.stage-arrow.is-visible{opacity:1;}
+.arrow-halo{fill:none;stroke:#fffdf7;stroke-width:8;stroke-linecap:round;stroke-linejoin:round;opacity:.9;}
+.arrow-line{fill:none;stroke:var(--coral);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .25s ease;}
+.stage-arrow.is-dangling .arrow-line{stroke:#8a5a4a;stroke-dasharray:4 6;}
+.stage-arrow.is-dangling .arrow-halo{opacity:.62;}
+.arrow-label{position:absolute;z-index:8;display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;background:var(--ink);color:var(--cream);font-size:9px;font-weight:700;letter-spacing:.03em;line-height:1.75;white-space:nowrap;pointer-events:none;box-shadow:0 0 0 2px var(--cream);transform:translate(-50%,-100%);}
+.region{position:relative;z-index:1;display:flex;flex-direction:column;min-width:0;padding:9px 10px 8px;border:1.5px solid rgba(23,35,30,.6);border-radius:14px;}
+.region--stack{background:#e5f0e8;}
+.region--heap{background:#fbe7d8;}
+.region-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px;margin-bottom:8px;line-height:1.25;}
+.region-badge{font-family:var(--font-mono);font-size:8px;font-weight:700;letter-spacing:.07em;line-height:1.7;padding:1px 6px;border-radius:5px;background:var(--teal);color:#fffdf2;white-space:nowrap;}
+.region--heap .region-badge{background:var(--coral);}
+.region-head h3{font-size:15.5px;font-weight:850;letter-spacing:.02em;line-height:1.3;}
+.region-rule{margin-left:auto;font-size:9.5px;font-weight:600;letter-spacing:.01em;color:var(--muted);white-space:nowrap;line-height:1.5;}
+.frames{display:flex;flex-direction:column;gap:7px;}
+.frame{position:relative;padding:6px 7px 7px;border:1.5px solid rgba(23,35,30,.42);border-radius:11px;background:rgba(255,253,247,.86);transition:background .3s ease,border-color .3s ease;}
+.frame.is-ended{background:repeating-linear-gradient(-45deg,rgba(23,35,30,.035) 0 6px,transparent 6px 12px);border-style:dashed;border-color:rgba(23,35,30,.32);}
+.frame-head{display:flex;align-items:center;gap:6px;min-height:17px;margin-bottom:4px;}
+.frame-name{font-family:var(--font-mono);font-size:10.5px;font-weight:700;color:var(--teal-deep);line-height:1.5;white-space:nowrap;}
+.frame-role{margin-left:auto;font-size:9px;font-weight:600;letter-spacing:.02em;color:var(--muted);white-space:nowrap;line-height:1.5;}
+.frame-return{display:none;margin-left:auto;padding:0 5px;border-radius:5px;background:var(--butter);font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.01em;color:var(--coral-deep);line-height:1.7;white-space:nowrap;}
+.frame-return.is-on{display:inline-block;}
+.frame.has-return .frame-role{display:none;}
+.frame-stamp{display:none;margin-left:auto;padding:0 5px;border:1px solid rgba(168,59,39,.35);border-radius:5px;background:var(--blush);font-size:9px;font-weight:800;letter-spacing:.01em;color:var(--coral-deep);line-height:1.7;white-space:nowrap;transform:rotate(-2deg);}
+.frame.is-ended .frame-role{display:none;}
+.frame.is-ended .frame-stamp{display:inline-block;}
+.frame.is-ended .frame-return{display:none;}
+.slots{display:flex;flex-direction:column;gap:5px;}
+.slot{position:relative;display:flex;align-items:center;gap:5px;min-height:29px;padding:3px 7px;border:1.5px solid rgba(23,35,30,.5);border-radius:8px;background:var(--white);transition:opacity .3s ease,border-color .3s ease,background .3s ease,transform .3s ease;min-width:0;}
+.slot-name{display:flex;align-items:baseline;gap:5px;flex:0 0 auto;}
+.slot-var{font-family:var(--font-mono);font-size:12px;font-weight:800;line-height:1.5;}
+.slot-type{font-family:var(--font-mono);font-size:8.5px;font-weight:600;color:var(--muted);line-height:1.4;}
+.slot-value{margin-left:auto;font-family:var(--font-mono);font-size:12px;font-weight:700;white-space:nowrap;line-height:1.5;letter-spacing:-.01em;}
+.slot--ptr .slot-value{color:var(--coral-deep);}
+.slot--int .slot-value{color:var(--teal-deep);}
+.slot[data-state="unborn"]{opacity:.3;border-style:dashed;background:transparent;}
+.slot[data-state="reclaimed"]{opacity:.36;border-style:dashed;background:transparent;}
+.slot[data-state="reclaimed"] .slot-value{text-decoration:line-through;}
+.slot.is-fresh{animation:popIn .36s cubic-bezier(.2,.85,.3,1.18);}
+.slot-port{position:absolute;right:-5px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--coral);border:1.5px solid var(--ink);opacity:0;transition:opacity .25s ease;z-index:2;}
+.slot--ptr[data-state="live"] .slot-port{opacity:1;}
+.region-foot{display:flex;align-items:flex-start;gap:4px;margin-top:auto;padding-top:7px;border-top:1px dashed rgba(23,35,30,.2);font-size:10px;line-height:1.5;color:var(--muted);}
+.region-foot-mark{font-family:var(--font-mono);font-weight:700;color:var(--coral-deep);line-height:1.5;}
+.heap-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start;}
+.heap-cell{position:relative;display:flex;flex-direction:column;min-height:88px;padding:6px 8px 7px;border:1.5px solid rgba(23,35,30,.22);border-radius:11px;background:rgba(255,253,247,.45);overflow:hidden;transition:background .3s ease,border-color .3s ease,box-shadow .3s ease;}
+.heap-cell-top{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:17px;}
+.heap-addr{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.01em;color:var(--coral-deep);white-space:nowrap;line-height:1.5;}
+.heap-stamp{display:none;align-items:center;font-family:var(--font-mono);font-size:8px;font-weight:800;letter-spacing:.03em;border-radius:4px;padding:0 4px;line-height:1.65;}
+.heap-cell--main[data-state="free"]{border-style:dashed;border-color:rgba(23,35,30,.3);background:rgba(255,253,247,.32);}
+.heap-cell--main[data-state="live"]{border-color:var(--ink);background:var(--white);box-shadow:3px 4px 0 var(--coral-deep);}
+.heap-cell--main[data-state="live"] .heap-stamp{display:inline-flex;background:var(--yellow);border:1px solid var(--ink);color:var(--ink);}
+.heap-cell--main[data-state="freed"]{border-style:dashed;border-color:rgba(23,35,30,.35);background:repeating-linear-gradient(-45deg,rgba(23,35,30,.05) 0 5px,transparent 5px 10px);}
+.heap-cell--main[data-state="freed"] .heap-stamp{display:inline-flex;border:1px solid var(--coral-deep);color:var(--coral-deep);background:transparent;}
+.heap-cell.is-fresh{animation:popIn .36s cubic-bezier(.2,.85,.3,1.18);}
+.heap-cell.is-freed-now{animation:freedShake .42s ease;}
+.heap-body{flex:1;display:flex;align-items:center;justify-content:center;min-height:42px;}
+.heap-val{font-family:var(--font-mono);font-size:30px;font-weight:800;line-height:1;letter-spacing:-.03em;color:var(--ink);}
+.heap-val.is-reading{animation:readPulse .5s ease;}
+.heap-empty{display:none;font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--muted);}
+.heap-cell[data-state="free"] .heap-val,.heap-cell[data-state="freed"] .heap-val{display:none;}
+.heap-cell[data-state="free"] .heap-empty,.heap-cell[data-state="freed"] .heap-empty{display:inline;}
+.heap-cell--ghost{align-items:center;justify-content:center;border-style:dashed;background:transparent;}
+.ghost-mark{font-size:9px;font-weight:600;letter-spacing:.08em;color:rgba(23,35,30,.3);}
+.lab-console{display:flex;align-items:center;min-height:44px;padding:0 12px;border:1.5px solid var(--ink);border-radius:12px;background:#0c1a16;color:#eae3d3;overflow:hidden;}
+.console-label{flex:0 0 auto;margin-right:10px;padding-right:10px;border-right:1px solid rgba(234,227,211,.16);font-family:var(--font-mono);font-size:9px;font-weight:600;letter-spacing:.07em;color:rgba(234,227,211,.5);white-space:nowrap;line-height:1.6;}
+.console-out{display:flex;align-items:center;gap:13px;min-width:0;overflow-x:auto;font-family:var(--font-mono);font-size:12.5px;font-weight:600;white-space:nowrap;scrollbar-width:none;}
+.console-out::-webkit-scrollbar{display:none;}
+.console-empty{font-family:var(--font-body);font-size:11.5px;font-weight:400;color:rgba(234,227,211,.42);}
+.console-num{color:var(--yellow);font-weight:700;}
+.console-num::before{content:"›";margin-right:5px;color:rgba(234,227,211,.3);font-weight:400;}
+.step-track{position:relative;display:flex;align-items:center;justify-content:space-between;gap:3px;padding:2px 2px 0;}
+.step-track::before{content:"";position:absolute;left:12px;right:12px;top:50%;height:1.5px;background:rgba(23,35,30,.12);z-index:0;}
+.step-dot{position:relative;z-index:1;flex:0 0 auto;display:grid;place-items:center;width:24px;height:24px;padding:0;border:1.5px solid rgba(23,35,30,.25);border-radius:50%;background:var(--cream);color:var(--muted);font-family:var(--font-mono);font-size:9.5px;font-weight:700;line-height:1;cursor:pointer;transition:background .2s,border-color .2s,color .2s,transform .2s,box-shadow .2s;}
+.step-dot:hover{border-color:var(--ink);color:var(--ink);transform:translateY(-1px);}
+.step-dot.is-done{background:var(--mint);border-color:var(--teal);color:var(--teal-deep);}
+.step-dot.is-current{background:var(--ink);border-color:var(--ink);color:var(--yellow);box-shadow:0 0 0 3px rgba(242,198,78,.55);transform:translateY(-1px);}
+.lab-narrative{display:flex;align-items:flex-start;gap:10px;min-height:80px;padding:1px 3px 0;}
+.narr-index{flex:0 0 auto;min-width:54px;text-align:center;margin-top:2px;padding:2px 6px;border:1px solid var(--line-strong);border-radius:6px;background:var(--butter);font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.03em;line-height:1.8;color:var(--ink-2);white-space:nowrap;}
+.narr-text{min-width:0;}
+.narr-text h3{font-size:15.5px;font-weight:850;line-height:1.48;letter-spacing:.002em;}
+.narr-text p{margin-top:2px;font-size:12.6px;line-height:1.78;color:var(--muted);}
+.lab-buttons{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:0 2px 1px;}
+.btn-lab{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:39px;padding:7px 14px;border:1.5px solid var(--ink);border-radius:999px;background:var(--white);font-size:12.5px;font-weight:700;line-height:1.4;cursor:pointer;white-space:nowrap;transition:transform .18s ease,box-shadow .18s ease,background .18s ease,opacity .18s ease;}
+.btn-lab:hover:not(:disabled){transform:translateY(-1px);background:var(--butter);}
+.btn-lab:disabled{opacity:.36;cursor:not-allowed;}
+.btn-lab--next{margin-left:auto;background:var(--ink);color:var(--cream);box-shadow:3px 3px 0 var(--yellow);}
+.btn-lab--next:hover:not(:disabled){background:var(--ink);box-shadow:4px 4px 0 var(--yellow);}
+.btn-lab--reset{border-style:dashed;background:transparent;}
+
+/* ============================================================
+   09 · 自测与通关小票
+   ============================================================ */
+.quiz-wrap{max-width:920px;margin-inline:auto;}
+.quiz-status{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;margin-bottom:16px;padding:11px 16px;border:1.5px solid var(--ink);border-radius:16px;background:var(--white);box-shadow:3px 4px 0 var(--ink);}
+.qs-item{font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;line-height:1.6;}
+.qs-item b{font-family:var(--font-mono);font-size:14px;font-weight:800;color:var(--ink);}
+.qs-bar{flex:1;min-width:100px;height:9px;border-radius:99px;background:rgba(23,35,30,.1);overflow:hidden;}
+#quizBar{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--teal),var(--teal) 55%,var(--yellow));transition:width .35s ease;}
+.qs-reset{appearance:none;-webkit-appearance:none;border:1px solid var(--line-strong);background:transparent;border-radius:999px;padding:5px 11px;font-size:11px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap;line-height:1.5;transition:border-color .2s,color .2s,background .2s;}
+.qs-reset:hover{border-color:var(--ink);color:var(--ink);background:var(--butter);}
+.quiz-card{background:var(--white);border:1.5px solid var(--ink);border-radius:22px;padding:clamp(19px,2.6vw,27px);box-shadow:var(--shadow-sm);transition:box-shadow .3s ease,transform .3s ease;}
+.quiz-card + .quiz-card{margin-top:16px;}
+.quiz-card.is-answered{box-shadow:2px 3px 0 var(--ink);}
+.quiz-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px;}
+.quiz-no{display:inline-flex;align-items:center;font-family:var(--font-mono);font-size:10.5px;font-weight:800;letter-spacing:.04em;padding:2px 9px;border-radius:6px;background:var(--ink);color:var(--yellow);line-height:1.75;}
+.quiz-topic{font-size:11.5px;font-weight:600;letter-spacing:.04em;color:var(--muted);}
+.quiz-q{font-size:clamp(16.5px,1.65vw,19px);font-weight:800;line-height:1.72;letter-spacing:.002em;}
+.quiz-q code{white-space:nowrap;}
+.q-code{margin-top:10px;padding:11px 15px;border-radius:12px;background:#0c1a16;color:#eae3d3;font-family:var(--font-mono);font-size:12.4px;line-height:1.78;overflow-x:auto;white-space:pre;scrollbar-width:thin;}
+.quiz-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;}
+.option{display:flex;align-items:flex-start;gap:10px;text-align:left;padding:10px 12px;border:1.5px solid rgba(23,35,30,.22);border-radius:12px;background:var(--cream);font-size:13.5px;line-height:1.65;cursor:pointer;min-width:0;transition:background .18s ease,border-color .18s ease,transform .18s ease,opacity .2s ease,box-shadow .18s ease;}
+.option:hover:not(:disabled){border-color:var(--ink);background:var(--butter);transform:translateY(-1px);}
+.option:disabled{cursor:default;}
+.opt-key{flex:0 0 auto;display:grid;place-items:center;width:22px;height:22px;margin-top:1px;border-radius:6px;background:var(--ink);color:var(--cream);font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1;}
+.opt-text{flex:1;min-width:0;}
+.option.is-correct{border-color:var(--teal);background:var(--mint-light);box-shadow:inset 0 0 0 1px var(--teal);}
+.option.is-correct .opt-key{background:var(--teal);color:var(--cream);}
+.option.is-correct::after{content:"✓";flex:0 0 auto;margin-left:auto;font-weight:900;color:var(--teal);line-height:1.65;}
+.option.is-wrong{border-color:var(--coral-deep);background:var(--blush);box-shadow:inset 0 0 0 1px var(--coral-deep);}
+.option.is-wrong .opt-key{background:var(--coral-deep);color:var(--white);}
+.option.is-wrong::after{content:"✕";flex:0 0 auto;margin-left:auto;font-weight:900;color:var(--coral-deep);line-height:1.65;}
+.option.is-muted{opacity:.48;}
+.quiz-feedback{margin-top:12px;padding:12px 15px 13px;border:1px solid;border-radius:13px;font-size:13px;line-height:1.82;}
+.quiz-feedback.is-right{background:var(--mint-light);border-color:rgba(13,111,97,.36);}
+.quiz-feedback.is-wrong{background:#fdf0e8;border-color:rgba(168,59,39,.36);}
+.fb-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;font-size:12px;font-weight:700;color:var(--ink-2);}
+.fb-mark{display:inline-flex;align-items:center;padding:0 9px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.03em;line-height:1.8;color:var(--cream);background:var(--teal);white-space:nowrap;}
+.is-wrong .fb-mark{background:var(--coral-deep);}
+.fb-text{color:var(--ink-2);}
+.fb-text + .fb-text{margin-top:5px;}
+.fb-text strong{font-weight:800;color:var(--ink);}
+.quiz-result{display:flex;align-items:center;flex-wrap:wrap;gap:13px 20px;margin-top:16px;padding:17px 21px;border:1.5px solid var(--ink);border-radius:20px;background:var(--ink);color:var(--cream);box-shadow:5px 6px 0 var(--yellow);animation:riseIn .35s ease both;}
+.qr-score{display:flex;align-items:baseline;gap:4px;font-family:var(--font-mono);line-height:1;color:var(--yellow);}
+.qr-score b{font-size:42px;font-weight:800;letter-spacing:-.04em;}
+.qr-score small{font-size:14px;font-weight:600;color:rgba(251,247,236,.6);}
+.qr-copy{flex:1;min-width:190px;}
+.qr-copy strong{display:block;font-size:15px;font-weight:800;line-height:1.5;}
+.qr-copy p{margin-top:2px;font-size:12.6px;line-height:1.72;color:rgba(251,247,236,.72);}
+.btn-quiz-again{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 17px;border:1.5px solid var(--ink);border-radius:999px;background:var(--yellow);color:var(--ink);font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;line-height:1.5;box-shadow:3px 4px 0 var(--coral);transition:transform .2s ease,box-shadow .2s ease;}
+.btn-quiz-again:hover{transform:translate(-1px,-1px);box-shadow:4px 5px 0 var(--coral);}
+
+.takeaway{margin-top:36px;display:grid;grid-template-columns:minmax(0,1fr) 200px;border:1.5px solid var(--ink);border-radius:24px;background:var(--butter);box-shadow:var(--shadow-md);overflow:hidden;}
+.takeaway-main{padding:clamp(21px,3vw,31px) clamp(19px,2.8vw,32px);min-width:0;}
+.tk-kicker{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:#7c5a13;}
+.tk-kicker::before{content:"";width:18px;height:2px;border-radius:2px;background:var(--coral);}
+.takeaway h3{margin-top:7px;font-size:clamp(22px,2.5vw,30px);font-weight:850;line-height:1.36;letter-spacing:-.015em;}
+.takeaway-list{margin-top:10px;}
+.takeaway-list li{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px dashed rgba(23,35,30,.2);font-size:13.3px;line-height:1.8;color:var(--ink-2);}
+.tk-check{flex:0 0 auto;display:grid;place-items:center;width:18px;height:18px;margin-top:5px;border-radius:5px;background:var(--teal);color:var(--cream);font-size:10px;font-weight:800;line-height:1;box-shadow:1.5px 1.5px 0 var(--ink);}
+.takeaway-list b{font-weight:800;color:var(--ink);}
+.takeaway-list code{background:rgba(251,247,236,.72);color:var(--ink);font-size:.88em;}
+.takeaway-stub{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:22px 16px;border-left:2px dashed var(--ink);background:var(--ink);color:var(--cream);text-align:center;}
+.tk-stub-no{font-family:var(--font-mono);font-size:58px;font-weight:800;line-height:1;letter-spacing:-.04em;color:var(--yellow);}
+.tk-stub-en{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.12em;color:rgba(251,247,236,.68);}
+.tk-stub-rule{width:58%;height:1px;margin:8px 0;background:rgba(251,247,236,.22);}
+.tk-stub-note{font-size:12.5px;font-weight:700;line-height:1.65;color:var(--cream);}
+.tk-barcode{width:82%;height:22px;margin-top:9px;background:repeating-linear-gradient(90deg,var(--cream) 0 2px,transparent 2px 5px,var(--cream) 5px 6px,transparent 6px 9px);opacity:.8;}
+.tk-stub-pass{margin-top:8px;padding:2px 10px;border:1.5px solid var(--coral);border-radius:6px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:#ffb5a2;transform:rotate(-4deg);}
+.noscript-note{margin:0 0 16px;padding:11px 15px;border:1.5px dashed var(--coral-deep);border-radius:12px;background:#fdf2e8;font-size:12.5px;line-height:1.75;color:var(--ink-2);}
+
+/* ============================================================
+   10 · 页脚
+   ============================================================ */
+.site-footer{background:var(--ink);color:var(--cream);padding:27px 0 31px;}
+.footer-inner{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:14px 28px;}
+.footer-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:14px;letter-spacing:.03em;}
+.footer-brand i{display:block;width:9px;height:9px;border-radius:50%;background:var(--coral);}
+.footer-note{font-size:12px;font-weight:600;letter-spacing:.03em;color:rgba(251,247,236,.74);line-height:1.8;}
+.footer-small{max-width:640px;font-size:11.5px;line-height:1.8;color:rgba(251,247,236,.46);}
+.to-top{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid rgba(251,247,236,.32);border-radius:999px;font-size:11.5px;font-weight:600;text-decoration:none;color:var(--cream);white-space:nowrap;transition:background .2s,border-color .2s,color .2s;}
+.to-top:hover{background:var(--yellow);border-color:var(--yellow);color:var(--ink);}
+
+/* ============================================================
+   11 · 动效
+   ============================================================ */
+@keyframes dashFlow{to{stroke-dashoffset:-28;}}
+@keyframes ticketFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-5px);}}
+@keyframes liveCell{0%,100%{filter:drop-shadow(0 0 0 rgba(231,91,63,0));}50%{filter:drop-shadow(0 5px 9px rgba(231,91,63,.38));}}
+@keyframes popIn{0%{transform:scale(.86);opacity:.2;}60%{transform:scale(1.035);opacity:1;}100%{transform:scale(1);opacity:1;}}
+@keyframes freedShake{0%{transform:translateX(0);}25%{transform:translateX(-3px);}50%{transform:translateX(3px);}75%{transform:translateX(-2px);}100%{transform:translateX(0);}}
+@keyframes readPulse{0%{transform:scale(1);}42%{transform:scale(1.2);}100%{transform:scale(1);}}
+@keyframes riseIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+.heap-val{transform-origin:center;}
+
+/* ============================================================
+   12 · 响应式
+   ============================================================ */
+@media (max-width:1080px){
+  .header-tag{display:none;}
+}
+@media (max-width:980px){
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:30px;}
+  .hero-art{justify-self:center;max-width:520px;}
+  .rules{grid-template-columns:minmax(0,1fr);}
+  .rule-card{min-height:0;}
+  .rule-word{font-size:44px;}
+  .ana-grid{grid-template-columns:minmax(0,1fr);max-width:640px;margin-inline:auto;}
+  .eq-card{grid-template-columns:minmax(0,1fr);gap:9px;}
+  .eq-eq{width:100%;height:24px;font-size:30px;}
+  .new-actions{grid-template-columns:minmax(0,1fr);}
+  .example-grid{grid-template-columns:minmax(0,1fr);}
+  .example-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}
+  .mini-card--takeaway{grid-column:1/-1;}
+  .lab-grid{grid-template-columns:minmax(0,1fr);}
+  .lab-code-pane{border-right:0;border-bottom:1.5px solid var(--ink);}
+  .lab-shell{box-shadow:7px 8px 0 var(--yellow),0 24px 60px rgba(0,0,0,.3);}
+  .takeaway{grid-template-columns:minmax(0,1fr);}
+  .takeaway-stub{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px 16px;padding:15px 20px;border-left:0;border-top:2px dashed var(--ink);}
+  .tk-stub-no{font-size:34px;}
+  .tk-stub-rule,.tk-barcode{display:none;}
+  .tk-stub-note{font-size:12px;}
+  .tk-stub-pass{margin-top:0;}
+}
+@media (max-width:760px){
+  .nav-shell{flex-wrap:wrap;gap:0 14px;min-height:0;padding-top:9px;}
+  .brand{padding-bottom:7px;}
+  .header-tag{display:none;}
+  .chapter-nav{order:3;flex:0 0 100%;width:100%;margin-left:0;overflow-x:auto;justify-content:flex-start;gap:2px;padding:1px 0 8px;scrollbar-width:none;}
+  .chapter-nav::-webkit-scrollbar{display:none;}
+  .nav-link{flex:0 0 auto;padding:6px 10px;font-size:12.5px;}
+  .nav-num{font-size:9px;}
+  .hero{padding-top:32px;}
+  .hero-han{font-size:clamp(88px,22vw,136px);}
+  .example-head{align-items:flex-start;}
+  .next-card{grid-template-columns:minmax(0,1fr);}
+  .next-code{justify-self:start;white-space:normal;}
+}
+@media (max-width:680px){
+  .v-head{display:none;}
+  .v-row{display:block;padding:13px 14px 15px;}
+  .v-row + .v-row{border-top:1.5px solid var(--ink);}
+  .v-label{padding:0 0 7px;background:transparent;font-size:14px;}
+  .v-cell{display:block;border-left:0;border:1px solid rgba(23,35,30,.13);border-radius:11px;padding:9px 11px 10px;font-size:13px;}
+  .v-cell + .v-cell{margin-top:7px;}
+  .v-cell::before{content:attr(data-label);display:block;margin-bottom:2px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.06em;color:var(--teal-deep);}
+  .v-cell--heap::before{color:var(--coral-deep);}
+  .v-cell code{white-space:normal;}
+  .basics-notes{grid-template-columns:minmax(0,1fr);}
+  .quiz-options{grid-template-columns:minmax(0,1fr);}
+  .takeaway{box-shadow:5px 6px 0 var(--ink);}
+}
+@media (max-width:600px){
+  .wrap{width:calc(100% - 32px);}
+  .nav-shell{width:calc(100% - 28px);}
+  .hero{padding-top:28px;padding-bottom:52px;}
+  .hero-kicker{font-size:11.5px;padding:6px 11px 6px 9px;gap:6px;}
+  .hero-title{gap:12px;margin-top:14px;}
+  .hero-han{font-size:clamp(84px,25vw,128px);}
+  .hero-en{margin-bottom:10px;font-size:8.5px;gap:4px;}
+  .hero-en b{font-size:11px;}
+  .hero-sub{margin-top:8px;}
+  .hero-lead{margin-top:17px;font-size:15.5px;line-height:1.85;}
+  .hero-actions{margin-top:20px;gap:8px 14px;}
+  .btn{min-height:44px;padding:9px 16px;font-size:13.5px;}
+  .btn-quiet{min-height:44px;font-size:13.5px;}
+  .hero-meta{margin-top:19px;font-size:11.5px;gap:3px 0;}
+  .hero-meta span + span::before{margin:0 7px;}
+  .section{padding:56px 0;}
+  .section-head{margin-bottom:26px;}
+  .section-title{font-size:clamp(27px,7.6vw,36px);}
+  .section-lede{font-size:14.8px;line-height:1.85;}
+  .rule-card{padding:20px 19px 17px;border-radius:20px;}
+  .rule-word{font-size:40px;}
+  .ana-top{height:108px;padding:15px 19px;}
+  .ana-index{font-size:52px;}
+  .ana-icon{width:56px;height:56px;border-radius:15px;}
+  .ana-icon svg{width:33px;height:33px;}
+  .ana-body{padding:18px 19px 19px;}
+  .eq-side{padding:17px 18px 18px;border-radius:19px;}
+  .eq-code{font-size:28px;}
+  .new-actions li{padding:15px 15px;}
+  .example-side{display:flex;}
+  .example-head-note{font-size:12.4px;}
+  .code-window{border-radius:17px;box-shadow:5px 6px 0 var(--ink);}
+  .code{font-size:11.8px;line-height:1.85;}
+  .code-line .ln{flex-basis:36px;width:36px;padding-right:9px;font-size:10px;}
+  .code-line{padding-right:14px;}
+  .code-window-head{min-height:41px;padding:0 13px;gap:8px;}
+  .cw-file{font-size:10px;}
+  .mini-card{padding:13px 14px 14px;border-radius:16px;}
+  .next-card{padding:17px 16px;border-radius:18px;}
+  .next-code{font-size:12px;padding:12px 14px;box-shadow:3px 4px 0 var(--coral);}
+  .lab-section .section-head{margin-bottom:23px;}
+  .lab-shell{border-radius:20px;box-shadow:5px 6px 0 var(--yellow),0 20px 50px rgba(0,0,0,.3);}
+  .lab-chrome{min-height:42px;padding:0 12px;gap:8px;}
+  .lab-file{font-size:10.5px;}
+  .lab-run-tag{font-size:9px;gap:5px;}
+  .lab-code-head{padding:9px 12px 1px;font-size:9.5px;}
+  .code--lab{font-size:11.6px;line-height:1.9;}
+  .lab-code-foot{padding:9px 12px 11px;font-size:10px;}
+  .lab-right{padding:9px 9px 11px;gap:8px;}
+  .stage{grid-template-columns:minmax(0,1fr);gap:9px;padding:8px;border-radius:15px;}
+  .region{padding:8px 8px 7px;border-radius:12px;}
+  .region-head{gap:4px 6px;margin-bottom:7px;}
+  .region-head h3{font-size:15px;}
+  .region-rule{font-size:9px;}
+  .slot{min-height:30px;padding:3px 8px;}
+  .slot-var{font-size:12.5px;}
+  .slot-value{font-size:12.5px;}
+  .heap-cell{min-height:84px;}
+  .key-hint{display:none;}
+  .stage-top{font-size:9px;padding:0 2px;}
+  .lab-console{min-height:41px;padding:0 10px;}
+  .console-out{font-size:12px;gap:10px;}
+  .step-track{padding:2px 0 0;}
+  .step-dot{width:23px;height:23px;font-size:9px;}
+  .lab-narrative{min-height:0;gap:8px;padding:1px 1px 0;}
+  .narr-index{min-width:47px;font-size:8px;padding:2px 4px;}
+  .narr-text h3{font-size:14.5px;}
+  .narr-text p{font-size:12.2px;line-height:1.75;}
+  .lab-buttons{gap:6px;padding:0 1px 1px;}
+  .btn-lab{min-height:38px;padding:7px 12px;font-size:12px;}
+  .btn-lab--reset{padding:7px 10px;}
+  .quiz-status{padding:9px 11px;gap:7px 11px;border-radius:14px;}
+  .qs-item{font-size:11.5px;}
+  .qs-bar{min-width:70px;order:5;flex-basis:100%;}
+  .qs-reset{margin-left:auto;font-size:10.5px;}
+  .quiz-card{padding:17px 15px 16px;border-radius:19px;box-shadow:3px 4px 0 var(--ink);}
+  .quiz-card + .quiz-card{margin-top:13px;}
+  .quiz-q{font-size:16px;line-height:1.7;}
+  .q-code{font-size:11.3px;padding:9px 11px;margin-top:9px;}
+  .quiz-options{gap:7px;margin-top:11px;}
+  .option{padding:9px 10px;font-size:13px;gap:8px;}
+  .quiz-feedback{padding:11px 12px;font-size:12.5px;}
+  .quiz-result{padding:15px 16px;gap:11px 14px;border-radius:17px;box-shadow:4px 5px 0 var(--yellow);}
+  .qr-score b{font-size:36px;}
+  .qr-copy{min-width:150px;}
+  .takeaway-stub{padding:13px 14px;gap:7px 12px;}
+  .takeaway-list li{font-size:12.7px;line-height:1.78;gap:8px;padding:7px 0;}
+  .footer-inner{gap:11px 20px;}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important;}
+}
+
+/* ============================================================
+   13 · 正文写完后补齐的细节
+   ============================================================ */
+.lab-section .section-lede code{background:rgba(251,247,236,.13);color:var(--yellow);}
+.lab-code-foot code{background:rgba(251,247,236,.09);color:rgba(251,247,236,.86);font-family:var(--font-mono);font-size:.94em;padding:.04em .3em;border-radius:4px;white-space:nowrap;}
+.lab-footnote{margin-top:20px;font-size:12.5px;line-height:1.85;color:rgba(251,247,236,.56);}
+.lab-footnote code{font-family:var(--font-mono);color:rgba(251,247,236,.82);}
+.slot[data-state="dangling"]{border-color:rgba(168,59,39,.6);border-style:dashed;background:var(--blush);}
+.slot[data-state="dangling"] .slot-value{text-decoration:line-through;color:var(--coral-deep);}
+.option code{font-family:var(--font-mono);font-size:.88em;background:rgba(23,35,30,.07);padding:.05em .3em;border-radius:4px;white-space:nowrap;}
+.quiz-q code{font-size:.88em;}
+.takeaway{margin-bottom:6px;}
+.reveal{opacity:1;}
+</style>
+</head>
+<body id="top">
+<a class="skip-link" href="#main">跳过导航，直接看正文 ↓</a>
+<div class="scroll-progress" aria-hidden="true"><span id="progressBar"></span></div>
+
+<header class="site-header" id="siteHeader">
+  <div class="nav-shell">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">堆</span><span class="brand-text"><strong>内存四区</strong><small>零基础互动课 · 第 04 讲</small></span></a>
+    <span class="header-tag">HEAP AREA</span>
+    <nav class="chapter-nav" aria-label="本课章节">
+      <a class="nav-link" href="index.html">全部目录</a>
+      
+      <a class="nav-link" href="#basics"><span class="nav-num">01</span>先认门</a>
+      <a class="nav-link" href="#analogy"><span class="nav-num">02</span>打个比方</a>
+      <a class="nav-link" href="#new"><span class="nav-num">03</span>拆开 new</a>
+      <a class="nav-link" href="#lab"><span class="nav-num">04</span>亲手运转</a>
+      <a class="nav-link" href="#quiz"><span class="nav-num">05</span>小测</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ============================================================
+     HERO
+     ============================================================ -->
+<section class="hero" aria-labelledby="heroTitle">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="hero-kicker"><span class="kicker-pip" aria-hidden="true"></span>程序内存模型 · 内存四区<span class="kicker-slash" aria-hidden="true">/</span><span class="kicker-lesson">LESSON 04</span></p>
+      <h1 class="hero-title" id="heroTitle"><span class="hero-han">堆<em>区</em></span><span class="hero-en"><b>HEAP</b>AREA</span></h1>
+      <p class="hero-sub">这块内存，<span class="mark">归你管</span>。</p>
+      <p class="hero-lead">上节课的栈区，变量一出作用域就自动散场；堆区不一样——<strong>你写 <code>new</code>，它才开门；你叫它走，它才归还。</strong>这一节就干一件事：亲手在堆区划一格、存个 10，再把它还回去。</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#lab">直接动手玩 <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn-quiet" href="#basics">先花 3 分钟认认门 <span aria-hidden="true">↓</span></a>
+      </div>
+      <p class="hero-meta"><span>约 20 分钟</span><span>零基础友好</span><span>1 个可点实验室</span><span>5 道小测</span></p>
+    </div>
+
+    <div class="hero-art">
+      <svg class="hero-svg" viewBox="0 0 560 520" role="img" aria-label="插画：一座代表堆区的自助寄存柜，格子里放着数字 10，贴着地址 0x0011 的标签；一张写着 int* p 的寄存小票代表指针，小票上的地址指向那个格子">
+        <defs>
+          <marker id="heroArrowHead" viewBox="0 0 10 8" refX="8.4" refY="4" markerWidth="8" markerHeight="6.4" orient="auto-start-reverse"><path d="M0,0 L10,4 L0,8 Z" fill="#e75b3f"/></marker>
+        </defs>
+        <ellipse cx="302" cy="256" rx="246" ry="226" fill="#f6e7c8"/>
+        <ellipse cx="446" cy="398" rx="104" ry="86" fill="#f2c64e" opacity=".42"/>
+        <circle cx="102" cy="88" r="11" fill="#e75b3f" opacity=".82"/>
+        <path d="M 34 128 h 18 M 43 119 v 18" stroke="#0d6f61" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>
+        <path d="M 36 492 h 18 M 45 483 v 18" stroke="#e75b3f" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>
+        <text x="24" y="40" class="ha-side-note">堆区 · 归程序员管</text>
+
+        <!-- 寄存柜：堆区 -->
+        <rect x="296" y="42" width="252" height="368" rx="24" fill="#17231e" opacity=".92"/>
+        <rect x="284" y="30" width="252" height="368" rx="22" fill="#0d3d36" stroke="#17231e" stroke-width="2.6"/>
+        <text x="306" y="59" class="ha-cab-kicker">HEAP · 堆区</text>
+        <text x="306" y="94" class="ha-cab-title">自助寄存柜</text>
+        <text x="516" y="59" text-anchor="end" class="ha-cab-status">营业中</text>
+        <line x1="304" y1="112" x2="516" y2="112" stroke="rgba(251,247,236,.2)" stroke-width="1.2" stroke-dasharray="3 5"/>
+
+        <!-- 格子 0x0011：在用 -->
+        <g class="hero-live-cell">
+          <rect x="302" y="132" width="98" height="78" rx="12" fill="#fbf7ec" stroke="#17231e" stroke-width="2.2"/>
+          <text x="314" y="153" class="ha-addr" style="fill:#a83b27;font-size:9px;letter-spacing:.01em;">0x0011</text>
+          <rect x="369" y="141" width="22" height="15" rx="4" fill="#f2c64e" stroke="#17231e" stroke-width="1.3"/>
+          <text x="380" y="152.5" text-anchor="middle" class="ha-tag">在用</text>
+          <text x="351" y="198" text-anchor="middle" class="ha-val">10</text>
+        </g>
+        <!-- 其余空格子 -->
+        <rect x="416" y="132" width="98" height="78" rx="12" fill="rgba(251,247,236,.06)" stroke="rgba(251,247,236,.28)" stroke-width="1.5" stroke-dasharray="5 5"/>
+        <text x="426" y="153" class="ha-addr" style="fill:rgba(255,248,236,.45);">0x0012</text>
+        <text x="465" y="176" text-anchor="middle" style="fill:rgba(251,247,236,.34);font-size:11px;font-weight:600;letter-spacing:.1em;">空闲</text>
+        <rect x="302" y="226" width="98" height="78" rx="12" fill="rgba(251,247,236,.06)" stroke="rgba(251,247,236,.28)" stroke-width="1.5" stroke-dasharray="5 5"/>
+        <text x="314" y="247" class="ha-addr" style="fill:rgba(255,248,236,.45);">0x0013</text>
+        <text x="351" y="270" text-anchor="middle" style="fill:rgba(251,247,236,.34);font-size:11px;font-weight:600;letter-spacing:.1em;">空闲</text>
+        <rect x="416" y="226" width="98" height="78" rx="12" fill="rgba(251,247,236,.06)" stroke="rgba(251,247,236,.28)" stroke-width="1.5" stroke-dasharray="5 5"/>
+        <text x="426" y="247" class="ha-addr" style="fill:rgba(255,248,236,.45);">0x0014</text>
+        <text x="465" y="270" text-anchor="middle" style="fill:rgba(251,247,236,.34);font-size:11px;font-weight:600;letter-spacing:.1em;">空闲</text>
+        <text x="306" y="382" class="ha-cab-foot">有借有还 · 不还就一直占着</text>
+
+        <!-- 小票：指针 p -->
+        <g class="hero-ticket-g">
+          <g transform="rotate(-5 126 324)">
+            <rect x="51" y="248" width="172" height="172" rx="14" fill="#17231e" opacity=".16"/>
+            <rect x="41" y="238" width="172" height="172" rx="14" fill="#fbf7ec" stroke="#17231e" stroke-width="2.4"/>
+            <text x="60" y="262" class="ht-kick">HEAP TICKET</text>
+            <circle cx="190" cy="270" r="11" fill="#f2c64e" stroke="#17231e" stroke-width="1.5"/>
+            <text x="190" y="273.5" text-anchor="middle" style="font-family:var(--font-mono);font-size:9px;font-weight:800;fill:#17231e;">04</text>
+            <text x="60" y="294" class="ht-code">int* p</text>
+            <text x="60" y="314" class="ht-note">指针变量，住在栈上</text>
+            <line x1="60" y1="329" x2="196" y2="329" stroke="#17231e" stroke-width="1.2" stroke-dasharray="3 5" opacity=".38"/>
+            <text x="60" y="349" class="ht-note">里面存的是堆区地址</text>
+            <text x="60" y="393" class="ht-addr">0x0011</text>
+          </g>
+        </g>
+
+        <!-- 指针指向堆格 -->
+        <path d="M 222 300 C 254 286 262 198 293 176" fill="none" stroke="#fbf7ec" stroke-width="9" stroke-linecap="round" opacity=".9"/>
+        <path class="hero-arrow" d="M 222 300 C 254 286 262 198 293 176" fill="none" stroke="#e75b3f" stroke-width="3.4" stroke-linecap="round" marker-end="url(#heroArrowHead)"/>
+
+        <!-- 贴纸 -->
+        <g transform="rotate(7 286 112)">
+          <rect x="238" y="93" width="98" height="38" rx="19" fill="#f2c64e" stroke="#17231e" stroke-width="1.8"/>
+          <text x="287" y="118" text-anchor="middle" class="hs-sticker">别弄丢！</text>
+        </g>
+
+        <text x="534" y="508" text-anchor="end" class="ha-side-note">指针：存的是地址，不是值</text>
+      </svg>
+      <span class="arrow-label" style="left:45%;top:42%;" aria-hidden="true">存的是地址</span>
+    </div>
+  </div>
+</section>
+
+<main id="main">
+<!--@@CLOSE_MAIN_AT_END@@-->
+
+<!-- ============================================================
+     01 · 先认门
+     ============================================================ -->
+<section class="section" id="basics" aria-labelledby="basicsTitle">
+  <div class="wrap">
+    <header class="section-head reveal">
+      <p class="eyebrow"><span class="eyebrow-no">01</span><span class="eyebrow-label">先认门 · MEET THE HEAP</span></p>
+      <h2 class="section-title" id="basicsTitle">先把「堆区」这个名字，<br>和它的<span class="hl">脾气</span>对上号。</h2>
+      <p class="section-lede">程序跑起来时，系统会划分出几块内存。上节课逛过由编译器打理的<strong>栈区</strong>；今天要认识的，是另一块交到你手里的区域——<strong>堆区</strong>。三句话，先记住它。</p>
+    </header>
+
+    <div class="rules">
+      <article class="rule-card rule-card--mint reveal">
+        <div class="rule-top"><span class="rule-no">RULE · 01</span><span class="rule-tag">谁的地盘</span></div>
+        <p class="rule-word">new</p>
+        <h3>想用堆，先拿 new 来换</h3>
+        <p>程序运行起来后，系统会为它划出堆区。想在这里存数据？得由你亲自写 <code>new</code> 去<strong>申请一块内存，并顺手放个初值</strong>。它不是自动出现的。</p>
+        <p class="rule-foot"><b>heap</b> · 例：<code>new int(10);</code></p>
+      </article>
+      <article class="rule-card reveal">
+        <div class="rule-top"><span class="rule-no">RULE · 02</span><span class="rule-tag">谁来负责</span></div>
+        <p class="rule-word">delete</p>
+        <h3>想归还，也得你开口</h3>
+        <p>堆区的数据，<strong>由程序员分配，也由程序员释放</strong>。你忘了还，它就在那儿一直住着，直到整个程序结束；具体怎么 <code>delete</code>，下一讲细说，今天先带你亲手按一次。</p>
+        <p class="rule-foot"><b>lifetime</b> · 你不还，它不走</p>
+      </article>
+      <article class="rule-card rule-card--ink reveal">
+        <div class="rule-top"><span class="rule-no">RULE · 03</span><span class="rule-tag">别记反了</span></div>
+        <p class="rule-word">int* p</p>
+        <h3>栈上住指针，堆里住数据</h3>
+        <p><code>int* p = new int(10);</code> 里其实有两块内存：指针 <code>p</code> 自己是<strong>栈区的局部变量</strong>，堆区格子里放的才是 <strong>10</strong>。p 里存的，只是那格的地址。</p>
+        <p class="rule-foot"><b>0x0011</b> · 示意地址，不是真实编号</p>
+      </article>
+    </div>
+
+    <div class="versus-block">
+      <div class="subhead-row reveal">
+        <h3 class="subhead">一张表，把栈区和堆区摆在一起</h3>
+        <p class="subhead-note">沿着 <code>int* p = new int(10);</code> 看一遍</p>
+      </div>
+      <div class="versus reveal" role="table" aria-label="栈区与堆区对比">
+        <div class="v-row v-head" role="row">
+          <div class="v-th" role="columnheader" style="background:rgba(23,35,30,.035);">比一比</div>
+          <div class="v-th v-th--stack" role="columnheader"><span class="vth-en">STACK</span><span class="vth-name">栈区</span><span class="vth-desc">老师管</span></div>
+          <div class="v-th v-th--heap" role="columnheader"><span class="vth-en">HEAP</span><span class="vth-name">堆区</span><span class="vth-desc">你管</span></div>
+        </div>
+        <div class="v-row" role="row">
+          <div class="v-label" role="rowheader">打个比方</div>
+          <div class="v-cell v-cell--stack" role="cell" data-label="栈区">图书馆的<strong>临时自习座位</strong>：人走座空</div>
+          <div class="v-cell v-cell--heap" role="cell" data-label="堆区">车站的<strong>自助寄存柜</strong>：租了才用，退了才空</div>
+        </div>
+        <div class="v-row" role="row">
+          <div class="v-label" role="rowheader">怎么得到</div>
+          <div class="v-cell v-cell--stack" role="cell" data-label="栈区"><code>int a = 10;</code> 编译器自动安排</div>
+          <div class="v-cell v-cell--heap" role="cell" data-label="堆区"><code>new int(10)</code> 由你亲手申请</div>
+        </div>
+        <div class="v-row" role="row">
+          <div class="v-label" role="rowheader">谁住里面</div>
+          <div class="v-cell v-cell--stack" role="cell" data-label="栈区">局部变量 <code>a</code>、指针变量 <code>p</code></div>
+          <div class="v-cell v-cell--heap" role="cell" data-label="堆区"><code>new</code> 申请出来的数据，比如 10</div>
+        </div>
+        <div class="v-row" role="row">
+          <div class="v-label" role="rowheader">何时回收</div>
+          <div class="v-cell v-cell--stack" role="cell" data-label="栈区">出了作用域、函数一结束，<strong>自动销毁</strong></div>
+          <div class="v-cell v-cell--heap" role="cell" data-label="堆区">你不 <code>delete</code>，它<strong>一直活着</strong>；直到程序结束，系统兜底</div>
+        </div>
+        <div class="v-row" role="row">
+          <div class="v-label" role="rowheader">地址这回事</div>
+          <div class="v-cell v-cell--stack" role="cell" data-label="栈区">变量也有地址（<code>&amp;a</code>），但函数结束后<strong>不能再用</strong></div>
+          <div class="v-cell v-cell--heap" role="cell" data-label="堆区"><code>new</code> 返回堆区地址，例如 <code>0x0011</code>（示意）；释放前一直有效</div>
+        </div>
+      </div>
+      <div class="basics-notes">
+        <div class="note-tile reveal">
+          <span class="note-icon" aria-hidden="true">!</span>
+          <div><strong>一个反例：别把栈上的地址带出门</strong><p><code>int a = 10; return &amp;a;</code> —— 返回来的是栈变量的地址。函数一结束，a 就没了，main 里再拿这个地址去读，是非法操作。这是上节课的坑。</p></div>
+        </div>
+        <div class="note-tile reveal">
+          <span class="note-icon" aria-hidden="true">?</span>
+          <div><strong>那 new 出来的地址呢？</strong><p>同样是在函数里创建、把地址 return 出去，却完全合法：10 住在堆里，函数结束只收走栈上的指针 p，不动堆区。所以 main 还能顺着地址找到 10。</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ============================================================
+     02 · 三个生活类比
+     ============================================================ -->
+<section class="section analogies" id="analogy" aria-labelledby="analogyTitle">
+  <div class="wrap">
+    <header class="section-head reveal">
+      <p class="eyebrow"><span class="eyebrow-no">02</span><span class="eyebrow-label">打个比方 · THREE EVERYDAY PICTURES</span></p>
+      <h2 class="section-title" id="analogyTitle">先别背术语，<br>用三个<span class="hl">生活画面</span>把关系捋顺。</h2>
+      <p class="section-lede">「分配、释放、地址、解引用」听起来吓人，其实都是日常生活里见过的事。把这三幅画面记住，后面的代码就只是它们的翻译。</p>
+    </header>
+
+    <div class="ana-grid">
+      <article class="ana-card ana-card--stack reveal">
+        <div class="ana-top">
+          <span class="ana-index" aria-hidden="true">01</span>
+          <span class="ana-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><rect x="6" y="19" width="28" height="5" rx="2" fill="#0d6f61" stroke="#17231e" stroke-width="2"/><path d="M10 24v8M30 24v8" stroke="#17231e" stroke-width="2.4" stroke-linecap="round"/><rect x="11" y="8" width="18" height="9" rx="2" fill="#fbf7ec" stroke="#17231e" stroke-width="2"/><path d="M25 8v6" stroke="#e75b3f" stroke-width="2.2" stroke-linecap="round"/><path d="M14 13h6" stroke="#17231e" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </span>
+        </div>
+        <div class="ana-body">
+          <span class="ana-kicker">STACK · 座位的规矩</span>
+          <h3>图书馆的临时自习座位</h3>
+          <p>你坐下就能用，走的时候不用办任何手续，座位<strong>自动空出来</strong>给下一个人。栈区的变量就是这座位：编译器安排它坐下，也负责让它离开；可一旦你走出了自习区，再回头找这个座位，早就不是你的了。</p>
+          <p class="ana-map"><span class="map-tag">对应</span><span>人走座空 ＝ 出了作用域、函数结束，栈变量<strong>自动销毁</strong>。</span></p>
+        </div>
+      </article>
+
+      <article class="ana-card ana-card--heap reveal">
+        <div class="ana-top">
+          <span class="ana-index" aria-hidden="true">02</span>
+          <span class="ana-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><rect x="8" y="5" width="24" height="30" rx="4" fill="#fbf7ec" stroke="#17231e" stroke-width="2"/><path d="M20 5v30" stroke="#17231e" stroke-width="2"/><rect x="11" y="9" width="6" height="7" rx="1.5" fill="#f2c64e" stroke="#17231e" stroke-width="1.5"/><circle cx="17" cy="21" r="1.5" fill="#17231e"/><circle cx="23" cy="21" r="1.5" fill="#17231e"/><path d="M12 35v2M28 35v2" stroke="#17231e" stroke-width="2" stroke-linecap="round"/><path d="M13 12h2M23 11h4" stroke="#17231e" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </span>
+        </div>
+        <div class="ana-body">
+          <span class="ana-kicker">HEAP · 寄存柜的规矩</span>
+          <h3>车站的自助寄存柜</h3>
+          <p>一排柜子不会自己变出你的行李。你得投币、选柜、收好小票，才能把东西放进去；什么时候退租、什么时候取走，<strong>全凭你决定</strong>。你一直不办退租，柜子就<strong>一直替你占着</strong>——堆区的数据就是行李，<code>new</code> 就是投币开柜。</p>
+          <p class="ana-map"><span class="map-tag">对应</span><span>投币开柜 ＝ <code>new int(10)</code>；办退租 ＝ <code>delete</code>（下一讲细讲）。</span></p>
+        </div>
+      </article>
+
+      <article class="ana-card ana-card--pointer reveal">
+        <div class="ana-top">
+          <span class="ana-index" aria-hidden="true">03</span>
+          <span class="ana-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><rect x="4" y="12" width="29" height="19" rx="4" fill="#fbf7ec" stroke="#17231e" stroke-width="2"/><path d="M9 18h12M9 23h8" stroke="#17231e" stroke-width="2" stroke-linecap="round"/><path d="M27 11l7-6" stroke="#e75b3f" stroke-width="2.4" stroke-linecap="round"/><path d="M34 5v5M34 5h-5" stroke="#e75b3f" stroke-width="2.4" stroke-linecap="round"/><circle cx="17" cy="27" r="1.4" fill="#17231e"/><circle cx="23" cy="27" r="1.4" fill="#17231e"/></svg>
+          </span>
+        </div>
+        <div class="ana-body">
+          <span class="ana-kicker">POINTER · 小票的规矩</span>
+          <h3>写着柜号的寄存小票</h3>
+          <p>小票本身<strong>不是行李</strong>，它只是一张纸条，上面写着一个柜号。小票丢了，行李还在柜里，但你再也找不着；只要小票在手，照着柜号就能把行李取出来——这个「照号取物」的动作，就是解引用 <code>*p</code>。</p>
+          <p class="ana-map"><span class="map-tag">对应</span><span>小票上的柜号 ＝ 指针里存的地址；凭票取物 ＝ <code>*p</code> 拿到 10。</span></p>
+        </div>
+      </article>
+    </div>
+
+    <p class="mnemonic reveal"><span><b>座位</b>：人走座空　·　<b>柜子</b>：租了才用，退租才还　·　<b>小票</b>：只写柜号，不装行李</span></p>
+  </div>
+</section>
+
+<!-- ============================================================
+     03 · 拆开 new + 课堂原例
+     ============================================================ -->
+<section class="section" id="new" aria-labelledby="newTitle">
+  <div class="wrap">
+    <header class="section-head reveal">
+      <p class="eyebrow"><span class="eyebrow-no">03</span><span class="eyebrow-label">拆开 new · ANATOMY OF A LINE</span></p>
+      <h2 class="section-title" id="newTitle">一行 <code style="font-family:var(--font-mono);font-size:.9em;color:var(--coral-deep);">new</code>，<br>其实做了<span class="hl">三件事</span>。</h2>
+      <p class="section-lede">看清这一行，堆区就通了一半：<strong><code>int* p = new int(10);</code></strong> 不是「创建一个变量 10」这么简单，它同时动了两块内存。</p>
+    </header>
+
+    <div class="eq-card reveal">
+      <div class="eq-side eq-side--stack">
+        <span class="eq-kicker">STACK SIDE · 栈区那格</span>
+        <p class="eq-code">int* p</p>
+        <p>栈上的一个<strong>指针变量</strong>，里面存着 <code>0x0011</code>。它自己也会在 main 结束时被栈区收走。</p>
+      </div>
+      <div class="eq-eq" aria-hidden="true">=</div>
+      <div class="eq-side eq-side--heap">
+        <span class="eq-kicker">HEAP SIDE · 堆区那格</span>
+        <p class="eq-code">new int(10)</p>
+        <p>在堆区划出一格、放进初值 <code>10</code>，再把这一格的地址 <code>0x0011</code> 交回来，刚好存进左边的 p。</p>
+      </div>
+    </div>
+
+    <ol class="new-actions">
+      <li class="reveal">
+        <span class="na-no" aria-hidden="true">01</span>
+        <div><h3>划格子</h3><p>向堆区申请一块刚好能放下一个 <code>int</code> 的空间。</p><span class="na-meta">new int(10) → 地址 0x0011</span></div>
+      </li>
+      <li class="reveal">
+        <span class="na-no" aria-hidden="true">02</span>
+        <div><h3>放初值</h3><p>把 10 放进这一格。格子有了自己的门牌号 <code>0x0011</code>。</p><span class="na-meta">这格里的内容 ＝ 10</span></div>
+      </li>
+      <li class="reveal">
+        <span class="na-no" aria-hidden="true">03</span>
+        <div><h3>把门牌号交给你</h3><p><code>new</code> 返回的是<strong>地址</strong>，不是 10 本身。用指针 <code>p</code> 接住，才能顺藤摸瓜找到 10。</p><span class="na-meta">p 存 0x0011，*p 才是 10</span></div>
+      </li>
+    </ol>
+
+    <div class="example-wrap">
+      <div class="example-head reveal">
+        <div>
+          <p class="mini-kicker">CLASSROOM CODE · 课堂原例</p>
+          <h3>只要不释放，同一个 10 能一直读下去</h3>
+        </div>
+        <p class="example-head-note">核心代码按课堂原例整理，补充了帮助理解的行内注释；<code>0x0011</code> 是为讲解标的示意地址，不是程序真实输出。</p>
+      </div>
+
+      <div class="example-grid">
+        <div class="code-window reveal">
+          <div class="code-window-head">
+            <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="cw-file">textbook_demo.cpp</span>
+            <span class="cw-lang">C++</span>
+          </div>
+<pre class="code" tabindex="0" aria-label="课堂原例代码：func 用 new 在堆区创建一个 int 并返回它的地址；main 中连续四次输出解引用后的值，全部是 10"><code><span class="code-line"><span class="ln">1</span><span class="lc"><span class="tok-pre">#include &lt;iostream&gt;</span></span></span>
+<span class="code-line"><span class="ln">2</span><span class="lc"><span class="tok-kw">using</span> <span class="tok-kw">namespace</span> <span class="tok-ns">std</span><span class="tok-punc">;</span></span></span>
+<span class="code-line"><span class="ln">3</span><span class="lc"> </span></span>
+<span class="code-line"><span class="ln">4</span><span class="lc"><span class="tok-type">int</span><span class="tok-op">*</span> <span class="tok-fn">func</span><span class="tok-punc">()</span></span></span>
+<span class="code-line"><span class="ln">5</span><span class="lc"><span class="tok-punc">{</span></span></span>
+<span class="code-line"><span class="ln">6</span><span class="lc">    <span class="tok-type">int</span><span class="tok-op">*</span> <span class="tok-var">p</span> <span class="tok-op">=</span> <span class="tok-kw">new</span> <span class="tok-type">int</span><span class="tok-punc">(</span><span class="tok-num">10</span><span class="tok-punc">);</span>  <span class="tok-com">// 堆区划格子，放进 10</span></span></span>
+<span class="code-line"><span class="ln">7</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-var">p</span><span class="tok-punc">;</span>               <span class="tok-com">// 交回地址，不是 10</span></span></span>
+<span class="code-line"><span class="ln">8</span><span class="lc"><span class="tok-punc">}</span></span></span>
+<span class="code-line"><span class="ln">9</span><span class="lc"> </span></span>
+<span class="code-line"><span class="ln">10</span><span class="lc"><span class="tok-type">int</span> <span class="tok-fn">main</span><span class="tok-punc">()</span></span></span>
+<span class="code-line"><span class="ln">11</span><span class="lc"><span class="tok-punc">{</span></span></span>
+<span class="code-line"><span class="ln">12</span><span class="lc">    <span class="tok-type">int</span><span class="tok-op">*</span> <span class="tok-var">p</span> <span class="tok-op">=</span> <span class="tok-fn">func</span><span class="tok-punc">();</span></span></span>
+<span class="code-line"><span class="ln">13</span><span class="lc"> </span></span>
+<span class="code-line"><span class="ln">14</span><span class="lc">    <span class="tok-fn">cout</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-op">*</span><span class="tok-var">p</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-fn">endl</span><span class="tok-punc">;</span>  <span class="tok-com">// 10</span></span></span>
+<span class="code-line"><span class="ln">15</span><span class="lc">    <span class="tok-fn">cout</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-op">*</span><span class="tok-var">p</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-fn">endl</span><span class="tok-punc">;</span>  <span class="tok-com">// 10</span></span></span>
+<span class="code-line"><span class="ln">16</span><span class="lc">    <span class="tok-fn">cout</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-op">*</span><span class="tok-var">p</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-fn">endl</span><span class="tok-punc">;</span>  <span class="tok-com">// 10</span></span></span>
+<span class="code-line"><span class="ln">17</span><span class="lc">    <span class="tok-fn">cout</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-op">*</span><span class="tok-var">p</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-fn">endl</span><span class="tok-punc">;</span>  <span class="tok-com">// 10</span></span></span>
+<span class="code-line"><span class="ln">18</span><span class="lc"> </span></span>
+<span class="code-line"><span class="ln">19</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-num">0</span><span class="tok-punc">;</span></span></span>
+<span class="code-line"><span class="ln">20</span><span class="lc"><span class="tok-punc">}</span></span></span></code></pre>
+          <div class="code-foot"><span>g++ 16.2 · 实跑输出</span><span class="ok">● 10　10　10　10</span></div>
+        </div>
+
+        <aside class="example-side" aria-label="原例解读与提醒">
+          <div class="mini-card mini-card--output reveal">
+            <div class="mini-card-head"><span>实跑输出</span><span class="mini-tag mini-tag--ok">4 次全是 10</span></div>
+            <div class="out-chips" role="img" aria-label="输出四次：10、10、10、10"><span>10</span><span>10</span><span>10</span><span>10</span></div>
+            <p>没有 <code>delete</code>，堆区那格就一直替 <code>*p</code> 留着 <strong>10</strong>。函数早结束了，它还在。</p>
+          </div>
+
+          <div class="mini-card reveal">
+            <div class="mini-card-head"><span>对照：如果 10 住在栈上</span><span class="mini-tag mini-tag--warn">别这么写</span></div>
+            <pre class="mini-code"><code><span class="tok-type">int</span><span class="tok-op">*</span> <span class="tok-var">func</span><span class="tok-punc">()</span>
+<span class="tok-punc">{</span>
+    <span class="tok-type">int</span> <span class="tok-var">a</span> <span class="tok-op">=</span> <span class="tok-num">10</span><span class="tok-punc">;</span>
+    <span class="tok-kw">return</span> <span class="tok-op">&amp;</span><span class="tok-var">a</span><span class="tok-punc">;</span>
+<span class="tok-punc">}</span></code></pre>
+            <p>函数一结束，<code>a</code> 的格子就被栈区收回；返回来的是一个<strong>「过期门牌号」</strong>，再读它就是非法操作。</p>
+          </div>
+
+          <div class="mini-card mini-card--takeaway reveal">
+            <div class="mini-card-head"><span>这一段，记住三句</span><span class="mini-tag">老师小结</span></div>
+            <ul>
+              <li><b>①</b><span><code>new</code> 在堆区<strong>创建数据</strong>，它不会随函数结束而消失。</span></li>
+              <li><b>②</b><span><code>new</code> 交回来的是<strong>地址</strong>，不是 10 本身；用指针 <code>p</code> 接住它。</span></li>
+              <li><b>③</b><span>程序员管理它的<strong>开辟和释放</strong>：只借不还，程序运行期间它就一直在。</span></li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+
+      <div class="next-card reveal">
+        <div class="next-copy">
+          <span class="next-pill">下一讲预告 · DELETE</span>
+          <h3>借了不还，迟早要还</h3>
+          <p>这节课的代码没写 <code>delete</code>，10 才一直活着。真实项目里可别忘记还：用 <code>delete p;</code> 把这一格归还给堆区，下一讲会详细拆。下面的实验室，已经提前给你留好了这一步——亲手按一次，看看格子是怎么空的。</p>
+        </div>
+        <pre class="next-code"><code><span class="tok-kw">delete</span> p<span class="tok-punc">;</span>  <span class="tok-com">// 归还堆区格子</span></code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ============================================================
+     04 · 步进实验室
+     ============================================================ -->
+<section class="section lab-section" id="lab" aria-labelledby="labTitle">
+  <div class="wrap">
+    <header class="section-head">
+      <p class="eyebrow"><span class="eyebrow-no">04</span><span class="eyebrow-label">亲手运转 · STEP-BY-STEP HEAP LAB</span></p>
+      <h2 class="section-title" id="labTitle">按十次「下一步」，<br>把堆区的<span class="hl">生死</span>看明白。</h2>
+      <p class="section-lede">左边是会动的代码，右边是内存现场。<strong>每按一次「下一步」，只发生一件事</strong>：格子亮起、指针连上、值被读出、格子归还……十步走完，你就亲手看完了它的一生。</p>
+    </header>
+
+    <div class="lab-shell" id="labShell" tabindex="0" role="group" aria-label="堆区与栈区步进实验室，可用左右方向键切换步骤">
+      <div class="lab-chrome">
+        <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="lab-file">heap_lab.cpp</span>
+        <span class="lab-run-tag"><i aria-hidden="true"></i>10 步 · 跟着走</span>
+      </div>
+      <div class="lab-grid">
+        <div class="lab-code-pane">
+          <div class="lab-code-head"><span>CODE · 跟着步骤看代码</span><span class="active-file" id="labFileTag">main() · 准备调用</span></div>
+          <pre class="code code--lab" id="labCode" tabindex="0" aria-label="实验室代码清单，共 21 行，当前执行行会高亮"></pre>
+          <div class="lab-code-foot"><b>实验版说明</b>　在课堂原例上做了几处改动：加 <code>int a = 10;</code> 做栈区对照，把四次输出精简成两次，并提前放入下一讲要学的 <code>delete p;</code>。</div>
+        </div>
+
+        <div class="lab-right">
+          <div class="stage-top">
+            <span class="stage-top-label">MEMORY · 内存现场</span>
+            <span class="key-hint"><kbd>←</kbd><kbd>→</kbd> 也能翻步</span>
+            <span class="step-count" id="stepCount">STEP <b>01</b> / 10</span>
+          </div>
+
+          <div class="stage" id="stage">
+            <svg class="stage-arrow" id="arrowSvg" aria-hidden="true" focusable="false">
+              <defs>
+                <marker id="ptrHead" viewBox="0 0 10 8" refX="8.4" refY="4" markerWidth="11" markerHeight="8.8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,4 L0,8 Z" fill="#e75b3f"/></marker>
+                <marker id="ptrHeadGhost" viewBox="0 0 10 8" refX="8.4" refY="4" markerWidth="11" markerHeight="8.8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,4 L0,8 Z" fill="#8a5a4a"/></marker>
+              </defs>
+              <path class="arrow-halo" id="arrowHalo" d=""/>
+              <path class="arrow-line" id="arrowLine" d=""/>
+            </svg>
+            <span class="arrow-label" id="arrowLabel" hidden>悬空指针</span>
+
+            <div class="region region--stack">
+              <div class="region-head">
+                <span class="region-badge">STACK</span><h3>栈区</h3><span class="region-rule">编译器自动回收</span>
+              </div>
+              <div class="frames">
+                <div class="frame frame--main" id="frameMain">
+                  <div class="frame-head"><span class="frame-name">main()</span><span class="frame-role">局部变量 p</span><span class="frame-stamp">自动回收</span></div>
+                  <div class="slots">
+                    <div class="slot slot--ptr" id="slotP" data-state="unborn">
+                      <span class="slot-name"><span class="slot-var">p</span><span class="slot-type">int*</span></span>
+                      <span class="slot-value" id="valP">?</span>
+                      <span class="slot-port" aria-hidden="true"></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="frame frame--func" id="frameFunc" hidden>
+                  <div class="frame-head"><span class="frame-name">func()</span><span class="frame-role">函数栈帧</span><span class="frame-return" id="funcReturn">return 0x0011</span><span class="frame-stamp">栈帧自动回收</span></div>
+                  <div class="slots">
+                    <div class="slot slot--int" id="slotA" data-state="unborn">
+                      <span class="slot-name"><span class="slot-var">a</span><span class="slot-type">int</span></span>
+                      <span class="slot-value" id="valA">10</span>
+                    </div>
+                    <div class="slot slot--ptr" id="slotFuncP" data-state="unborn">
+                      <span class="slot-name"><span class="slot-var">p</span><span class="slot-type">int*</span></span>
+                      <span class="slot-value" id="valFuncP">?</span>
+                      <span class="slot-port" aria-hidden="true"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="region-foot"><span class="region-foot-mark" aria-hidden="true">↳</span><span>函数结束，栈帧整体销毁——不用你操心</span></div>
+            </div>
+
+            <div class="region region--heap">
+              <div class="region-head">
+                <span class="region-badge">HEAP</span><h3>堆区</h3><span class="region-rule">new 申请 · delete 归还</span>
+              </div>
+              <div class="heap-grid">
+                <div class="heap-cell heap-cell--main" id="heapCell" data-state="free">
+                  <div class="heap-cell-top"><span class="heap-addr">0x0011</span><span class="heap-stamp" id="heapStamp">占用</span></div>
+                  <div class="heap-body"><span class="heap-val" id="heapVal">10</span><span class="heap-empty" id="heapEmpty">空闲 · 未申请</span></div>
+                </div>
+                <div class="heap-cell heap-cell--ghost" aria-hidden="true"><span class="ghost-mark">＋ 空闲</span></div>
+                <div class="heap-cell heap-cell--ghost" aria-hidden="true"><span class="ghost-mark">＋ 空闲</span></div>
+                <div class="heap-cell heap-cell--ghost" aria-hidden="true"><span class="ghost-mark">＋ 空闲</span></div>
+              </div>
+              <div class="region-foot"><span class="region-foot-mark" aria-hidden="true">↳</span><span id="heapFoot">还没 new：堆里没有你的格子</span></div>
+            </div>
+          </div>
+
+          <div class="lab-console" aria-live="polite" aria-atomic="true">
+            <span class="console-label">程序输出</span>
+            <div class="console-out" id="consoleOut"><span class="console-empty">还没有输出。走到读 *p 的那一步试试。</span></div>
+          </div>
+
+          <div class="step-track" id="stepTrack" role="group" aria-label="跳到指定步骤"></div>
+
+          <div class="lab-narrative" aria-live="polite" aria-atomic="true">
+            <span class="narr-index" id="stepTag">STEP 01</span>
+            <div class="narr-text">
+              <h3 id="stepTitle">两个区域，两套规矩</h3>
+              <p id="stepDesc">main 里这行代码马上要执行：先调用 func()，拿到返回值再存进 p。此刻栈上只有 main 的栈帧，堆区还空着。</p>
+            </div>
+          </div>
+
+          <div class="lab-buttons">
+            <button type="button" class="btn-lab btn-lab--reset" id="btnReset" aria-label="重置实验，回到第一步">↺ 重置</button>
+            <button type="button" class="btn-lab" id="btnPrev" aria-label="上一步">← 上一步</button>
+            <button type="button" class="btn-lab btn-lab--next" id="btnNext" aria-label="下一步">下一步 →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="lab-footnote">说明：代码里的 <code>0x0011</code> 是为讲解标的示意地址；真实程序每次运行时打印出来的地址由系统决定，但「new 返回地址、指针接住、delete 归还」这套规矩不变。</p>
+  </div>
+</section>
+<!-- ============================================================
+     05 · 小测
+     ============================================================ -->
+<section class="section" id="quiz" aria-labelledby="quizTitle">
+  <div class="wrap quiz-wrap">
+    <header class="section-head reveal">
+      <p class="eyebrow"><span class="eyebrow-no">05</span><span class="eyebrow-label">小测 · CHECK YOURSELF</span></p>
+      <h2 class="section-title" id="quizTitle">五道题，看看<span class="hl">小票</span>在你手里吗。</h2>
+      <p class="section-lede">选完立刻告诉你为什么：选对了是巩固，选错了正好把坑填上。五题都做完，下面会出一张通关小票。</p>
+    </header>
+
+    <div class="quiz-status reveal" aria-label="答题进度">
+      <span class="qs-item">已答 <b id="quizDone">0</b> / 5</span>
+      <span class="qs-item">答对 <b id="quizRight">0</b></span>
+      <span class="qs-bar" aria-hidden="true"><i id="quizBar"></i></span>
+      <button type="button" class="qs-reset" data-quiz-again>↺ 重新做</button>
+    </div>
+
+    <article class="quiz-card reveal" data-q="0">
+      <div class="quiz-top"><span class="quiz-no">Q1</span><span class="quiz-topic">堆区的规矩</span></div>
+      <h3 class="quiz-q">关于堆区的内存，下面哪个说法是对的？</h3>
+      <div class="quiz-options" role="group" aria-label="第 1 题选项">
+        <button type="button" class="option" data-opt="0"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">由编译器自动分配，出了作用域自动释放</span></button>
+        <button type="button" class="option" data-opt="1"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">由程序员用 <code>new</code> 申请，也要由程序员释放</span></button>
+        <button type="button" class="option" data-opt="2"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">只要函数一结束，堆区里的数据就会被自动回收</span></button>
+        <button type="button" class="option" data-opt="3"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">堆区不用申请，随时可以读写，空间无限大</span></button>
+      </div>
+      <div class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+    </article>
+
+    <article class="quiz-card reveal" data-q="1">
+      <div class="quiz-top"><span class="quiz-no">Q2</span><span class="quiz-topic">函数返回地址</span></div>
+      <h3 class="quiz-q">下面这个函数返回后，在 <code>main</code> 里使用 <code>*p</code> 会怎样？</h3>
+      <pre class="q-code" tabindex="0" aria-label="代码：int* func() 中定义 int a = 10; 然后 return &a;"><code><span class="tok-type">int</span><span class="tok-op">*</span> <span class="tok-fn">func</span><span class="tok-punc">()</span>
+<span class="tok-punc">{</span>
+    <span class="tok-type">int</span> <span class="tok-var">a</span> <span class="tok-op">=</span> <span class="tok-num">10</span><span class="tok-punc">;</span>
+    <span class="tok-kw">return</span> <span class="tok-op">&amp;</span><span class="tok-var">a</span><span class="tok-punc">;</span>
+<span class="tok-punc">}</span></code></pre>
+      <div class="quiz-options" role="group" aria-label="第 2 题选项">
+        <button type="button" class="option" data-opt="0"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">正常输出 10，因为 10 还在内存里</span></button>
+        <button type="button" class="option" data-opt="1"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">编译一定失败，因为 C++ 不允许返回地址</span></button>
+        <button type="button" class="option" data-opt="2"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">非法操作：a 已随栈帧销毁，p 成了悬空指针</span></button>
+        <button type="button" class="option" data-opt="3"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">稳定输出 0，因为栈区变量结束时会自动清零</span></button>
+      </div>
+      <div class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+    </article>
+
+    <article class="quiz-card reveal" data-q="2">
+      <div class="quiz-top"><span class="quiz-no">Q3</span><span class="quiz-topic">拆开 new</span></div>
+      <h3 class="quiz-q">关于 <code>int* p = new int(10);</code>，下面理解正确的是？</h3>
+      <div class="quiz-options" role="group" aria-label="第 3 题选项">
+        <button type="button" class="option" data-opt="0"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text"><code>p</code> 里存着整数 10，<code>new</code> 只是换了个写法</span></button>
+        <button type="button" class="option" data-opt="1"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text"><code>new</code> 返回堆区的地址，<code>p</code> 存这个地址；10 住在 <code>p</code> 指向的堆区格子里</span></button>
+        <button type="button" class="option" data-opt="2"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text"><code>p</code> 住在堆区，10 住在栈区，两者互相指向</span></button>
+        <button type="button" class="option" data-opt="3"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text"><code>new</code> 返回 10 的一份副本，<code>delete</code> 时归还这个副本</span></button>
+      </div>
+      <div class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+    </article>
+
+    <article class="quiz-card reveal" data-q="3">
+      <div class="quiz-top"><span class="quiz-no">Q4</span><span class="quiz-topic">生命周期</span></div>
+      <h3 class="quiz-q">课堂原例里，<code>func()</code> 早已结束，<code>main</code> 连续四次 <code>cout &lt;&lt; *p</code> 都输出 10。最根本的原因是？</h3>
+      <div class="quiz-options" role="group" aria-label="第 4 题选项">
+        <button type="button" class="option" data-opt="0"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text"><code>cout</code> 会缓存上一次的结果</span></button>
+        <button type="button" class="option" data-opt="1"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text"><code>p</code> 是全局变量，所以一直活着</span></button>
+        <button type="button" class="option" data-opt="2"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">没写 <code>delete</code>，堆区那格和 10 一直活着，<code>p</code> 还存着它的地址</span></button>
+        <button type="button" class="option" data-opt="3"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">每次 <code>cout</code> 都自动重新调用了一次 <code>func()</code></span></button>
+      </div>
+      <div class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+    </article>
+
+    <article class="quiz-card reveal" data-q="4">
+      <div class="quiz-top"><span class="quiz-no">Q5</span><span class="quiz-topic">栈与堆对照</span></div>
+      <h3 class="quiz-q">学完这一节，下面哪句话最准确？</h3>
+      <div class="quiz-options" role="group" aria-label="第 5 题选项">
+        <button type="button" class="option" data-opt="0"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">栈区和堆区都由编译器自动管理，只是名字不同</span></button>
+        <button type="button" class="option" data-opt="1"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">栈区变量的生死由编译器管；堆区数据的生死由程序员用 <code>new</code> / <code>delete</code> 管</span></button>
+        <button type="button" class="option" data-opt="2"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">只要把变量定义得足够大，它就自动住到堆区</span></button>
+        <button type="button" class="option" data-opt="3"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">指针本身住在堆区，所以函数结束它也不会消失</span></button>
+      </div>
+      <div class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+    </article>
+
+    <div class="quiz-result" id="quizResult" hidden aria-live="polite">
+      <div class="qr-score"><b id="qrNum">0</b><small>/ 5</small></div>
+      <div class="qr-copy"><strong id="qrTitle"></strong><p id="qrMsg"></p></div>
+      <button type="button" class="btn-quiz-again" data-quiz-again>↺ 再练一遍</button>
+    </div>
+
+    <section class="takeaway reveal" id="takeaway" aria-labelledby="takeawayTitle">
+      <div class="takeaway-main">
+        <span class="tk-kicker">TAKEAWAY · 这一节带走什么</span>
+        <h3 id="takeawayTitle">走之前，把这几句话折好<br>放进兜里。</h3>
+        <ul class="takeaway-list">
+          <li><span class="tk-check" aria-hidden="true">✓</span><span><b>堆区谁管？</b>程序员分配、程序员释放；你不还，它就一直占着，直到程序结束由系统兜底。</span></li>
+          <li><span class="tk-check" aria-hidden="true">✓</span><span><b>怎么申请？</b><code>new int(10)</code>：划一格、放初值 10、返回这一格的<strong>地址</strong>。</span></li>
+          <li><span class="tk-check" aria-hidden="true">✓</span><span><b>地址住哪？</b><code>int* p = new int(10);</code> —— p 是栈上的指针变量，存着堆区的地址；<code>*p</code> 才是 10。</span></li>
+          <li><span class="tk-check" aria-hidden="true">✓</span><span><b>怎么归还？</b><code>delete p;</code> 把格子还给堆区；归还后 p 还写着旧地址，别再解引用——下一讲细说。</span></li>
+          <li><span class="tk-check" aria-hidden="true">✓</span><span><b>为什么四次都打印 10？</b>没释放，堆区的 10 一直都在；栈区的 a 却会在函数结束时自动销毁。</span></li>
+        </ul>
+      </div>
+      <div class="takeaway-stub" aria-hidden="true">
+        <span class="tk-stub-no">04</span>
+        <span class="tk-stub-en">HEAP · PASS</span>
+        <span class="tk-stub-rule"></span>
+        <span class="tk-stub-note">有借有还<br>再借不难</span>
+        <span class="tk-barcode"></span>
+        <span class="tk-stub-pass">本讲通关</span>
+      </div>
+    </section>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <div class="footer-brand"><i aria-hidden="true"></i>内存四区 · 第 04 讲 · 堆区</div>
+      <p class="footer-small" style="margin-top:10px;">内容整理自黑马程序员《C++ 教程从 0 到 1 入门编程》第 04 节「程序的内存模型 · 堆区」，转写稿的同音错字已按上下文修正；示例代码经 g++ 实跑验证。插图、类比与交互为学习整理时重新设计，单文件离线可用。</p>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:9px;">
+      <span class="footer-note">我的学习整理 · 仅用于个人复习</span>
+      <a class="to-top" href="#top">回到开头 ↑</a>
+    </div>
+  </div>
+</footer>
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- 小工具 ---------- */
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  var reflow = function (el) { return el ? el.offsetWidth : 0; };
+
+  var header = $('#siteHeader');
+  var progressBar = $('#progressBar');
+  var navLinks = $$('.nav-link');
+  var sections = ['basics', 'analogy', 'new', 'lab', 'quiz']
+    .map(function (id) { return document.getElementById(id); })
+    .filter(Boolean);
+
+  /* ============================================================
+     00 · 页头、阅读进度与章节导航
+     ============================================================ */
+  function syncHeaderHeight() {
+    if (header) document.documentElement.style.setProperty('--header-h', header.offsetHeight + 'px');
+  }
+
+  function updateScrollUI() {
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - window.innerHeight;
+    var pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
+    if (progressBar) progressBar.style.width = pct.toFixed(2) + '%';
+    var headerH = header ? header.offsetHeight : 68;
+    var line = window.scrollY + headerH + 140;
+    var currentId = '';
+    sections.forEach(function (sec) { if (sec.offsetTop <= line) currentId = sec.id; });
+    navLinks.forEach(function (link) {
+      var on = link.getAttribute('href') === '#' + currentId;
+      link.classList.toggle('is-active', on);
+      if (on) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current');
+    });
+  }
+
+  var scrollTicking = false;
+  window.addEventListener('scroll', function () {
+    if (scrollTicking) return;
+    scrollTicking = true;
+    requestAnimationFrame(function () { scrollTicking = false; updateScrollUI(); });
+  }, { passive: true });
+
+  /* ============================================================
+     04 · 十步实验室：栈区 vs 堆区
+     ============================================================ */
+  function initLab() {
+    var labShell = $('#labShell');
+    if (!labShell) return;
+
+    var labCode = $('#labCode');
+    var labFileTag = $('#labFileTag');
+    var stepCount = $('#stepCount');
+    var stepTrack = $('#stepTrack');
+    var stepTag = $('#stepTag');
+    var stepTitle = $('#stepTitle');
+    var stepDesc = $('#stepDesc');
+    var frameMain = $('#frameMain');
+    var frameFunc = $('#frameFunc');
+    var funcReturn = $('#funcReturn');
+    var slotA = $('#slotA');
+    var slotFuncP = $('#slotFuncP');
+    var slotP = $('#slotP');
+    var valA = $('#valA');
+    var valFuncP = $('#valFuncP');
+    var valP = $('#valP');
+    var heapCell = $('#heapCell');
+    var heapStamp = $('#heapStamp');
+    var heapEmpty = $('#heapEmpty');
+    var heapVal = $('#heapVal');
+    var heapFoot = $('#heapFoot');
+    var consoleOut = $('#consoleOut');
+    var arrowSvg = $('#arrowSvg');
+    var arrowHalo = $('#arrowHalo');
+    var arrowLine = $('#arrowLine');
+    var arrowLabel = $('#arrowLabel');
+    var stage = $('#stage');
+    var btnReset = $('#btnReset');
+    var btnPrev = $('#btnPrev');
+    var btnNext = $('#btnNext');
+
+    /* 21 行实验代码（在课堂原例基础上加了 int a = 10; 与 delete p;） */
+    var CODE_LINES = [
+      '<span class="tok-pre">#include &lt;iostream&gt;</span>',
+      '<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> <span class="tok-ns">std</span><span class="tok-punc">;</span>',
+      '',
+      '<span class="tok-type">int</span><span class="tok-op">*</span> <span class="tok-fn">func</span><span class="tok-punc">()</span>',
+      '<span class="tok-punc">{</span>',
+      '    <span class="tok-type">int</span> <span class="tok-var">a</span> <span class="tok-op">=</span> <span class="tok-num">10</span><span class="tok-punc">;</span>          <span class="tok-com">// 栈区对照</span>',
+      '    <span class="tok-type">int</span><span class="tok-op">*</span> <span class="tok-var">p</span> <span class="tok-op">=</span> <span class="tok-kw">new</span> <span class="tok-type">int</span><span class="tok-punc">(</span><span class="tok-num">10</span><span class="tok-punc">);</span>',
+      '    <span class="tok-kw">return</span> <span class="tok-var">p</span><span class="tok-punc">;</span>',
+      '<span class="tok-punc">}</span>',
+      '',
+      '<span class="tok-type">int</span> <span class="tok-fn">main</span><span class="tok-punc">()</span>',
+      '<span class="tok-punc">{</span>',
+      '    <span class="tok-type">int</span><span class="tok-op">*</span> <span class="tok-var">p</span> <span class="tok-op">=</span> <span class="tok-fn">func</span><span class="tok-punc">();</span>',
+      '',
+      '    <span class="tok-ns">cout</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-op">*</span><span class="tok-var">p</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-ns">endl</span><span class="tok-punc">;</span>',
+      '    <span class="tok-ns">cout</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-op">*</span><span class="tok-var">p</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-ns">endl</span><span class="tok-punc">;</span>',
+      '',
+      '    <span class="tok-kw">delete</span> <span class="tok-var">p</span><span class="tok-punc">;</span> <span class="tok-com">// 归还堆区那一格</span>',
+      '',
+      '    <span class="tok-kw">return</span> <span class="tok-num">0</span><span class="tok-punc">;</span>',
+      '<span class="tok-punc">}</span>'
+    ];
+
+    /* 十个步骤：每一步只改变 states 里列出的东西 */
+    var STEPS = [
+      {
+        lines: [13], file: 'main() · 准备调用', title: '两个区域，两套规矩',
+        desc: 'main 里这行代码马上要执行：先调用 func()，拿到返回值再存进 p。此刻栈上只有 main 的栈帧，堆区还空着。',
+        main: 'active', func: 'gone', a: 'unborn', funcP: 'unborn', p: 'unborn',
+        funcReturn: false, heap: 'free', out: 0, read: false, fresh: [], arrow: null
+      },
+      {
+        lines: [4, 5, 6], file: 'func() · 进入函数', title: 'a 在栈上出生：函数进栈',
+        desc: '调用 func()，栈区为它开出一帧；int a = 10; 让 a 在栈上拥有了自己的小格子。',
+        main: 'active', func: 'live', a: 'live', funcP: 'unborn', p: 'unborn',
+        funcReturn: false, heap: 'free', out: 0, read: false, fresh: ['a'], arrow: null
+      },
+      {
+        lines: [7], file: 'func() · new 划格', title: 'new：在堆区划出一格',
+        desc: 'new int(10) 先在堆区申请一格，把 10 放进去，再把这格的地址 0x0011 交回来。此刻 func 的 p 还没接住，所以右边还没有连线。',
+        main: 'active', func: 'live', a: 'live', funcP: 'unborn', p: 'unborn',
+        funcReturn: false, heap: 'live', out: 0, read: false, fresh: ['heap'], arrow: null
+      },
+      {
+        lines: [7], file: 'func() · p 接住地址', title: '0x0011 交到了 func 的 p 手里',
+        desc: 'new 返回的地址 0x0011 存进 func 的指针 p。看：栈上有两个孩子——a=10、p=0x0011；堆上 10 单独住一格。箭头指过去，不是把 10 装进 p。',
+        main: 'active', func: 'live', a: 'live', funcP: 'live', p: 'unborn',
+        funcReturn: false, heap: 'live', out: 0, read: false, fresh: ['funcP'],
+        arrow: { from: 'funcP', to: 'heap', dangling: false, label: '指向堆区' }
+      },
+      {
+        lines: [8], file: 'func() · return p', title: 'return p：交回一张“小票”',
+        desc: 'return p 返回的是 p 里存的地址 0x0011，不是 10。func 马上结束——留意：谁会消失，谁会留下？',
+        main: 'active', func: 'live', a: 'live', funcP: 'live', p: 'unborn',
+        funcReturn: true, heap: 'live', out: 0, read: false, fresh: [],
+        arrow: { from: 'funcP', to: 'heap', dangling: false, label: '指向堆区' }
+      },
+      {
+        lines: [9, 13], file: 'main() · 接收返回值', title: 'func 结束：栈区自动收，堆区还在',
+        desc: '函数一结束，func 的整张栈帧被自动销毁：a 和函数里的 p 都没了。但堆区的格子和 10 纹丝不动；返回值 0x0011 已经安全存进 main 的 p。',
+        main: 'active', func: 'ended', a: 'reclaimed', funcP: 'reclaimed', p: 'live',
+        funcReturn: false, heap: 'live', out: 0, read: false, fresh: ['p'],
+        arrow: { from: 'mainP', to: 'heap', dangling: false, label: '指向堆区' }
+      },
+      {
+        lines: [15], file: 'main() · 第一次 *p', title: '第一次 *p：顺着小票取到 10',
+        desc: 'p 里存着 0x0011，解引用 *p 就是「去 0x0011 那格，把里面的值拿出来」。堆区那格还在，所以拿到 10，打印第一个 10。',
+        main: 'active', func: 'ended', a: 'reclaimed', funcP: 'reclaimed', p: 'live',
+        funcReturn: false, heap: 'live', out: 1, read: true, fresh: [],
+        arrow: { from: 'mainP', to: 'heap', dangling: false, label: '指向堆区' }
+      },
+      {
+        lines: [16], file: 'main() · 再读一次', title: '再打印一次：还是 10',
+        desc: 'func 早就结束了，但堆区不归栈区管。没写 delete，p 也还在，再解引用一次，照样是 10——「只要不释放，它就一直活着」。',
+        main: 'active', func: 'ended', a: 'reclaimed', funcP: 'reclaimed', p: 'live',
+        funcReturn: false, heap: 'live', out: 2, read: true, fresh: [],
+        arrow: { from: 'mainP', to: 'heap', dangling: false, label: '指向堆区' }
+      },
+      {
+        lines: [18], file: 'main() · delete p', title: 'delete p：把格子还给堆区',
+        desc: 'delete p; 把 0x0011 那格归还给堆区，10 随之消失。注意：p 自己还在 main 的栈帧里，值也还写着 0x0011，但它指向的格子已经不归你了——这叫悬空指针，不要再解引用它。',
+        main: 'active', func: 'ended', a: 'reclaimed', funcP: 'reclaimed', p: 'dangling',
+        funcReturn: false, heap: 'freed', out: 2, read: false, fresh: [],
+        arrow: { from: 'mainP', to: 'heap', dangling: true, label: '悬空指针' }
+      },
+      {
+        lines: [20, 21], file: 'main() · 收尾', title: '走出 main：栈区自动清场',
+        desc: 'main 结束，p 随栈帧自动销毁；堆区那格在第 9 步已经还回去了。程序走到这里，栈和堆都干干净净。回头再看：栈区的回收一次都没让你操心，堆区的借还每一步都得你亲自写。',
+        main: 'ended', func: 'ended', a: 'reclaimed', funcP: 'reclaimed', p: 'reclaimed',
+        funcReturn: false, heap: 'freed', out: 2, read: false, fresh: [], arrow: null
+      }
+    ];
+
+    var stepIndex = 0;
+    var total = STEPS.length;
+
+    function renderCode() {
+      labCode.innerHTML = CODE_LINES.map(function (html, i) {
+        return '<span class="code-line" data-line="' + (i + 1) + '"><span class="ln">' + (i + 1) + '</span><span class="lc">' + html + '</span></span>';
+      }).join('');
+    }
+
+    function buildTrack() {
+      stepTrack.innerHTML = '';
+      STEPS.forEach(function (s, i) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'step-dot';
+        b.dataset.step = String(i);
+        b.textContent = pad2(i + 1);
+        b.title = s.title;
+        b.setAttribute('aria-label', '第 ' + (i + 1) + ' 步：' + s.title);
+        stepTrack.appendChild(b);
+      });
+    }
+
+    /* 用 getBoundingClientRect 现场量位置，画一根贝塞尔箭头 */
+    function drawArrow() {
+      var s = STEPS[stepIndex];
+      var a = s.arrow;
+      if (!a) {
+        arrowSvg.classList.remove('is-visible', 'is-dangling');
+        arrowLine.setAttribute('d', '');
+        arrowHalo.setAttribute('d', '');
+        arrowLine.removeAttribute('marker-end');
+        arrowHalo.removeAttribute('marker-end');
+        arrowLabel.hidden = true;
+        return;
+      }
+      var w = stage.clientWidth;
+      var h = stage.clientHeight;
+      if (!w || !h) return;
+      var sr = stage.getBoundingClientRect();
+      arrowSvg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+
+      var sourceEl;
+      if (a.from === 'funcP') {
+        sourceEl = s.funcP === 'live' ? $('#slotFuncP .slot-port') : null;
+        if (!sourceEl) sourceEl = slotFuncP;
+      } else {
+        sourceEl = s.p === 'live' ? $('#slotP .slot-port') : null;
+        if (!sourceEl) sourceEl = slotP;
+      }
+
+      var sr2 = sourceEl.getBoundingClientRect();
+      var source;
+      if (sourceEl.classList && sourceEl.classList.contains('slot')) {
+        source = { x: sr2.right - sr.left - 3, y: sr2.top - sr.top + sr2.height / 2 };
+      } else {
+        source = { x: sr2.left - sr.left + sr2.width / 2, y: sr2.top - sr.top + sr2.height / 2 };
+      }
+
+      var target;
+      if (a.to === 'heap') {
+        var hr = heapCell.getBoundingClientRect();
+        target = { x: hr.left - sr.left - 3, y: hr.top - sr.top + hr.height / 2 };
+      } else {
+        var ar = slotA.getBoundingClientRect();
+        target = { x: ar.right - sr.left - 3, y: ar.top - sr.top + ar.height / 2 };
+      }
+
+      var dx = target.x - source.x;
+      var c1x, c1y, c2x, c2y, labelX, labelY;
+      if (Math.abs(dx) < 24) {
+        var bulge = 30;
+        c1x = source.x + bulge; c1y = source.y;
+        c2x = target.x + bulge; c2y = target.y;
+        labelX = (source.x + target.x) / 2 + bulge * 0.75;
+        labelY = (source.y + target.y) / 2;
+      } else {
+        var c = Math.max(26, Math.abs(dx) * 0.42);
+        var sign = dx > 0 ? 1 : -1;
+        c1x = source.x + sign * c; c1y = source.y;
+        c2x = target.x - sign * c; c2y = target.y;
+        labelX = (source.x + target.x) / 2;
+        labelY = (source.y + target.y) / 2;
+      }
+      var d = 'M ' + source.x.toFixed(1) + ' ' + source.y.toFixed(1) +
+        ' C ' + c1x.toFixed(1) + ' ' + c1y.toFixed(1) + ', ' +
+        c2x.toFixed(1) + ' ' + c2y.toFixed(1) + ', ' +
+        target.x.toFixed(1) + ' ' + target.y.toFixed(1);
+      arrowLine.setAttribute('d', d);
+      arrowHalo.setAttribute('d', d);
+      arrowLine.setAttribute('marker-end', a.dangling ? 'url(#ptrHeadGhost)' : 'url(#ptrHead)');
+      arrowSvg.classList.add('is-visible');
+      arrowSvg.classList.toggle('is-dangling', !!a.dangling);
+      arrowLabel.hidden = false;
+      arrowLabel.textContent = a.label || '';
+      arrowLabel.style.left = labelX.toFixed(1) + 'px';
+      arrowLabel.style.top = (labelY - 9).toFixed(1) + 'px';
+    }
+
+    function applyStep(next, opts) {
+      opts = opts || {};
+      if (next < 0 || next >= total) return;
+      var prev = STEPS[stepIndex];
+      stepIndex = next;
+      var s = STEPS[next];
+
+      /* 代码高亮行 + 当前所在函数 */
+      $$('.code-line', labCode).forEach(function (line) {
+        line.classList.toggle('is-active', s.lines.indexOf(Number(line.dataset.line)) !== -1);
+      });
+      labFileTag.textContent = s.file;
+
+      /* 步骤标题与讲解 */
+      stepCount.innerHTML = 'STEP <b>' + pad2(next + 1) + '</b> / ' + total;
+      stepTag.textContent = 'STEP ' + pad2(next + 1);
+      stepTitle.textContent = s.title;
+      stepDesc.textContent = s.desc;
+
+      /* 栈帧：main 是否已销毁 / func 是否可见、已结束 */
+      frameMain.classList.toggle('is-ended', s.main === 'ended');
+      frameFunc.hidden = s.func === 'gone';
+      frameFunc.classList.toggle('is-ended', s.func === 'ended');
+      frameFunc.classList.toggle('has-return', !!s.funcReturn);
+      funcReturn.classList.toggle('is-on', !!s.funcReturn);
+
+      /* 栈上三个格子 */
+      slotA.dataset.state = s.a;
+      slotFuncP.dataset.state = s.funcP;
+      slotP.dataset.state = s.p;
+      valA.textContent = '10';
+      valFuncP.textContent = s.funcP === 'live' ? '0x0011' : '?';
+      valP.textContent = (s.p === 'live' || s.p === 'dangling') ? '0x0011' : '?';
+
+      /* 堆区格子 */
+      heapCell.dataset.state = s.heap;
+      heapStamp.textContent = s.heap === 'live' ? '占用' : (s.heap === 'freed' ? '已归还' : '');
+      heapEmpty.textContent = s.heap === 'free' ? '空闲 · 未申请' : '已释放 · 等你 new';
+      heapFoot.textContent = s.heap === 'live'
+        ? '0x0011 被占用：等你来 delete'
+        : (s.heap === 'freed' ? '0x0011 已归还：格子回到空闲' : '还没 new：堆里没有你的格子');
+
+      /* 程序输出 */
+      if (s.out > 0) {
+        var outHtml = '';
+        for (var k = 0; k < s.out; k++) outHtml += '<span class="console-num">10</span>';
+        consoleOut.innerHTML = outHtml;
+      } else {
+        consoleOut.innerHTML = '<span class="console-empty">还没有输出。走到读 *p 的那一步试试。</span>';
+      }
+
+      /* 进度圆点 */
+      $$('.step-dot', stepTrack).forEach(function (dot, i) {
+        dot.classList.toggle('is-current', i === next);
+        dot.classList.toggle('is-done', i < next);
+        if (i === next) dot.setAttribute('aria-current', 'step'); else dot.removeAttribute('aria-current');
+      });
+
+      /* 按钮状态 */
+      var last = next === total - 1;
+      btnPrev.disabled = next === 0;
+      btnReset.disabled = next === 0;
+      btnNext.disabled = last;
+      btnNext.textContent = last ? '已到最后一步 ✓' : '下一步 →';
+      btnNext.setAttribute('aria-label', last ? '已到最后一步' : '下一步');
+
+      /* 小动画：清掉旧状态 → 强制回流 → 重新挂上 */
+      $$('.is-fresh', stage).forEach(function (el) { el.classList.remove('is-fresh'); });
+      heapCell.classList.remove('is-freed-now');
+      heapVal.classList.remove('is-reading');
+      reflow(stage);
+      var freshMap = { a: slotA, funcP: slotFuncP, p: slotP, heap: heapCell };
+      (s.fresh || []).forEach(function (key) {
+        if (freshMap[key]) freshMap[key].classList.add('is-fresh');
+      });
+      if (s.heap === 'freed' && prev.heap === 'live') heapCell.classList.add('is-freed-now');
+      if (s.read) heapVal.classList.add('is-reading');
+
+      /* 指针连线在下一帧按最终布局重画 */
+      requestAnimationFrame(drawArrow);
+
+      /* 如果内存现场滚出了视口，把它带回来一点（不打断正常阅读） */
+      if (!opts.silent) {
+        requestAnimationFrame(function () {
+          var r = stage.getBoundingClientRect();
+          var hh = header ? header.offsetHeight : 68;
+          // 只有当画台基本不在视口里时才把它带回来；用户正看着按钮和讲解时，
+          // 不要每一步都把视口拽走。
+          var mostlyOut = r.bottom < hh + 80 || r.top > window.innerHeight - 80;
+          if (mostlyOut) {
+            stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        });
+      }
+    }
+
+    /* 事件 */
+    btnNext.addEventListener('click', function () {
+      if (stepIndex < total - 1) applyStep(stepIndex + 1);
+    });
+    btnPrev.addEventListener('click', function () {
+      if (stepIndex > 0) applyStep(stepIndex - 1);
+    });
+    btnReset.addEventListener('click', function () { applyStep(0); });
+    stepTrack.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.step-dot') : null;
+      if (b) applyStep(Number(b.dataset.step));
+    });
+    labShell.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === 'ArrowRight' && stepIndex < total - 1) { e.preventDefault(); applyStep(stepIndex + 1); }
+      else if (e.key === 'ArrowLeft' && stepIndex > 0) { e.preventDefault(); applyStep(stepIndex - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); applyStep(0); }
+      else if (e.key === 'End') { e.preventDefault(); applyStep(total - 1); }
+    });
+    window.addEventListener('resize', function () {
+      if (STEPS[stepIndex].arrow) requestAnimationFrame(drawArrow);
+    });
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(function () {
+        if (STEPS[stepIndex].arrow) drawArrow();
+      }).observe(stage);
+    }
+
+    /* 启动 */
+    renderCode();
+    buildTrack();
+    applyStep(0, { silent: true });
+    window.addEventListener('load', function () { requestAnimationFrame(drawArrow); });
+  }
+
+  /* ============================================================
+     05 · 五道选择题
+     ============================================================ */
+  function initQuiz() {
+    var quizCards = $$('.quiz-card');
+    if (!quizCards.length) return;
+
+    var QUIZ = [
+      {
+        correct: 1,
+        why: [
+          '自动分配、出了作用域自动释放，是栈区的规矩。堆区得由你写 new 申请，再由你释放。',
+          '堆区由程序员分配，也由程序员释放：new 开门，delete 归还（下一讲细拆）。',
+          '函数结束回收的是栈帧；堆区的数据只要没被 delete，就一直活到程序结束。',
+          '堆区有边界，而且必须先 new 才有属于你的格子，不能随手读写。'
+        ]
+      },
+      {
+        correct: 2,
+        why: [
+          'a 住在栈上。func 结束，它的栈帧被销毁，原来放 10 的格子已经不归你了，再解引用就是非法操作。',
+          '这行代码语法上可以写，有的编译器最多给个警告。它编译得过，但运行时行为未定义。',
+          'return &a; 把栈变量的地址交了出去，可函数一结束 a 就随栈帧消失；p 悬在半空，此时 *p 是非法操作。',
+          '不是稳定输出 0。栈区回收后，那格内存可能被别的调用复用，读出来是什么值没有任何保证——这正说明不能用。'
+        ]
+      },
+      {
+        correct: 1,
+        why: [
+          'p 是 int*，存的是地址，不是 10；写成 int p = 10; 才是把 10 放进 p。',
+          'p 自己是栈上的指针变量，里面存着 new 交回来的地址 0x0011；解引用 *p 才拿到堆区格子里的 10。',
+          '正好反了：指针 p 住在栈上，10 住在堆区。',
+          'new 返回的是地址；10 就是堆区那格里存的值，delete 归还的是那块堆内存。'
+        ]
+      },
+      {
+        correct: 2,
+        why: [
+          'cout 不负责缓存你的内存。每次输出都是真的去解引用 p。',
+          'p 是 main 的局部指针，不是全局变量。真正让 10 留下来的是堆区没被释放，不是 p 的寿命。',
+          'func 结束只收走它的栈帧；堆区的格子没人 delete，就一直存着 10。main 的 p 存着地址，四次解引用都能找到它。',
+          '没有这种自动调用；四次输出靠的是同一个地址、同一块没被释放的堆内存。'
+        ]
+      },
+      {
+        correct: 1,
+        why: [
+          '两者最大的区别就是谁负责：栈区编译器管，堆区程序员管。',
+          '栈区：自动分配、自动回收；堆区：new 申请、delete 归还。这正是堆区最重要的特点。',
+          '住哪儿不取决于定义得多大。要住堆区，得用 new 申请；普通局部变量就在栈上。',
+          '指针 p 是局部变量，住在栈上，随栈帧结束而销毁；只是它指向的堆区数据可以继续活着。'
+        ]
+      }
+    ];
+
+    var LETTERS = ['A', 'B', 'C', 'D'];
+    var answers = quizCards.map(function () { return null; });
+    var doneEl = $('#quizDone');
+    var rightEl = $('#quizRight');
+    var barEl = $('#quizBar');
+    var resultEl = $('#quizResult');
+    var numEl = $('#qrNum');
+    var titleEl = $('#qrTitle');
+    var msgEl = $('#qrMsg');
+
+    function letter(i) { return LETTERS[i] || '?'; }
+
+    function updateProgress() {
+      var done = 0, right = 0;
+      answers.forEach(function (v, i) {
+        if (v !== null) {
+          done += 1;
+          if (QUIZ[i] && v === QUIZ[i].correct) right += 1;
+        }
+      });
+      if (doneEl) doneEl.textContent = String(done);
+      if (rightEl) rightEl.textContent = String(right);
+      if (barEl) barEl.style.width = (done / quizCards.length * 100) + '%';
+      return { done: done, right: right };
+    }
+
+    function showResult(right, done) {
+      if (!resultEl) return;
+      if (done < quizCards.length) { resultEl.hidden = true; return; }
+      numEl.textContent = String(right);
+      var title, msg;
+      if (right === quizCards.length) {
+        title = '满分通关！小票稳稳在手';
+        msg = '栈区自动回收、堆区手动借还，你都说对了。可以放心去下一讲，把 delete 学得更细。';
+      } else if (right >= 3) {
+        title = '基础打好了，再补一处小缺口';
+        msg = '大部分关键点都抓住了。回到上面答错的题，把「为什么这个选项对」再读一遍，就补上了。';
+      } else {
+        title = '别急，再走一遍实验室';
+        msg = '堆区最重要的是「谁申请、谁释放、地址在哪」。回到第 04 节按一遍「下一步」，再回来做，会清楚很多。';
+      }
+      titleEl.textContent = title;
+      msgEl.textContent = msg;
+      resultEl.hidden = false;
+      requestAnimationFrame(function () {
+        var r = resultEl.getBoundingClientRect();
+        if (r.bottom > window.innerHeight - 8) resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    }
+
+    function onOptionClick(e) {
+      var btn = e.target.closest ? e.target.closest('.option') : null;
+      if (!btn) return;
+      var card = btn.closest('.quiz-card');
+      if (!card || card.classList.contains('is-answered')) return;
+      var q = Number(card.dataset.q);
+      var chosen = Number(btn.dataset.opt);
+      var item = QUIZ[q];
+      if (!item) return;
+
+      card.classList.add('is-answered');
+      answers[q] = chosen;
+      var isRight = chosen === item.correct;
+
+      $$('.option', card).forEach(function (opt) {
+        var idx = Number(opt.dataset.opt);
+        opt.disabled = true;
+        opt.classList.toggle('is-correct', idx === item.correct);
+        opt.classList.toggle('is-wrong', idx === chosen && !isRight);
+        opt.classList.toggle('is-muted', idx !== item.correct && idx !== chosen);
+      });
+
+      var fb = $('.quiz-feedback', card);
+      if (fb) {
+        fb.hidden = false;
+        fb.classList.remove('is-right', 'is-wrong');
+        fb.classList.add(isRight ? 'is-right' : 'is-wrong');
+        var cl = letter(item.correct);
+        if (isRight) {
+          fb.innerHTML = '<div class="fb-head"><span class="fb-mark">答对了</span><span>正确答案是 <b>' + cl + '</b>，这题拿下了。</span></div>' +
+            '<p class="fb-text"><strong>为什么 ' + cl + ' 对：</strong>' + item.why[item.correct] + '</p>';
+        } else {
+          fb.innerHTML = '<div class="fb-head"><span class="fb-mark">答错了</span><span>正确答案是 <b>' + cl + '</b>，你选的是 ' + letter(chosen) + '。</span></div>' +
+            '<p class="fb-text"><strong>你选的 ' + letter(chosen) + '：</strong>' + item.why[chosen] + '</p>' +
+            '<p class="fb-text"><strong>为什么 ' + cl + ' 对：</strong>' + item.why[item.correct] + '</p>';
+        }
+      }
+
+      var prog = updateProgress();
+      if (prog.done === quizCards.length) {
+        window.setTimeout(function () { showResult(prog.right, prog.done); }, 140);
+      } else if (resultEl) {
+        resultEl.hidden = true;
+      }
+    }
+
+    function resetQuiz() {
+      answers = quizCards.map(function () { return null; });
+      quizCards.forEach(function (card) {
+        card.classList.remove('is-answered');
+        $$('.option', card).forEach(function (opt) {
+          opt.disabled = false;
+          opt.classList.remove('is-correct', 'is-wrong', 'is-muted');
+        });
+        var fb = $('.quiz-feedback', card);
+        if (fb) {
+          fb.hidden = true;
+          fb.innerHTML = '';
+          fb.classList.remove('is-right', 'is-wrong');
+        }
+      });
+      if (resultEl) resultEl.hidden = true;
+      updateProgress();
+      var first = quizCards[0];
+      var r = first.getBoundingClientRect();
+      if (r.top < 0 || r.top > window.innerHeight - 140) {
+        var hh = header ? header.offsetHeight : 68;
+        window.scrollTo({ top: first.getBoundingClientRect().top + window.scrollY - hh - 24, behavior: 'smooth' });
+      }
+    }
+
+    $$('.quiz-options').forEach(function (group) {
+      group.addEventListener('click', onOptionClick);
+    });
+    $$('[data-quiz-again]').forEach(function (b) {
+      b.addEventListener('click', resetQuiz);
+    });
+    updateProgress();
+  }
+
+  /* ============================================================
+     启动
+     ============================================================ */
+  function init() {
+    syncHeaderHeight();
+    updateScrollUI();
+    initLab();
+    initQuiz();
+    window.addEventListener('resize', function () {
+      syncHeaderHeight();
+      updateScrollUI();
+      if (progressBar) { /* 进度条在下一帧由 scroll 事件兜底 */ }
+    });
+    window.addEventListener('load', function () {
+      syncHeaderHeight();
+      updateScrollUI();
+    });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        syncHeaderHeight();
+        updateScrollUI();
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>

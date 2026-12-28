@@ -1,0 +1,2693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>方寸之间，封装成类｜C++ 第 21 课 · 立方体类互动课件</title>
+<meta name="description" content="C++ 封装案例互动课：设计 Cube 类，拖动滑块实时看表面积、体积公式展开，用 isSame 与 isSameByClass 逐项判断两个立方体是否相等，含 4 个通俗类比与 5 道小测。">
+<style>
+/* ============================================================
+   方寸工坊 · 互动-21 立方体类
+   01 · 设计变量与基础重置
+   ============================================================ */
+:root{
+  --paper:#f3eddf;
+  --paper-deep:#e9e1cf;
+  --cream:#fbf7ec;
+  --white:#fffdf7;
+  --ink:#14251f;
+  --ink-2:#2b3d35;
+  --muted:#5b6a61;
+  --line:rgba(20,37,31,.14);
+  --line-strong:rgba(20,37,31,.28);
+  --teal:#0d6f61;
+  --teal-deep:#0c3b34;
+  --mint:#d6e9df;
+  --mint-soft:#eaf3ec;
+  --coral:#e4573d;
+  --coral-deep:#a53a26;
+  --blush:#f9dfd5;
+  --sun:#f2c64e;
+  --butter:#f9e9ba;
+  --sky:#b8dde0;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"JetBrains Mono","Cascadia Code","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --header-h:66px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 24px);-webkit-text-size-adjust:100%;}
+body{
+  margin:0;color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.78;
+  background-color:var(--paper);
+  background-image:radial-gradient(rgba(20,37,31,.045) 1px,transparent 1.2px);
+  background-size:22px 22px;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:clip;
+}
+h1,h2,h3,h4,p,figure,blockquote,ol,ul{margin:0;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+ol,ul{padding:0;list-style:none;}
+a{color:inherit;}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;}
+svg{display:block;max-width:100%;}
+code,kbd,pre{font-family:var(--font-mono);}
+[hidden]{display:none !important;}
+::selection{background:var(--coral);color:var(--white);}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:8px;}
+.sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.wrap{width:min(1160px,calc(100% - 48px));margin-inline:auto;}
+.skip-link{position:fixed;left:14px;top:-90px;z-index:900;background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+p code,li code,td code,th code,.job-card code,.dnote code,.jcard-desc code,.access-head code,.ref-copy code,.fb-line code{font-family:var(--font-mono);font-size:.88em;font-weight:600;background:rgba(13,111,97,.085);color:#0a4a42;padding:.08em .34em;border-radius:5px;overflow-wrap:anywhere;}
+.noscript{margin:0;padding:11px 18px;background:var(--coral);color:#fffaf0;font-size:13px;font-weight:700;text-align:center;}
+
+/* ============================================================
+   02 · 阅读进度条、顶部导航与通用按钮
+   ============================================================ */
+.scroll-progress{position:fixed;inset:0 0 auto 0;height:3px;background:rgba(20,37,31,.08);z-index:700;pointer-events:none;}
+#progressBar{display:block;height:100%;width:0;border-radius:0 4px 4px 0;background:linear-gradient(90deg,var(--coral),var(--sun));transition:width .08s linear;}
+.site-header{position:sticky;top:0;z-index:600;background:rgba(243,237,223,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(20,37,31,.1);}
+.nav-shell{width:min(1220px,calc(100% - 40px));min-height:var(--header-h);margin-inline:auto;display:flex;align-items:center;gap:20px;}
+.brand{display:inline-flex;align-items:center;gap:11px;flex-shrink:0;text-decoration:none;}
+.brand-mark{width:38px;height:38px;flex-shrink:0;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:11px;background:var(--teal-deep);box-shadow:2.5px 2.5px 0 var(--ink);transform:rotate(-4deg);}
+.brand-mark svg{width:25px;height:25px;overflow:visible;}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;}
+.brand-text strong{font-size:15.5px;font-weight:900;letter-spacing:.08em;white-space:nowrap;}
+.brand-text small{margin-top:3px;font-family:var(--font-mono);font-size:8px;font-weight:700;letter-spacing:.15em;color:var(--muted);white-space:nowrap;}
+.chapter-nav{margin-left:auto;display:flex;align-items:center;gap:2px;}
+.nav-link{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:999px;text-decoration:none;color:var(--ink-2);font-size:12.5px;font-weight:700;white-space:nowrap;transition:background .2s,color .2s;}
+.nav-link:hover{background:rgba(20,37,31,.07);}
+.nav-num{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.02em;opacity:.55;}
+.nav-link.is-active{background:var(--ink);color:var(--cream);}
+.nav-link.is-active .nav-num{color:var(--sun);opacity:1;}
+.header-tag{flex-shrink:0;display:inline-flex;align-items:center;padding:6px 10px;border:1px solid var(--line-strong);border-radius:999px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--muted);white-space:nowrap;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 21px;border:1.5px solid var(--ink);border-radius:999px;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background .2s,color .2s;}
+.btn--primary{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--coral);}
+.btn--primary:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral);}
+.btn--primary .arrow{display:inline-block;transition:transform .2s;}
+.btn--primary:hover .arrow{transform:translateX(3px);}
+.btn--quiet{min-height:48px;padding:9px 4px;border:0;border-bottom:1.5px solid var(--ink);border-radius:0;background:none;}
+.btn--quiet:hover{color:var(--coral-deep);border-color:var(--coral);}
+
+/* ============================================================
+   03 · 首屏 HERO
+   ============================================================ */
+.hero{position:relative;padding:clamp(36px,5vw,68px) 0 clamp(52px,6vw,86px);overflow:clip;}
+.hero::before{content:"";position:absolute;width:660px;height:660px;right:-230px;top:-260px;border-radius:50%;background:radial-gradient(circle,rgba(242,198,78,.36),rgba(242,198,78,0) 65%);pointer-events:none;z-index:0;}
+.hero::after{content:"CUBE";position:absolute;left:-10px;bottom:-66px;z-index:0;font-family:var(--font-mono);font-size:clamp(150px,25vw,330px);font-weight:800;line-height:1;letter-spacing:-.09em;color:transparent;-webkit-text-stroke:1px rgba(20,37,31,.07);pointer-events:none;user-select:none;white-space:nowrap;}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(360px,.95fr);gap:clamp(24px,4vw,56px);align-items:center;}
+.hero-copy{min-width:0;}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 14px 7px 12px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(251,247,236,.76);font-size:12px;font-weight:700;letter-spacing:.03em;color:var(--teal-deep);}
+.kicker-dot{display:block;width:8px;height:8px;flex-shrink:0;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(228,87,61,.14);}
+.kicker-slash{color:var(--line-strong);font-weight:400;}
+.kicker-lesson{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+.hero-title{margin-top:22px;font-weight:900;font-size:clamp(50px,7.4vw,96px);line-height:1.04;letter-spacing:-.045em;}
+.hero-line{display:block;}
+.hero-line--accent{color:var(--teal-deep);}
+.hero-line--accent em{position:relative;display:inline-block;font-style:normal;color:var(--coral);z-index:0;}
+.hero-line--accent em::after{content:"";position:absolute;left:-4%;right:-6%;bottom:5%;height:24%;background:var(--sun);z-index:-1;transform:rotate(-1.6deg);border-radius:3px;}
+.hero-sub{margin-top:24px;max-width:560px;font-size:clamp(17px,1.55vw,20px);font-weight:700;line-height:1.75;letter-spacing:.005em;color:var(--ink);}
+.hero-sub code{font-family:var(--font-mono);font-size:.9em;background:var(--ink);color:var(--sun);padding:.08em .42em;border-radius:6px;vertical-align:.04em;}
+.hero-lead{margin-top:12px;max-width:530px;font-size:15px;line-height:1.9;color:var(--muted);}
+.hero-actions{margin-top:26px;display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;}
+.hero-meta{margin-top:24px;display:flex;flex-wrap:wrap;align-items:center;gap:5px 0;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.hero-meta span{display:inline-flex;align-items:center;gap:5px;}
+.hero-meta span + span::before{content:"✦";margin:0 10px;font-size:8px;color:var(--coral);}
+.hero-meta b{font-family:var(--font-mono);font-weight:800;color:var(--ink);}
+.hero-art{position:relative;justify-self:end;width:100%;max-width:540px;min-width:0;}
+.hero-art svg{width:100%;height:auto;overflow:visible;filter:drop-shadow(0 20px 28px rgba(10,36,30,.16));}
+
+/* ============================================================
+   04 · 滚动字幕带
+   ============================================================ */
+.ticker{position:relative;overflow:hidden;background:var(--ink);color:var(--cream);border-top:1.5px solid #061713;border-bottom:1.5px solid #061713;}
+.ticker-track{display:flex;width:max-content;animation:tickerMove 44s linear infinite;}
+.ticker-group{display:flex;align-items:center;flex-shrink:0;padding:11px 0;white-space:nowrap;}
+.ticker-group span{display:inline-flex;align-items:center;gap:16px;padding:0 16px;font-family:var(--font-mono);font-size:11.5px;font-weight:600;letter-spacing:.06em;color:rgba(251,247,236,.86);}
+.ticker-group span::after{content:"✦";color:var(--sun);font-size:8px;margin-left:16px;}
+.ticker-group span:nth-child(even){color:var(--sun);}
+@keyframes tickerMove{to{transform:translateX(-50%);}}
+
+/* ============================================================
+   05 · SECTION 通用头部与荧光笔
+   ============================================================ */
+.section{position:relative;padding:clamp(64px,8vw,100px) 0;}
+.section-head{max-width:800px;margin-bottom:clamp(28px,3.8vw,44px);}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.11em;color:var(--teal);text-transform:uppercase;}
+.eyebrow-no{color:var(--coral-deep);font-size:11.5px;font-weight:800;letter-spacing:.1em;}
+.eyebrow-line{display:inline-block;width:26px;height:1.5px;background:var(--coral);}
+.eyebrow-text{padding-top:1px;}
+.section-title{margin-top:15px;font-size:clamp(31px,4.15vw,52px);font-weight:900;line-height:1.26;letter-spacing:-.028em;}
+.section-lede{margin-top:16px;max-width:730px;font-size:clamp(15.5px,1.3vw,17px);line-height:1.9;color:var(--muted);}
+.section-lede strong{color:var(--ink);font-weight:700;}
+.section-lede code{font-family:var(--font-mono);font-size:.9em;background:rgba(20,37,31,.07);color:var(--ink);padding:.06em .34em;border-radius:5px;}
+.mk{display:inline;background:linear-gradient(180deg,transparent 0 58%,var(--sun) 58% 92%,transparent 92%);padding:0 .04em;-webkit-box-decoration-break:clone;box-decoration-break:clone;}
+.mk--coral{background:linear-gradient(180deg,transparent 0 58%,#f6b3a0 58% 92%,transparent 92%);}
+/* ============================================================
+   06 · SECTION 01 接活：两张需求卡
+   ============================================================ */
+.brief-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;}
+.job-card{position:relative;display:flex;flex-direction:column;overflow:hidden;min-width:0;padding:clamp(24px,3vw,36px);border:1.5px solid var(--ink);border-radius:26px;background:var(--white);box-shadow:6px 7px 0 var(--teal);}
+.job-card--b{box-shadow:6px 7px 0 var(--coral);}
+.job-ghost{position:absolute;right:14px;top:-18px;font-family:var(--font-mono);font-size:clamp(88px,10vw,132px);font-weight:800;line-height:1;letter-spacing:-.06em;color:rgba(20,37,31,.055);pointer-events:none;user-select:none;white-space:nowrap;}
+.job-top{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:8px;}
+.job-no{display:inline-flex;align-items:center;padding:4px 9px;border-radius:999px;background:var(--ink);color:var(--sun);font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.05em;}
+.job-card--b .job-no{color:#ffd9cd;}
+.job-tag{display:inline-flex;align-items:center;padding:3px 9px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(251,247,236,.7);font-size:11px;font-weight:600;letter-spacing:.03em;color:var(--muted);}
+.job-card h3{position:relative;margin-top:17px;font-size:clamp(23px,2.5vw,31px);font-weight:900;line-height:1.4;letter-spacing:-.015em;}
+.c-teal{color:var(--teal);}
+.c-coral{color:var(--coral-deep);}
+.job-text{position:relative;margin-top:11px;font-size:14.5px;line-height:1.88;color:var(--muted);}
+.job-text strong{color:var(--ink);font-weight:700;}
+.job-strip{position:relative;margin-top:20px;display:flex;flex-direction:column;gap:8px;padding-top:16px;border-top:1px dashed rgba(20,37,31,.22);}
+.job-formula-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;}
+.strip-key{flex:0 0 auto;font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--muted);}
+.job-formula-row code{font-family:var(--font-mono);font-size:13px;font-weight:700;line-height:1.6;background:var(--mint-soft);color:var(--teal-deep);padding:4px 10px;border-radius:8px;border:1px solid rgba(13,111,97,.16);overflow-wrap:anywhere;}
+.job-card--b .job-formula-row code{background:var(--blush);color:var(--coral-deep);border-color:rgba(165,58,38,.16);}
+.cond-strip{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;font-weight:700;line-height:1.7;}
+.cond-strip span{display:inline-flex;align-items:center;padding:4px 10px;border-radius:8px;background:var(--mint-soft);border:1px solid rgba(13,111,97,.18);color:var(--teal-deep);}
+.cond-strip b{color:var(--coral-deep);font-family:var(--font-mono);font-size:10.5px;font-weight:700;}
+.cond-strip i{font-style:normal;color:var(--muted);margin-left:2px;}
+.cond-strip strong{display:inline-flex;align-items:center;padding:4px 11px;border-radius:8px;background:var(--ink);color:var(--sun);font-family:var(--font-mono);font-size:11.5px;}
+
+/* ============================================================
+   07 · 展开面板：表面展开图 + 公式卡 + 类比
+   ============================================================ */
+.fold-panel{position:relative;margin-top:22px;display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(24px,4vw,46px);padding:clamp(24px,3.4vw,42px);border:1.5px solid var(--ink);border-radius:28px;background:var(--white);box-shadow:7px 8px 0 var(--ink);}
+.fold-left,.fold-right{min-width:0;}
+.fold-kicker{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--teal);}
+.fold-title{margin-top:10px;font-size:clamp(22px,2.3vw,29px);font-weight:900;line-height:1.4;letter-spacing:-.012em;}
+.fold-text{margin-top:10px;font-size:14px;line-height:1.85;color:var(--muted);}
+.fold-text strong{color:var(--ink);font-weight:700;}
+.net-zone{margin-top:20px;display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 12px 15px;border:1.5px dashed rgba(20,37,31,.24);border-radius:18px;background-color:#faf6ec;background-image:radial-gradient(rgba(20,37,31,.07) 1px,transparent 1.2px);background-size:16px 16px;}
+.net{--fs:clamp(60px,6.1vw,78px);display:grid;grid-template-columns:repeat(4,var(--fs));grid-template-rows:repeat(3,var(--fs));gap:5px;}
+.face{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1.5px solid var(--ink);border-radius:11px;line-height:1.25;color:var(--ink);transition:opacity .25s ease,transform .25s ease,box-shadow .25s ease;}
+.face b{font-family:var(--font-mono);font-size:clamp(12px,1.3vw,15px);font-weight:800;letter-spacing:-.02em;}
+.face small{font-size:10px;font-weight:600;color:rgba(20,37,31,.62);letter-spacing:.05em;}
+.face.p-lw{background:#f9d6ca;}
+.face.p-wh{background:#f9e7ae;}
+.face.p-lh{background:#cde8dd;}
+.f-top{grid-area:1/2/2/3;}
+.f-left{grid-area:2/1/3/2;}
+.f-front{grid-area:2/2/3/3;}
+.f-right{grid-area:2/3/3/4;}
+.f-back{grid-area:2/4/3/5;}
+.f-bottom{grid-area:3/2/4/3;}
+.net[data-active="lw"] .face:not(.p-lw),
+.net[data-active="wh"] .face:not(.p-wh),
+.net[data-active="lh"] .face:not(.p-lh){opacity:.18;}
+.net[data-active="lw"] .face.p-lw,
+.net[data-active="wh"] .face.p-wh,
+.net[data-active="lh"] .face.p-lh{box-shadow:3px 4px 0 var(--ink);transform:translate(-1.5px,-1.5px);}
+.pair-picker{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:14px;}
+.pair-btn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:5px 11px;border:1.5px solid var(--ink);border-radius:999px;background:var(--white);font-size:12px;font-weight:700;line-height:1.4;transition:background .2s,transform .2s,box-shadow .2s,color .2s;}
+.pair-btn span{font-size:10.5px;font-weight:500;color:var(--muted);}
+.pair-btn:hover{transform:translateY(-1px);}
+.pair-btn[aria-pressed="true"]{background:var(--ink);color:var(--cream);box-shadow:2px 3px 0 var(--coral);}
+.pair-btn[aria-pressed="true"] span{color:rgba(251,247,236,.72);}
+.swatch{display:inline-block;width:12px;height:12px;flex-shrink:0;border-radius:4px;border:1px solid var(--ink);}
+.sw-lw{background:#f9d6ca;}
+.sw-wh{background:#f9e7ae;}
+.sw-lh{background:#cde8dd;}
+.pair-note{margin-top:2px;min-height:1.65em;font-size:12px;line-height:1.65;color:var(--muted);text-align:center;}
+.fold-right{display:flex;flex-direction:column;gap:13px;}
+.formula-card{padding:16px 18px;border:1.5px solid var(--ink);border-radius:18px;}
+.formula-card--s{background:#fbf4e4;}
+.formula-card--v{background:var(--mint-soft);}
+.formula-tag{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--muted);}
+.formula-tag b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--ink);color:var(--sun);font-family:var(--font-mono);font-size:11px;font-weight:800;}
+.formula-main{margin-top:8px;font-family:var(--font-mono);font-size:clamp(17px,2vw,23px);font-weight:800;line-height:1.5;letter-spacing:-.035em;color:var(--ink);overflow-wrap:anywhere;}
+.formula-main .t-lw{color:var(--coral-deep);}
+.formula-main .t-wh{color:#8a6211;}
+.formula-main .t-lh{color:var(--teal-deep);}
+.formula-explain{margin-top:7px;font-size:13px;line-height:1.8;color:var(--muted);}
+.formula-explain b{font-family:var(--font-mono);font-size:16px;color:var(--ink);}
+.analogy-list{display:grid;gap:9px;}
+.analogy{display:flex;align-items:flex-start;gap:11px;padding:12px 14px;border:1.5px solid var(--ink);border-radius:16px;background:var(--butter);}
+.analogy--mint{background:var(--mint-soft);}
+.analogy-no{flex:0 0 auto;display:inline-flex;align-items:center;margin-top:3px;padding:3px 8px;border-radius:7px;background:var(--ink);color:var(--sun);font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.03em;white-space:nowrap;}
+.analogy p{font-size:13px;line-height:1.8;color:var(--ink-2);}
+.analogy strong{font-weight:800;color:var(--ink);}
+.fold-tip{padding-left:14px;border-left:2px solid var(--sun);font-size:12px;line-height:1.75;color:var(--muted);}
+/* ============================================================
+   08 · SECTION 02 画图：蓝图、设计要点与代码窗
+   ============================================================ */
+.design{background:linear-gradient(180deg,#efe7d6,#eee5d2);border-top:1px solid rgba(20,37,31,.08);border-bottom:1px solid rgba(20,37,31,.08);}
+.design-grid{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,.68fr);gap:22px;align-items:start;}
+.blueprint{min-width:0;overflow:hidden;border:1.5px solid var(--ink);border-radius:24px;background:var(--white);box-shadow:6px 7px 0 var(--ink);}
+.bp-bar{display:flex;justify-content:space-between;gap:12px;padding:10px 20px;background:var(--ink);color:rgba(251,247,236,.8);font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.1em;}
+.bp-bar span:last-child{color:var(--sun);}
+.bp-inner{padding:clamp(18px,2.6vw,28px);}
+.bp-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;padding-bottom:14px;border-bottom:1px dashed rgba(20,37,31,.22);}
+.bp-title .kw,.bp-title .nm{font-family:var(--font-mono);font-size:clamp(24px,2.6vw,32px);font-weight:800;line-height:1.3;letter-spacing:-.03em;}
+.bp-title .kw{color:var(--coral-deep);}
+.bp-title .nm{color:var(--ink);}
+.bp-title .bp-sub{margin-left:auto;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--muted);}
+.bp-room{margin-top:16px;padding:14px 15px 15px;border:1.5px solid var(--ink);border-radius:18px;}
+.bp-private{background:#fcf0e9;}
+.bp-public{background:#eef6ef;}
+.room-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px;}
+.room-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:7px;font-family:var(--font-mono);font-size:11px;font-weight:800;letter-spacing:.02em;color:#fffaf0;}
+.room-pill--private{background:var(--coral-deep);}
+.room-pill--public{background:var(--teal);}
+.room-desc{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.attr-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px;}
+.attr{display:flex;flex-direction:column;gap:1px;min-width:0;padding:10px 12px;border:1.5px solid var(--ink);border-radius:13px;background:var(--white);box-shadow:3px 3px 0 var(--ink);}
+.attr-type{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.03em;color:var(--muted);}
+.attr-name{font-family:var(--font-mono);font-size:clamp(17px,2vw,21px);font-weight:800;line-height:1.45;letter-spacing:-.03em;color:var(--ink);}
+.attr-zh{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;}
+.room-caption{margin-top:11px;font-size:12px;line-height:1.75;color:var(--muted);}
+.room-caption code{font-size:.92em;background:rgba(20,37,31,.08);padding:.05em .32em;border-radius:4px;}
+.bp-bridge{display:flex;align-items:center;justify-content:center;gap:8px;margin:7px 0;font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.02em;color:var(--muted);text-align:center;}
+.bp-bridge::before,.bp-bridge::after{content:"";flex:1;height:1px;border-top:1px dashed rgba(20,37,31,.26);}
+.method-groups{display:flex;flex-direction:column;gap:9px;margin-top:12px;}
+.m-group{display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
+.m-tag{flex:0 0 auto;width:86px;font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--muted);}
+.m-chip{display:inline-flex;align-items:center;padding:3px 8px;border:1px solid rgba(20,37,31,.24);border-radius:8px;background:var(--white);font-family:var(--font-mono);font-size:11.5px;font-weight:600;line-height:1.6;color:var(--teal-deep);}
+.m-chip--soon{border-style:dashed;border-color:var(--coral);background:#fff7f2;color:var(--coral-deep);}
+.soon-label{font-size:10.5px;font-weight:600;color:var(--coral-deep);}
+.design-notes{display:flex;flex-direction:column;gap:11px;min-width:0;}
+.dnote{position:relative;padding:15px 16px 15px 52px;border:1.5px solid var(--ink);border-radius:17px;background:var(--white);}
+.dnote-no{position:absolute;left:14px;top:15px;display:grid;place-items:center;width:26px;height:26px;border-radius:9px;background:var(--ink);color:var(--sun);font-family:var(--font-mono);font-size:11px;font-weight:800;}
+.dnote h3{font-size:14.5px;font-weight:800;line-height:1.55;letter-spacing:.01em;}
+.dnote p{margin-top:4px;font-size:12.5px;line-height:1.8;color:var(--muted);}
+.dnote p code{font-size:.9em;background:rgba(13,111,97,.08);padding:.05em .3em;border-radius:4px;}
+.analogy-card{padding:15px 16px;border:1.5px solid var(--ink);border-radius:17px;background:var(--butter);}
+.analogy-card .analogy-no{margin:0 0 7px;}
+.analogy-card p{font-size:12.5px;line-height:1.82;color:var(--ink-2);}
+.analogy-card strong{font-weight:800;color:var(--ink);}
+.tiny-note{margin-top:2px;padding-left:14px;border-left:2px solid var(--line-strong);font-size:11.5px;line-height:1.7;color:var(--muted);}
+
+/* ---------- 上机标题与代码窗 ---------- */
+.code-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:10px 20px;margin-top:clamp(34px,5vw,52px);margin-bottom:15px;}
+.code-head .kicker{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--teal);}
+.code-head h3{margin-top:5px;font-size:clamp(23px,2.6vw,31px);font-weight:900;line-height:1.35;letter-spacing:-.015em;}
+.code-head p{max-width:640px;margin-top:5px;font-size:13px;line-height:1.8;color:var(--muted);}
+.badge-row{display:flex;flex-wrap:wrap;gap:7px;align-items:center;}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(251,247,236,.65);font-size:11px;font-weight:700;color:var(--ink-2);white-space:nowrap;}
+.badge::before{content:"";width:6px;height:6px;flex-shrink:0;border-radius:50%;background:var(--teal);}
+.code-window{overflow:hidden;border:1.5px solid #061713;border-radius:22px;background:#0c1a16;box-shadow:7px 8px 0 var(--teal-deep),0 22px 48px rgba(10,36,30,.14);}
+.code-bar{display:flex;align-items:center;gap:12px;min-height:46px;padding:8px 14px 8px 18px;background:#13261f;border-bottom:1.5px solid #061713;color:var(--cream);}
+.win-dots{display:inline-flex;gap:6px;flex-shrink:0;}
+.win-dots i{width:9px;height:9px;border-radius:50%;background:var(--coral);}
+.win-dots i:nth-child(2){background:var(--sun);}
+.win-dots i:nth-child(3){background:#7bbda6;}
+.code-file{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:11.5px;font-weight:600;letter-spacing:.02em;color:rgba(251,247,236,.9);white-space:nowrap;}
+.code-file::before{content:"CPP";font-size:8px;letter-spacing:.05em;color:var(--sun);padding:1px 4px;border:1px solid rgba(242,198,77,.35);border-radius:4px;background:rgba(242,198,77,.12);}
+.code-file small{font-size:10px;font-weight:500;color:rgba(251,247,236,.48);}
+.copy-btn{margin-left:auto;display:inline-flex;align-items:center;gap:6px;flex-shrink:0;padding:5px 11px;border:1px solid rgba(251,247,236,.28);border-radius:999px;background:transparent;color:rgba(251,247,236,.82);font-size:11px;font-weight:600;line-height:1.5;white-space:nowrap;transition:background .2s,border-color .2s,color .2s;}
+.copy-btn:hover{background:rgba(251,247,236,.1);border-color:rgba(251,247,236,.5);}
+.copy-btn.is-done{color:var(--sun);border-color:var(--sun);}
+.copy-ico{width:12px;height:12px;flex-shrink:0;}
+.code-block{margin:0;padding:14px 0 16px;overflow-x:auto;font-family:var(--font-mono);font-size:12.7px;line-height:1.68;color:#e9e2d2;tab-size:4;scrollbar-width:thin;scrollbar-color:rgba(251,247,236,.22) transparent;}
+.code-block code{display:block;min-width:max-content;font-family:inherit;font-size:inherit;}
+.cl{display:block;min-height:1.68em;padding:0 22px 0 0;border-left:3px solid transparent;}
+.cl.keyline{background:rgba(242,198,77,.085);border-left-color:var(--sun);}
+.ln{display:inline-block;width:46px;padding-right:14px;text-align:right;font-size:11px;color:rgba(233,226,210,.28);user-select:none;-webkit-user-select:none;}
+.lc{white-space:pre;}
+.code-block .c{color:#829c92;}
+.code-block .k{color:#ff9d80;}
+.code-block .t{color:#f4d26f;font-weight:600;}
+.code-block .f{color:#8fe0cb;}
+.code-block .n{color:#ffc46b;}
+.code-block .s{color:#d5e59b;}
+.code-block .ns{color:#e7d6ac;}
+.code-block .m{color:#ffd5b5;}
+.code-block .p{color:#f2c64e;font-weight:700;}
+.code-block .h{color:#d5e59b;}
+.code-block .o{color:#e18a76;}
+.code-block .pu{color:#a9bcb3;}
+.code-block--snippet{margin-top:14px;padding:11px 0 12px;border:1.5px solid #061713;border-radius:15px;background:#0c1a16;font-size:12px;line-height:1.66;}
+.code-block--snippet .cl{min-height:1.66em;padding-right:14px;}
+.code-block--snippet .ln{width:34px;padding-right:9px;font-size:10px;}
+
+/* ---------- 运行输出面板 ---------- */
+.run-panel{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);border-top:1.5px dashed rgba(251,247,236,.16);background:#081511;}
+.run-bar{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:12px 20px 6px;font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;color:rgba(251,247,236,.55);}
+.run-dot{width:7px;height:7px;flex-shrink:0;border-radius:50%;background:#7fc4a3;box-shadow:0 0 0 4px rgba(127,196,163,.12);}
+.run-cmd{margin-left:auto;font-size:11px;letter-spacing:0;color:rgba(251,247,236,.62);}
+.run-out{margin:0;padding:5px 20px 18px;overflow-x:auto;font-family:var(--font-mono);font-size:12.2px;line-height:1.8;color:#e9e2d2;white-space:pre;}
+.run-note{align-self:center;margin:0 20px 18px 6px;padding:12px 14px;border-left:2px solid var(--sun);font-size:12px;line-height:1.75;color:rgba(251,247,236,.7);}
+.run-note b{font-family:var(--font-mono);font-size:13px;color:var(--sun);}
+
+/* ---------- 读代码的四个锚点 ---------- */
+.anchor-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px;}
+.anchor-card{min-width:0;padding:14px 15px 15px;border:1.5px solid var(--ink);border-radius:17px;background:var(--white);box-shadow:3px 4px 0 var(--ink);}
+.anchor-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.anchor-no{font-family:var(--font-mono);font-size:16px;font-weight:800;letter-spacing:-.02em;color:var(--coral-deep);}
+.anchor-ln{font-family:var(--font-mono);font-size:9.5px;font-weight:600;letter-spacing:.04em;color:var(--muted);padding:2px 6px;border:1px solid var(--line);border-radius:6px;background:rgba(243,237,223,.6);white-space:nowrap;}
+.anchor-card h4{margin-top:8px;font-family:var(--font-mono);font-size:13px;font-weight:800;line-height:1.5;letter-spacing:-.02em;color:var(--teal-deep);overflow-wrap:anywhere;}
+.anchor-card p{margin-top:5px;font-size:12px;line-height:1.78;color:var(--muted);}
+.anchor-card p code{font-size:.9em;background:rgba(13,111,97,.08);padding:.04em .3em;border-radius:4px;overflow-wrap:anywhere;}
+/* ============================================================
+   09 · SECTION 03 上机：深色实验室 + 立方体检测台
+   ============================================================ */
+.lab-section{position:relative;overflow:clip;color:var(--cream);background:radial-gradient(900px 480px at 82% 8%,rgba(13,111,97,.5),transparent 70%),linear-gradient(160deg,#0b2a25 0%,#0f362f 55%,#0b2b25 100%);border-top:1.5px solid #061713;border-bottom:1.5px solid #061713;}
+.lab-section::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(251,247,236,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,247,236,.045) 1px,transparent 1px);background-size:42px 42px;-webkit-mask-image:radial-gradient(ellipse at 50% 22%,#000 8%,transparent 72%);mask-image:radial-gradient(ellipse at 50% 22%,#000 8%,transparent 72%);pointer-events:none;}
+.lab-section .wrap{position:relative;z-index:1;}
+.lab-section .section-head{max-width:810px;margin-bottom:28px;}
+.lab-section .eyebrow{color:var(--sun);}
+.lab-section .eyebrow-no{color:#ffb19e;}
+.lab-section .eyebrow-line{background:var(--sun);}
+.lab-section .section-title{color:#fff8e9;}
+.lab-section .section-title .mk{background:linear-gradient(180deg,transparent 0 58%,rgba(228,87,61,.9) 58% 92%,transparent 92%);color:#fff8e9;}
+.lab-section .section-lede{color:rgba(251,247,236,.72);}
+.lab-section .section-lede strong{color:var(--sun);}
+.lab-shell{position:relative;overflow:hidden;border:2px solid #051511;border-radius:26px;background:var(--cream);color:var(--ink);box-shadow:10px 11px 0 var(--coral),0 30px 70px rgba(0,0,0,.35);}
+.lab-chrome{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-height:46px;padding:8px 16px;background:var(--ink);color:var(--cream);border-bottom:2px solid #051511;}
+.lab-file{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:11.5px;font-weight:600;letter-spacing:.02em;color:rgba(251,247,236,.94);white-space:nowrap;}
+.lab-file::before{content:"CPP";font-size:8px;color:var(--sun);padding:1px 4px;border:1px solid rgba(242,198,77,.32);border-radius:4px;background:rgba(242,198,77,.13);}
+.lab-file span{font-family:var(--font-body);font-weight:500;letter-spacing:.02em;color:rgba(251,247,236,.55);}
+.lab-live{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.07em;color:rgba(251,247,236,.66);white-space:nowrap;}
+.lab-live i{width:6px;height:6px;flex-shrink:0;border-radius:50%;background:#7fc4a3;box-shadow:0 0 0 4px rgba(127,196,163,.13);}
+.lab-body{padding:clamp(14px,2.2vw,24px);}
+.lab-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 14px;margin-bottom:14px;}
+.presets{display:flex;align-items:center;flex-wrap:wrap;gap:7px;}
+.preset-label{margin-right:2px;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);}
+.preset-btn{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:5px 11px;border:1.5px solid var(--ink);border-radius:999px;background:var(--white);font-size:11.5px;font-weight:700;line-height:1.5;color:var(--ink);box-shadow:2px 2px 0 var(--ink);transition:transform .15s,box-shadow .15s,background .15s;}
+.preset-btn:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink);background:var(--butter);}
+.preset-btn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink);}
+.preset-btn code{font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:-.01em;background:rgba(20,37,31,.08);padding:1px 5px;border-radius:5px;}
+.reset-btn{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:5px 11px;border:1px solid var(--line-strong);border-radius:999px;background:transparent;font-size:11.5px;font-weight:700;line-height:1.5;color:var(--ink-2);}
+.reset-btn:hover{background:rgba(20,37,31,.06);}
+
+/* ---------- 两个立方体卡片 ---------- */
+.cubes-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+.cube-card{min-width:0;padding:14px clamp(12px,1.8vw,20px) 17px;border:1.5px solid var(--ink);border-radius:20px;background:var(--white);box-shadow:4px 5px 0 var(--ink);}
+.cube-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;margin-bottom:9px;}
+.cube-name{display:inline-flex;align-items:center;gap:9px;}
+.cube-pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:8px;background:var(--teal);box-shadow:2px 2px 0 var(--ink);font-family:var(--font-mono);font-size:15px;font-weight:800;line-height:1.5;letter-spacing:-.02em;color:#fffaf0;}
+.cube-card--c2 .cube-pill{background:var(--coral);}
+.cube-sub{font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--ink-2);}
+.cube-rule{font-family:var(--font-mono);font-size:9.5px;font-weight:600;letter-spacing:.06em;color:var(--muted);}
+.cube-stage{padding:2px 4px 0;overflow:hidden;border:1.5px dashed rgba(20,37,31,.26);border-radius:16px;background-color:#f8f3e7;background-image:radial-gradient(rgba(20,37,31,.1) 1px,transparent 1.2px);background-size:15px 15px;}
+.cube-svg{display:block;width:100%;height:auto;max-height:260px;margin-inline:auto;}
+.cube-svg .face{stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round;}
+.cube-svg .dim-badge rect{stroke:var(--ink);stroke-width:1.5;}
+.cube-svg .dim-badge text{font-family:var(--font-mono);font-size:12px;font-weight:800;fill:var(--ink);letter-spacing:.01em;}
+.cube-svg .dim-badge.dim-L rect{fill:#ffd9cb;}
+.cube-svg .dim-badge.dim-W rect{fill:#ffe9a8;}
+.cube-svg .dim-badge.dim-H rect{fill:#cdeae0;}
+.cube-svg .dim-badge.is-diff rect{fill:var(--coral);}
+.cube-svg .dim-badge.is-diff text{fill:#fffaf0;}
+.slider-list{margin-top:12px;display:flex;flex-direction:column;gap:10px;}
+.slider-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;}
+.slider-row[data-dim="L"]{--dc:var(--coral);--dc-soft:#fbe2da;}
+.slider-row[data-dim="W"]{--dc:#d49a1d;--dc-soft:#fbeab8;}
+.slider-row[data-dim="H"]{--dc:var(--teal);--dc-soft:#d3ebe2;}
+.slider-label{display:inline-flex;align-items:center;gap:7px;min-width:0;font-size:12.5px;font-weight:700;line-height:1.4;color:var(--ink);}
+.dim-dot{display:inline-block;width:9px;height:9px;flex-shrink:0;border-radius:50%;border:1px solid rgba(20,37,31,.28);}
+.slider-row[data-dim="L"] .dim-dot{background:var(--coral);}
+.slider-row[data-dim="W"] .dim-dot{background:var(--sun);}
+.slider-row[data-dim="H"] .dim-dot{background:var(--teal);}
+.dim-name{font-weight:800;letter-spacing:.05em;}
+.dim-code{font-family:var(--font-mono);font-size:10.5px;font-weight:600;letter-spacing:-.01em;color:var(--muted);}
+.slider-row.is-diff .dim-name::after{content:" ≠";font-family:var(--font-mono);font-weight:800;color:var(--coral-deep);}
+.slider-val{display:inline-flex;align-items:center;justify-content:center;min-width:36px;padding:1px 8px;border:1.5px solid var(--ink);border-radius:8px;background:var(--dc-soft);font-family:var(--font-mono);font-size:13px;font-weight:800;line-height:1.6;font-variant-numeric:tabular-nums;}
+.slider-input{grid-column:1/-1;display:block;width:100%;height:26px;margin:0;padding:0;background:transparent;appearance:none;-webkit-appearance:none;cursor:pointer;accent-color:var(--dc);}
+.slider-input::-webkit-slider-runnable-track{height:8px;border-radius:999px;border:1px solid rgba(20,37,31,.25);background:linear-gradient(90deg,var(--dc) 0%,var(--dc) var(--p,50%),#e7decc var(--p,50%),#e7decc 100%);}
+.slider-input::-moz-range-track{height:8px;border-radius:999px;border:1px solid rgba(20,37,31,.25);background:#e7decc;}
+.slider-input::-moz-range-progress{height:8px;border-radius:999px;background:var(--dc);}
+.slider-input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:50%;border:2px solid var(--ink);background:var(--white);box-shadow:2px 2px 0 var(--ink);cursor:grab;}
+.slider-input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;border:2px solid var(--ink);background:var(--white);box-shadow:2px 2px 0 var(--ink);cursor:grab;}
+.slider-input:active::-webkit-slider-thumb{cursor:grabbing;background:var(--dc-soft);}
+.slider-input:focus-visible{outline:2px solid var(--coral);outline-offset:3px;border-radius:10px;}
+
+/* ---------- 实时演算区 ---------- */
+.calc-area{margin-top:20px;}
+.calc-toolbar{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;}
+.calc-eyebrow{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.12em;color:var(--teal);}
+.calc-h{margin-top:3px;font-size:clamp(19px,2vw,24px);font-weight:900;line-height:1.4;letter-spacing:-.015em;}
+.vol-demo-btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 15px;border:1.5px solid var(--ink);border-radius:999px;background:var(--sun);box-shadow:3px 3px 0 var(--ink);font-size:12.5px;font-weight:800;line-height:1.5;color:var(--ink);transition:transform .15s,box-shadow .15s,background .15s,color .15s;}
+.vol-demo-btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink);}
+.vol-demo-btn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink);}
+.vol-demo-btn.is-playing{background:var(--ink);color:var(--sun);}
+.play-ico{display:inline-block;font-size:10px;line-height:1;}
+.demo-caption{margin-top:8px;min-height:1.7em;font-size:12px;line-height:1.75;color:var(--muted);}
+.math-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start;margin-top:11px;}
+.math-card{min-width:0;overflow:hidden;border:1.5px solid var(--ink);border-radius:18px;background:var(--white);box-shadow:4px 5px 0 rgba(20,37,31,.18);}
+.math-card--c1{border-top:4px solid var(--teal);}
+.math-card--c2{border-top:4px solid var(--coral);}
+.math-head{display:flex;align-items:center;flex-wrap:wrap;gap:7px 9px;padding:11px 15px 10px;border-bottom:1px dashed rgba(20,37,31,.2);}
+.math-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:7px;background:var(--teal);font-family:var(--font-mono);font-size:11.5px;font-weight:800;line-height:1.5;color:#fffaf0;}
+.math-card--c2 .math-pill{background:var(--coral);}
+.math-head h4{font-size:13.5px;font-weight:800;letter-spacing:.01em;}
+.math-dims{margin-left:auto;font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.01em;color:var(--muted);white-space:nowrap;}
+.calc-block{padding:12px 15px 13px;}
+.calc-block + .calc-block{border-top:1px dashed rgba(20,37,31,.2);}
+.calc-title{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;}
+.calc-badge{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--coral);font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1;color:#fffaf0;}
+.calc-badge--v{background:var(--teal);}
+.calc-title strong{font-size:12.5px;font-weight:800;letter-spacing:.03em;}
+.calc-title code{margin-left:auto;font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:-.02em;color:var(--muted);text-align:right;white-space:normal;overflow-wrap:anywhere;}
+.calc-steps{margin-top:7px;display:flex;flex-direction:column;gap:3px;font-family:var(--font-mono);font-size:13px;font-weight:600;line-height:1.9;color:var(--ink-2);}
+.calc-step{display:flex;flex-wrap:wrap;align-items:center;gap:3px 4px;}
+.step-op{display:inline-block;flex-shrink:0;width:1.1em;color:var(--muted);}
+.grp{white-space:pre;color:var(--ink-2);}
+.s-term,.s-sum{display:inline-flex;align-items:center;padding:1px 6px;border-radius:6px;font-weight:700;line-height:1.65;white-space:nowrap;}
+.s-term.s-lw,.s-sum.s-lw{background:#fbe3db;color:#94301f;}
+.s-term.s-wh,.s-sum.s-wh{background:#fbeab9;color:#6f4f0c;}
+.s-term.s-lh,.s-sum.s-lh{background:#d7ece4;color:#0a4f45;}
+.plus{margin:0 1px;font-weight:500;color:var(--muted);}
+.calc-step--final{margin-top:1px;}
+.calc-result{display:inline-flex;align-items:center;padding:1px 10px;border-radius:8px;font-family:var(--font-mono);font-size:22px;font-weight:800;line-height:1.45;letter-spacing:-.03em;transition:background .25s,color .25s,box-shadow .25s,transform .25s;}
+.calc-result--s{background:var(--coral);color:#fffaf0;box-shadow:2px 2px 0 var(--ink);}
+.calc-result--v{background:var(--teal);color:#fffaf0;box-shadow:2px 2px 0 var(--ink);}
+.vol-line{font-size:14.5px;}
+.vol-token{display:inline-flex;align-items:center;justify-content:center;min-width:2em;padding:1px 7px;border:1.5px solid var(--ink);border-radius:8px;font-family:var(--font-mono);font-size:14px;font-weight:800;line-height:1.55;transition:background .25s,color .25s,box-shadow .25s,transform .25s;}
+.vol-token[data-dim="L"]{background:#fff0ea;color:#a33a26;}
+.vol-token[data-dim="W"]{background:#fff5d3;color:#73520c;}
+.vol-token[data-dim="H"]{background:#e3f3ed;color:#0b5a4e;}
+.times{padding:0 1px;font-weight:500;color:var(--muted);}
+.eq{padding:0 3px;font-weight:600;color:var(--muted);}
+.lab-body[data-demo="L"] .vol-token[data-dim="L"],
+.lab-body[data-demo="W"] .vol-token[data-dim="W"],
+.lab-body[data-demo="H"] .vol-token[data-dim="H"],
+.lab-body[data-focus="L"] .vol-token[data-dim="L"],
+.lab-body[data-focus="W"] .vol-token[data-dim="W"],
+.lab-body[data-focus="H"] .vol-token[data-dim="H"]{background:var(--sun);color:var(--ink);box-shadow:0 3px 0 var(--ink);transform:translateY(-2px);}
+.lab-body[data-demo="all"] .vol-token{background:var(--sun);color:var(--ink);box-shadow:0 3px 0 var(--ink);transform:translateY(-2px);}
+.lab-body[data-demo="all"] .calc-result--v{background:var(--sun);color:var(--ink);box-shadow:2px 2px 0 var(--ink),0 0 0 3px rgba(242,198,77,.35);}
+
+/* ---------- 实时裁判面板 ---------- */
+.judge-panel{margin-top:18px;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);overflow:hidden;border-radius:22px;background:var(--ink);color:var(--cream);box-shadow:0 18px 36px rgba(8,24,20,.22);}
+.compare-wrap{min-width:0;padding:20px clamp(16px,2.2vw,24px);}
+.mini-eyebrow{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.12em;color:var(--sun);}
+.compare-head h3{margin-top:5px;font-size:clamp(18px,1.9vw,23px);font-weight:800;line-height:1.4;letter-spacing:-.01em;color:#fff8e9;}
+.compare-head p{margin-top:5px;font-size:12px;line-height:1.7;color:rgba(251,247,236,.62);}
+.compare-scroll{margin-top:13px;overflow-x:auto;border:1px solid rgba(251,247,236,.14);border-radius:14px;}
+.compare-table{width:100%;min-width:330px;border-collapse:collapse;font-size:13px;text-align:center;}
+.compare-table th,.compare-table td{padding:8px;border-bottom:1px solid rgba(251,247,236,.1);}
+.compare-table thead th{background:rgba(251,247,236,.045);font-size:10px;font-weight:700;letter-spacing:.07em;color:rgba(251,247,236,.55);text-transform:uppercase;}
+.compare-table thead th:nth-child(2),.compare-table thead th:nth-child(4){color:#ffd4c5;}
+.compare-table tbody tr:last-child td,.compare-table tbody tr:last-child th{border-bottom:0;}
+.cmp-row th{padding-left:12px;text-align:left;font-size:12.5px;font-weight:700;color:#fff8e9;white-space:nowrap;}
+.cmp-dim-key{margin-left:2px;font-family:var(--font-mono);font-size:10px;font-weight:600;color:rgba(251,247,236,.45);}
+.compare-table .dim-dot{width:8px;height:8px;margin-right:5px;}
+.cmp-val{font-family:var(--font-mono);font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;color:#fff8e9;}
+.cmp-eq{width:32px;font-family:var(--font-mono);font-size:11px;font-weight:500;color:rgba(251,247,236,.42);}
+.cmp-mark{width:46px;}
+.mark{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:13px;font-weight:800;line-height:1;}
+.mark-ok{background:rgba(127,196,163,.16);color:#9de5c9;border:1px solid rgba(127,196,163,.36);}
+.mark-bad{background:rgba(228,87,61,.22);color:#ffaf9d;border:1px solid rgba(228,87,61,.5);}
+.cmp-row.is-bad{background:rgba(228,87,61,.09);}
+.judge-lines{margin-top:12px;display:flex;flex-direction:column;gap:6px;}
+.judge-line{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;padding:7px 10px;border:1px solid rgba(251,247,236,.13);border-radius:10px;background:rgba(251,247,236,.035);font-size:11.5px;line-height:1.6;}
+.judge-line code{font-family:var(--font-mono);font-size:11px;letter-spacing:-.02em;color:#e9e2d2;overflow-wrap:anywhere;}
+.jl-label{display:inline-flex;align-items:center;padding:2px 7px;border-radius:6px;background:rgba(127,196,163,.15);font-size:10px;font-weight:700;letter-spacing:.03em;color:#a7e2cf;white-space:nowrap;}
+.jl-arrow{color:rgba(251,247,236,.4);}
+.jl-val{font-family:var(--font-mono);font-size:12px;font-weight:800;color:#9de5c9;}
+.jl-val.is-false{color:#ffaf9d;}
+.jl-word{margin-left:auto;font-size:10.5px;color:rgba(251,247,236,.55);white-space:nowrap;}
+.verdict-side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0;padding:18px clamp(14px,2vw,22px);border-left:1px dashed rgba(251,247,236,.16);background:rgba(251,247,236,.055);text-align:center;}
+.stamp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex-shrink:0;width:clamp(116px,11vw,138px);height:clamp(116px,11vw,138px);border:3px solid currentColor;border-radius:50%;outline:1.5px solid currentColor;outline-offset:-9px;transform:rotate(-6deg);color:#9de5c9;}
+.stamp.is-diff{color:#ffad9b;}
+.stamp-big{font-size:clamp(23px,2.5vw,29px);font-weight:900;line-height:1.25;letter-spacing:.04em;}
+.stamp-small{margin-top:2px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.02em;opacity:.88;}
+.stamp.pop{animation:stampIn .42s cubic-bezier(.2,.8,.2,1.1);}
+@keyframes stampIn{0%{transform:rotate(-11deg) scale(1.22);opacity:.35;}100%{transform:rotate(-6deg) scale(1);opacity:1;}}
+.verdict-title{font-size:clamp(15px,1.5vw,17px);font-weight:800;line-height:1.5;letter-spacing:.01em;color:#fff8e9;}
+.verdict-mini{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:7px;}
+.verdict-mini span{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-family:var(--font-mono);font-size:11px;font-weight:700;line-height:1.6;white-space:nowrap;}
+.v-ok{background:rgba(127,196,163,.15);color:#a8ebd3;}
+.v-bad{background:rgba(228,87,61,.2);color:#ffb4a3;}
+.verdict-desc{margin-top:7px;font-size:11.5px;line-height:1.7;color:rgba(251,247,236,.68);}
+.verdict-rule{margin-top:4px;font-size:11px;line-height:1.65;color:rgba(251,247,236,.46);}
+.verdict-rule b{font-weight:700;color:var(--sun);}
+.lab-footnote{margin-top:15px;padding-left:14px;border-left:2px solid var(--sun);font-size:12px;line-height:1.75;color:var(--muted);}
+.lab-footnote strong{font-weight:800;color:var(--ink);}
+/* ============================================================
+   10 · SECTION 04 裁判：调用式、两张裁判卡、访问权限
+   ============================================================ */
+.call-board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:14px;margin-bottom:20px;}
+.call-row{display:flex;flex-direction:column;min-width:0;padding:18px 20px;border:1.5px solid var(--ink);border-radius:22px;background:var(--white);box-shadow:5px 6px 0 var(--teal);}
+.call-row--member{box-shadow:5px 6px 0 var(--coral);}
+.call-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;}
+.call-label{font-size:13px;font-weight:800;letter-spacing:.02em;}
+.call-count{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;}
+.call-count b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--ink);color:var(--sun);font-family:var(--font-mono);font-size:12px;font-weight:800;}
+.call-expr{margin-top:12px;display:flex;align-items:center;flex-wrap:wrap;gap:2px 1px;font-family:var(--font-mono);font-size:clamp(18px,2.1vw,24px);font-weight:800;line-height:1.8;letter-spacing:-.03em;color:var(--ink);}
+.call-fn{padding:0 1px;color:var(--ink);}
+.call-dot,.call-punct{font-weight:600;color:var(--muted);}
+.call-punct{padding:0 1px;}
+.arg{display:inline-flex;align-items:center;padding:1px 9px;border:1.5px solid var(--ink);border-radius:8px;font-family:var(--font-mono);font-size:.94em;font-weight:800;line-height:1.55;letter-spacing:-.02em;}
+.arg--c1{background:var(--teal);color:#fffaf0;}
+.arg--c2{background:var(--coral);color:#fffaf0;}
+.call-desc{margin-top:9px;font-size:12.5px;line-height:1.8;color:var(--muted);}
+.call-vs{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:78px;flex-shrink:0;color:var(--ink);}
+.call-vs b{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1.5px solid var(--ink);background:var(--sun);box-shadow:2px 3px 0 var(--ink);font-family:var(--font-mono);font-size:14px;font-weight:800;transform:rotate(-6deg);}
+.call-vs span{font-size:9.5px;font-weight:700;line-height:1.45;letter-spacing:.03em;color:var(--muted);text-align:center;white-space:nowrap;}
+.judge-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start;}
+.jcard{min-width:0;padding:clamp(18px,2.4vw,26px);border:1.5px solid var(--ink);border-radius:24px;background:var(--white);box-shadow:6px 7px 0 var(--teal);}
+.jcard--member{box-shadow:6px 7px 0 var(--coral);}
+.jcard-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px 10px;}
+.jcard-badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:var(--teal);font-family:var(--font-mono);font-size:9.5px;font-weight:700;line-height:1.6;letter-spacing:.06em;color:#fffaf0;}
+.jcard--member .jcard-badge{background:var(--coral);}
+.jcard-chip{display:inline-flex;align-items:center;padding:3px 9px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(243,237,223,.6);font-size:10.5px;font-weight:700;color:var(--ink-2);}
+.jcard h3{margin-top:14px;font-size:clamp(20px,2.2vw,26px);font-weight:900;line-height:1.4;letter-spacing:-.015em;}
+.jcard h3 code{font-family:var(--font-mono);font-size:.93em;font-weight:800;letter-spacing:-.03em;color:var(--teal-deep);}
+.jcard--member h3 code{color:var(--coral-deep);}
+.jcard-desc{margin-top:9px;font-size:13.5px;line-height:1.88;color:var(--muted);}
+.jcard-desc code{font-size:.88em;background:rgba(13,111,97,.08);color:var(--teal-deep);padding:.06em .3em;border-radius:4px;}
+.call-use{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;margin-top:12px;}
+.call-use span{font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--muted);white-space:nowrap;}
+.call-use code{font-family:var(--font-mono);font-size:11.5px;font-weight:700;letter-spacing:-.02em;padding:4px 9px;border-radius:8px;background:var(--ink);color:var(--sun);overflow-wrap:anywhere;}
+.chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+.chip{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:rgba(243,237,223,.5);font-size:10.5px;font-weight:600;color:var(--muted);}
+
+/* ---------- 访问权限对照 ---------- */
+.access-panel{margin-top:20px;padding:clamp(18px,2.6vw,28px);border:1.5px solid var(--ink);border-radius:24px;background:var(--white);box-shadow:6px 7px 0 var(--ink);}
+.access-head h3{margin-top:5px;font-size:clamp(20px,2.2vw,26px);font-weight:900;line-height:1.4;letter-spacing:-.015em;}
+.access-head p:not(.mini-eyebrow){max-width:860px;margin-top:7px;font-size:13px;line-height:1.85;color:var(--muted);}
+.access-table-wrap{margin-top:15px;overflow-x:auto;border:1.5px solid var(--ink);border-radius:16px;}
+.access-table{width:100%;min-width:640px;border-collapse:collapse;font-size:12.5px;line-height:1.75;}
+.access-table thead th{padding:9px 12px;text-align:left;background:var(--ink);color:var(--cream);font-size:11px;font-weight:700;letter-spacing:.03em;white-space:nowrap;}
+.access-table thead th:nth-child(2){width:36%;}
+.access-table thead th:nth-child(3){width:26%;}
+.access-table tbody th,.access-table tbody td{padding:11px 12px;border-top:1px solid rgba(20,37,31,.16);vertical-align:middle;text-align:left;}
+.access-table tbody th{background:rgba(243,237,223,.42);font-weight:700;color:var(--ink);white-space:nowrap;}
+.access-table tbody th small{display:block;margin-top:1px;font-size:10px;font-weight:600;letter-spacing:.03em;color:var(--muted);}
+.access-table td{color:var(--ink-2);}
+.access-table code{font-family:var(--font-mono);font-size:.9em;background:rgba(20,37,31,.07);color:var(--teal-deep);padding:.05em .3em;border-radius:4px;overflow-wrap:anywhere;}
+.yes,.no{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:6px;font-size:11px;font-weight:800;line-height:1.7;color:#fffaf0;white-space:nowrap;}
+.yes{background:var(--teal);}
+.no{background:var(--coral);}
+.access-note{margin-top:12px;padding:11px 14px;border:1px dashed rgba(20,37,31,.28);border-radius:13px;background:var(--butter);font-size:12.5px;line-height:1.85;color:var(--ink-2);}
+.access-note strong{font-weight:800;color:var(--ink);}
+
+/* ---------- 引用类比条与一致性提示 ---------- */
+.ref-strip{display:flex;align-items:center;flex-wrap:wrap;gap:20px;margin-top:18px;padding:16px 20px;border:1.5px solid var(--ink);border-radius:22px;background:var(--mint-soft);}
+.ref-left{display:flex;align-items:center;flex-wrap:wrap;gap:10px;flex:0 0 auto;}
+.ref-amper{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:var(--ink);box-shadow:3px 3px 0 var(--coral);font-family:var(--font-mono);font-size:24px;font-weight:800;line-height:1;color:var(--sun);transform:rotate(-3deg);}
+.ref-left code{font-family:var(--font-mono);font-size:16px;font-weight:800;letter-spacing:-.03em;}
+.ref-word{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;background:rgba(13,111,97,.12);font-size:11px;font-weight:700;color:var(--teal-deep);}
+.ref-copy{flex:1 1 360px;min-width:0;}
+.ref-copy-title{font-size:12.5px;font-weight:800;letter-spacing:.01em;color:var(--ink);}
+.ref-copy p{font-size:12.5px;line-height:1.85;color:var(--ink-2);}
+.ref-copy p + p{margin-top:3px;}
+.consistency{display:flex;align-items:center;gap:16px;margin-top:18px;padding:16px 20px;border:1.5px solid var(--ink);border-radius:22px;background:var(--sun);box-shadow:5px 6px 0 var(--ink);}
+.consistency-stamp{display:grid;place-items:center;flex-shrink:0;width:48px;height:48px;border-radius:50%;border:2.5px solid var(--ink);background:var(--ink);font-size:22px;font-weight:900;line-height:1;color:var(--sun);transform:rotate(-6deg);}
+.consistency h3{font-size:clamp(17px,1.8vw,21px);font-weight:900;line-height:1.45;letter-spacing:-.01em;}
+.consistency p{margin-top:4px;font-size:12.5px;line-height:1.8;color:rgba(20,37,31,.8);}
+.consistency p b{font-weight:800;color:var(--ink);}
+
+/* ============================================================
+   11 · SECTION 05 自检：质检单、老师便签、数字测试
+   ============================================================ */
+.pitfalls{background:linear-gradient(180deg,rgba(239,231,214,.65),rgba(243,237,223,0));}
+.qc-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:22px;align-items:start;}
+.qc-list{display:flex;flex-direction:column;overflow:hidden;border:1.5px solid var(--ink);border-radius:26px;background:var(--white);box-shadow:6px 7px 0 var(--sun);}
+.qc-item{display:flex;gap:13px;padding:16px 20px 17px;border-bottom:1px dashed rgba(20,37,31,.22);}
+.qc-item:last-child{border-bottom:0;}
+.qc-check{display:grid;place-items:center;flex:0 0 auto;width:28px;height:28px;margin-top:2px;border:1.5px solid var(--ink);border-radius:9px;background:var(--mint);box-shadow:2px 2px 0 var(--ink);font-size:13px;font-weight:900;line-height:1;color:var(--teal-deep);}
+.qc-no{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.09em;color:var(--coral-deep);}
+.qc-item h3{margin-top:2px;font-size:clamp(16px,1.65vw,19px);font-weight:900;line-height:1.5;letter-spacing:-.008em;}
+.qc-item p{margin-top:3px;font-size:12.8px;line-height:1.86;color:var(--muted);}
+.qc-aside{display:flex;flex-direction:column;gap:14px;min-width:0;}
+.teacher-note{position:relative;padding:20px 20px 18px;border:1.5px solid var(--ink);border-radius:22px;background:var(--butter);box-shadow:5px 6px 0 var(--ink);transform:rotate(-1.2deg);}
+.quote-mark{position:absolute;right:16px;top:2px;font-family:Georgia,"Times New Roman",serif;font-size:88px;line-height:1;color:rgba(20,37,31,.14);pointer-events:none;}
+.quote-text{position:relative;font-size:clamp(20px,2.1vw,25px);font-weight:900;line-height:1.55;letter-spacing:-.015em;color:var(--ink);}
+.quote-src{margin-top:8px;font-size:11px;font-weight:600;letter-spacing:.02em;color:rgba(20,37,31,.58);}
+.quote-tail{margin-top:12px;padding-top:10px;border-top:1px dashed rgba(20,37,31,.28);font-size:12px;line-height:1.8;color:var(--ink-2);}
+.number-test{padding:18px 18px 16px;border:1.5px solid var(--ink);border-radius:22px;background:var(--white);box-shadow:5px 6px 0 var(--teal);}
+.nt-title{font-size:14.5px;font-weight:900;letter-spacing:-.005em;}
+.nt-row{display:flex;flex-direction:column;gap:2px;margin-top:9px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;}
+.nt-row--good{background:var(--mint-soft);border-color:rgba(13,111,97,.24);}
+.nt-row--bad{background:#fbf0ea;border-color:rgba(165,58,38,.2);}
+.nt-values{font-family:var(--font-mono);font-size:13px;font-weight:800;letter-spacing:-.02em;color:var(--ink);}
+.nt-verdict{font-size:11.5px;font-weight:600;line-height:1.65;color:var(--ink-2);}
+.nt-row--good .nt-verdict{color:var(--teal-deep);}
+.nt-row--bad .nt-verdict{color:var(--coral-deep);}
+.nt-foot{margin-top:11px;font-size:11.5px;line-height:1.75;color:var(--muted);}
+
+/* ============================================================
+   12 · SECTION 06 小测
+   ============================================================ */
+.quiz-dash{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px;margin-bottom:16px;padding:13px 18px;border:1.5px solid var(--ink);border-radius:18px;background:var(--ink);color:var(--cream);box-shadow:5px 6px 0 var(--coral);}
+.qd-item{display:flex;align-items:baseline;gap:8px;white-space:nowrap;}
+.qd-label{font-size:11px;font-weight:600;letter-spacing:.04em;color:rgba(251,247,236,.6);}
+.qd-val{font-family:var(--font-mono);font-size:16px;font-weight:800;letter-spacing:-.02em;color:var(--sun);}
+.quiz-bar{flex:1 1 180px;min-width:110px;height:8px;border-radius:999px;background:rgba(251,247,236,.14);overflow:hidden;}
+.quiz-bar i{display:block;width:0;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--coral),var(--sun));transition:width .35s ease;}
+.quiz-reset{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:4px 11px;border:1px solid rgba(251,247,236,.3);border-radius:999px;background:transparent;font-size:11px;font-weight:700;line-height:1.5;color:rgba(251,247,236,.86);white-space:nowrap;}
+.quiz-reset:hover{background:rgba(251,247,236,.1);}
+.quiz-list{display:flex;flex-direction:column;gap:15px;}
+.quiz-card{padding:clamp(17px,2.5vw,25px);border:1.5px solid var(--ink);border-radius:23px;background:var(--white);box-shadow:4px 5px 0 rgba(20,37,31,.26);transition:box-shadow .25s,border-color .25s,background .25s;}
+.quiz-card.is-correct{border-color:var(--teal);box-shadow:4px 5px 0 var(--teal);}
+.quiz-card.is-wrong{border-color:#b9472f;box-shadow:4px 5px 0 var(--coral);}
+.quiz-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px;}
+.quiz-index{display:inline-flex;align-items:center;padding:3px 8px;border-radius:7px;background:var(--ink);font-family:var(--font-mono);font-size:10.5px;font-weight:800;line-height:1.6;letter-spacing:.02em;color:var(--sun);}
+.quiz-topic{padding:2px 9px;border:1px solid var(--line-strong);border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.02em;color:var(--muted);}
+.quiz-state{margin-left:auto;font-size:10.5px;font-weight:700;letter-spacing:.02em;color:var(--muted);}
+.quiz-card.is-correct .quiz-state{color:var(--teal);}
+.quiz-card.is-wrong .quiz-state{color:var(--coral-deep);}
+.quiz-question{margin-top:11px;font-size:clamp(16px,1.55vw,18.5px);font-weight:800;line-height:1.7;letter-spacing:.002em;color:var(--ink);}
+.quiz-question code{font-family:var(--font-mono);font-size:.88em;background:rgba(13,111,97,.09);color:#0a4a42;padding:.07em .35em;border-radius:5px;overflow-wrap:anywhere;}
+.quiz-opts{display:flex;flex-direction:column;gap:8px;margin-top:14px;}
+.quiz-opt{display:flex;align-items:flex-start;gap:10px;width:100%;padding:10px 13px;border:1.5px solid rgba(20,37,31,.22);border-radius:13px;background:var(--cream);font-size:13.5px;line-height:1.75;text-align:left;color:var(--ink);transition:border-color .18s,background .18s,transform .18s,box-shadow .18s;}
+.quiz-opt:not(:disabled):hover{border-color:var(--ink);background:var(--white);transform:translateX(2px);box-shadow:2px 2px 0 rgba(20,37,31,.18);}
+.quiz-opt:disabled{cursor:default;}
+.opt-letter{display:inline-grid;place-items:center;flex:0 0 auto;width:25px;height:25px;margin-top:1px;border:1.5px solid var(--ink);border-radius:8px;background:var(--white);font-family:var(--font-mono);font-size:11.5px;font-weight:800;line-height:1;}
+.opt-text{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;}
+.opt-text code{font-family:var(--font-mono);font-size:.9em;background:rgba(20,37,31,.07);padding:.07em .36em;border-radius:5px;color:var(--ink);overflow-wrap:anywhere;}
+.opt-mark{flex:0 0 auto;margin-left:auto;font-size:15px;font-weight:900;line-height:1.7;}
+.opt-mark.ok{color:var(--teal);}
+.opt-mark.bad{color:var(--coral-deep);}
+.quiz-opt.is-correct{border-color:var(--teal);background:var(--mint-soft);box-shadow:2px 2px 0 var(--teal);}
+.quiz-opt.is-correct .opt-letter{background:var(--teal);color:#fffaf0;border-color:var(--teal);}
+.quiz-opt.is-wrong{border-color:var(--coral);background:#fdf0ea;}
+.quiz-opt.is-wrong .opt-letter{background:var(--coral);color:#fffaf0;border-color:var(--coral);}
+.quiz-opt.is-dim{opacity:.56;}
+.quiz-feedback{margin-top:13px;padding:13px 14px 12px;border:1.5px solid;border-radius:15px;}
+.quiz-feedback:focus{outline:2px solid var(--teal);outline-offset:2px;}
+.quiz-feedback.is-ok{border-color:rgba(13,111,97,.34);background:#edf6ef;}
+.quiz-feedback.is-bad{border-color:rgba(185,71,47,.3);background:#fdf1eb;}
+.fb-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;}
+.fb-icon{display:inline-grid;place-items:center;width:23px;height:23px;border-radius:50%;font-size:12px;font-weight:900;line-height:1;color:#fffaf0;}
+.quiz-feedback.is-ok .fb-icon{background:var(--teal);}
+.quiz-feedback.is-bad .fb-icon{background:var(--coral);}
+.fb-head strong{font-size:14px;font-weight:900;letter-spacing:.01em;}
+.fb-picked{margin-left:auto;font-family:var(--font-mono);font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap;}
+.fb-line{margin-top:8px;font-size:12.5px;line-height:1.85;color:var(--ink-2);}
+.fb-tag{display:inline-flex;align-items:center;margin-right:6px;padding:1px 7px;border-radius:6px;font-size:10.5px;font-weight:800;letter-spacing:.02em;white-space:nowrap;vertical-align:.06em;}
+.fb-tag.tag-ok{background:var(--teal);color:#fffaf0;}
+.fb-tag.tag-bad{background:var(--coral);color:#fffaf0;}
+.fb-tag.tag-right{background:var(--ink);color:var(--sun);}
+.fb-more{margin-top:9px;padding-top:7px;border-top:1px dashed rgba(20,37,31,.2);}
+.fb-more summary{cursor:pointer;font-size:11.5px;font-weight:700;line-height:1.7;color:var(--muted);border-radius:6px;}
+.fb-more summary:hover{color:var(--ink);}
+.fb-more ul{margin-top:6px;display:flex;flex-direction:column;gap:5px;}
+.fb-more li{position:relative;padding-left:22px;font-size:12px;line-height:1.8;color:var(--ink-2);}
+.fb-more li b{position:absolute;left:0;top:2px;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:6px;background:rgba(20,37,31,.09);font-family:var(--font-mono);font-size:9.5px;font-weight:800;color:var(--ink-2);}
+.quiz-result{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px 24px;margin-top:18px;padding:22px 26px;border:1.5px solid var(--ink);border-radius:24px;background:var(--ink);color:var(--cream);box-shadow:7px 8px 0 var(--coral);}
+.quiz-result.is-top{box-shadow:7px 8px 0 var(--sun);}
+.quiz-result.is-good{box-shadow:7px 8px 0 var(--teal);}
+.qr-score{display:flex;align-items:baseline;gap:5px;padding-right:20px;border-right:1px solid rgba(251,247,236,.16);}
+.qr-num{font-family:var(--font-mono);font-size:clamp(44px,5vw,62px);font-weight:800;line-height:1;letter-spacing:-.05em;color:var(--sun);}
+.qr-total{font-family:var(--font-mono);font-size:15px;font-weight:600;color:rgba(251,247,236,.55);}
+.qr-kicker{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.12em;color:var(--sun);}
+.qr-copy h3{margin-top:4px;font-size:clamp(19px,2.1vw,25px);font-weight:900;line-height:1.4;letter-spacing:-.01em;color:#fff8e9;}
+.qr-copy p:not(.qr-kicker){margin-top:5px;font-size:12.5px;line-height:1.8;color:rgba(251,247,236,.68);}
+.qr-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:8px 16px;border:1.5px solid var(--sun);border-radius:999px;background:var(--sun);font-size:12.5px;font-weight:800;line-height:1.5;color:var(--ink);white-space:nowrap;box-shadow:3px 3px 0 rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s;}
+.qr-btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 rgba(0,0,0,.35);}
+.quiz-note{margin-top:14px;font-size:11.5px;line-height:1.75;color:var(--muted);}
+
+/* ============================================================
+   13 · FOOTER
+   ============================================================ */
+.site-footer{position:relative;overflow:clip;padding:clamp(54px,7vw,84px) 0 24px;background:var(--ink);color:var(--cream);}
+.site-footer::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(251,247,236,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(251,247,236,.035) 1px,transparent 1px);background-size:46px 46px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 80%);mask-image:linear-gradient(180deg,#000,transparent 80%);pointer-events:none;}
+.footer-inner{position:relative;z-index:1;}
+.footer-top{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px 22px;}
+.footer-kicker{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--sun);}
+.footer-title{margin-top:9px;font-size:clamp(28px,3.6vw,44px);font-weight:900;line-height:1.3;letter-spacing:-.025em;color:#fff8e9;}
+.footer-title .mk{background:linear-gradient(180deg,transparent 0 58%,var(--coral) 58% 92%,transparent 92%);}
+.to-top{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:8px 15px;border:1px solid rgba(251,247,236,.35);border-radius:999px;font-size:12px;font-weight:700;line-height:1.5;text-decoration:none;color:var(--cream);white-space:nowrap;transition:background .2s,border-color .2s;}
+.to-top:hover{background:rgba(251,247,236,.1);border-color:var(--sun);}
+.takeaway-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:26px;}
+.takeaway{padding:16px 16px 15px;border:1px solid rgba(251,247,236,.2);border-radius:17px;background:rgba(251,247,236,.055);}
+.tk-no{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--sun);}
+.takeaway p{margin-top:7px;font-size:14px;font-weight:800;line-height:1.6;color:#fff8e9;}
+.takeaway small{display:block;margin-top:5px;font-family:var(--font-mono);font-size:10.5px;line-height:1.7;color:rgba(251,247,236,.55);overflow-wrap:anywhere;}
+.footer-bottom{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-top:28px;padding-top:16px;border-top:1px solid rgba(251,247,236,.14);font-size:11px;line-height:1.7;color:rgba(251,247,236,.5);}
+.footer-mono{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.1em;color:rgba(251,247,236,.4);white-space:nowrap;}
+.footer-mark{display:flex;justify-content:center;margin-top:20px;overflow:hidden;pointer-events:none;user-select:none;}
+.footer-mark span{font-family:var(--font-mono);font-size:clamp(120px,21vw,260px);font-weight:800;line-height:.8;letter-spacing:-.08em;color:transparent;-webkit-text-stroke:1px rgba(251,247,236,.1);white-space:nowrap;}
+
+/* ============================================================
+   14 · 响应式
+   ============================================================ */
+@media (max-width:1120px){
+  .header-tag{display:none;}
+  .chapter-nav{gap:0;}
+  .nav-link{padding:7px 8px;font-size:12px;}
+}
+@media (max-width:980px){
+  .hero-grid{grid-template-columns:1fr;gap:26px;}
+  .hero-art{justify-self:center;max-width:480px;}
+  .hero::after{bottom:-44px;font-size:clamp(130px,28vw,260px);}
+  .fold-panel{grid-template-columns:1fr;gap:26px;}
+  .design-grid{grid-template-columns:1fr;}
+  .design-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}
+  .design-notes .analogy-card,.design-notes .tiny-note{grid-column:1/-1;}
+  .anchor-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .judge-panel{grid-template-columns:1fr;}
+  .verdict-side{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:16px 20px;border-left:0;border-top:1px dashed rgba(251,247,236,.16);text-align:left;}
+  .verdict-copy{flex:1 1 230px;min-width:0;}
+  .verdict-mini{justify-content:flex-start;}
+  .judge-grid{grid-template-columns:1fr;}
+  .qc-layout{grid-template-columns:1fr;}
+  .qc-aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}
+  .takeaway-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (max-width:880px){
+  .brief-grid{grid-template-columns:1fr;}
+  .cubes-grid{grid-template-columns:1fr;}
+  .math-grid{grid-template-columns:1fr;}
+  .call-board{grid-template-columns:1fr;gap:10px;}
+  .call-vs{width:auto;flex-direction:row;gap:8px;justify-content:center;padding:0;}
+  .call-vs b{width:34px;height:34px;font-size:11px;}
+  .call-vs span{white-space:normal;}
+  .run-panel{grid-template-columns:1fr;}
+  .run-note{margin:0 20px 18px;align-self:auto;}
+}
+@media (max-width:820px){
+  .chapter-nav{display:none;}
+}
+@media (max-width:700px){
+  .wrap{width:calc(100% - 30px);}
+  .nav-shell{width:calc(100% - 28px);}
+  .section{padding:58px 0;}
+  .hero{padding-top:30px;}
+  .hero-kicker{padding:6px 11px 6px 9px;gap:6px;font-size:11px;}
+  .kicker-lesson{display:none;}
+  .hero-title{letter-spacing:-.04em;}
+  .hero-sub{font-size:16.5px;}
+  .hero-lead{font-size:14px;}
+  .hero-meta{font-size:11.5px;}
+  .hero-meta span + span::before{margin:0 7px;}
+  .net{--fs:clamp(55px,17vw,74px);}
+  .net-zone{padding:14px 8px 13px;}
+  .job-card{padding:22px 19px;border-radius:22px;}
+  .fold-panel,.blueprint,.access-panel,.qc-list,.quiz-card{border-radius:20px;}
+  .design-notes{grid-template-columns:1fr;}
+  .bp-title .bp-sub{margin-left:0;width:100%;}
+  .attr-row{gap:7px;}
+  .attr{padding:9px 9px;box-shadow:2px 2px 0 var(--ink);}
+  .m-tag{flex:0 0 100%;width:auto;margin-bottom:-2px;}
+  .code-block{font-size:11.6px;line-height:1.66;}
+  .cl{min-height:1.66em;padding-right:12px;}
+  .ln{width:36px;padding-right:9px;font-size:10px;}
+  .code-bar{padding-left:14px;gap:8px;}
+  .code-file small{display:none;}
+  .run-out{padding:5px 16px 16px;font-size:11.3px;}
+  .anchor-grid{grid-template-columns:1fr;}
+  .lab-shell{border-radius:20px;box-shadow:6px 7px 0 var(--coral),0 20px 50px rgba(0,0,0,.3);}
+  .lab-chrome{padding:8px 12px;}
+  .lab-file span{display:none;}
+  .lab-live{font-size:9px;}
+  .cube-svg{max-height:230px;}
+  .calc-title code{margin-left:0;width:100%;text-align:left;}
+  .compare-wrap{padding:16px 13px;}
+  .verdict-side{padding:16px 14px;}
+  .stamp{width:104px;height:104px;}
+  .stamp-big{font-size:22px;}
+  .qc-aside{grid-template-columns:1fr;}
+  .consistency{align-items:flex-start;gap:12px;padding:14px 15px;}
+  .consistency-stamp{width:40px;height:40px;font-size:18px;}
+  .ref-strip{padding:14px 15px;gap:12px;}
+  .quiz-dash{padding:11px 13px;gap:9px 13px;}
+  .quiz-result{grid-template-columns:1fr;gap:12px;padding:18px 18px 19px;}
+  .qr-score{padding:0 0 10px;border-right:0;border-bottom:1px solid rgba(251,247,236,.16);}
+  .qr-btn{justify-self:start;}
+  .footer-bottom{flex-direction:column;align-items:flex-start;}
+  .teacher-note{transform:rotate(-.8deg);}
+}
+@media (max-width:460px){
+  .brand-text small{display:none;}
+  .brand-text strong{font-size:14.5px;}
+  .hero-kicker{font-size:10.5px;}
+  .hero-actions{gap:10px 14px;}
+  .btn{min-height:45px;padding:10px 17px;font-size:13.5px;}
+  .job-ghost{font-size:84px;top:-12px;right:8px;}
+  .preset-btn{padding:5px 9px;font-size:10.5px;min-height:32px;}
+  .cube-card{padding:12px 11px 14px;}
+  .math-head{padding:10px 12px 9px;}
+  .calc-block{padding:11px 12px 12px;}
+  .calc-steps{font-size:12px;}
+  .calc-result{font-size:20px;}
+  .compare-table{min-width:300px;font-size:12px;}
+  .call-row{padding:16px 15px;}
+  .jcard{padding:16px 13px;}
+  .qc-item{gap:10px;padding:14px 14px 15px;}
+  .quiz-opt{gap:8px;padding:9px 10px;font-size:12.8px;}
+  .fb-picked{width:100%;margin-left:0;}
+  .teacher-note{padding:18px 16px 16px;}
+  .takeaway-grid{grid-template-columns:1fr;}
+  .footer-bottom{align-items:flex-start;flex-direction:column;}
+  .code-block{font-size:11px;}
+  .ln{width:32px;padding-right:6px;}
+  .anchor-ln{font-size:9px;}
+}
+@media (max-width:380px){
+  .hero-title{font-size:43px;}
+  .call-expr{font-size:15px;}
+  .arg{padding:1px 6px;}
+  .bp-title .kw,.bp-title .nm{font-size:22px;}
+  .net{--fs:52px;}
+  .code-block{font-size:10.8px;}
+  .ln{width:29px;padding-right:5px;}
+  .slider-label{font-size:11.5px;gap:5px;}
+  .dim-code{font-size:9.5px;}
+  .quiz-opt{font-size:12.3px;}
+  .hero-meta span + span::before{margin:0 5px;}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;}
+  .ticker-track{animation:none !important;transform:none !important;}
+  .stamp.pop{animation:none !important;}
+}
+/* ============================================================
+   15 · 补丁：交互状态、SVG 面、焦点可见、隐藏属性
+   ============================================================ */
+[hidden]{display:none !important;}
+.js-ready .reveal{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1);}
+.js-ready .reveal.is-in{opacity:1;transform:none;}
+.cube-svg .cface{stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round;transition:fill .25s ease;}
+.cube-svg .cface-top{fill:#f6d77c;}
+.cube-svg .cface-left{fill:#ee987e;}
+.cube-svg .cface-right{fill:#4db29c;}
+.cube-svg .cube-shadow{transition:cx .2s ease,cy .2s ease,rx .2s ease;}
+.cube-card{transition:outline-color .2s ease,box-shadow .2s ease;}
+.cube-card.is-selected{outline:2.5px solid var(--teal);outline-offset:3px;}
+.cube-card--c2.is-selected{outline-color:var(--coral);}
+button.vol-token{appearance:none;-webkit-appearance:none;cursor:pointer;font-family:var(--font-mono);font-size:14px;line-height:1.55;letter-spacing:-.02em;}
+button.vol-token:hover{background:var(--sun);color:var(--ink);}
+button.vol-token:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+.calc-step{min-width:0;}
+.calc-result{font-variant-numeric:tabular-nums;}
+.slider-row.is-diff .slider-val{background:#fbe1d8;color:var(--coral-deep);border-color:var(--ink);}
+.compare-table .dim-dot{border-color:rgba(251,247,236,.3);}
+.compare-table .cmp-row[data-row="L"] .dim-dot{background:var(--coral);}
+.compare-table .cmp-row[data-row="W"] .dim-dot{background:var(--sun);}
+.compare-table .cmp-row[data-row="H"] .dim-dot{background:#4db29c;}
+.quiz-opt:focus-visible,.preset-btn:focus-visible,.pair-btn:focus-visible,.reset-btn:focus-visible,.vol-demo-btn:focus-visible,.quiz-reset:focus-visible,.qr-btn:focus-visible,.copy-btn:focus-visible,.to-top:focus-visible,.btn:focus-visible,.quiz-opt:not(:disabled):focus-visible{outline:2.5px solid var(--coral);outline-offset:2px;}
+.lab-section .vol-demo-btn:focus-visible,.lab-section .reset-btn:focus-visible{outline-color:var(--sun);}
+.quiz-opt:disabled.is-dim .opt-letter{opacity:.75;}
+.quiz-feedback:focus{outline:none;}
+.fb-more summary:focus-visible{outline:2px solid var(--teal);outline-offset:3px;}
+.takeaway-grid{margin-bottom:4px;}
+.lab-body[data-demo="all"] .vol-line .times,
+.lab-body[data-demo="all"] .vol-line .eq{color:var(--ink);}
+.hero-art svg{display:block;width:100%;height:auto;overflow:visible;}
+.link-inline{border-bottom:1.5px solid var(--coral);color:var(--ink);font-weight:700;text-decoration:none;}
+.link-inline:hover{color:var(--coral-deep);}
+/* ============================================================
+   16 · 收尾补丁：三面之和的加深底色、减少动态偏好、窄屏细节
+   ============================================================ */
+.s-sum.s-sum--total{background:var(--ink);color:var(--sun);}
+.cube-card{cursor:pointer;}
+.cube-card:focus-within{outline-color:var(--ink);}
+.vol-token,.quiz-opt,.preset-btn,.pair-btn,.reset-btn,.vol-demo-btn,.copy-btn{touch-action:manipulation;}
+@media (max-width:520px){
+  .calc-step{gap:4px;}
+  .s-term,.s-sum{padding-left:4px;padding-right:4px;}
+  .calc-result{padding-left:9px;padding-right:9px;}
+  .vol-token{min-width:1.8em;padding-left:5px;padding-right:5px;}
+}
+@media (prefers-reduced-motion:reduce){
+  .js-ready .reveal{opacity:1 !important;transform:none !important;}
+  .ticker-track,.stamp.pop,.float-chip{animation:none !important;}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">跳过导航，直接看正文</a>
+<div class="scroll-progress" aria-hidden="true"><span id="progressBar"></span></div>
+
+<header class="site-header">
+  <div class="nav-shell">
+    <a class="brand" href="#top" aria-label="方寸工坊，回到页首">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="M12 2.5 21 7.4 12 12.3 3 7.4Z" fill="#f2c64e" stroke="#14251f" stroke-width="1.3" stroke-linejoin="round"/>
+          <path d="M3 7.4 12 12.3v9L3 16.4Z" fill="#e4573d" stroke="#14251f" stroke-width="1.3" stroke-linejoin="round"/>
+          <path d="M12 12.3 21 7.4v9l-9 4.9Z" fill="#1fa089" stroke="#14251f" stroke-width="1.3" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span class="brand-text"><strong>方寸工坊</strong><small>CUBE ATELIER · C++ 21</small></span>
+    </a>
+    <nav class="chapter-nav" aria-label="本课章节">
+      <a class="nav-link" href="index.html">全部目录</a>
+      
+      <a class="nav-link" href="#brief"><span class="nav-num">01</span>接活</a>
+      <a class="nav-link" href="#design"><span class="nav-num">02</span>画图</a>
+      <a class="nav-link" href="#lab"><span class="nav-num">03</span>上机</a>
+      <a class="nav-link" href="#judges"><span class="nav-num">04</span>裁判</a>
+      <a class="nav-link" href="#pitfalls"><span class="nav-num">05</span>自检</a>
+      <a class="nav-link" href="#quiz"><span class="nav-num">06</span>小测</a>
+    </nav>
+    <span class="header-tag">C++ · LESSON 21</span>
+  </div>
+</header>
+<noscript><p class="noscript">本页的立方体检测台与随堂小测需要 JavaScript 才能演算；请用支持 JavaScript 的浏览器打开本文件。</p></noscript>
+
+<main id="main">
+<section class="hero" id="top" aria-labelledby="heroTitle">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <p class="hero-kicker">
+          <span class="kicker-dot" aria-hidden="true"></span>第 21 课 · 类和对象
+          <span class="kicker-slash" aria-hidden="true">/</span>
+          <span class="kicker-lesson">CASE 01 · CUBE</span>
+        </p>
+        <h1 class="hero-title" id="heroTitle">
+          <span class="hero-line">方寸之间，</span>
+          <span class="hero-line hero-line--accent">封装成<em>类</em>。</span>
+        </h1>
+        <p class="hero-sub">用一个 <code>Cube</code> 类，装下长、宽、高，装下面积、体积，也装下「它和它相等吗」的答案。</p>
+        <p class="hero-lead">学完封装后的第一个小实战：把立方体的“三围”藏进类里，只留规矩的接口；再请两位裁判用同一把尺子，判断两个立方体相不相等。</p>
+        <div class="hero-actions">
+          <a class="btn btn--primary" href="#lab">直接去检测台<span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn--quiet" href="#brief">先看这道题</a>
+        </div>
+        <p class="hero-meta" aria-label="本课要点">
+          <span><b>3</b> 个私有属性</span>
+          <span><b>2</b> 位裁判</span>
+          <span><b>1</b> 张实时检测台</span>
+          <span><b>5</b> 道小测</span>
+        </p>
+      </div>
+      <div class="hero-art" role="img" aria-label="插画：两个标着 c1 和 c2 的几何立方体并排悬浮。前方 c1 的小卡片写着表面积 S 等于 600、体积 V 等于 1000；下方比对条写着长对勾、宽对勾、高对勾，isSame 等于 true。">
+        <svg viewBox="0 0 540 500" focusable="false" aria-hidden="true">
+          <defs>
+            <linearGradient id="heroTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe28c"/><stop offset="1" stop-color="#f2c64e"/></linearGradient>
+            <linearGradient id="heroLeft" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#f39177"/><stop offset="1" stop-color="#e4573d"/></linearGradient>
+            <linearGradient id="heroRight" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1fa28b"/><stop offset="1" stop-color="#0c6e60"/></linearGradient>
+            <pattern id="heroDots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#14251f" opacity=".13"/></pattern>
+          </defs>
+          <g transform="rotate(-4 270 250)">
+            <rect x="58" y="64" width="432" height="388" rx="36" fill="#14251f" opacity=".9"/>
+            <rect x="50" y="56" width="432" height="388" rx="36" fill="#fbefc9" stroke="#14251f" stroke-width="2.5"/>
+            <rect x="74" y="80" width="384" height="340" rx="24" fill="url(#heroDots)"/>
+            <circle cx="424" cy="116" r="26" fill="#f2c64e" opacity=".55"/>
+          </g>
+          <ellipse cx="340" cy="282" rx="112" ry="16" fill="#14251f" opacity=".12"/>
+          <ellipse cx="200" cy="432" rx="140" ry="20" fill="#14251f" opacity=".14"/>
+          <g stroke-linejoin="round">
+            <polygon points="340,143 393.7,174 340,205 286.3,174" fill="url(#heroTop)" stroke="#14251f" stroke-width="3"/>
+            <polygon points="286.3,174 340,205 340,267 286.3,236" fill="url(#heroLeft)" stroke="#14251f" stroke-width="3"/>
+            <polygon points="340,205 393.7,174 393.7,236 340,267" fill="url(#heroRight)" stroke="#14251f" stroke-width="3"/>
+          </g>
+          <g stroke-linejoin="round">
+            <polygon points="200,224 281.4,271 200,318 118.6,271" fill="url(#heroTop)" stroke="#14251f" stroke-width="3.2"/>
+            <polygon points="118.6,271 200,318 200,412 118.6,365" fill="url(#heroLeft)" stroke="#14251f" stroke-width="3.2"/>
+            <polygon points="200,318 281.4,271 281.4,365 200,412" fill="url(#heroRight)" stroke="#14251f" stroke-width="3.2"/>
+            <polyline points="118.6,365 200,318 281.4,365" fill="none" stroke="#14251f" stroke-width="2" opacity=".35" stroke-dasharray="2 7" stroke-linecap="round"/>
+          </g>
+          <g stroke="#fffdf7" stroke-width="5" stroke-linecap="round" opacity=".5">
+            <line x1="154" y1="318" x2="154" y2="350"/>
+            <line x1="220" y1="301" x2="220" y2="331"/>
+          </g>
+          <g font-family="'Consolas','Cascadia Code','Courier New',monospace" font-weight="800" font-size="15" text-anchor="middle">
+            <rect x="92" y="224" width="54" height="30" rx="10" fill="#14251f"/>
+            <text x="119" y="244" fill="#f2c64e">c1</text>
+            <rect x="372" y="108" width="54" height="30" rx="10" fill="#14251f"/>
+            <text x="399" y="128" fill="#f2c64e">c2</text>
+          </g>
+          <g transform="rotate(-5 100 142)" font-family="'PingFang SC','Microsoft YaHei',sans-serif">
+            <rect x="29" y="126" width="158" height="46" rx="14" fill="#14251f"/>
+            <rect x="23" y="120" width="158" height="46" rx="14" fill="#fffdf7" stroke="#14251f" stroke-width="2.5"/>
+            <text x="38" y="149" font-size="13.5" font-weight="800" fill="#14251f">表面积 S = <tspan font-family="'Consolas','Cascadia Code',monospace" font-size="16" fill="#a53a26">600</tspan></text>
+          </g>
+          <g transform="rotate(3 448 330)" font-family="'PingFang SC','Microsoft YaHei',sans-serif">
+            <rect x="378" y="321" width="158" height="46" rx="14" fill="#14251f"/>
+            <rect x="372" y="315" width="158" height="46" rx="14" fill="#0d6f61" stroke="#14251f" stroke-width="2.5"/>
+            <text x="388" y="344" font-size="13.5" font-weight="800" fill="#fffdf7">体积 V = <tspan font-family="'Consolas','Cascadia Code',monospace" font-size="16" fill="#f2c64e">1000</tspan></text>
+          </g>
+          <g transform="rotate(8 446 228)">
+            <circle cx="446" cy="228" r="30" fill="#14251f" opacity=".9"/>
+            <circle cx="442" cy="224" r="30" fill="#f2c64e" stroke="#14251f" stroke-width="2.5"/>
+            <text x="442" y="233" text-anchor="middle" font-family="'Consolas','Cascadia Code',monospace" font-size="24" font-weight="800" fill="#14251f">✓</text>
+          </g>
+          <g>
+            <rect x="54" y="454" width="300" height="40" rx="13" fill="#14251f" opacity=".9"/>
+            <rect x="49" y="449" width="300" height="40" rx="13" fill="#fffdf7" stroke="#14251f" stroke-width="2.5"/>
+            <text x="199" y="475" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5" font-weight="800" fill="#14251f">长 ✓　宽 ✓　高 ✓　→　<tspan font-family="'Consolas','Cascadia Code',monospace" fill="#0d6f61">isSame = true</tspan></text>
+          </g>
+          <path d="M486 74 l5 12 12 5 -12 5 -5 12 -5 -12 -12 -5 12 -5 z" fill="#f2c64e" stroke="#14251f" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M34 292 l3.5 8 8 3.5 -8 3.5 -3.5 8 -3.5 -8 -8 -3.5 8 -3.5 z" fill="#e4573d" stroke="#14251f" stroke-width="1.8" stroke-linejoin="round"/>
+          <circle cx="492" cy="420" r="5" fill="#e4573d" stroke="#14251f" stroke-width="2"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track">
+    <div class="ticker-group">
+      <span>属性私有 · private</span><span>S = 2(LW + WH + LH)</span><span>接口公共 · public</span><span>V = L × W × H</span><span>isSame(c1, c2)</span><span>长相等 且 宽相等 且 高相等</span><span>c1.isSameByClass(c2)</span><span>两位裁判 · 同一把尺子</span>
+    </div>
+    <div class="ticker-group">
+      <span>属性私有 · private</span><span>S = 2(LW + WH + LH)</span><span>接口公共 · public</span><span>V = L × W × H</span><span>isSame(c1, c2)</span><span>长相等 且 宽相等 且 高相等</span><span>c1.isSameByClass(c2)</span><span>两位裁判 · 同一把尺子</span>
+    </div>
+  </div>
+</div>
+<section class="section brief" id="brief" aria-labelledby="briefTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">
+        <span class="eyebrow-no">01</span>
+        <span class="eyebrow-line" aria-hidden="true"></span>
+        <span class="eyebrow-text">接活</span>
+      </div>
+      <h2 class="section-title" id="briefTitle">先看需求：给立方体<span class="mk mk--coral">建个档</span>。</h2>
+      <p class="section-lede">别急着写 <code>class</code>。先像接设计委托一样，把「它是什么、要会什么、怎么算过关」一条条写清楚。这单活一共两件事。</p>
+    </div>
+
+    <div class="brief-grid">
+      <article class="job-card job-card--a">
+        <span class="job-ghost" aria-hidden="true">A</span>
+        <div class="job-top">
+          <span class="job-no">需求 A</span>
+          <span class="job-tag">测量与计算</span>
+        </div>
+        <h3>做一个 <span class="c-teal">Cube</span>，能报出自己的身高与体量。</h3>
+        <p class="job-text">设计一个立方体类 <strong>Cube</strong>。它要知道自己的长、宽、高，也要能算给自己看：<strong>表面积</strong>有多大，<strong>体积</strong>有多大。</p>
+        <div class="job-strip">
+          <div class="job-formula-row">
+            <span class="strip-key">表面积</span>
+            <code>S = 2 × (L×W + W×H + L×H)</code>
+          </div>
+          <div class="job-formula-row">
+            <span class="strip-key">体积</span>
+            <code>V = L × W × H</code>
+          </div>
+        </div>
+      </article>
+
+      <article class="job-card job-card--b">
+        <span class="job-ghost" aria-hidden="true">B</span>
+        <div class="job-top">
+          <span class="job-no">需求 B</span>
+          <span class="job-tag">判断与比较</span>
+        </div>
+        <h3>判断两个立方体，是不是<span class="c-coral">一模一样</span>。</h3>
+        <p class="job-text">写一个函数（后面还会多写一个成员函数），把两个立方体放上天平，比对它们的<strong>长、宽、高</strong>。三围都一样，才算相等。</p>
+        <div class="job-strip">
+          <div class="cond-strip" aria-label="相等条件">
+            <span>长相等 <i>且</i></span>
+            <span>宽相等 <i>且</i></span>
+            <span>高相等</span>
+            <b>→</b>
+            <strong>isSame = true</strong>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="fold-panel">
+      <div class="fold-left">
+        <p class="fold-kicker">FORMULA, UNFOLDED</p>
+        <h3 class="fold-title">把盒子拆开，表面积就摊在眼前。</h3>
+        <p class="fold-text">把立方体的六个面剪开铺平，你会看到 <strong>3 对</strong>两两相同的长方形：<strong>上下</strong>是 <code>L×W</code>，<strong>左右</strong>是 <code>W×H</code>，<strong>前后</strong>是 <code>L×H</code>。先算 3 个面的面积，再乘 2。</p>
+        <div class="net-zone">
+          <div class="net" data-active="lw" aria-hidden="true">
+            <div class="face p-lw f-top"><b>L×W</b><small>上面</small></div>
+            <div class="face p-wh f-left"><b>W×H</b><small>左面</small></div>
+            <div class="face p-lh f-front"><b>L×H</b><small>前面</small></div>
+            <div class="face p-wh f-right"><b>W×H</b><small>右面</small></div>
+            <div class="face p-lh f-back"><b>L×H</b><small>后面</small></div>
+            <div class="face p-lw f-bottom"><b>L×W</b><small>下面</small></div>
+          </div>
+          <div class="pair-picker" role="group" aria-label="选择要展开的一对面">
+            <button class="pair-btn" type="button" data-pair="lw" aria-pressed="true"><span class="swatch sw-lw" aria-hidden="true"></span>上 + 下 <span>L×W × 2</span></button>
+            <button class="pair-btn" type="button" data-pair="wh" aria-pressed="false"><span class="swatch sw-wh" aria-hidden="true"></span>左 + 右 <span>W×H × 2</span></button>
+            <button class="pair-btn" type="button" data-pair="lh" aria-pressed="false"><span class="swatch sw-lh" aria-hidden="true"></span>前 + 后 <span>L×H × 2</span></button>
+          </div>
+          <p class="pair-note" id="pairNote" aria-live="polite">铺开的是「上下」一对：L×W，出现 2 次。</p>
+        </div>
+      </div>
+      <div class="fold-right">
+        <div class="formula-card formula-card--s">
+          <div class="formula-tag"><b>S</b> 表面积 · Surface area</div>
+          <div class="formula-main">S = 2 × (<span class="t-lw">L×W</span> + <span class="t-wh">W×H</span> + <span class="t-lh">L×H</span>)</div>
+          <p class="formula-explain">三组对面各算一次，相加后乘 2。放在代码里就是：<b>return 2 * m_L * m_W + 2 * m_W * m_H + 2 * m_L * m_H;</b> —— 先算乘法，再从左往右相加。</p>
+        </div>
+        <div class="formula-card formula-card--v">
+          <div class="formula-tag"><b>V</b> 体积 · Volume</div>
+          <div class="formula-main">V = L × W × H</div>
+          <p class="formula-explain">长、宽、高三个数直接相乘。放进代码里，就是 <b>m_L * m_W * m_H</b>。</p>
+        </div>
+        <div class="analogy-list">
+          <div class="analogy">
+            <span class="analogy-no">类比 01</span>
+            <p><strong>表面积像包礼物。</strong>给盒子糊包装纸，六个面都要糊到：每一对对面是同样大的一张纸，所以要「三组各一张，再乘 2」。</p>
+          </div>
+          <div class="analogy analogy--mint">
+            <span class="analogy-no">类比 02</span>
+            <p><strong>体积像往盒子里装东西。</strong>长能排几个小方块，宽能排几排，高能叠几层——三者相乘，就是一共能装下多少个小方块。</p>
+          </div>
+        </div>
+        <p class="fold-tip">两个需求都指向同一份数据：长、宽、高。后面你会看到，把它们「藏好」再通过「接口」来用，就是封装。</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section design" id="design" aria-labelledby="designTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">
+        <span class="eyebrow-no">02</span>
+        <span class="eyebrow-line" aria-hidden="true"></span>
+        <span class="eyebrow-text">画图</span>
+      </div>
+      <h2 class="section-title" id="designTitle">画张蓝图：谁都能看，<span class="mk">不等于谁都能改</span>。</h2>
+      <p class="section-lede">给立方体建一个「家」。三围是家里最要紧的家当，用 <code>private</code> 锁进里屋；想查看或修改，得走 <code>public</code> 的窗口。 <strong>这就是封装。</strong></p>
+    </div>
+
+    <div class="design-grid">
+      <div class="blueprint" aria-label="Cube 类结构蓝图">
+        <div class="bp-bar"><span>CUBE / CLASS BLUEPRINT</span><span>v1.0 · 3 个属性</span></div>
+        <div class="bp-inner">
+          <div class="bp-title">
+            <span class="kw">class</span>
+            <span class="nm">Cube</span>
+            <span class="kw">{</span>
+            <span class="bp-sub">一个立方体的「家」</span>
+          </div>
+
+          <div class="bp-room bp-private">
+            <div class="room-head">
+              <span class="room-pill room-pill--private">private</span>
+              <span class="room-desc">里屋 · 只有类自己人能进</span>
+            </div>
+            <div class="attr-row">
+              <div class="attr"><span class="attr-type">int</span><span class="attr-name">m_L</span><span class="attr-zh">长 · Length</span></div>
+              <div class="attr"><span class="attr-type">int</span><span class="attr-name">m_W</span><span class="attr-zh">宽 · Width</span></div>
+              <div class="attr"><span class="attr-type">int</span><span class="attr-name">m_H</span><span class="attr-zh">高 · Height</span></div>
+            </div>
+            <p class="room-caption">用 <code>private:</code> 写一次，下面三个属性就都被锁进里屋。<code>m_</code> 是成员的前缀（member），提醒你：「这是类里的」，不是外面的普通变量。</p>
+          </div>
+
+          <div class="bp-bridge"><span>开两扇窗，才能读和写</span></div>
+
+          <div class="bp-room bp-public">
+            <div class="room-head">
+              <span class="room-pill room-pill--public">public</span>
+              <span class="room-desc">外窗 · 外面的人也只能通过这里</span>
+            </div>
+            <div class="method-groups">
+              <div class="m-group">
+                <span class="m-tag">写入窗 · set</span>
+                <code class="m-chip">setL()</code>
+                <code class="m-chip">setW()</code>
+                <code class="m-chip">setH()</code>
+              </div>
+              <div class="m-group">
+                <span class="m-tag">读取窗 · get</span>
+                <code class="m-chip">getL()</code>
+                <code class="m-chip">getW()</code>
+                <code class="m-chip">getH()</code>
+              </div>
+              <div class="m-group">
+                <span class="m-tag">行为 · 行为</span>
+                <code class="m-chip m-chip--soon">isSameByClass(Cube &amp;c)</code>
+                <span class="soon-label">成员裁判，稍后登场</span>
+              </div>
+            </div>
+            <p class="room-caption">本课最后会再请一位「成员裁判」<code>isSameByClass(Cube &amp;c)</code>，让它和全局函数各判一次，看两边结论是否一致。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="design-notes">
+        <div class="dnote">
+          <span class="dnote-no">01</span>
+          <h3>属性私有，接口公共。</h3>
+          <p>三围藏在 <code>private</code> 里，外人碰不到；想读或改，只能调用 <code>public</code> 的 get / set 函数。这不是找麻烦，是在给数据上锁。</p>
+        </div>
+        <div class="dnote">
+          <span class="dnote-no">02</span>
+          <h3>get 只读，set 只写。</h3>
+          <p>每个属性配一对窗口：<code>getL()</code> 返回 <code>m_L</code>，<code>setL(int l)</code> 把参数写进 <code>m_L</code>。先有这对「小窗口」，外面的代码才能给立方体量尺寸。</p>
+        </div>
+        <div class="dnote">
+          <span class="dnote-no">03</span>
+          <h3>算表面积，三组对面各算一次再乘 2。</h3>
+          <p><code>2*m_L*m_W + 2*m_W*m_H + 2*m_L*m_H</code>，三项相加，别漏掉任何一对对面。返回类型用 <code>int</code>。</p>
+        </div>
+        <div class="dnote">
+          <span class="dnote-no">04</span>
+          <h3>算体积，三围直接相乘。</h3>
+          <p><code>return m_L * m_W * m_H;</code> 简简单单一行，前提是前面的 get / set 已经把数据准备妥当。</p>
+        </div>
+        <div class="analogy-card">
+          <span class="analogy-no">类比 03</span>
+          <p><strong>类像一台带面板的智能柜。</strong>柜门里的东西（属性）平时看不见、直接拿不到；柜子外面只有一排按钮（public 接口）：有的负责存（set），有的负责查（get）。想拿东西？按规矩来。</p>
+        </div>
+        <p class="tiny-note">先写属性，再开窗口，最后写行为——这个顺序不用死记，可以随着自己的思路调整；重要的是：数据被保护着，接口清清楚楚。</p>
+      </div>
+    </div>
+
+    <div class="code-head">
+      <div>
+        <p class="kicker">THE FULL CODE · 完整示例（错字已修正）</p>
+        <h3>先别急着运行，像读故事一样读一遍。</h3>
+        <p>下面的代码与课程示例一致，只是把转写里的同音错字改回了本来的拼写。点右上角可以复制，方便贴到自己的编译器里。</p>
+      </div>
+      <div class="badge-row" aria-label="代码特点">
+        <span class="badge">全局函数 + 成员函数 双解</span>
+        <span class="badge">引用传参</span>
+        <span class="badge">g++ 实测通过</span>
+      </div>
+    </div>
+
+    <div class="code-window">
+      <div class="code-bar">
+        <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="code-file">cube_class.cpp <small>133 lines · C++</small></span>
+        <button class="copy-btn" id="copyCode" type="button" aria-label="复制示例代码">
+          <svg class="copy-ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="5" y="5" width="8.5" height="9" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3 10.5V3.4C3 2.6 3.6 2 4.4 2h6.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          <span id="copyLabel">复制代码</span>
+        </button>
+      </div>
+      <pre class="code-block" id="codeBlock" tabindex="0" aria-label="Cube 类完整示例代码"><code id="codeLines"></code></pre>
+      <div class="run-panel">
+        <div class="run-bar"><span class="run-dot" aria-hidden="true"></span><span>RUN OUTPUT · 编译运行结果</span><span class="run-cmd">g++ -std=c++17 cube_class.cpp -o cube_class &amp;&amp; ./cube_class</span></div>
+        <pre class="run-out" aria-label="程序运行输出">c1的表面积为：600
+c1的体积为：1000
+c1和c2是相等的
+c1和c2是相等的（成员函数判断）</pre>
+        <p class="run-note"><b>看最后两行：</b>c1 和 c2 都是 10、10、10，两位裁判都判 <code>true</code>。老师随后把 c2 换成 101、234、500 的 c3，两位裁判一起改判 <code>false</code>——这时 c3 的表面积是 382268，体积是 11817000。</p>
+      </div>
+    </div>
+
+    <div class="anchor-grid" aria-label="读代码的四个锚点">
+      <article class="anchor-card">
+        <div class="anchor-top"><span class="anchor-no">01</span><span class="anchor-ln">L8–10 · L14–47 · 属性与窗口</span></div>
+        <h4>private 三围 + public 六窗</h4>
+        <p><code>m_L</code>、<code>m_W</code>、<code>m_H</code> 锁进里屋；六个 get / set 让长、宽、高能够被写入和读取。后面所有计算，都在这三份数据上进行。</p>
+      </article>
+      <article class="anchor-card">
+        <div class="anchor-top"><span class="anchor-no">02</span><span class="anchor-ln">L50–59 · 两个行为</span></div>
+        <h4>calculateS 与 calculateV</h4>
+        <p>表面积把三组对面相加再乘 2；体积把三个属性直接相乘。它们都是 <code>public</code> 的成员函数，通过对象来调用：<code>c1.calculateS()</code>。</p>
+      </article>
+      <article class="anchor-card">
+        <div class="anchor-top"><span class="anchor-no">03</span><span class="anchor-ln">L78–90 · 全局裁判</span></div>
+        <h4>isSame(Cube &amp;c1, Cube &amp;c2)</h4>
+        <p>两个参数都是引用，不复制对象；用 <code>&amp;&amp;</code> 把「长、宽、高都相等」连成一个条件，三项同时为真才返回 <code>true</code>。</p>
+      </article>
+      <article class="anchor-card">
+        <div class="anchor-top"><span class="anchor-no">04</span><span class="anchor-ln">L62–74 · 成员裁判</span></div>
+        <h4>isSameByClass(Cube &amp;c)</h4>
+        <p>只收一个参数：传进来的「对方」；「自己」用 <code>m_L</code> 等属性直接取。同类之间可以访问对方的 <code>private</code> 成员，所以 <code>c.m_L</code> 写得通。</p>
+      </article>
+    </div>
+  </div>
+</section>
+<section class="section lab-section" id="lab" aria-labelledby="labTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">
+        <span class="eyebrow-no">03</span>
+        <span class="eyebrow-line" aria-hidden="true"></span>
+        <span class="eyebrow-text">上机 · 立方体检测台</span>
+      </div>
+      <h2 class="section-title" id="labTitle">把两个立方体，<span class="mk">放上检测台</span>。</h2>
+      <p class="section-lede">两个立方体一开始三围都是 <strong>5、6、8</strong>。拖一拖 c1 或 c2 的长、宽、高，盯住三件事：公式怎样逐项代入、结果怎样跟着变、<code>isSame</code> 在哪个维度先亮起 <strong>✗</strong>。</p>
+    </div>
+
+    <div class="lab-shell">
+      <div class="lab-chrome">
+        <span class="lab-file">cube_lab.cpp <span>· 检测台</span></span>
+        <span class="lab-live"><i aria-hidden="true"></i><span id="liveHint">LIVE · 拖动任一滑块，演算立刻重跑</span></span>
+      </div>
+      <div class="lab-body" id="labBody" data-demo="" data-focus="">
+        <div class="lab-top">
+          <div class="presets" role="group" aria-label="预设场景">
+            <span class="preset-label">试一试</span>
+            <button class="preset-btn" type="button" data-preset="equal">同一个盒子 <code>5·6·8</code></button>
+            <button class="preset-btn" type="button" data-preset="onlyH">只差高 <code>5·6·7</code></button>
+            <button class="preset-btn" type="button" data-preset="allDiff">三围全不同 <code>7·4·9</code></button>
+            <button class="preset-btn" type="button" data-preset="cube">换个正方体 <code>4·4·4</code></button>
+          </div>
+          <button class="reset-btn" id="resetLab" type="button">↺ 重置为 5·6·8</button>
+        </div>
+
+        <div class="cubes-grid">
+          <article class="cube-card cube-card--c1 is-selected" data-cube="c1" aria-label="立方体 c1 的控制卡">
+            <div class="cube-head">
+              <div class="cube-name"><span class="cube-pill">c1</span><span class="cube-sub">你的立方体</span></div>
+              <span class="cube-rule">Cube c1;</span>
+            </div>
+            <div class="cube-stage">
+              <svg class="cube-svg" id="cubeSvg1" viewBox="0 0 320 250" role="img" aria-label="立方体 c1 的立体示意图">
+                <g data-scene="c1">
+                  <ellipse class="cube-shadow" cx="160" cy="214" rx="92" ry="10" fill="#14251f" opacity=".09"/>
+                  <polygon class="cface cface-top" points="" fill="#f6d77c"/>
+                  <polygon class="cface cface-left" points="" fill="#ee987e"/>
+                  <polygon class="cface cface-right" points="" fill="#4db29c"/>
+                  <g class="dim-badge dim-L" data-badge="L"><rect x="-26" y="-11" width="52" height="22" rx="7"/><text x="0" y="4.5" text-anchor="middle">L 5</text></g>
+                  <g class="dim-badge dim-W" data-badge="W"><rect x="-26" y="-11" width="52" height="22" rx="7"/><text x="0" y="4.5" text-anchor="middle">W 6</text></g>
+                  <g class="dim-badge dim-H" data-badge="H"><rect x="-26" y="-11" width="52" height="22" rx="7"/><text x="0" y="4.5" text-anchor="middle">H 8</text></g>
+                </g>
+              </svg>
+            </div>
+            <div class="slider-list">
+              <div class="slider-row" data-dim="L">
+                <label class="slider-label" for="in-c1-L"><span class="dim-dot" aria-hidden="true"></span><span class="dim-name">长</span><span class="dim-code">L</span></label>
+                <output class="slider-val" id="val-c1-L" for="in-c1-L">5</output>
+                <input class="slider-input" type="range" id="in-c1-L" data-cube="c1" data-dim="L" min="1" max="12" step="1" value="5" aria-label="c1 的长 L">
+              </div>
+              <div class="slider-row" data-dim="W">
+                <label class="slider-label" for="in-c1-W"><span class="dim-dot" aria-hidden="true"></span><span class="dim-name">宽</span><span class="dim-code">W</span></label>
+                <output class="slider-val" id="val-c1-W" for="in-c1-W">6</output>
+                <input class="slider-input" type="range" id="in-c1-W" data-cube="c1" data-dim="W" min="1" max="12" step="1" value="6" aria-label="c1 的宽 W">
+              </div>
+              <div class="slider-row" data-dim="H">
+                <label class="slider-label" for="in-c1-H"><span class="dim-dot" aria-hidden="true"></span><span class="dim-name">高</span><span class="dim-code">H</span></label>
+                <output class="slider-val" id="val-c1-H" for="in-c1-H">8</output>
+                <input class="slider-input" type="range" id="in-c1-H" data-cube="c1" data-dim="H" min="1" max="12" step="1" value="8" aria-label="c1 的高 H">
+              </div>
+            </div>
+          </article>
+
+          <article class="cube-card cube-card--c2" data-cube="c2" aria-label="立方体 c2 的控制卡">
+            <div class="cube-head">
+              <div class="cube-name"><span class="cube-pill">c2</span><span class="cube-sub">要比较的立方体</span></div>
+              <span class="cube-rule">Cube c2;</span>
+            </div>
+            <div class="cube-stage">
+              <svg class="cube-svg" id="cubeSvg2" viewBox="0 0 320 250" role="img" aria-label="立方体 c2 的立体示意图">
+                <g data-scene="c2">
+                  <ellipse class="cube-shadow" cx="160" cy="214" rx="92" ry="10" fill="#14251f" opacity=".09"/>
+                  <polygon class="cface cface-top" points="" fill="#f6d77c"/>
+                  <polygon class="cface cface-left" points="" fill="#ee987e"/>
+                  <polygon class="cface cface-right" points="" fill="#4db29c"/>
+                  <g class="dim-badge dim-L" data-badge="L"><rect x="-26" y="-11" width="52" height="22" rx="7"/><text x="0" y="4.5" text-anchor="middle">L 5</text></g>
+                  <g class="dim-badge dim-W" data-badge="W"><rect x="-26" y="-11" width="52" height="22" rx="7"/><text x="0" y="4.5" text-anchor="middle">W 6</text></g>
+                  <g class="dim-badge dim-H" data-badge="H"><rect x="-26" y="-11" width="52" height="22" rx="7"/><text x="0" y="4.5" text-anchor="middle">H 8</text></g>
+                </g>
+              </svg>
+            </div>
+            <div class="slider-list">
+              <div class="slider-row" data-dim="L">
+                <label class="slider-label" for="in-c2-L"><span class="dim-dot" aria-hidden="true"></span><span class="dim-name">长</span><span class="dim-code">L</span></label>
+                <output class="slider-val" id="val-c2-L" for="in-c2-L">5</output>
+                <input class="slider-input" type="range" id="in-c2-L" data-cube="c2" data-dim="L" min="1" max="12" step="1" value="5" aria-label="c2 的长 L">
+              </div>
+              <div class="slider-row" data-dim="W">
+                <label class="slider-label" for="in-c2-W"><span class="dim-dot" aria-hidden="true"></span><span class="dim-name">宽</span><span class="dim-code">W</span></label>
+                <output class="slider-val" id="val-c2-W" for="in-c2-W">6</output>
+                <input class="slider-input" type="range" id="in-c2-W" data-cube="c2" data-dim="W" min="1" max="12" step="1" value="6" aria-label="c2 的宽 W">
+              </div>
+              <div class="slider-row" data-dim="H">
+                <label class="slider-label" for="in-c2-H"><span class="dim-dot" aria-hidden="true"></span><span class="dim-name">高</span><span class="dim-code">H</span></label>
+                <output class="slider-val" id="val-c2-H" for="in-c2-H">8</output>
+                <input class="slider-input" type="range" id="in-c2-H" data-cube="c2" data-dim="H" min="1" max="12" step="1" value="8" aria-label="c2 的高 H">
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="calc-area">
+          <div class="calc-toolbar">
+            <div>
+              <p class="calc-eyebrow">LIVE CALCULATION</p>
+              <h3 class="calc-h" id="calcHeading">c1 的实时演算</h3>
+            </div>
+            <button class="vol-demo-btn" id="volDemoBtn" type="button" aria-pressed="false"><span class="play-ico" id="volDemoIcon" aria-hidden="true">▶</span><span id="volDemoLabel">体积公式 · 逐项点亮</span></button>
+          </div>
+          <p class="demo-caption" id="demoCaption" aria-live="polite">点「体积公式 · 逐项点亮」，看 V = L × W × H 怎样一块一块拼出来；也可以直接点公式里的 L、W、H 单独点亮。</p>
+          <div class="math-grid">
+            <article class="math-card math-card--c1" aria-label="c1 的表面积与体积演算">
+              <div class="math-head"><span class="math-pill">c1</span><h4>表面积 &amp; 体积</h4><span class="math-dims" id="c1Dims">L5 · W6 · H8</span></div>
+              <div class="calc-block">
+                <div class="calc-title"><span class="calc-badge">S</span><strong>表面积</strong><code>S = 2(LW + WH + LH)</code></div>
+                <div class="calc-steps" id="c1SurfaceSteps" aria-label="c1 的表面积计算过程"></div>
+              </div>
+              <div class="calc-block">
+                <div class="calc-title"><span class="calc-badge calc-badge--v">V</span><strong>体积</strong><code>V = L × W × H</code></div>
+                <div class="calc-steps">
+                  <div class="calc-step vol-line" id="c1VolLine" aria-label="c1 的体积计算过程"></div>
+                  <div class="calc-step calc-step--final"><span class="step-op">=</span><span class="calc-result calc-result--v" id="c1VolResult">240</span></div>
+                </div>
+              </div>
+            </article>
+            <article class="math-card math-card--c2" aria-label="c2 的表面积与体积演算">
+              <div class="math-head"><span class="math-pill">c2</span><h4>表面积 &amp; 体积</h4><span class="math-dims" id="c2Dims">L5 · W6 · H8</span></div>
+              <div class="calc-block">
+                <div class="calc-title"><span class="calc-badge">S</span><strong>表面积</strong><code>S = 2(LW + WH + LH)</code></div>
+                <div class="calc-steps" id="c2SurfaceSteps" aria-label="c2 的表面积计算过程"></div>
+              </div>
+              <div class="calc-block">
+                <div class="calc-title"><span class="calc-badge calc-badge--v">V</span><strong>体积</strong><code>V = L × W × H</code></div>
+                <div class="calc-steps">
+                  <div class="calc-step vol-line" id="c2VolLine" aria-label="c2 的体积计算过程"></div>
+                  <div class="calc-step calc-step--final"><span class="step-op">=</span><span class="calc-result calc-result--v" id="c2VolResult">240</span></div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="judge-panel">
+          <div class="compare-wrap">
+            <div class="compare-head">
+              <p class="mini-eyebrow">SAME OR NOT?</p>
+              <h3>isSame 逐项比对</h3>
+              <p>一把尺子量三次：长、宽、高。三项全对，才返回 true。</p>
+            </div>
+            <div class="compare-scroll" tabindex="0" role="region" aria-label="c1 与 c2 三围比对表">
+              <table class="compare-table">
+                <thead>
+                  <tr><th scope="col">维度</th><th scope="col">c1</th><th scope="col" aria-hidden="true"></th><th scope="col">c2</th><th scope="col">比对</th></tr>
+                </thead>
+                <tbody>
+                  <tr class="cmp-row" data-row="L">
+                    <th scope="row"><span class="dim-dot" aria-hidden="true"></span>长<span class="cmp-dim-key">L</span></th>
+                    <td class="cmp-val" id="cmp-c1-L">5</td>
+                    <td class="cmp-eq" aria-hidden="true">vs</td>
+                    <td class="cmp-val" id="cmp-c2-L">5</td>
+                    <td class="cmp-mark" id="cmp-mark-L"><span class="mark mark-ok">✓</span></td>
+                  </tr>
+                  <tr class="cmp-row" data-row="W">
+                    <th scope="row"><span class="dim-dot" aria-hidden="true"></span>宽<span class="cmp-dim-key">W</span></th>
+                    <td class="cmp-val" id="cmp-c1-W">6</td>
+                    <td class="cmp-eq" aria-hidden="true">vs</td>
+                    <td class="cmp-val" id="cmp-c2-W">6</td>
+                    <td class="cmp-mark" id="cmp-mark-W"><span class="mark mark-ok">✓</span></td>
+                  </tr>
+                  <tr class="cmp-row" data-row="H">
+                    <th scope="row"><span class="dim-dot" aria-hidden="true"></span>高<span class="cmp-dim-key">H</span></th>
+                    <td class="cmp-val" id="cmp-c1-H">8</td>
+                    <td class="cmp-eq" aria-hidden="true">vs</td>
+                    <td class="cmp-val" id="cmp-c2-H">8</td>
+                    <td class="cmp-mark" id="cmp-mark-H"><span class="mark mark-ok">✓</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="judge-lines">
+              <div class="judge-line"><span class="jl-label">全局函数</span><code>isSame(c1, c2)</code><span class="jl-arrow" aria-hidden="true">→</span><span class="jl-val" id="gSameVal">true</span><span class="jl-word">打印为 1</span></div>
+              <div class="judge-line"><span class="jl-label">成员函数</span><code>c1.isSameByClass(c2)</code><span class="jl-arrow" aria-hidden="true">→</span><span class="jl-val" id="mSameVal">true</span><span class="jl-word">打印为 1</span></div>
+            </div>
+          </div>
+          <div class="verdict-side" aria-live="polite">
+            <div class="stamp" id="verdictStamp"><span class="stamp-big" id="verdictBig">相等</span><span class="stamp-small" id="verdictSmall">isSame · true</span></div>
+            <div class="verdict-copy">
+              <p class="verdict-title" id="verdictTitle">三围一样，是同一个模子的两块料。</p>
+              <div class="verdict-mini" id="verdictMini"><span class="v-ok">长 ✓</span><span class="v-ok">宽 ✓</span><span class="v-ok">高 ✓</span></div>
+              <p class="verdict-desc" id="verdictDesc">两位裁判一起点头：isSame 返回 true。</p>
+              <p class="verdict-rule">相等规则：<b>长 &amp;&amp; 宽 &amp;&amp; 高</b>，三项全为 true 才返回 true。</p>
+            </div>
+          </div>
+        </div>
+
+        <p class="lab-footnote"><strong>看这里：</strong><code>isSame</code> 不关心立方体怎么摆、叫什么名字，只逐项比较三围；后面加的「成员裁判」也用同一把尺子。拖动时留意：哪一项最先变成 <strong>✗</strong>，结果就从 <code>true</code> 翻成 <code>false</code>。</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section judges" id="judges" aria-labelledby="judgesTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">
+        <span class="eyebrow-no">04</span>
+        <span class="eyebrow-line" aria-hidden="true"></span>
+        <span class="eyebrow-text">请裁判 · 判断是否相等</span>
+      </div>
+      <h2 class="section-title" id="judgesTitle">同一个问题，请<span class="mk">两位裁判</span>来回答。</h2>
+      <p class="section-lede">有了 get / set，主函数里不能再写 <code>c1.m_L = 10;</code> 了——属性是私有的。一切都要通过公开接口来安排。现在，我们请两位裁判来判断：两个立方体相不相等？</p>
+    </div>
+
+    <div class="call-board">
+      <div class="call-row">
+        <div class="call-head">
+          <span class="call-label">全局函数 · 站在类外</span>
+          <span class="call-count">要收 <b>2</b> 个对象</span>
+        </div>
+        <div class="call-expr" aria-label="isSame 接收 Cube 引用 c1 与 Cube 引用 c2 两个参数">
+          <span class="call-fn">isSame</span><span class="call-punct">(</span><span class="arg arg--c1">Cube &amp;c1</span><span class="call-punct">,</span><span class="arg arg--c2">Cube &amp;c2</span><span class="call-punct">)</span>
+        </div>
+        <p class="call-desc">站在类的外面，要把两个对象都递进去。函数里用 <code>c1.getL()</code>、<code>c2.getW()</code> 这样公开的窗口来读三围。</p>
+      </div>
+      <div class="call-vs" aria-hidden="true"><b>VS</b><span>同一把尺子</span></div>
+      <div class="call-row call-row--member">
+        <div class="call-head">
+          <span class="call-label">成员函数 · 住在类里</span>
+          <span class="call-count">只收 <b>1</b> 个对象</span>
+        </div>
+        <div class="call-expr" aria-label="成员函数 isSameByClass 接收 Cube 引用 c 一个参数；由 c1 调用，c2 作为参数">
+          <span class="call-fn">c1</span><span class="call-dot">.</span><span class="call-fn">isSameByClass</span><span class="call-punct">(</span><span class="arg arg--c2">Cube &amp;c</span><span class="call-punct">)</span>
+        </div>
+        <p class="call-desc"><code>c1</code> 是「我」，<code>c2</code> 是递进来的「对方」。参数只有一个；「我」的三围用 <code>m_L</code>、<code>m_W</code>、<code>m_H</code> 直接取；「对方」的三围，示例代码里用 <code>c.getL()</code> 等接口读。因为同属 <code>Cube</code>，其实也能直接写 <code>c.m_L</code>、<code>c.m_W</code>、<code>c.m_H</code>（见下方权限表）。</p>
+      </div>
+    </div>
+
+    <div class="judge-grid">
+      <article class="jcard jcard--global" aria-labelledby="globalCardTitle">
+        <div class="jcard-top">
+          <span class="jcard-badge">GLOBAL · 全局裁判</span>
+          <span class="jcard-chip">类外 · 收两个 · 读公开接口</span>
+        </div>
+        <h3 id="globalCardTitle">全局函数：<code>isSame(Cube &amp;c1, Cube &amp;c2)</code></h3>
+        <p class="jcard-desc">把「长相等」「宽相等」「高相等」用逻辑与 <code>&amp;&amp;</code> 串成一条规则，三项同时为真才返回 <code>true</code>。它站在类外，读三围只能走 get 接口，但得出的判断和成员函数完全一样。</p>
+        <div class="call-use"><span>调用</span><code>isSame(c1, c2)</code></div>
+        <pre class="code-block code-block--snippet" id="snippetGlobalWrap" tabindex="0" aria-label="全局函数 isSame 的代码"><code id="snippetGlobal"></code></pre>
+        <p class="jcard-desc">只要有一项不相等，<code>&amp;&amp;</code> 的结果就是 <code>false</code>。这也是为什么它可以写成一行 <code>return</code>：没有分支，只有一条「全等才通过」的规则。</p>
+        <div class="chip-row" aria-label="全局函数要点"><span class="chip">两个引用参数</span><span class="chip">&amp;&amp; 逻辑与</span><span class="chip">三围全等才 true</span></div>
+      </article>
+
+      <article class="jcard jcard--member" aria-labelledby="memberCardTitle">
+        <div class="jcard-top">
+          <span class="jcard-badge">MEMBER · 成员裁判</span>
+          <span class="jcard-chip">类内 · 收一个 · 自己 PK 对方</span>
+        </div>
+        <h3 id="memberCardTitle">成员函数：<code>isSameByClass(Cube &amp;c)</code></h3>
+        <p class="jcard-desc">它住在 Cube 的 <code>public</code> 里，所以也是公开接口。调用时自己已经「在场」：形参只有一个 <code>Cube &amp;c</code>，也就是「对方」；「自己」的三围直接用 <code>m_L</code>、<code>m_W</code>、<code>m_H</code>，不用写对象名；「对方」用 <code>c.getL()</code> 等接口读（同类之间其实也能直接写 <code>c.m_L</code>）。</p>
+        <div class="call-use"><span>调用</span><code>c1.isSameByClass(c2)</code></div>
+        <pre class="code-block code-block--snippet" id="snippetMemberWrap" tabindex="0" aria-label="成员函数 isSameByClass 的代码"><code id="snippetMember"></code></pre>
+        <p class="jcard-desc"><strong>重点：</strong>同类之间可以访问对方的 <code>private</code> 成员，所以在成员函数里写 <code>c.m_L</code> 完全合法——哪怕 <code>c</code> 是另一个对象。本课示例用 <code>c.getL()</code> 读对方，走的是 public 接口，同样可以；权限看的是「你在不在这个类里」，而不是「这个对象是不是你的」。</p>
+        <div class="chip-row" aria-label="成员函数要点"><span class="chip">一个引用参数</span><span class="chip">自己 vs 对方</span><span class="chip">同类互访 private</span></div>
+      </article>
+    </div>
+
+    <div class="access-panel" aria-labelledby="accessTitle">
+      <div class="access-head">
+        <p class="mini-eyebrow">WHO CAN TOUCH WHAT?</p>
+        <h3 id="accessTitle">谁能碰三围？一张表说清「同类互访」。</h3>
+        <p>同样是 <code>m_L</code>、<code>m_W</code>、<code>m_H</code>，站在不同位置的人，能不能碰到它们是不一样的。</p>
+      </div>
+      <div class="access-table-wrap" tabindex="0" role="region" aria-label="访问权限对照表">
+        <table class="access-table">
+          <thead>
+            <tr><th scope="col">访问者</th><th scope="col">想访问谁</th><th scope="col">权限</th><th scope="col">代码怎么写</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">类外 · 全局函数<small>isSame</small></th>
+              <td><code>c1</code> / <code>c2</code> 的 private 三围</td>
+              <td><span class="yes">✓ 可以</span> 只能走接口</td>
+              <td><code>c1.getL()</code>、<code>c2.getW()</code></td>
+            </tr>
+            <tr>
+              <th scope="row">类内 · 成员函数<small>isSameByClass</small></th>
+              <td>自己的 private 三围</td>
+              <td><span class="yes">✓ 可以</span> 直接访问</td>
+              <td><code>m_L</code>、<code>m_W</code>、<code>m_H</code></td>
+            </tr>
+            <tr>
+              <th scope="row">类内 · 成员函数<small>isSameByClass</small></th>
+              <td>同类对象 <code>c</code> 的 private 成员</td>
+              <td><span class="yes">✓ 可以</span> 同类互访</td>
+              <td><code>c.m_L</code>、<code>c.m_W</code>、<code>c.m_H</code></td>
+            </tr>
+            <tr>
+              <th scope="row">类外 · main<small>或其他普通函数</small></th>
+              <td>某个对象的 private 成员</td>
+              <td><span class="no">✗ 不可以</span> 编译报错</td>
+              <td><code>c2.m_L</code> <span aria-hidden="true">←</span> 不允许</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="access-note"><strong>一句话记住：</strong><code>private</code> 是里屋，<code>public</code> 是窗口。全局函数是客人，只能从窗口递材料；成员函数是家里人，里屋之间可以串门——所以成员函数能直接读另一个同类对象的 <code>private</code> 成员。</p>
+    </div>
+
+    <div class="ref-strip">
+      <div class="ref-left">
+        <span class="ref-amper" aria-hidden="true">&amp;</span>
+        <code>Cube &amp;c</code>
+        <span class="ref-word">引用传参</span>
+      </div>
+      <div class="ref-copy">
+        <p class="ref-copy-title">类比 04 · 递过去的不是盒子的复印件，而是同一个盒子的门牌号。</p>
+        <p>参数里的 <code>&amp;</code> 是引用符号：形参 <code>c</code> 就是实参对象 <code>c2</code> 的「别名」，函数里面对的仍是原来那个立方体，没有复制。C++ 也允许按值传参，但那样每次都会把整个对象复制一份；本课比较只读不写，用引用更轻、更直接。</p>
+      </div>
+    </div>
+
+    <div class="consistency">
+      <span class="consistency-stamp" aria-hidden="true">＝</span>
+      <div>
+        <h3>两位裁判，一把尺子。</h3>
+        <p>全局函数和成员函数，问的是同一个问题：<strong>长相等 &amp;&amp; 宽相等 &amp;&amp; 高相等</strong>。所以检测台上两行返回值永远一起变。课上用三围 10、10、10 的 <code>c1</code>、<code>c2</code>，以及 101、234、500 的 <code>c3</code> 验证：分别比较 c1 与 c2、c1 与 c3，两位裁判的结论逐位一致。</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section pitfalls" id="pitfalls" aria-labelledby="pitfallsTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">
+        <span class="eyebrow-no">05</span>
+        <span class="eyebrow-line" aria-hidden="true"></span>
+        <span class="eyebrow-text">自检 · 交活前的质检单</span>
+      </div>
+      <h2 class="section-title" id="pitfallsTitle">交活前，自己先<span class="mk mk--coral">挑一遍毛病</span>。</h2>
+      <p class="section-lede">代码能跑，只是第一关。把下面的质检单过一遍，再拿两组数字验算——尤其是大数那一组，很多「看起来差不多」的立方体，其实并不相等。</p>
+    </div>
+
+    <div class="qc-layout">
+      <div class="qc-list">
+        <div class="qc-item">
+          <span class="qc-check" aria-hidden="true">✓</span>
+          <div>
+            <p class="qc-no">CHECK 01 · 窗口成对</p>
+            <h3>六个窗口，一个都不能少。</h3>
+            <p>三个属性各配一个 get 和一个 set，一共六个函数。漏了 set，外面无法赋值；漏了 get，全局裁判读不到三围。还要检查函数里改的是不是对应的那个属性——<code>setL</code> 写 <code>m_L</code>，<code>setW</code> 写 <code>m_W</code>，<code>setH</code> 写 <code>m_H</code>，别串门。</p>
+          </div>
+        </div>
+        <div class="qc-item">
+          <span class="qc-check" aria-hidden="true">✓</span>
+          <div>
+            <p class="qc-no">CHECK 02 · 属性藏好</p>
+            <h3>能在 main 里直接改 m_L，封装就漏了。</h3>
+            <p>主函数里应该写 <code>c1.setL(10);</code>，而不是 <code>c1.m_L = 10;</code>。前者是走 public 窗口，规矩、安全；后者想直接撬里屋的门，编译器会拦住你。封装不是「不能改」，而是「按公开的方式改」。</p>
+          </div>
+        </div>
+        <div class="qc-item">
+          <span class="qc-check" aria-hidden="true">✓</span>
+          <div>
+            <p class="qc-no">CHECK 03 · 表面积别漏面</p>
+            <h3>三组对面都乘 2，或者整体乘 2。</h3>
+            <p>六面 = 前后 + 上下 + 左右 = 2 个 <code>L×W</code> + 2 个 <code>W×H</code> + 2 个 <code>L×H</code>。写成 <code>2*m_L*m_W + m_W*m_H + 2*m_L*m_H</code> 就漏了一组对面；只写 <code>m_L*m_W + m_W*m_H + m_L*m_H</code> 则忘了乘 2。写完用 5、6、8 手算一遍：30 + 48 + 40 = 118，再乘 2 得 236。</p>
+          </div>
+        </div>
+        <div class="qc-item">
+          <span class="qc-check" aria-hidden="true">✓</span>
+          <div>
+            <p class="qc-no">CHECK 04 · 相等要全比</p>
+            <h3>三项都得比，用 &amp;&amp;，不用 ||。</h3>
+            <p>长、宽、高全相等才返回 <code>true</code>，所以用逻辑与 <code>&amp;&amp;</code>。只比长和宽，会让「长宽一样、高不同」的立方体蒙混过关；用了 <code>||</code>，则变成「有一项相等就算相等」，与题意相反。</p>
+          </div>
+        </div>
+        <div class="qc-item">
+          <span class="qc-check" aria-hidden="true">✓</span>
+          <div>
+            <p class="qc-no">CHECK 05 · 调用姿势要对</p>
+            <h3>一个参数还是两个参数？看是谁在干活。</h3>
+            <p>全局函数 <code>isSame(c1, c2)</code> 收两个；成员函数 <code>c1.isSameByClass(c2)</code> 只收一个——点号前面的 <code>c1</code> 就是「自己」，不用再传一遍。在成员函数里写「自己」的三围直接写 <code>m_L</code>；想读「对方」的私有属性，写 <code>c.m_L</code>，而且这只能在类内的成员函数里这么做，main 里写 <code>c2.m_L</code> 会编译报错。</p>
+          </div>
+        </div>
+      </div>
+
+      <aside class="qc-aside" aria-label="老师提醒与数字自测">
+        <div class="teacher-note">
+          <span class="quote-mark" aria-hidden="true">“</span>
+          <p class="quote-text">成员变量一般是私有的，然后提供公开的 get 和 set 方法；每一种属性，都要有对应的 get 和 set。</p>
+          <p class="quote-src">—— 课程原声 · 封装收尾提醒（据转写稿整理）</p>
+          <p class="quote-tail">老师设计这个案例，不是只为算两道题：先用 set 把三围设进去，再用 get 取出来参与计算，最后让两种裁判判断相等——把封装、成员函数、全局函数、引用传参串成了一条线。</p>
+        </div>
+        <div class="number-test">
+          <p class="nt-title">用两组数字，验一验裁判</p>
+          <div class="nt-row nt-row--good">
+            <span class="nt-values">10 · 10 · 10　↔　10 · 10 · 10</span>
+            <span class="nt-verdict">✓ 两位裁判都判 true ｜ S = 600，V = 1000</span>
+          </div>
+          <div class="nt-row nt-row--bad">
+            <span class="nt-values">c1：10 · 10 · 10　↔　c3：101 · 234 · 500</span>
+            <span class="nt-verdict">✗ 三围全不同，判 false ｜ c3 的 S = 382268，V = 11817000</span>
+          </div>
+          <p class="nt-foot">换一组大数字，是老师留的自测题：别只拿一个维度当答案，也别只拿一组数据下结论。三围全部参与比较，才判得准。</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+<section class="section quiz" id="quiz" aria-labelledby="quizTitle">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">
+        <span class="eyebrow-no">06</span>
+        <span class="eyebrow-line" aria-hidden="true"></span>
+        <span class="eyebrow-text">小测 · 五道选择题</span>
+      </div>
+      <h2 class="section-title" id="quizTitle">五道小题，把立方体<span class="mk">装进脑子</span>。</h2>
+      <p class="section-lede">不打分、不排名，只帮你检查哪里还没想透。每题选完立刻出解释：选对告诉你为什么对，选错告诉你错在哪，还把其余选项逐条说清楚。</p>
+    </div>
+
+    <div class="quiz-dash" aria-label="答题进度">
+      <div class="qd-item"><span class="qd-label">已答</span><span class="qd-val"><span id="qAnswered">0</span> / 5</span></div>
+      <div class="qd-item"><span class="qd-label">答对</span><span class="qd-val" id="qCorrect">0</span></div>
+      <div class="quiz-bar" id="quizBar" role="progressbar" aria-label="答题进度" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><i id="quizBarFill"></i></div>
+      <button class="quiz-reset" id="quizReset" type="button">↺ 重做小测</button>
+    </div>
+
+    <div class="quiz-list" id="quizList">
+      <article class="quiz-card" data-quiz="0" data-answer="B" aria-labelledby="q1Title">
+        <div class="quiz-head">
+          <span class="quiz-index">Q1</span>
+          <span class="quiz-topic">封装 · 访问权限</span>
+          <span class="quiz-state">待作答</span>
+        </div>
+        <h3 class="quiz-question" id="q1Title"><code>m_L</code>、<code>m_W</code>、<code>m_H</code> 都写在 <code>private:</code> 下。在 <code>main</code> 里想把 <code>c1</code> 的长设为 10，哪种写法正确？</h3>
+        <div class="quiz-opts" role="group" aria-label="第 1 题选项">
+          <button class="quiz-opt" type="button" data-opt="A"><span class="opt-letter">A</span><span class="opt-text"><code>c1.m_L = 10;</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+          <button class="quiz-opt" type="button" data-opt="B"><span class="opt-letter">B</span><span class="opt-text"><code>c1.setL(10);</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+          <button class="quiz-opt" type="button" data-opt="C"><span class="opt-letter">C</span><span class="opt-text"><code>Cube::m_L = 10;</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+          <button class="quiz-opt" type="button" data-opt="D"><span class="opt-letter">D</span><span class="opt-text"><code>setL(c1, 10);</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+        </div>
+        <div class="quiz-feedback" id="fb-0" tabindex="-1" hidden></div>
+      </article>
+
+      <article class="quiz-card" data-quiz="1" data-answer="C" aria-labelledby="q2Title">
+        <div class="quiz-head">
+          <span class="quiz-index">Q2</span>
+          <span class="quiz-topic">表面积 · 公式</span>
+          <span class="quiz-state">待作答</span>
+        </div>
+        <h3 class="quiz-question" id="q2Title">当 <code>m_L = 5</code>、<code>m_W = 6</code>、<code>m_H = 8</code>，<code>calculateS()</code> 里哪个 <code>return</code> 表达式能正确算出表面积？</h3>
+        <div class="quiz-opts" role="group" aria-label="第 2 题选项">
+          <button class="quiz-opt" type="button" data-opt="A"><span class="opt-letter">A</span><span class="opt-text"><code>m_L*m_W + m_W*m_H + m_L*m_H</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+          <button class="quiz-opt" type="button" data-opt="B"><span class="opt-letter">B</span><span class="opt-text"><code>2*m_L*m_W + 2*m_W*m_H</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+          <button class="quiz-opt" type="button" data-opt="C"><span class="opt-letter">C</span><span class="opt-text"><code>2*m_L*m_W + 2*m_W*m_H + 2*m_L*m_H</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+          <button class="quiz-opt" type="button" data-opt="D"><span class="opt-letter">D</span><span class="opt-text"><code>m_L*m_W*m_H</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+        </div>
+        <div class="quiz-feedback" id="fb-1" tabindex="-1" hidden></div>
+      </article>
+
+      <article class="quiz-card" data-quiz="2" data-answer="B" aria-labelledby="q3Title">
+        <div class="quiz-head">
+          <span class="quiz-index">Q3</span>
+          <span class="quiz-topic">全局函数 · isSame</span>
+          <span class="quiz-state">待作答</span>
+        </div>
+        <h3 class="quiz-question" id="q3Title">下面哪段 <code>isSame</code> 的 <code>return</code> 语句，能在「三围保持私有」的前提下正确判断两个立方体是否相等？</h3>
+        <div class="quiz-opts" role="group" aria-label="第 3 题选项">
+          <button class="quiz-opt" type="button" data-opt="A"><span class="opt-letter">A</span><span class="opt-text"><code>return c1.getL() == c2.getL() || c1.getW() == c2.getW() || c1.getH() == c2.getH();</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+          <button class="quiz-opt" type="button" data-opt="B"><span class="opt-letter">B</span><span class="opt-text"><code>return c1.getL() == c2.getL() &amp;&amp; c1.getW() == c2.getW() &amp;&amp; c1.getH() == c2.getH();</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+          <button class="quiz-opt" type="button" data-opt="C"><span class="opt-letter">C</span><span class="opt-text"><code>return c1.getL() == c2.getL() &amp;&amp; c1.getW() == c2.getW();</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+          <button class="quiz-opt" type="button" data-opt="D"><span class="opt-letter">D</span><span class="opt-text"><code>return c1.m_L == c2.m_L &amp;&amp; c1.m_W == c2.m_W &amp;&amp; c1.m_H == c2.m_H;</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+        </div>
+        <div class="quiz-feedback" id="fb-2" tabindex="-1" hidden></div>
+      </article>
+
+      <article class="quiz-card" data-quiz="3" data-answer="C" aria-labelledby="q4Title">
+        <div class="quiz-head">
+          <span class="quiz-index">Q4</span>
+          <span class="quiz-topic">成员函数 · 同类互访</span>
+          <span class="quiz-state">待作答</span>
+        </div>
+        <h3 class="quiz-question" id="q4Title">关于成员函数 <code>isSameByClass(Cube &amp;c)</code>，下面哪种说法正确？</h3>
+        <div class="quiz-opts" role="group" aria-label="第 4 题选项">
+          <button class="quiz-opt" type="button" data-opt="A"><span class="opt-letter">A</span><span class="opt-text">它必须收两个参数，写成 <code>isSameByClass(c1, c2)</code>，把「自己」和「对方」都传进去。</span><span class="opt-mark" aria-hidden="true"></span></button>
+          <button class="quiz-opt" type="button" data-opt="B"><span class="opt-letter">B</span><span class="opt-text"><code>c.m_L</code> 不能写：<code>c</code> 是另一个对象，<code>private</code> 成员只能被对象自己访问。</span><span class="opt-mark" aria-hidden="true"></span></button>
+          <button class="quiz-opt" type="button" data-opt="C"><span class="opt-letter">C</span><span class="opt-text">调用 <code>c1.isSameByClass(c2)</code> 时，<code>c1</code> 是「自己」，<code>c</code> 是 <code>c2</code> 的引用，所以函数里可以用 <code>m_L</code> 与 <code>c.m_L</code> 相比较。</span><span class="opt-mark" aria-hidden="true"></span></button>
+          <button class="quiz-opt" type="button" data-opt="D"><span class="opt-letter">D</span><span class="opt-text">可以直接写 <code>isSameByClass(c1, c2)</code> 调用，不必用对象名加点号。</span><span class="opt-mark" aria-hidden="true"></span></button>
+        </div>
+        <div class="quiz-feedback" id="fb-3" tabindex="-1" hidden></div>
+      </article>
+
+      <article class="quiz-card" data-quiz="4" data-answer="A" aria-labelledby="q5Title">
+        <div class="quiz-head">
+          <span class="quiz-index">Q5</span>
+          <span class="quiz-topic">综合应用 · 两位裁判</span>
+          <span class="quiz-state">待作答</span>
+        </div>
+        <h3 class="quiz-question" id="q5Title"><code>c1</code> 是 10、10、10，<code>c2</code> 是 5、6、8，<code>c3</code> 是 10、10、11。下面哪组判断结果正确？</h3>
+        <div class="quiz-opts" role="group" aria-label="第 5 题选项">
+          <button class="quiz-opt" type="button" data-opt="A"><span class="opt-letter">A</span><span class="opt-text"><code>isSame(c1, c2)</code> 为 false，<code>c1.isSameByClass(c3)</code> 为 false</span><span class="opt-mark" aria-hidden="true"></span></button>
+          <button class="quiz-opt" type="button" data-opt="B"><span class="opt-letter">B</span><span class="opt-text"><code>isSame(c1, c2)</code> 为 true，<code>c1.isSameByClass(c3)</code> 为 true</span><span class="opt-mark" aria-hidden="true"></span></button>
+          <button class="quiz-opt" type="button" data-opt="C"><span class="opt-letter">C</span><span class="opt-text"><code>isSame(c1, c2)</code> 为 false，<code>c1.isSameByClass(c3)</code> 为 true</span><span class="opt-mark" aria-hidden="true"></span></button>
+          <button class="quiz-opt" type="button" data-opt="D"><span class="opt-letter">D</span><span class="opt-text"><code>isSame(c1, c2)</code> 为 true，<code>c1.isSameByClass(c3)</code> 为 false</span><span class="opt-mark" aria-hidden="true"></span></button>
+        </div>
+        <div class="quiz-feedback" id="fb-4" tabindex="-1" hidden></div>
+      </article>
+    </div>
+
+    <div class="quiz-result" id="quizResult" hidden aria-live="polite">
+      <div class="qr-score"><span class="qr-num" id="qrNum">0</span><span class="qr-total">/ 5</span></div>
+      <div class="qr-copy">
+        <p class="qr-kicker">YOUR SCORE</p>
+        <h3 id="qrTitle">还有几道没答完</h3>
+        <p id="qrCopy">把五道题都选一遍，就能看到这一轮的结果。</p>
+      </div>
+      <button class="qr-btn" id="qrRetry" type="button">↺ 再做一遍</button>
+    </div>
+
+    <p class="quiz-note">说明：每道题只能选一次，选完就锁定并显示解析；想重新来过，点「重做小测」或「再做一遍」。答错不扣分，看懂解析才算数。</p>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer" id="about">
+  <div class="wrap footer-inner">
+    <div class="footer-top">
+      <div>
+        <p class="footer-kicker">TAKE IT HOME · 下课前</p>
+        <h2 class="footer-title">带走的不是代码，是<span class="mk">四件小事</span>。</h2>
+      </div>
+      <a class="to-top" href="#top">回到页首 <span aria-hidden="true">↑</span></a>
+    </div>
+
+    <div class="takeaway-grid">
+      <div class="takeaway">
+        <span class="tk-no">01</span>
+        <p>属性私有，接口公共。</p>
+        <small>private: m_L, m_W, m_H ／ public: get / set</small>
+      </div>
+      <div class="takeaway">
+        <span class="tk-no">02</span>
+        <p>先想清需求，再写类。</p>
+        <small>几个属性？要会算什么？要不要判断相等？</small>
+      </div>
+      <div class="takeaway">
+        <span class="tk-no">03</span>
+        <p>相等判断：三围一项都不能少。</p>
+        <small>长 == &amp;&amp; 宽 == &amp;&amp; 高 ==</small>
+      </div>
+      <div class="takeaway">
+        <span class="tk-no">04</span>
+        <p>同一件事，可以问两种函数。</p>
+        <small>全局函数 isSame ↔ 成员函数 isSameByClass</small>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>方寸工坊 · 互动课件 21｜据「黑马程序员 C++ 从 0 到 1」第 21 课转写稿整理，仅供个人学习复习。</span>
+      <span class="footer-mono">C++ · CLASS &amp; OBJECT · CUBE CASE</span>
+    </div>
+    <div class="footer-mark" aria-hidden="true"><span>CUBE.</span></div>
+  </div>
+</footer>
+<script>
+/* ============================================================
+   方寸工坊 · 互动 21 立方体类
+   全部逻辑：代码高亮 / 检测台 / 体积逐项点亮 / 小测 / 复制 / 导航
+   ============================================================ */
+(function () {
+  'use strict';
+
+  /* ---------- 0. 小工具与常量 ---------- */
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function r1(n) { return Math.round(n * 10) / 10; }
+  function cloneDims(d) { return { L: d.L, W: d.W, H: d.H }; }
+
+  var DIMS = ['L', 'W', 'H'];
+  var DIM_INFO = {
+    L: { zh: '长', getter: 'getL', setter: 'setL' },
+    W: { zh: '宽', getter: 'getW', setter: 'setW' },
+    H: { zh: '高', getter: 'getH', setter: 'setH' }
+  };
+  var DEFAULTS = { c1: { L: 5, W: 6, H: 8 }, c2: { L: 5, W: 6, H: 8 } };
+  var PRESETS = {
+    equal:   { c1: { L: 5, W: 6, H: 8 }, c2: { L: 5, W: 6, H: 8 } },
+    onlyH:   { c1: { L: 5, W: 6, H: 8 }, c2: { L: 5, W: 6, H: 7 } },
+    allDiff: { c1: { L: 5, W: 6, H: 8 }, c2: { L: 7, W: 4, H: 9 } },
+    cube:    { c1: { L: 4, W: 4, H: 4 }, c2: { L: 4, W: 4, H: 4 } }
+  };
+  var DEFAULT_CAPTION = '点「体积公式 · 逐项点亮」，看 V = L × W × H 怎样一块一块拼出来；也可以直接点公式里的 L、W、H 单独点亮。';
+  var DEMO_STEPS = [
+    { dim: 'L', text: '第 1 项 · 长 L：长边能排几个小方块？先把第一项点亮。' },
+    { dim: 'W', text: '第 2 项 · 宽 W：宽能排几排？第二项亮起。' },
+    { dim: 'H', text: '第 3 项 · 高 H：高能叠几层？最后一项点亮。' },
+    { dim: 'all', text: '三项相乘，体积就出来了：V = L × W × H。两个立方体的结果都亮了。' }
+  ];
+  var MANUAL_CAPTION = {
+    L: '手动点亮：长 L —— 看看两个立方体的长分别是多少；再点一次同一个数字可以取消。',
+    W: '手动点亮：宽 W —— 看看两个立方体的宽分别是多少；再点一次同一个数字可以取消。',
+    H: '手动点亮：高 H —— 看看两个立方体的高分别是多少；再点一次同一个数字可以取消。'
+  };
+  var PAIR_TEXT = {
+    lw: '铺开的是「上下」一对：L×W，出现 2 次。',
+    wh: '铺开的是「左右」一对：W×H，出现 2 次。',
+    lh: '铺开的是「前后」一对：L×H，出现 2 次。'
+  };
+
+  var state = {
+    c1: cloneDims(DEFAULTS.c1),
+    c2: cloneDims(DEFAULTS.c2),
+    selected: 'c1',
+    demo: '',
+    focus: '',
+    demoStep: 0,
+    demoTimers: [],
+    copyTimer: null
+  };
+  var lastSame = null;
+
+  /* ---------- 1. 示例代码与语法高亮 ---------- */
+  var FINAL_CPP = "#include <iostream>\nusing namespace std;\n\n// 设计立方体类\nclass Cube\n{\nprivate:\n    int m_L; // 长\n    int m_W; // 宽\n    int m_H; // 高\n\npublic:\n    // 设置长\n    void setL(int l)\n    {\n        m_L = l;\n    }\n\n    // 获取长\n    int getL()\n    {\n        return m_L;\n    }\n\n    // 设置宽\n    void setW(int w)\n    {\n        m_W = w;\n    }\n\n    // 获取宽\n    int getW()\n    {\n        return m_W;\n    }\n\n    // 设置高\n    void setH(int h)\n    {\n        m_H = h;\n    }\n\n    // 获取高\n    int getH()\n    {\n        return m_H;\n    }\n\n    // 计算立方体的表面积\n    int calculateS()\n    {\n        return 2 * m_L * m_W + 2 * m_W * m_H + 2 * m_L * m_H;\n    }\n\n    // 计算立方体的体积\n    int calculateV()\n    {\n        return m_L * m_W * m_H;\n    }\n\n    // 利用成员函数判断两个立方体是否相等\n    bool isSameByClass(Cube &c)\n    {\n        if (m_L == c.getL()\n            && m_W == c.getW()\n            && m_H == c.getH())\n        {\n            return true;\n        }\n        else\n        {\n            return false;\n        }\n    }\n};\n\n// 利用全局函数判断两个立方体是否相等\nbool isSame(Cube &c1, Cube &c2)\n{\n    if (c1.getL() == c2.getL()\n        && c1.getW() == c2.getW()\n        && c1.getH() == c2.getH())\n    {\n        return true;\n    }\n    else\n    {\n        return false;\n    }\n}\n\nint main()\n{\n    // 创建立方体 c1，并设置长、宽、高\n    Cube c1;\n    c1.setL(10);\n    c1.setW(10);\n    c1.setH(10);\n\n    // 求 c1 的表面积和体积\n    cout << \"c1的表面积为：\" << c1.calculateS() << endl; // 600\n    cout << \"c1的体积为：\" << c1.calculateV() << endl;   // 1000\n\n    // 创建立方体 c2\n    Cube c2;\n    c2.setL(10);\n    c2.setW(10);\n    c2.setH(10);\n\n    // 利用全局函数判断\n    bool ret = isSame(c1, c2);\n    if (ret)\n    {\n        cout << \"c1和c2是相等的\" << endl;\n    }\n    else\n    {\n        cout << \"c1和c2是不相等的\" << endl;\n    }\n\n    // 利用成员函数判断\n    ret = c1.isSameByClass(c2);\n    if (ret)\n    {\n        cout << \"c1和c2是相等的（成员函数判断）\" << endl;\n    }\n    else\n    {\n        cout << \"c1和c2是不相等的（成员函数判断）\" << endl;\n    }\n\n    return 0;\n}";
+
+  var SNIPPET_GLOBAL = [
+    'bool isSame(Cube &c1, Cube &c2)',
+    '{',
+    '    if (c1.getL() == c2.getL()',
+    '        && c1.getW() == c2.getW()',
+    '        && c1.getH() == c2.getH())',
+    '    {',
+    '        return true;',
+    '    }',
+    '    else',
+    '    {',
+    '        return false;',
+    '    }',
+    '}'
+  ].join('\n');
+
+  var SNIPPET_MEMBER = [
+    'bool isSameByClass(Cube &c)',
+    '{',
+    '    if (m_L == c.getL()',
+    '        && m_W == c.getW()',
+    '        && m_H == c.getH())',
+    '    {',
+    '        return true;',
+    '    }',
+    '    else',
+    '    {',
+    '        return false;',
+    '    }',
+    '}'
+  ].join('\n');
+
+  function normalizeSource(src) {
+    return String(src).replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+  }
+  var CODE_TEXT = normalizeSource(FINAL_CPP);
+
+  var LINE_TOKEN_RE = /(^[ \t]*#.*$)|(\/\/.*$)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b(?:class|struct|public|private|protected|int|bool|void|return|if|else|true|false|const|using|namespace|static|new|delete|this|nullptr|double|float|char|long|short|auto|for|while|switch|case|break|continue)\b)|(\bCube\b)|(\b(?:std|cout|endl)\b)|(\b\d+\b)|([A-Za-z_]\w*(?=\s*\())|(\bm_[A-Za-z_]\w*)|([{}()\[\]])|([+\-*/=!<>&|%])|([,;.:])/g;
+
+  function highlightLine(line) {
+    var out = '';
+    var last = 0;
+    var m;
+    LINE_TOKEN_RE.lastIndex = 0;
+    while ((m = LINE_TOKEN_RE.exec(line)) !== null) {
+      if (m.index > last) out += escapeHtml(line.slice(last, m.index));
+      var cls = null;
+      if (m[1] != null) cls = 'h';
+      else if (m[2] != null) cls = 'c';
+      else if (m[3] != null) cls = 's';
+      else if (m[4] != null) cls = 'k';
+      else if (m[5] != null) cls = 't';
+      else if (m[6] != null) cls = 'ns';
+      else if (m[7] != null) cls = 'n';
+      else if (m[8] != null) cls = 'f';
+      else if (m[9] != null) cls = 'm';
+      else if (m[10] != null) cls = 'p';
+      else if (m[11] != null) cls = 'o';
+      else if (m[12] != null) cls = 'pu';
+      out += cls ? '<span class="' + cls + '">' + escapeHtml(m[0]) + '</span>' : escapeHtml(m[0]);
+      last = m.index + m[0].length;
+      if (m[0].length === 0) LINE_TOKEN_RE.lastIndex++;
+    }
+    if (last < line.length) out += escapeHtml(line.slice(last));
+    return out;
+  }
+
+  function highlightBlock(source, keyLines) {
+    var lines = normalizeSource(source).split('\n');
+    keyLines = keyLines || [];
+    var html = '';
+    for (var i = 0; i < lines.length; i++) {
+      var isKey = keyLines.indexOf(i + 1) !== -1;
+      var body = highlightLine(lines[i]);
+      html += '<span class="cl' + (isKey ? ' keyline' : '') + '"><span class="ln" aria-hidden="true">' + (i + 1) + '</span><span class="lc">' + (body || ' ') + '</span></span>';
+    }
+    return html;
+  }
+
+  function renderCode() {
+    var codeEl = $('#codeLines');
+    if (codeEl) codeEl.innerHTML = highlightBlock(CODE_TEXT, [8, 9, 10, 52, 58, 62, 64, 65, 66, 78, 80, 81, 82]);
+    var sg = $('#snippetGlobal');
+    if (sg) sg.innerHTML = highlightBlock(SNIPPET_GLOBAL, [3, 4, 5]);
+    var sm = $('#snippetMember');
+    if (sm) sm.innerHTML = highlightBlock(SNIPPET_MEMBER, [3, 4, 5]);
+  }
+
+  /* ---------- 1.5 展开图：切换要看的面对 ---------- */
+  function initPairPicker() {
+    var net = $('.net');
+    var note = $('#pairNote');
+    var btns = $$('.pair-btn');
+    if (!net || !btns.length) return;
+    btns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var pair = btn.getAttribute('data-pair');
+        if (!PAIR_TEXT[pair]) return;
+        net.setAttribute('data-active', pair);
+        btns.forEach(function (b) {
+          b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+        });
+        if (note) note.textContent = PAIR_TEXT[pair];
+      });
+    });
+  }
+
+  /* ---------- 2. 检测台：数学、SVG 与渲染 ---------- */
+  function calcS(d) { return 2 * d.L * d.W + 2 * d.W * d.H + 2 * d.L * d.H; }
+  function calcV(d) { return d.L * d.W * d.H; }
+
+  function renderCubeSvg(id) {
+    var d = state[id];
+    var svg = document.getElementById(id === 'c1' ? 'cubeSvg1' : 'cubeSvg2');
+    if (!svg) return;
+
+    var frontW = 122 + (d.L - 1) * 4.2;
+    var frontH = 58 + (d.H - 1) * 6.4;
+    var dx = 22 + (d.W - 1) * 3.6;
+    var dy = 10 + (d.W - 1) * 1.7;
+    var baseY = 204;
+    var fx1 = 160 - (frontW + dx) / 2;
+    var fx2 = fx1 + frontW;
+    var fyB = baseY;
+    var fyT = baseY - frontH;
+    var midX = (fx1 + fx2) / 2;
+
+    function pts() { return Array.prototype.map.call(arguments, r1).join(' '); }
+    var top = svg.querySelector('.cface-top');
+    var left = svg.querySelector('.cface-left');
+    var right = svg.querySelector('.cface-right');
+    if (top) top.setAttribute('points', pts(fx1, fyT, fx2, fyT, fx2 + dx, fyT - dy, fx1 + dx, fyT - dy));
+    if (left) left.setAttribute('points', pts(fx1, fyT, fx2, fyT, fx2, fyB, fx1, fyB));
+    if (right) right.setAttribute('points', pts(fx2, fyT, fx2 + dx, fyT - dy, fx2 + dx, fyB - dy, fx2, fyB));
+
+    var shadow = svg.querySelector('.cube-shadow');
+    if (shadow) {
+      shadow.setAttribute('cx', r1(160 + dx * 0.18));
+      shadow.setAttribute('cy', r1(fyB + 8));
+      shadow.setAttribute('rx', r1((frontW + dx) * 0.47));
+    }
+
+    var badges = {
+      L: { x: midX, y: fyB + 25 },
+      W: { x: fx2 + dx * 0.5 + 14, y: fyT - dy * 0.5 - 14 },
+      H: { x: fx1 + 26, y: (fyT + fyB) / 2 }
+    };
+    DIMS.forEach(function (dim) {
+      var g = svg.querySelector('.dim-badge[data-badge="' + dim + '"]');
+      if (!g) return;
+      var label = g.querySelector('text');
+      if (label) label.textContent = dim + ' ' + d[dim];
+      g.setAttribute('transform', 'translate(' + r1(badges[dim].x) + ' ' + r1(badges[dim].y) + ')');
+      g.classList.toggle('is-diff', state.c1[dim] !== state.c2[dim]);
+    });
+
+    svg.setAttribute('aria-label', '立方体 ' + id + ' 的立体示意图：长 ' + d.L + '，宽 ' + d.W + '，高 ' + d.H);
+  }
+
+  function surfaceStepsHtml(d) {
+    var lw = d.L * d.W;
+    var wh = d.W * d.H;
+    var lh = d.L * d.H;
+    var sum = lw + wh + lh;
+    var op = '<span class="step-op">=</span>';
+    var plus = '<span class="plus">+</span>';
+    return [
+      '<div class="calc-step">' + op + '<span class="grp">2 × (</span>' +
+        '<span class="s-term s-lw">' + d.L + '×' + d.W + '</span>' + plus +
+        '<span class="s-term s-wh">' + d.W + '×' + d.H + '</span>' + plus +
+        '<span class="s-term s-lh">' + d.L + '×' + d.H + '</span>' +
+        '<span class="grp">)</span></div>',
+      '<div class="calc-step">' + op + '<span class="grp">2 × (</span>' +
+        '<span class="s-sum s-lw">' + lw + '</span>' + plus +
+        '<span class="s-sum s-wh">' + wh + '</span>' + plus +
+        '<span class="s-sum s-lh">' + lh + '</span>' +
+        '<span class="grp">)</span></div>',
+      '<div class="calc-step">' + op + '<span class="grp">2 × </span>' +
+        '<span class="s-sum s-sum--total">' + sum + '</span>' +
+        '<span class="grp"> = </span>' +
+        '<span class="calc-result calc-result--s">' + calcS(d) + '</span></div>'
+    ].join('');
+  }
+
+  function volLineHtml(d) {
+    var html = '';
+    DIMS.forEach(function (dim, i) {
+      html += '<button type="button" class="vol-token" data-dim="' + dim + '" aria-label="点亮体积公式中的' +
+        DIM_INFO[dim].zh + ' ' + dim + '" aria-pressed="false">' + d[dim] + '</button>';
+      if (i < DIMS.length - 1) html += '<span class="times">×</span>';
+    });
+    return html;
+  }
+
+  function syncHighlight() {
+    var body = $('#labBody');
+    if (!body) return;
+    body.setAttribute('data-demo', state.demo || '');
+    body.setAttribute('data-focus', state.focus || '');
+    $$('.vol-token').forEach(function (btn) {
+      var dim = btn.getAttribute('data-dim');
+      var pressed = !state.demo && state.focus === dim;
+      btn.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+    });
+  }
+
+  function setDemoButton(playing) {
+    var btn = $('#volDemoBtn');
+    if (!btn) return;
+    btn.classList.toggle('is-playing', !!playing);
+    btn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+    var icon = $('#volDemoIcon');
+    if (icon) icon.textContent = playing ? '■' : '▶';
+    var label = $('#volDemoLabel');
+    if (label) label.textContent = playing ? '停止点亮' : '体积公式 · 逐项点亮';
+  }
+
+  function setCaption(text) {
+    var el = $('#demoCaption');
+    if (el) el.textContent = text;
+  }
+
+  function clearDemoTimers() {
+    state.demoTimers.forEach(function (t) { clearTimeout(t); });
+    state.demoTimers = [];
+  }
+
+  function resetDemoState() {
+    clearDemoTimers();
+    state.demo = '';
+    state.focus = '';
+    state.demoStep = 0;
+    setDemoButton(false);
+    setCaption(DEFAULT_CAPTION);
+    syncHighlight();
+  }
+
+  function startDemo() {
+    clearDemoTimers();
+    state.focus = '';
+    state.demoStep = 0;
+    state.demo = DEMO_STEPS[0].dim;
+    setDemoButton(true);
+    setCaption(DEMO_STEPS[0].text);
+    syncHighlight();
+    state.demoTimers.push(setTimeout(function () { state.demo = DEMO_STEPS[1].dim; syncHighlight(); setCaption(DEMO_STEPS[1].text); }, 1100));
+    state.demoTimers.push(setTimeout(function () { state.demo = DEMO_STEPS[2].dim; syncHighlight(); setCaption(DEMO_STEPS[2].text); }, 2200));
+    state.demoTimers.push(setTimeout(function () { state.demo = DEMO_STEPS[3].dim; syncHighlight(); setCaption(DEMO_STEPS[3].text); }, 3300));
+    state.demoTimers.push(setTimeout(function () { resetDemoState(); }, 6100));
+  }
+
+  function renderLab() {
+    var c1 = state.c1;
+    var c2 = state.c2;
+
+    /* 滑块、数值、差值标记 */
+    ['c1', 'c2'].forEach(function (id) {
+      DIMS.forEach(function (dim) {
+        var v = state[id][dim];
+        var input = document.getElementById('in-' + id + '-' + dim);
+        var out = document.getElementById('val-' + id + '-' + dim);
+        if (input) {
+          if (String(input.value) !== String(v)) input.value = v;
+          input.style.setProperty('--p', (((v - 1) / 11) * 100).toFixed(2) + '%');
+        }
+        if (out) out.textContent = v;
+        if (input) {
+          var row = input.closest ? input.closest('.slider-row') : null;
+          if (row) row.classList.toggle('is-diff', c1[dim] !== c2[dim]);
+        }
+      });
+    });
+
+    /* 选中卡片与演算标题 */
+    $$('.cube-card').forEach(function (card) {
+      card.classList.toggle('is-selected', card.getAttribute('data-cube') === state.selected);
+    });
+    var heading = $('#calcHeading');
+    if (heading) heading.textContent = state.selected + ' 的实时演算';
+
+    /* 立方体 SVG */
+    renderCubeSvg('c1');
+    renderCubeSvg('c2');
+
+    /* 表面积与体积 */
+    ['c1', 'c2'].forEach(function (id) {
+      var d = state[id];
+      var dimsEl = document.getElementById(id + 'Dims');
+      if (dimsEl) dimsEl.textContent = 'L' + d.L + ' · W' + d.W + ' · H' + d.H;
+      var stepsEl = document.getElementById(id + 'SurfaceSteps');
+      if (stepsEl) stepsEl.innerHTML = surfaceStepsHtml(d);
+      var volEl = document.getElementById(id + 'VolLine');
+      if (volEl) volEl.innerHTML = volLineHtml(d);
+      var resEl = document.getElementById(id + 'VolResult');
+      if (resEl) resEl.textContent = calcV(d);
+    });
+
+    /* isSame 三项比对 */
+    var eq = {
+      L: c1.L === c2.L,
+      W: c1.W === c2.W,
+      H: c1.H === c2.H
+    };
+    var same = eq.L && eq.W && eq.H;
+    DIMS.forEach(function (dim) {
+      var a = document.getElementById('cmp-c1-' + dim);
+      var b = document.getElementById('cmp-c2-' + dim);
+      if (a) a.textContent = c1[dim];
+      if (b) b.textContent = c2[dim];
+      var mark = document.getElementById('cmp-mark-' + dim);
+      if (mark) mark.innerHTML = eq[dim] ? '<span class="mark mark-ok">✓</span>' : '<span class="mark mark-bad">✗</span>';
+      var row = $('.cmp-row[data-row="' + dim + '"]');
+      if (row) row.classList.toggle('is-bad', !eq[dim]);
+    });
+
+    var gVal = $('#gSameVal');
+    var mVal = $('#mSameVal');
+    if (gVal) { gVal.textContent = same ? 'true' : 'false'; gVal.classList.toggle('is-false', !same); }
+    if (mVal) { mVal.textContent = same ? 'true' : 'false'; mVal.classList.toggle('is-false', !same); }
+
+    /* 结论印章与文案 */
+    var stamp = $('#verdictStamp');
+    if (stamp) stamp.classList.toggle('is-diff', !same);
+    var big = $('#verdictBig');
+    if (big) big.textContent = same ? '相等' : '不相等';
+    var small = $('#verdictSmall');
+    if (small) small.textContent = 'isSame · ' + (same ? 'true' : 'false');
+    var mini = $('#verdictMini');
+    if (mini) {
+      mini.innerHTML = DIMS.map(function (dim) {
+        return '<span class="' + (eq[dim] ? 'v-ok' : 'v-bad') + '">' + DIM_INFO[dim].zh + ' ' + (eq[dim] ? '✓' : '✗') + '</span>';
+      }).join('');
+    }
+    var title = $('#verdictTitle');
+    var desc = $('#verdictDesc');
+    if (same) {
+      if (title) title.textContent = '三围一样，是同一个模子的两块料。';
+      if (desc) desc.textContent = '两位裁判一起点头：isSame(c1, c2) 与 c1.isSameByClass(c2) 都返回 true。';
+    } else {
+      var bad = DIMS.filter(function (dim) { return !eq[dim]; });
+      var names = bad.map(function (dim) { return DIM_INFO[dim].zh; });
+      if (title) {
+        if (bad.length === 1) title.textContent = '只差一项（' + names[0] + '），也不算相等。';
+        else if (bad.length === 2) title.textContent = '有两项对不上，不算相等。';
+        else title.textContent = '三项都对不上，自然不相等。';
+      }
+      if (desc) {
+        if (bad.length === 1) desc.textContent = '因为「' + names[0] + '」这一项是 ✗，&& 的结果就是 false；两位裁判同时改判不相等。';
+        else if (bad.length === 2) desc.textContent = '对不上的是：' + names.join('、') + '。只要有一个 ✗，&& 就返回 false，两位裁判一起改判。';
+        else desc.textContent = '长、宽、高没有一项相同，&& 当然返回 false；两位裁判的结论一致。';
+      }
+    }
+    if (lastSame !== null && lastSame !== same && stamp) {
+      stamp.classList.remove('pop');
+      void stamp.offsetWidth;
+      stamp.classList.add('pop');
+    }
+    lastSame = same;
+
+    syncHighlight();
+  }
+
+  function selectCube(id) {
+    if (id !== 'c1' && id !== 'c2') return;
+    if (state.selected === id) return;
+    state.selected = id;
+    resetDemoState();
+    renderLab();
+  }
+
+  function applyPreset(name) {
+    var p = PRESETS[name];
+    if (!p) return;
+    state.c1 = cloneDims(p.c1);
+    state.c2 = cloneDims(p.c2);
+    state.selected = 'c1';
+    resetDemoState();
+    renderLab();
+  }
+
+  function resetLab() {
+    state.c1 = cloneDims(DEFAULTS.c1);
+    state.c2 = cloneDims(DEFAULTS.c2);
+    state.selected = 'c1';
+    resetDemoState();
+    renderLab();
+  }
+
+  function initLab() {
+    var labBody = $('#labBody');
+    if (!labBody) return;
+
+    $$('.slider-input').forEach(function (input) {
+      input.addEventListener('input', function () {
+        var cube = input.getAttribute('data-cube');
+        var dim = input.getAttribute('data-dim');
+        if (!state[cube] || !DIM_INFO[dim]) return;
+        var v = parseInt(input.value, 10);
+        if (isNaN(v)) v = 1;
+        v = Math.max(1, Math.min(12, v));
+        state[cube][dim] = v;
+        state.selected = cube;
+        resetDemoState();
+        renderLab();
+      });
+    });
+
+    $$('.cube-card').forEach(function (card) {
+      card.addEventListener('click', function () {
+        selectCube(card.getAttribute('data-cube'));
+      });
+    });
+
+    $$('.preset-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        applyPreset(btn.getAttribute('data-preset'));
+      });
+    });
+
+    var resetBtn = $('#resetLab');
+    if (resetBtn) resetBtn.addEventListener('click', resetLab);
+
+    var demoBtn = $('#volDemoBtn');
+    if (demoBtn) {
+      demoBtn.addEventListener('click', function () {
+        if (state.demo) resetDemoState();
+        else startDemo();
+      });
+    }
+
+    labBody.addEventListener('click', function (e) {
+      var token = e.target && e.target.closest ? e.target.closest('.vol-token') : null;
+      if (!token) return;
+      var dim = token.getAttribute('data-dim');
+      if (!DIM_INFO[dim]) return;
+      clearDemoTimers();
+      state.demo = '';
+      state.demoStep = 0;
+      state.focus = state.focus === dim ? '' : dim;
+      setDemoButton(false);
+      syncHighlight();
+      setCaption(state.focus ? MANUAL_CAPTION[state.focus] : DEFAULT_CAPTION);
+    });
+
+    renderLab();
+    resetDemoState();
+  }
+
+  /* ---------- 3. 随堂小测 ---------- */
+  var QUIZ = [
+    {
+      ok: '答对了！私有属性，要走 public 的 set 窗口来改。',
+      why: {
+        A: '<code>m_L</code> 在 <code>private:</code> 里，类外直接点它会被编译器拦下（<code>error: \'int Cube::m_L\' is private within this context</code>）。',
+        B: '<code>setL</code> 是 public 成员函数，用对象 <code>c1</code> 调用，参数 <code>10</code> 会被写进 <code>c1</code> 自己的 <code>m_L</code>。封装不是不让改，而是「按窗口的规矩改」。',
+        C: '<code>m_L</code> 是每个对象各自的非静态成员，要用对象名访问；<code>Cube::m_L</code> 既不是合法写法，<code>m_L</code> 本身也在 private 里。',
+        D: '<code>setL</code> 是成员函数，不是全局函数，不能当普通函数直接传对象调用；正确形式是 <code>c1.setL(10)</code>，对象在点号左边。'
+      }
+    },
+    {
+      ok: '答对了！三组对面各两块，一组都不能少。',
+      why: {
+        A: '只算了 LW、WH、LH 三个面的面积（30 + 48 + 40 = 118），忘了每组对面都有一对，还要再乘 2。',
+        B: '只算了 L×W 和 W×H 两对（60 + 96 = 156），漏了 L×H 这一对（80）。',
+        C: '<code>2×(5×6)=60</code>、<code>2×(6×8)=96</code>、<code>2×(5×8)=80</code>，合计 236；和 <code>S = 2(LW + WH + LH)</code> 完全一致。',
+        D: '<code>L×W×H</code> 是体积公式，5×6×8 = 240，不是表面积。'
+      }
+    },
+    {
+      ok: '答对了！用 get 读三围，再用 && 把三个「相等」串起来。',
+      why: {
+        A: '用了 <code>||</code>（逻辑或）：只要任一维相等就返回 true。比如 5·6·8 和 9·6·1，会因「宽都是 6」被误判相等。',
+        B: '用 public 的 get 函数读出三围，再用 <code>&amp;&amp;</code> 把三个「相等」串起来：三项全真才为真。既守住了 private，逻辑也完整。',
+        C: '只比了长和宽，漏掉高：5·6·8 和 5·6·9 会被误判相等。',
+        D: '逻辑本身对，但全局函数不是类的成员，不能直接访问 private 的 <code>m_L</code> 等，编译器会报错。要改用 get 函数。'
+      }
+    },
+    {
+      ok: '答对了！「自己」在场，「对方」是引用参数。',
+      why: {
+        A: '成员函数在参数列表里只写「对方」一个参数；「自己」不用传，通过点号调用时自动带上。',
+        B: '访问权限是按「类」而不是按「对象」划分的：Cube 的成员函数能访问 Cube 任何对象的 private 成员，所以 <code>c.m_L</code> 完全合法。',
+        C: '调用 <code>c1.isSameByClass(c2)</code> 时，<code>c1</code> 是「自己」，<code>c</code> 是 <code>c2</code> 的引用。函数里的 <code>m_L</code> 取自 <code>c1</code>；同一类内可以直接访问任意同类对象的 private 成员，所以也可以写 <code>c.m_L</code> 与它比较（本课示例用的是 <code>c.getL()</code>，同样合法）。',
+        D: '<code>isSameByClass</code> 是非静态成员函数，必须用「对象.函数」的方式调用；它没有全局名字，不能像全局函数那样直接写函数名。'
+      }
+    },
+    {
+      ok: '答对了！两项都没有全等，所以都是 false。',
+      why: {
+        A: '<code>c1(10,10,10)</code> 与 <code>c2(5,6,8)</code>：三项全不相等，<code>isSame</code> 返回 false；<code>c1</code> 与 <code>c3(10,10,11)</code>：长、宽相等，但高 10 ≠ 11，三项没有全等，<code>c1.isSameByClass(c3)</code> 也返回 false。',
+        B: '两项都判 true 了。c1 的三围是 10、10、10，c2 是 5、6、8，长、宽、高没有一项相等；第一位裁判就该返回 false。',
+        C: '第一位裁判判 false 是对的；但 c1 与 c3 的高分别是 10 和 11，最后一项是 ✗，成员函数也应返回 false，不是 true。',
+        D: '反了：c1 与 c2 三围完全不同，<code>isSame</code> 应为 false；c1 与 c3 差在高这一项，<code>isSameByClass</code> 为 false 才对。'
+      }
+    }
+  ];
+
+  function updateQuizProgress() {
+    var cards = $$('.quiz-card');
+    var answered = 0;
+    var correct = 0;
+    cards.forEach(function (card) {
+      if (card.getAttribute('data-answered') === '1') {
+        answered++;
+        if (card.classList.contains('is-correct')) correct++;
+      }
+    });
+    var aEl = $('#qAnswered');
+    if (aEl) aEl.textContent = answered;
+    var cEl = $('#qCorrect');
+    if (cEl) cEl.textContent = correct;
+    var bar = $('#quizBar');
+    if (bar) {
+      bar.setAttribute('aria-valuemax', cards.length);
+      bar.setAttribute('aria-valuenow', answered);
+    }
+    var fill = $('#quizBarFill');
+    if (fill) fill.style.width = cards.length ? ((answered / cards.length) * 100) + '%' : '0%';
+
+    var result = $('#quizResult');
+    if (!result) return;
+    if (answered === cards.length) {
+      result.hidden = false;
+      result.classList.remove('is-top', 'is-good');
+      var title, copy;
+      if (correct === 5) {
+        result.classList.add('is-top');
+        title = '满分！立方体这一课，你吃透了。';
+        copy = '从 private 三围到两位裁判，五道题全对。真实写代码时别忘了：三围比较，一项都不能漏。';
+      } else if (correct >= 4) {
+        result.classList.add('is-good');
+        title = '很稳！只差最后一小步。';
+        copy = '大部分概念都立住了。回到答错的那一题，把「为什么错」读一遍，再顺手看看其他选项的解析。';
+      } else if (correct >= 2) {
+        title = '基本轮廓有了，再磨一磨。';
+        copy = '建议回到检测台，点一下「只差高」预设拖一拖：为什么一个 ✗ 就足以改变结果？然后再来重做这一轮。';
+      } else {
+        title = '别急，这一轮只是热身。';
+        copy = '先回「画图」和「裁判」两节读一遍代码，再回检测台亲手拖一拖。看懂解析之后，点「再做一遍」会顺很多。';
+      }
+      var qn = $('#qrNum');
+      if (qn) qn.textContent = correct;
+      var qt = $('#qrTitle');
+      if (qt) qt.textContent = title;
+      var qc = $('#qrCopy');
+      if (qc) qc.textContent = copy;
+    } else {
+      result.hidden = true;
+    }
+  }
+
+  function quizFeedbackHtml(item, picked, answer, isRight) {
+    var head = '<div class="fb-head"><span class="fb-icon" aria-hidden="true">' + (isRight ? '✓' : '×') + '</span><strong>' +
+      (isRight ? item.ok : '差一点，正确答案是 ' + answer) + '</strong><span class="fb-picked">你选了 ' + picked + '</span></div>';
+    var lines = '';
+    if (isRight) {
+      lines += '<p class="fb-line"><span class="fb-tag tag-ok">为什么对</span>' + item.why[answer] + '</p>';
+    } else {
+      lines += '<p class="fb-line"><span class="fb-tag tag-bad">你选的 ' + picked + '</span>' + item.why[picked] + '</p>';
+      lines += '<p class="fb-line"><span class="fb-tag tag-right">正确项 ' + answer + '</span>' + item.why[answer] + '</p>';
+    }
+    var rest = ['A', 'B', 'C', 'D'].filter(function (o) { return o !== picked && o !== answer; });
+    var more = '';
+    if (rest.length) {
+      more = '<details class="fb-more"><summary>其余选项也过一遍</summary><ul>' + rest.map(function (o) {
+        return '<li><b>' + o + '</b>' + item.why[o] + '</li>';
+      }).join('') + '</ul></details>';
+    }
+    return head + lines + more;
+  }
+
+  function answerQuiz(card, btn) {
+    if (card.getAttribute('data-answered') === '1') return;
+    var idx = parseInt(card.getAttribute('data-quiz'), 10);
+    var item = QUIZ[idx];
+    if (!item) return;
+    var picked = btn.getAttribute('data-opt');
+    var answer = card.getAttribute('data-answer');
+    var isRight = picked === answer;
+    if (!item.why[picked] || !item.why[answer]) return;
+
+    card.setAttribute('data-answered', '1');
+    card.setAttribute('data-picked', picked);
+    card.classList.add(isRight ? 'is-correct' : 'is-wrong');
+    var stateEl = card.querySelector('.quiz-state');
+    if (stateEl) stateEl.textContent = isRight ? '答对了 ✓' : '答错了 ✗';
+
+    var opts = $$('.quiz-opt', card);
+    opts.forEach(function (b) {
+      var o = b.getAttribute('data-opt');
+      b.disabled = true;
+      var mark = b.querySelector('.opt-mark');
+      b.classList.remove('is-correct', 'is-wrong', 'is-dim');
+      if (o === picked) {
+        b.classList.add(isRight ? 'is-correct' : 'is-wrong');
+        if (mark) { mark.className = 'opt-mark ' + (isRight ? 'ok' : 'bad'); mark.textContent = isRight ? '✓' : '✗'; }
+      } else if (o === answer) {
+        b.classList.add('is-correct');
+        if (mark) { mark.className = 'opt-mark ok'; mark.textContent = '✓'; }
+      } else {
+        b.classList.add('is-dim');
+      }
+      b.setAttribute('aria-pressed', o === picked ? 'true' : 'false');
+    });
+
+    var fb = card.querySelector('.quiz-feedback');
+    if (fb) {
+      fb.className = 'quiz-feedback ' + (isRight ? 'is-ok' : 'is-bad');
+      fb.innerHTML = quizFeedbackHtml(item, picked, answer, isRight);
+      fb.hidden = false;
+      try { fb.focus({ preventScroll: true }); } catch (err) { try { fb.focus(); } catch (e2) {} }
+    }
+    updateQuizProgress();
+  }
+
+  function resetQuiz() {
+    $$('.quiz-card').forEach(function (card) {
+      card.removeAttribute('data-answered');
+      card.removeAttribute('data-picked');
+      card.classList.remove('is-correct', 'is-wrong');
+      var stateEl = card.querySelector('.quiz-state');
+      if (stateEl) stateEl.textContent = '待作答';
+      $$('.quiz-opt', card).forEach(function (b) {
+        b.disabled = false;
+        b.classList.remove('is-correct', 'is-wrong', 'is-dim');
+        b.setAttribute('aria-pressed', 'false');
+        var mark = b.querySelector('.opt-mark');
+        if (mark) { mark.className = 'opt-mark'; mark.textContent = ''; }
+      });
+      var fb = card.querySelector('.quiz-feedback');
+      if (fb) {
+        fb.hidden = true;
+        fb.innerHTML = '';
+        fb.className = 'quiz-feedback';
+      }
+    });
+    updateQuizProgress();
+    var result = $('#quizResult');
+    if (result) result.classList.remove('is-top', 'is-good');
+  }
+
+  function initQuiz() {
+    var quizList = $('#quizList');
+    if (quizList) {
+      quizList.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('.quiz-opt') : null;
+        if (!btn || btn.disabled) return;
+        var card = btn.closest('.quiz-card');
+        if (card) answerQuiz(card, btn);
+      });
+    }
+    var quizReset = $('#quizReset');
+    if (quizReset) quizReset.addEventListener('click', resetQuiz);
+    var qrRetry = $('#qrRetry');
+    if (qrRetry) qrRetry.addEventListener('click', resetQuiz);
+    updateQuizProgress();
+  }
+
+  /* ---------- 4. 复制代码 ---------- */
+  function initCopy() {
+    var btn = $('#copyCode');
+    if (!btn) return;
+
+    function finish(ok) {
+      var label = $('#copyLabel');
+      if (label) label.textContent = ok ? '已复制 ✓' : '请手动选择代码复制';
+      btn.classList.toggle('is-done', !!ok);
+      clearTimeout(state.copyTimer);
+      state.copyTimer = setTimeout(function () {
+        if (label) label.textContent = '复制代码';
+        btn.classList.remove('is-done');
+      }, 2400);
+    }
+
+    function fallback() {
+      var ta = null;
+      try {
+        ta = document.createElement('textarea');
+        ta.value = CODE_TEXT;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        ta.style.top = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        if (ta.setSelectionRange) ta.setSelectionRange(0, CODE_TEXT.length);
+        var ok = false;
+        try { ok = !!(document.execCommand && document.execCommand('copy')); } catch (err) { ok = false; }
+        document.body.removeChild(ta);
+        finish(ok);
+      } catch (err2) {
+        if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+        finish(false);
+      }
+    }
+
+    btn.addEventListener('click', function () {
+      var nav = window.navigator;
+      if (nav && nav.clipboard && typeof nav.clipboard.writeText === 'function') {
+        try {
+          nav.clipboard.writeText(CODE_TEXT).then(function () { finish(true); }, fallback);
+        } catch (err) {
+          fallback();
+        }
+      } else {
+        fallback();
+      }
+    });
+  }
+
+  /* ---------- 5. 滚动进度条与章节导航 ---------- */
+  function initScrollUi() {
+    var raf = window.requestAnimationFrame ? window.requestAnimationFrame.bind(window) : function (fn) { return setTimeout(fn, 16); };
+    var bar = $('#progressBar');
+    var links = $$('.chapter-nav .nav-link');
+    var sections = $$('main section[id]');
+    var ticking = false;
+
+    function update() {
+      var doc = document.documentElement;
+      var y = window.pageYOffset || doc.scrollTop || 0;
+      var max = (doc.scrollHeight || 0) - (window.innerHeight || 0);
+      var pct = max > 0 ? Math.max(0, Math.min(1, y / max)) : 0;
+      if (bar) bar.style.width = (pct * 100).toFixed(2) + '%';
+
+      var activeId = '';
+      var offset = 140;
+      for (var i = 0; i < sections.length; i++) {
+        var top = sections[i].getBoundingClientRect ? sections[i].getBoundingClientRect().top : 0;
+        if (top <= offset) activeId = sections[i].id;
+      }
+      links.forEach(function (a) {
+        var on = a.getAttribute('href') === '#' + activeId;
+        a.classList.toggle('is-active', on);
+        if (on) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+    }
+
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      raf(function () { ticking = false; update(); });
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
+  }
+
+  /* ---------- 6. 启动 ---------- */
+  function init() {
+    renderCode();
+    initPairPicker();
+    initLab();
+    initQuiz();
+    initCopy();
+    initScrollUi();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+</script>
+</body>
+</html>

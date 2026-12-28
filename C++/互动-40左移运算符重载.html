@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>让 cout 看懂你的 p · 左移运算符重载｜C++ 互动课</title>
+<meta name="description" content="给 C++ 初学者的左移运算符重载互动课件：用输出流水线和成员函数判官动画，看懂 ostream& operator<<(ostream &cout, Person &p)、友元与链式输出，含 5 道选择题。">
+<style>
+/* ============================================================
+   00 · 基础变量与排版底座
+   ============================================================ */
+:root{
+  --paper:#f3eddf;
+  --paper-deep:#e8dcc5;
+  --cream:#fbf5e8;
+  --card:#fffaf0;
+  --white:#fffdf7;
+  --ink:#132620;
+  --ink-2:#263e35;
+  --muted:#586b61;
+  --line:rgba(19,38,32,.14);
+  --line-strong:rgba(19,38,32,.3);
+  --teal:#0b7164;
+  --teal-dark:#0b3f36;
+  --night:#08221c;
+  --mint:#d3e8dc;
+  --mint-2:#e9f4ec;
+  --coral:#e8593b;
+  --coral-dark:#a43a24;
+  --coral-soft:#fae1d6;
+  --yellow:#f3c84b;
+  --butter:#f8e8b9;
+  --shadow-sm:4px 5px 0 var(--ink);
+  --shadow-md:8px 9px 0 var(--ink);
+  --header-h:68px;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"JetBrains Mono","Cascadia Code","Cascadia Mono","SFMono-Regular","Consolas","Liberation Mono",Menlo,monospace;
+  --c-kw:#ff9a86;
+  --c-type:#ffd36e;
+  --c-fn:#9edcc5;
+  --c-str:#c4e69f;
+  --c-num:#ffb46a;
+  --c-com:#829c90;
+  --c-pre:#ffa08d;
+  --c-id:#f2e9d7;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 22px);-webkit-text-size-adjust:100%;}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:clip;}
+h1,h2,h3,h4,p,figure,blockquote,ol,ul{margin:0;}
+ol,ul{padding:0;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+a{color:inherit;}
+button{font:inherit;color:inherit;}
+svg{display:block;max-width:100%;}
+code,kbd,pre{font-family:var(--font-mono);}
+[hidden]{display:none !important;}
+::selection{background:var(--coral);color:var(--white);}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:10px;}
+.sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.wrap{width:min(1160px,calc(100% - 48px));margin-inline:auto;}
+p code,li code,h3 code,h2 code{font-family:var(--font-mono);font-size:.88em;font-weight:600;background:rgba(11,113,100,.09);color:#0a4f45;padding:.05em .32em;border-radius:5px;white-space:normal;overflow-wrap:anywhere;}
+.skip-link{position:fixed;left:14px;top:-80px;z-index:1000;padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--cream);font-size:13px;font-weight:700;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+@keyframes blink{0%,54%{opacity:1}55%,100%{opacity:0}}
+@keyframes lampPulse{0%,100%{box-shadow:0 0 0 3px rgba(243,200,75,.22)}50%{box-shadow:0 0 0 7px rgba(243,200,75,.04)}}
+
+/* 代码着色 token（深色代码底色上） */
+.tk-kw{color:var(--c-kw);}
+.tk-type{color:var(--c-type);}
+.tk-fn{color:var(--c-fn);font-weight:600;}
+.tk-str{color:var(--c-str);}
+.tk-num{color:var(--c-num);}
+.tk-com{color:var(--c-com);font-style:italic;}
+.tk-pre{color:var(--c-pre);}
+.tk-id{color:var(--c-id);}
+.tk-op{color:#c2d0c7;}
+
+/* ============================================================
+   01 · 阅读进度与顶部导航
+   ============================================================ */
+.read-progress{position:fixed;inset:0 0 auto 0;height:3px;z-index:600;background:rgba(19,38,32,.08);pointer-events:none;}
+.read-progress i{display:block;width:0;height:100%;border-radius:0 4px 4px 0;background:linear-gradient(90deg,var(--coral),var(--yellow));transition:width .08s linear;}
+.site-header{position:sticky;top:0;z-index:500;background:rgba(243,237,223,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(19,38,32,.13);}
+.nav-shell{width:min(1220px,calc(100% - 40px));min-height:var(--header-h);margin-inline:auto;display:flex;align-items:center;gap:20px;}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);flex-shrink:0;}
+.brand-mark{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;flex-shrink:0;padding-right:3px;border:1.5px solid var(--ink);border-radius:11px;background:var(--teal-dark);color:var(--yellow);box-shadow:2px 2px 0 var(--ink);font-family:var(--font-mono);font-size:19px;font-weight:800;letter-spacing:-.1em;line-height:1;transform:rotate(-3deg);}
+.brand-copy{display:flex;flex-direction:column;line-height:1.15;}
+.brand-copy strong{font-size:15px;font-weight:850;letter-spacing:.05em;white-space:nowrap;}
+.brand-copy small{margin-top:3px;font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.12em;color:var(--muted);white-space:nowrap;}
+.chapter-nav{margin-left:auto;display:flex;align-items:center;gap:3px;}
+.nav-link{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border-radius:999px;text-decoration:none;color:var(--ink-2);font-size:13px;font-weight:600;white-space:nowrap;transition:background .2s,color .2s;}
+.nav-link .nav-index{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.02em;opacity:.52;}
+.nav-link:hover{background:rgba(19,38,32,.07);}
+.nav-link.is-active{background:var(--ink);color:var(--cream);}
+.nav-link.is-active .nav-index{color:var(--yellow);opacity:1;}
+.header-tag{display:inline-flex;align-items:center;flex-shrink:0;padding:6px 10px;border:1px solid var(--line-strong);border-radius:999px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.09em;color:var(--muted);white-space:nowrap;}
+
+/* ============================================================
+   02 · 首屏 HERO
+   ============================================================ */
+.hero{position:relative;padding:clamp(38px,5.4vw,72px) 0 clamp(52px,6.2vw,84px);overflow:clip;}
+.hero::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(19,38,32,.048) 1px,transparent 1px),linear-gradient(90deg,rgba(19,38,32,.048) 1px,transparent 1px);background-size:42px 42px;-webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.9),transparent 86%);mask-image:linear-gradient(to bottom,rgba(0,0,0,.9),transparent 86%);}
+.hero::after{content:"<<";position:absolute;right:-2.5vw;bottom:-10vw;z-index:0;font-family:var(--font-mono);font-size:clamp(240px,34vw,510px);font-weight:800;line-height:.8;letter-spacing:-.14em;color:transparent;-webkit-text-stroke:1.5px rgba(19,38,32,.075);pointer-events:none;user-select:none;white-space:nowrap;}
+.hero > .wrap{position:relative;z-index:1;}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);align-items:center;gap:clamp(28px,4.6vw,64px);}
+.hero-copy{min-width:0;}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:7px 8px;padding:7px 14px 7px 11px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(251,245,232,.78);font-size:12.5px;font-weight:700;letter-spacing:.025em;color:var(--teal-dark);}
+.kicker-dot{display:block;width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(232,89,59,.14);}
+.kicker-slash{color:var(--line-strong);font-weight:400;}
+.hero-kicker .mono{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--muted);}
+.hero h1{margin-top:22px;font-size:clamp(46px,6.7vw,93px);font-weight:900;line-height:1.13;letter-spacing:-.048em;}
+.hero-line{display:block;white-space:nowrap;}
+.hero-cout{display:inline-block;margin-inline:.06em .02em;padding:.08em .22em .13em .2em;border:2px solid var(--ink);border-radius:.22em .22em .3em .3em;background:var(--teal-dark);color:#fff9e9;box-shadow:.07em .085em 0 var(--coral);font-family:var(--font-mono);font-size:.78em;font-weight:800;line-height:1;letter-spacing:-.06em;vertical-align:.07em;transform:rotate(-1.6deg);}
+.hero-p{position:relative;z-index:0;display:inline-block;padding:0 .03em;color:var(--coral);font-family:var(--font-mono);font-size:1.06em;font-style:italic;font-weight:800;line-height:1;letter-spacing:-.06em;transform:rotate(2deg);}
+.hero-p::after{content:"";position:absolute;z-index:-1;left:-.02em;right:-.06em;bottom:.04em;height:.17em;border-radius:3px;background:var(--yellow);}
+.hero-dot{color:var(--coral);}
+.hero-tagline{margin-top:16px;font-size:clamp(20px,2.2vw,28px);font-weight:850;line-height:1.5;letter-spacing:-.01em;color:var(--ink-2);}
+.hero-tagline code{padding:0 .08em .04em;border:0;border-bottom:.16em solid var(--yellow);border-radius:0;background:transparent;color:var(--coral-dark);font-size:.94em;}
+.hero-lead{margin-top:15px;max-width:560px;font-size:clamp(15.5px,1.36vw,17.5px);font-weight:500;line-height:1.92;color:var(--ink-2);}
+.hero-lead code{font-weight:700;background:rgba(19,38,32,.075);color:var(--ink);}
+.hero-actions{margin-top:25px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 21px;border:1.5px solid var(--ink);border-radius:999px;font-size:14.5px;font-weight:750;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background .2s,color .2s;}
+.btn-primary{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--coral);}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral);}
+.btn-primary .arrow{display:inline-block;transition:transform .2s;}
+.btn-primary:hover .arrow{transform:translateX(3px);}
+.btn-quiet{display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:8px 4px;border-bottom:1.5px solid var(--ink);border-radius:0;font-size:14px;font-weight:700;text-decoration:none;color:var(--ink);transition:color .2s,border-color .2s;}
+.btn-quiet:hover{color:var(--coral-dark);border-color:var(--coral);}
+.hero-facts{display:flex;flex-wrap:wrap;gap:7px;margin-top:23px;list-style:none;}
+.hero-facts li{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(255,250,240,.56);font-size:11.5px;font-weight:600;color:var(--ink-2);white-space:nowrap;}
+.hero-facts li::before{content:"";width:5px;height:5px;flex-shrink:0;border-radius:50%;background:var(--coral);}
+.hero-visual{position:relative;z-index:1;justify-self:end;width:100%;max-width:470px;padding:12px 14px 10px 4px;}
+.hero-visual::before{content:"";position:absolute;z-index:-1;inset:2% -16% 2% 0;border-radius:50%;background:radial-gradient(circle at 60% 42%,rgba(243,200,75,.48),rgba(243,200,75,0) 65%);pointer-events:none;}
+.dispatch{position:relative;background:var(--card);border:2px solid var(--ink);border-radius:22px;box-shadow:9px 10px 0 var(--teal-dark),0 24px 46px rgba(9,37,31,.16);transform:rotate(-1.4deg);}
+.dispatch-tape{position:absolute;z-index:2;left:28px;top:-11px;width:88px;height:22px;background:rgba(243,200,75,.86);border-left:1px dashed rgba(19,38,32,.22);border-right:1px dashed rgba(19,38,32,.22);transform:rotate(-3deg);}
+.dispatch-bar{display:flex;justify-content:space-between;gap:10px;padding:11px 19px;border-bottom:2px solid var(--ink);border-radius:19px 19px 0 0;background:var(--teal-dark);color:var(--cream);font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.1em;white-space:nowrap;}
+.dispatch-body{padding:19px 21px 20px;}
+.dispatch-heading small{display:block;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--coral-dark);}
+.dispatch-heading strong{display:block;margin-top:4px;font-family:var(--font-mono);font-size:clamp(17px,1.7vw,21px);font-weight:800;line-height:1.4;letter-spacing:-.035em;}
+.parcel{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px 12px;margin-top:13px;padding:10px 12px;border:1.5px dashed rgba(19,38,32,.38);border-radius:12px;background:#f8eedb;}
+.parcel-head{display:flex;align-items:center;gap:8px;}
+.parcel-label{font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--muted);}
+.parcel code{padding:0;border:0;background:transparent;color:var(--ink);font-family:var(--font-mono);font-size:16px;font-weight:800;}
+.parcel-fields{display:flex;gap:6px;font-family:var(--font-mono);font-size:10.5px;font-weight:700;color:var(--ink-2);}
+.parcel-fields span{padding:2px 7px;border:1px solid var(--line-strong);border-radius:6px;background:var(--white);}
+.parcel-fields b{margin-left:2px;color:var(--coral-dark);}
+.dispatch-flow{display:flex;align-items:center;flex-wrap:wrap;gap:5px 6px;margin-top:12px;font-family:var(--font-mono);font-size:10.5px;font-weight:700;}
+.df-node{padding:2px 7px;border:1.5px solid var(--ink);border-radius:7px;background:var(--white);box-shadow:2px 2px 0 rgba(19,38,32,.82);white-space:nowrap;}
+.df-op{background:var(--yellow);}
+.df-arrow{color:var(--coral);}
+.df-print{color:var(--muted);font-family:var(--font-body);font-size:11px;font-weight:600;white-space:nowrap;}
+.dispatch-terminal{margin-top:13px;padding:9px 12px 10px;border:1.5px solid var(--ink);border-radius:11px;background:var(--night);color:var(--cream);font-family:var(--font-mono);font-size:10.5px;line-height:1.75;}
+.term-top{display:flex;justify-content:space-between;gap:8px;color:rgba(250,242,228,.42);font-size:8.5px;letter-spacing:.08em;}
+.term-line{overflow:hidden;color:rgba(250,242,228,.84);white-space:nowrap;text-overflow:ellipsis;}
+.term-prompt{margin-right:5px;color:var(--yellow);}
+.term-out{margin-top:3px;color:var(--yellow);font-size:13px;font-weight:700;white-space:normal;}
+.term-cursor{display:inline-block;width:6px;height:12px;margin-left:4px;background:var(--yellow);vertical-align:-2px;animation:blink 1.15s steps(1) infinite;}
+.dispatch-stamp{position:absolute;z-index:3;right:-16px;bottom:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:76px;height:76px;border:2px solid var(--ink);border-radius:50%;background:var(--coral);color:#fff9ec;box-shadow:3px 4px 0 var(--ink);font-size:12px;font-weight:850;line-height:1.25;letter-spacing:.04em;text-align:center;transform:rotate(9deg);}
+.dispatch-stamp small{font-family:var(--font-mono);font-size:7.5px;font-weight:700;letter-spacing:.02em;opacity:.9;white-space:nowrap;}
+
+/* ============================================================
+   03 · 通用 SECTION 与标题
+   ============================================================ */
+.section{position:relative;padding:clamp(64px,7.6vw,100px) 0;}
+.sec-head{max-width:820px;margin-bottom:clamp(28px,3.6vw,42px);}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--teal);}
+.eyebrow-no{display:inline-flex;align-items:center;justify-content:center;min-width:30px;padding:3px 7px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.04em;line-height:1.5;}
+.sec-title{margin-top:15px;font-size:clamp(29px,3.9vw,47px);font-weight:900;line-height:1.28;letter-spacing:-.025em;}
+.hl{background:linear-gradient(transparent 64%,var(--yellow) 64%,var(--yellow) 94%,transparent 94%);padding:0 .04em;}
+.sec-lede{max-width:720px;margin-top:15px;font-size:clamp(15.5px,1.27vw,17px);line-height:1.9;color:var(--muted);}
+.sec-lede strong{color:var(--ink);font-weight:700;}
+.mini-label{display:inline-block;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.09em;color:var(--coral-dark);text-transform:uppercase;}
+
+/* ============================================================
+   04 · 为什么：cout 不认识 Person
+   ============================================================ */
+.why-sec{padding-top:clamp(56px,6.4vw,84px);}
+.why-sec::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--line-strong) 18%,var(--line-strong) 82%,transparent);}
+.why-grid{display:grid;grid-template-columns:minmax(0,.93fr) minmax(0,1.07fr);align-items:start;gap:clamp(24px,3.6vw,46px);}
+.why-copy{padding-top:2px;min-width:0;}
+.why-copy h3{font-size:clamp(20px,1.9vw,24px);font-weight:850;line-height:1.45;letter-spacing:-.012em;}
+.why-copy h3 + p{margin-top:8px;}
+.why-copy p{font-size:15.5px;line-height:1.92;color:var(--ink-2);}
+.why-copy p + h3{margin-top:23px;}
+.why-copy p + p{margin-top:11px;}
+.why-copy strong{color:var(--ink);font-weight:800;}
+.quote-error{margin-top:12px;padding:11px 14px;border:1.5px solid var(--ink);border-radius:12px;background:var(--coral-soft);box-shadow:3px 4px 0 rgba(19,38,32,.16);font-size:13.5px;font-weight:800;line-height:1.65;}
+.quote-error span{display:block;margin-bottom:2px;font-family:var(--font-mono);font-size:9.5px;font-weight:600;letter-spacing:.04em;color:var(--coral-dark);}
+.side-note{display:flex;align-items:flex-start;gap:10px;margin-top:19px;padding:11px 13px;border:1px dashed var(--line-strong);border-radius:13px;background:rgba(255,250,240,.68);}
+.side-note-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 24px;width:24px;height:24px;margin-top:2px;border-radius:50%;background:var(--teal-dark);color:var(--yellow);font-family:var(--font-mono);font-size:12px;font-weight:800;}
+.side-note strong{display:block;font-size:12.5px;font-weight:800;}
+.side-note p{margin-top:2px;font-size:12.5px;line-height:1.75;color:var(--muted);}
+.console-stack{display:flex;flex-direction:column;gap:14px;min-width:0;}
+.console-card{overflow:hidden;min-width:0;border:2px solid var(--ink);border-radius:18px;background:var(--card);box-shadow:var(--shadow-sm);}
+.console-bad{background:#fff8f1;transform:translateX(7px);}
+.cc-head{display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 13px;border-bottom:1.5px solid var(--ink);background:var(--mint-2);font-size:12px;font-weight:700;}
+.console-bad .cc-head{background:var(--coral-soft);}
+.cc-light{flex-shrink:0;width:8px;height:8px;border-radius:50%;background:var(--teal);}
+.console-bad .cc-light{background:var(--coral);}
+.cc-head > span:nth-child(2){flex:1;min-width:0;}
+.cc-badge{flex-shrink:0;padding:2px 7px;border-radius:999px;background:var(--teal-dark);color:var(--cream);font-family:var(--font-mono);font-size:9px;font-weight:800;letter-spacing:.04em;white-space:nowrap;}
+.console-bad .cc-badge{background:var(--coral-dark);}
+.cc-body{overflow-x:auto;padding:11px 15px;background:var(--night);color:#ece3d1;}
+.cc-body pre{margin:0;font-family:var(--font-mono);font-size:12.2px;line-height:1.85;white-space:pre;}
+.cc-body code{font-family:inherit;color:inherit;}
+.cc-com{color:var(--c-com);}
+.cc-output{display:flex;align-items:center;gap:12px;padding:9px 14px;border-top:1px dashed var(--line-strong);background:var(--white);font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--ink);}
+.cc-out-label{margin-right:2px;font-family:var(--font-body);font-size:10.5px;font-weight:600;color:var(--muted);}
+.cc-error{padding:11px 14px 13px;border-top:1.5px dashed var(--line-strong);background:#fff1ea;}
+.cc-error strong{display:inline-block;margin-bottom:4px;padding:2px 7px;border-radius:999px;background:var(--coral-dark);color:#fff9ec;font-family:var(--font-mono);font-size:9px;font-weight:800;letter-spacing:.06em;}
+.cc-error p{font-size:13px;font-weight:800;line-height:1.65;color:var(--ink);}
+.cc-error small{display:block;margin-top:3px;font-size:12px;line-height:1.7;color:var(--muted);}
+.essence-band{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px 26px;margin-top:clamp(24px,3vw,34px);padding:18px 22px;border:1.5px solid var(--ink);border-radius:20px;background:var(--butter);box-shadow:4px 5px 0 rgba(19,38,32,.16);}
+.essence-kicker{grid-row:1/3;align-self:stretch;display:flex;align-items:center;padding-right:22px;border-right:1px dashed rgba(19,38,32,.25);font-size:12px;font-weight:800;line-height:1.5;letter-spacing:.03em;color:var(--coral-dark);}
+.essence-flow{display:flex;align-items:center;flex-wrap:wrap;gap:7px 11px;font-family:var(--font-mono);font-size:clamp(15px,1.8vw,21px);font-weight:800;letter-spacing:-.025em;}
+.essence-flow code{padding:2px 9px;border:1px solid rgba(19,38,32,.25);border-radius:8px;background:var(--card);color:var(--ink);font-family:var(--font-mono);}
+.essence-flow .essence-call{border-color:var(--ink);background:var(--ink);color:var(--yellow);}
+.essence-flow span{font-family:var(--font-body);font-size:11.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.essence-band p{font-size:13px;line-height:1.75;color:var(--ink-2);}
+
+/* ============================================================
+   05 · 深色实验室：全局流水线 + 成员函数判官
+   ============================================================ */
+.lab-sec{position:relative;overflow:clip;padding:clamp(64px,7.4vw,98px) 0;color:var(--cream);background:radial-gradient(circle at 86% 7%,rgba(243,200,75,.17),transparent 29%),radial-gradient(circle at 6% 92%,rgba(232,89,59,.16),transparent 28%),linear-gradient(156deg,#0a251f 0%,#103d34 56%,#0a2b25 100%);}
+.lab-sec::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,245,232,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,245,232,.045) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 62% 26%,#000 5%,transparent 72%);mask-image:radial-gradient(ellipse at 62% 26%,#000 5%,transparent 72%);}
+.lab-sec > .wrap{position:relative;z-index:1;}
+.lab-sec .sec-head{margin-bottom:30px;}
+.lab-sec .eyebrow{color:var(--yellow);}
+.lab-sec .eyebrow-no{background:var(--yellow);color:var(--ink);}
+.lab-sec .sec-title{color:#fff8e9;}
+.lab-sec .hl{background:linear-gradient(transparent 64%,var(--coral) 64%,var(--coral) 94%,transparent 94%);color:#fff8e9;}
+.lab-sec .sec-lede{color:rgba(251,245,232,.74);}
+.lab-sec .sec-lede strong{color:var(--yellow);}
+.lab-shell{position:relative;overflow:hidden;border:2px solid #04130f;border-radius:26px;background:var(--card);color:var(--ink);box-shadow:10px 11px 0 var(--yellow),0 30px 64px rgba(0,0,0,.32);}
+.lab-chrome{display:flex;align-items:center;gap:12px;min-height:46px;padding:11px 18px;border-bottom:2px solid #04130f;background:#0a1b16;color:var(--cream);}
+.win-dots{display:flex;flex:0 0 auto;gap:6px;}
+.win-dots i{display:block;width:10px;height:10px;border-radius:50%;background:var(--coral);}
+.win-dots i:nth-child(2){background:var(--yellow);}
+.win-dots i:nth-child(3){background:#75b79e;}
+.lab-title{min-width:0;overflow:hidden;font-family:var(--font-mono);font-size:11.5px;font-weight:600;letter-spacing:.03em;color:rgba(251,245,232,.86);text-overflow:ellipsis;white-space:nowrap;}
+.lab-title b{color:var(--yellow);font-weight:600;}
+.lab-status{display:inline-flex;align-items:center;gap:7px;flex-shrink:0;margin-left:auto;font-size:11px;color:rgba(251,245,232,.64);white-space:nowrap;}
+.lab-status i{display:block;width:7px;height:7px;border-radius:50%;background:#7fc4a3;box-shadow:0 0 0 3px rgba(127,196,163,.14);}
+.lab-shell.is-running .lab-status{color:rgba(251,245,232,.92);}
+.lab-shell.is-running .lab-status i{background:var(--yellow);box-shadow:0 0 0 3px rgba(243,200,75,.2);animation:lampPulse 1.1s infinite;}
+.lab-tabs{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 18px;border-bottom:1.5px solid var(--ink);background:#efe4cf;}
+.lab-tab{display:inline-flex;align-items:center;gap:7px;appearance:none;padding:8px 14px;border:1.5px solid transparent;border-radius:999px;background:transparent;color:var(--ink-2);font-size:13px;font-weight:750;cursor:pointer;transition:background .2s,color .2s,border-color .2s;}
+.lab-tab:hover{background:rgba(19,38,32,.08);}
+.lab-tab[aria-selected="true"]{border-color:var(--ink);background:var(--ink);color:var(--cream);}
+.lab-tab .pill{padding:1px 6px;border-radius:999px;background:rgba(19,38,32,.09);font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.02em;line-height:1.6;}
+.lab-tab[aria-selected="true"] .pill{background:var(--yellow);color:var(--ink);}
+.lab-tab .pill-x{background:var(--coral-soft);color:var(--coral-dark);}
+.lab-tab[aria-selected="true"] .pill-x{background:var(--coral);color:#fff9ec;}
+.lab-hint{margin-left:auto;color:var(--muted);font-size:12px;}
+.lab-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);min-height:548px;}
+.code-pane{display:flex;flex-direction:column;min-width:0;border-right:1.5px solid var(--ink);background:#0b1d18;color:#ece3d1;}
+.code-pane-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px 6px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.03em;color:rgba(236,227,209,.45);}
+.code-pane-head .active-file{color:var(--yellow);font-weight:600;}
+.lab-code{overflow-x:auto;padding:8px 0 10px;font-family:var(--font-mono);font-size:12.8px;line-height:1.85;scrollbar-width:thin;scrollbar-color:rgba(236,227,209,.24) transparent;}
+.cl{display:flex;align-items:baseline;min-width:max-content;padding:1px 18px 1px 0;border-left:3px solid transparent;white-space:pre;transition:background .25s,border-color .25s;}
+.cl .ln{flex:0 0 37px;width:37px;padding-right:12px;text-align:right;font-size:10.5px;color:rgba(236,227,209,.26);user-select:none;}
+.cl code{font:inherit;color:#ece3d1;white-space:pre;}
+.cl.is-hot{border-left-color:var(--yellow);background:linear-gradient(90deg,rgba(243,200,75,.15),rgba(243,200,75,.015));}
+.cl.is-hot .ln{color:var(--yellow);}
+.code-foot{margin-top:auto;padding:12px 20px 16px;border-top:1px dashed rgba(236,227,209,.16);font-size:12px;line-height:1.75;color:rgba(236,227,209,.56);}
+.code-foot code{background:transparent;color:var(--yellow);font-size:.94em;padding:0;}
+.code-foot.is-bad code{color:#ffad9c;}
+.stage{display:flex;flex-direction:column;min-width:0;padding:18px 20px 20px;background:linear-gradient(180deg,#fcf7ec,#f4ead6);}
+.stage-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.07em;color:var(--muted);}
+.stage-head > span:last-child{color:var(--coral-dark);letter-spacing:.02em;white-space:nowrap;}
+.rail{display:flex;gap:5px;margin-top:8px;}
+.rail-seg{flex:1;height:5px;border-radius:999px;background:rgba(19,38,32,.11);transition:background .3s,box-shadow .3s;}
+.rail-seg.is-done{background:var(--teal);}
+.rail-seg.is-on{background:var(--coral);box-shadow:0 0 0 3px rgba(232,89,59,.14);}
+.pipeline{display:grid;grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr) 14px minmax(0,1fr) 14px minmax(0,1fr) 14px minmax(0,1fr);align-items:stretch;gap:3px;margin-top:13px;}
+.pipe-node{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:94px;padding:22px 4px 10px;border:1.5px solid var(--line-strong);border-radius:13px;background:var(--white);text-align:center;transition:transform .3s cubic-bezier(.2,.8,.2,1),background .3s,border-color .3s,box-shadow .3s,color .3s;}
+.node-no{position:absolute;top:7px;left:9px;font-family:var(--font-mono);font-size:8.5px;font-weight:700;line-height:1.4;letter-spacing:.04em;color:var(--muted);}
+.node-lamp{position:absolute;top:10px;right:9px;width:7px;height:7px;border-radius:50%;background:rgba(19,38,32,.16);transition:background .3s,box-shadow .3s;}
+.pipe-node strong{font-family:var(--font-mono);font-size:12px;font-weight:800;line-height:1.45;letter-spacing:-.035em;white-space:nowrap;color:var(--ink-2);transition:color .3s;}
+.pipe-node small{font-size:10.5px;line-height:1.55;color:var(--muted);transition:color .3s;}
+.pipe-node.is-done{border-color:rgba(11,113,100,.55);background:#eff8f1;}
+.pipe-node.is-done .node-lamp{background:var(--teal);}
+.pipe-node.is-active{z-index:1;border-color:var(--ink);background:var(--ink);color:#fff8e9;box-shadow:4px 5px 0 var(--coral);transform:translateY(-4px);}
+.pipe-node.is-active strong{color:var(--yellow);}
+.pipe-node.is-active small{color:rgba(251,245,232,.74);}
+.pipe-node.is-active .node-no{color:var(--yellow);}
+.pipe-node.is-active .node-lamp{background:var(--yellow);animation:lampPulse 1.1s infinite;}
+.pipe-arrow{display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:12px;font-weight:700;color:rgba(19,38,32,.26);transition:color .3s,transform .3s;}
+.pipe-arrow.is-lit{color:var(--coral);}
+.stage-screen{overflow:hidden;margin-top:14px;border:1.5px solid var(--ink);border-radius:14px;background:#0a1b16;color:#f3ecd9;}
+.screen-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 13px;background:rgba(255,255,255,.045);font-family:var(--font-mono);font-size:9.5px;letter-spacing:.07em;color:rgba(243,236,217,.5);}
+.screen-live{display:inline-flex;align-items:center;gap:5px;color:#8fd3b9;font-size:9px;}
+.screen-live i{display:block;width:6px;height:6px;border-radius:50%;background:#8fd3b9;animation:blink 1.8s steps(1) infinite;}
+.stream-out{min-height:74px;margin:0;padding:8px 15px;overflow-x:auto;font-family:var(--font-mono);font-size:13.5px;line-height:1.8;color:#ffe8a6;white-space:pre-wrap;word-break:break-word;}
+.out-placeholder{font-size:12px;font-style:italic;color:rgba(250,243,232,.4);}
+.out-caret{display:inline-block;width:7px;height:15px;margin-left:3px;background:var(--yellow);vertical-align:-2px;animation:blink 1.05s steps(1) infinite;}
+.out-eol{display:inline-block;margin-left:6px;padding:0 4px;border:1px solid rgba(243,200,75,.3);border-radius:4px;color:var(--yellow);font-size:9px;font-weight:600;letter-spacing:.02em;line-height:1.5;vertical-align:2px;}
+.out-next{color:#f8f1e0;}
+.screen-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;padding:7px 13px;border-top:1px dashed rgba(243,236,217,.13);font-size:10.5px;color:rgba(243,236,217,.55);}
+.screen-meta #streamMeta.is-live{color:var(--yellow);}
+.step-explain{display:flex;align-items:flex-start;gap:11px;min-height:95px;margin-top:13px;padding:12px 13px;border:1px dashed var(--line-strong);border-radius:13px;background:rgba(255,253,247,.65);}
+.explain-tag{flex:0 0 auto;margin-top:2px;padding:3px 8px;border-radius:999px;background:var(--coral-soft);color:var(--coral-dark);font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.04em;}
+.step-explain p{font-size:13px;line-height:1.82;color:var(--ink-2);}
+.step-explain p code{font-size:.88em;}
+.stage-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px;}
+.ctrl-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;appearance:none;min-height:40px;padding:8px 15px;border:1.5px solid var(--ink);border-radius:999px;background:transparent;color:var(--ink);font-size:12.5px;font-weight:750;white-space:nowrap;cursor:pointer;transition:transform .18s,box-shadow .18s,background .18s,opacity .18s;}
+.ctrl-btn:hover{background:rgba(19,38,32,.07);}
+.ctrl-main{background:var(--ink);color:var(--cream);box-shadow:3px 4px 0 var(--coral);}
+.ctrl-main:hover{background:var(--ink);transform:translate(-1px,-1px);box-shadow:5px 6px 0 var(--coral);}
+.ctrl-main.is-playing{background:var(--teal-dark);box-shadow:3px 4px 0 var(--yellow);}
+.ctrl-ghost{border-color:transparent;color:var(--muted);}
+.ctrl-ghost:hover{background:rgba(19,38,32,.07);}
+.ctrl-btn:disabled{opacity:.36;cursor:not-allowed;transform:none;box-shadow:none;}
+.ctrl-btn:disabled:hover{background:transparent;}
+.judge-stage{background:linear-gradient(180deg,#fcf7ec,#f3e8d2);}
+.judge-target{display:flex;align-items:center;flex-wrap:wrap;gap:7px 9px;margin-top:12px;padding:9px 12px;border:1.5px dashed var(--teal);border-radius:12px;background:rgba(211,232,220,.56);color:var(--teal-dark);font-size:12px;}
+.judge-target > span{font-weight:750;}
+.judge-target code{padding:1px 9px;border-radius:7px;background:var(--teal-dark);color:#fff8e9;font-family:var(--font-mono);font-size:15px;font-weight:700;}
+.judge-target em{margin-left:auto;color:var(--muted);font-size:11px;font-style:normal;}
+.judge-rule{display:flex;flex-direction:column;gap:1px;margin-top:11px;padding:10px 13px;border:1.5px solid var(--ink);border-radius:12px;background:var(--butter);transition:opacity .3s,transform .3s;}
+.judge-rule .mini-label{color:var(--coral-dark);font-size:9px;letter-spacing:.06em;}
+.judge-rule strong{font-size:15px;font-weight:850;line-height:1.55;}
+.judge-rule small{font-size:11.5px;line-height:1.7;color:var(--ink-2);}
+.judge-rule small code{background:rgba(255,253,247,.65);color:var(--ink);padding:.02em .28em;white-space:normal;}
+.judge-stage .judge-rule{opacity:.56;}
+.judge-stage.is-live .judge-rule{opacity:1;}
+.judge-expr{display:flex;align-items:center;justify-content:center;min-height:42px;margin-top:12px;font-family:var(--font-mono);font-size:clamp(20px,2.15vw,28px);font-weight:800;line-height:1.5;letter-spacing:-.035em;color:var(--ink);text-align:center;}
+.je-wait{font-family:var(--font-body);font-size:12px;font-weight:600;letter-spacing:0;color:var(--muted);}
+.je-p{color:var(--coral-dark);}
+.je-cout{color:var(--teal);}
+.judge-scene{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:8px;margin-top:8px;}
+.seat{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:88px;padding:8px 6px;border:1.5px dashed var(--line-strong);border-radius:14px;background:transparent;transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,background .3s,box-shadow .3s;}
+.seat-tag{font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--muted);}
+.seat strong{font-family:var(--font-mono);font-size:23px;font-weight:800;line-height:1.4;color:var(--ink);}
+.seat small{font-size:10.5px;color:var(--muted);}
+.seat-op{display:flex;align-items:center;justify-content:center;min-width:31px;font-family:var(--font-mono);font-size:21px;font-weight:800;color:var(--coral);}
+.judge-scene[data-step="1"] .seat{border-style:solid;border-color:var(--ink);box-shadow:3px 4px 0 var(--ink);transform:translateY(-3px);}
+.judge-scene[data-step="1"] .seat-left{background:var(--butter);}
+.judge-scene[data-step="1"] .seat-right{background:var(--white);}
+.judge-scene[data-step="2"] .seat,.judge-scene[data-step="3"] .seat{border-style:solid;border-color:var(--coral);background:var(--coral-soft);box-shadow:3px 4px 0 var(--coral-dark);transform:translateY(-3px);}
+.judge-scene[data-step="2"] .seat strong,.judge-scene[data-step="3"] .seat strong{color:var(--coral-dark);}
+.judge-stamp{position:absolute;z-index:4;right:-8px;top:-25px;display:flex;flex-direction:column;align-items:center;justify-content:center;width:98px;height:98px;border:3px double var(--coral-dark);border-radius:50%;background:rgba(255,250,240,.94);color:var(--coral-dark);font-weight:900;line-height:1.1;letter-spacing:.05em;text-align:center;pointer-events:none;opacity:0;transform:rotate(12deg) scale(2.3);transition:opacity .2s,transform .35s cubic-bezier(.2,1.5,.3,1);}
+.judge-stamp span{font-size:10px;font-weight:800;letter-spacing:.08em;}
+.judge-stamp strong{font-size:25px;line-height:1.2;}
+.judge-scene[data-step="3"] .judge-stamp{opacity:1;transform:rotate(12deg) scale(1);}
+.judge-verdict{display:flex;align-items:flex-start;gap:9px;margin-top:11px;padding:11px 13px;border:1.5px solid var(--coral-dark);border-left:5px solid var(--coral);border-radius:12px;background:#fff3ec;}
+.judge-verdict > span{flex-shrink:0;margin-top:2px;padding:1px 6px;border-radius:5px;background:var(--coral-dark);color:#fff9ec;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.03em;}
+.judge-verdict p{font-size:13px;line-height:1.8;color:var(--ink);}
+.judge-verdict code{font-size:.9em;}
+.lab-footnote{display:flex;align-items:flex-start;flex-wrap:wrap;gap:7px 12px;padding:12px 20px;border-top:1px dashed var(--line-strong);background:#f1e6d2;font-size:12px;line-height:1.8;color:var(--ink-2);}
+.footnote-tag{flex:0 0 auto;padding:1px 7px;border-radius:5px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.04em;}
+.lab-footnote p{flex:1;min-width:220px;}
+
+/* ============================================================
+   06 · 签名拆解、配方卡、类型卡与完整代码
+   ============================================================ */
+.recipe-sec{background:linear-gradient(180deg,var(--paper) 0%,#f6efe1 100%);}
+.sig-board{position:relative;overflow:hidden;padding:clamp(22px,3vw,36px);border:2px solid var(--ink);border-radius:24px;background:var(--butter);box-shadow:var(--shadow-md);}
+.sig-board::after{content:"SIGNATURE";position:absolute;right:-8px;bottom:-20px;z-index:0;font-family:var(--font-mono);font-size:clamp(46px,7vw,90px);font-weight:800;letter-spacing:-.05em;color:rgba(19,38,32,.06);pointer-events:none;user-select:none;}
+.sig-board-head{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.09em;color:var(--coral-dark);}
+.sig-badge{display:inline-flex;padding:3px 10px;border-radius:999px;background:var(--ink);color:var(--yellow);font-family:var(--font-body);font-size:10.5px;font-weight:600;letter-spacing:.02em;white-space:nowrap;}
+.sig-formula{position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .3em;margin-top:17px;font-family:var(--font-mono);font-size:clamp(16px,2.45vw,31px);font-weight:800;line-height:1.58;letter-spacing:-.04em;color:var(--ink);}
+.sg{white-space:nowrap;}
+.sg-ret{padding-bottom:1px;border-bottom:4px solid var(--coral);color:var(--coral-dark);}
+.sg-name{color:var(--teal-dark);}
+.sg-arg1{padding:0 .12em;border-radius:8px;background:rgba(11,113,100,.15);box-shadow:inset 0 -3px 0 rgba(11,113,100,.36);}
+.sg-arg2{padding:0 .12em;border-radius:8px;background:rgba(232,89,59,.14);box-shadow:inset 0 -3px 0 rgba(232,89,59,.38);}
+.sg-paren,.sg-comma{color:var(--muted);}
+.sig-notes{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:15px;font-size:12px;font-weight:600;line-height:1.7;color:var(--ink-2);}
+.sig-notes span{display:inline-flex;align-items:center;gap:6px;}
+.sig-notes i{display:inline-block;flex-shrink:0;width:9px;height:9px;border-radius:3px;background:var(--muted);}
+.sig-notes .n-ret{background:var(--coral);}
+.sig-notes .n-name{background:var(--teal-dark);}
+.sig-notes .n-arg1{background:var(--teal);}
+.sig-notes .n-arg2{background:var(--coral-dark);}
+.recipe-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;margin-top:23px;}
+.recipe-card{display:flex;flex-direction:column;min-width:0;padding:21px 21px 19px;border:1.5px solid var(--ink);border-radius:20px;background:var(--card);box-shadow:var(--shadow-sm);}
+.recipe-top{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.recipe-letter{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex-shrink:0;border-radius:9px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:12px;font-weight:700;}
+.recipe-tag{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.05em;color:var(--muted);}
+.recipe-card h3{font-size:clamp(18px,1.6vw,20px);font-weight:850;line-height:1.48;letter-spacing:-.012em;}
+.recipe-card h3 code{background:var(--butter);color:var(--ink);font-size:.92em;padding:.02em .28em;}
+.recipe-card p{margin-top:9px;font-size:14px;line-height:1.88;color:var(--ink-2);}
+.chain-chip{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:12px;padding:8px 10px;border:1px dashed var(--line-strong);border-radius:10px;background:rgba(255,253,247,.66);font-family:var(--font-mono);font-size:11px;font-weight:700;}
+.chain-chip i{font-style:normal;color:var(--coral);}
+.chain-chip span{white-space:nowrap;}
+.pair-map{display:flex;flex-direction:column;gap:7px;margin-top:12px;font-size:12px;color:var(--ink-2);}
+.pair-map span{display:flex;align-items:center;flex-wrap:wrap;gap:5px 7px;padding:6px 9px;border:1px dashed var(--line-strong);border-radius:9px;background:rgba(255,253,247,.66);}
+.pair-map b{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.02em;color:var(--coral-dark);}
+.pair-map code{padding:1px 5px;border-radius:5px;background:rgba(11,113,100,.08);color:var(--ink);font-family:var(--font-mono);font-size:11.5px;font-weight:700;}
+.mini-snip{margin-top:12px;padding:10px 12px;overflow-x:auto;border-radius:10px;background:#0b1d18;color:#ece3d1;font-family:var(--font-mono);font-size:11.2px;line-height:1.8;white-space:pre;}
+.recipe-tip{margin-top:auto;padding:10px 11px;border:1px dashed var(--line-strong);border-radius:11px;background:var(--butter);font-size:12px;line-height:1.75;color:var(--ink-2);}
+.recipe-card p + .recipe-tip,.chain-chip + .recipe-tip,.pair-map + .recipe-tip,.mini-snip + .recipe-tip{margin-top:14px;}
+.recipe-tip b{display:block;margin-bottom:2px;font-size:10.5px;letter-spacing:.03em;color:var(--coral-dark);}
+.recipe-tip code{padding:.03em .25em;border-radius:4px;background:rgba(255,253,247,.72);color:var(--ink);font-family:var(--font-mono);font-size:.9em;}
+.type-card{position:relative;display:grid;grid-template-columns:minmax(0,1.03fr) minmax(0,.97fr);align-items:center;gap:26px clamp(22px,3vw,38px);margin-top:23px;padding:clamp(22px,3vw,34px);overflow:hidden;border:1.5px solid var(--ink);border-radius:24px;background:var(--teal-dark);color:var(--cream);box-shadow:var(--shadow-md);}
+.type-card::before{content:"";position:absolute;right:-100px;top:-140px;width:330px;height:330px;border-radius:50%;border:1px dashed rgba(251,245,232,.17);pointer-events:none;}
+.type-copy{position:relative;z-index:1;min-width:0;}
+.type-card .mini-label{color:var(--yellow);}
+.type-card h3{margin-top:7px;color:#fff8e9;font-size:clamp(22px,2.25vw,30px);font-weight:850;line-height:1.46;letter-spacing:-.015em;}
+.type-card h3 code{background:rgba(255,255,255,.09);color:var(--yellow);padding:0 .26em;font-family:var(--font-mono);font-size:.92em;}
+.type-card p{margin-top:10px;font-size:14px;line-height:1.9;color:rgba(251,245,232,.78);}
+.type-card p code{background:rgba(255,255,255,.1);color:#fff1c9;padding:.03em .28em;}
+.type-card p strong{color:#fff8e9;font-weight:750;}
+.type-facts{display:flex;flex-direction:column;gap:9px;margin-top:14px;list-style:none;}
+.type-facts li{display:flex;align-items:flex-start;gap:10px;}
+.type-pip{display:inline-flex;align-items:center;justify-content:center;flex:0 0 27px;width:27px;height:27px;margin-top:1px;border-radius:8px;background:rgba(251,245,232,.1);border:1px solid rgba(251,245,232,.2);color:var(--yellow);font-family:var(--font-mono);font-size:11px;font-weight:800;}
+.type-facts strong{display:block;color:#fff8e9;font-size:13px;font-weight:750;line-height:1.55;}
+.type-facts small{display:block;margin-top:1px;color:rgba(251,245,232,.66);font-size:12px;line-height:1.78;}
+.type-facts code{padding:0 .25em;background:rgba(255,255,255,.09);color:#ffe8a5;font-size:.95em;white-space:normal;}
+.alias-demo{position:relative;z-index:1;min-width:0;padding:16px;border:1px solid rgba(251,245,232,.18);border-radius:16px;background:rgba(255,255,255,.06);}
+.alias-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:11.5px;font-weight:700;letter-spacing:.03em;color:rgba(251,245,232,.77);}
+.alias-switch{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:rgba(0,0,0,.22);}
+.alias-btn{appearance:none;padding:4px 12px;border:0;border-radius:999px;background:transparent;color:rgba(251,245,232,.65);font-family:var(--font-mono);font-size:11.5px;font-weight:700;cursor:pointer;transition:background .2s,color .2s;}
+.alias-btn:hover{color:#fff8e9;}
+.alias-btn.is-on,.alias-btn[aria-pressed="true"]{background:var(--yellow);color:var(--ink);}
+.alias-code{margin-top:13px;padding:12px 13px;border-radius:11px;background:rgba(3,18,15,.6);color:#f3ebd9;font-family:var(--font-mono);font-size:12px;line-height:1.95;letter-spacing:-.025em;overflow-x:auto;white-space:pre;}
+.alias-code code{font:inherit;white-space:pre;}
+.al-return{color:#ffd36e;}
+.al-fn{color:#9edcc5;}
+.al-kw{color:#ff9a86;}
+.al-type{color:#ffd36e;}
+.al-name{color:#ffe8a6;font-weight:800;padding:0 2px;border-bottom:2px solid var(--coral);}
+.type-card .alias-note{margin-top:10px;font-size:12.5px;line-height:1.8;color:rgba(251,245,232,.72);}
+.type-card .alias-note code{color:#ffe8a6;background:rgba(255,255,255,.12);padding:0 .3em;}
+.final-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;margin:clamp(32px,4vw,46px) 0 15px;}
+.final-head h3{margin-top:5px;font-size:clamp(21px,2.4vw,29px);font-weight:850;line-height:1.4;letter-spacing:-.015em;}
+.final-head > p{max-width:360px;font-size:12px;line-height:1.8;color:var(--muted);}
+.final-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);align-items:start;gap:22px;}
+.code-window{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:2px solid var(--ink);border-radius:20px;background:#0a1c17;color:#ece3d1;box-shadow:var(--shadow-sm);}
+.code-win-bar{display:flex;align-items:center;gap:11px;padding:11px 15px;border-bottom:1px solid rgba(236,227,209,.13);background:#071611;}
+.file-pill{min-width:0;overflow:hidden;font-family:var(--font-mono);font-size:11px;color:rgba(236,227,209,.78);text-overflow:ellipsis;white-space:nowrap;}
+.copy-btn{flex-shrink:0;appearance:none;margin-left:auto;padding:5px 12px;border:1px solid rgba(236,227,209,.3);border-radius:999px;background:rgba(255,255,255,.04);color:var(--yellow);font-size:11px;font-weight:650;cursor:pointer;transition:background .2s,color .2s,border-color .2s;}
+.copy-btn:hover{background:rgba(236,227,209,.1);}
+.copy-btn.is-done{border-color:rgba(158,220,197,.6);background:rgba(158,220,197,.13);color:#c4e69f;}
+.final-code{flex:1;overflow-x:auto;padding:10px 0 13px;font-family:var(--font-mono);font-size:12.8px;line-height:1.9;scrollbar-width:thin;scrollbar-color:rgba(236,227,209,.24) transparent;}
+.fc-line{display:flex;align-items:baseline;min-width:max-content;padding:0 18px 0 0;white-space:pre;}
+.fc-line .ln{flex:0 0 43px;width:43px;padding-right:13px;text-align:right;font-size:10.5px;color:rgba(236,227,209,.26);user-select:none;}
+.fc-line code{font:inherit;color:#ece3d1;white-space:pre;}
+.run-strip{display:flex;align-items:flex-start;flex-wrap:wrap;gap:5px 12px;padding:10px 18px 11px;border-top:1px dashed rgba(236,227,209,.15);background:rgba(255,255,255,.025);font-family:var(--font-mono);font-size:11.5px;line-height:1.8;}
+.run-label{color:var(--yellow);font-weight:650;}
+.run-lines{display:flex;flex-direction:column;color:#f5eedc;}
+.code-notes{padding:20px 20px 8px;border:1.5px dashed var(--line-strong);border-radius:20px;background:var(--card);}
+.code-notes > .mini-label{display:block;margin-bottom:6px;letter-spacing:.07em;}
+.code-notes ol{display:flex;flex-direction:column;gap:12px;list-style:none;}
+.code-notes li{display:grid;grid-template-columns:23px minmax(0,1fr);gap:9px;}
+.note-no{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;margin-top:3px;border-radius:50%;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:700;}
+.code-notes li strong{display:block;font-size:13.5px;font-weight:850;line-height:1.55;}
+.code-notes li p{margin-top:2px;font-size:12.5px;line-height:1.82;color:var(--muted);}
+.code-notes li p code{font-size:.9em;}
+
+/* ============================================================
+   07 · 友元：门禁卡
+   ============================================================ */
+.friend-sec{background:linear-gradient(180deg,#f6efe1 0%,var(--paper) 100%);}
+.friend-grid{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);align-items:start;gap:clamp(22px,3vw,36px);}
+.friend-steps{display:flex;flex-direction:column;gap:12px;min-width:0;}
+.fstep{display:grid;grid-template-columns:42px minmax(0,1fr);gap:13px;padding:17px 19px;border:1.5px solid var(--ink);border-radius:18px;background:var(--card);box-shadow:3px 4px 0 rgba(19,38,32,.17);}
+.fstep-no{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border:1.5px solid var(--ink);border-radius:12px;background:var(--mint);font-family:var(--font-mono);font-size:13px;font-weight:800;box-shadow:2px 2px 0 var(--ink);}
+.fstep:nth-child(2) .fstep-no{background:var(--butter);}
+.fstep:nth-child(3) .fstep-no{background:var(--coral-soft);}
+.fstep-body{min-width:0;}
+.fstep h3{font-size:17px;font-weight:850;line-height:1.52;letter-spacing:-.008em;}
+.fstep p{margin-top:5px;font-size:13.5px;line-height:1.86;color:var(--ink-2);}
+.fstep p + p{margin-top:5px;}
+.fstep-code{margin-top:9px;padding:9px 11px;overflow-x:auto;border-radius:10px;background:#0b1d18;color:#ece3d1;font-family:var(--font-mono);font-size:11.8px;line-height:1.8;white-space:pre;}
+.fstep-code code{font:inherit;color:inherit;white-space:pre;}
+.fstep-note{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:3px 8px;border-radius:7px;background:var(--coral-soft);color:var(--coral-dark);font-size:11px;font-weight:700;line-height:1.7;}
+.alt-way{display:flex;align-items:flex-start;gap:10px;padding:13px 16px;border:1px dashed var(--line-strong);border-radius:15px;background:rgba(248,232,185,.55);}
+.alt-tag{flex:0 0 auto;padding:1px 8px;border-radius:6px;background:var(--ink);color:var(--yellow);font-size:10px;font-weight:700;letter-spacing:.03em;line-height:1.9;}
+.alt-way p{font-size:12.5px;line-height:1.82;color:var(--ink-2);}
+.pass-card{position:relative;overflow:hidden;border:2px solid var(--ink);border-radius:22px;background:var(--teal-dark);color:var(--cream);box-shadow:9px 10px 0 var(--ink);transform:rotate(1.2deg);}
+.pass-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 18px;border-bottom:2px solid var(--ink);background:var(--yellow);color:var(--ink);font-family:var(--font-mono);font-size:10px;font-weight:800;letter-spacing:.09em;}
+.pass-main{position:relative;padding:22px 20px 18px;}
+.pass-main::after{content:"";position:absolute;right:-80px;bottom:-110px;width:260px;height:260px;border-radius:50%;border:1px dashed rgba(251,245,232,.16);pointer-events:none;}
+.pass-title{display:flex;align-items:center;gap:13px;}
+.pass-photo{display:flex;align-items:center;justify-content:center;flex:0 0 58px;width:58px;height:58px;padding-right:4px;border:2px solid var(--ink);border-radius:15px;background:var(--coral);color:var(--white);box-shadow:3px 3px 0 rgba(0,0,0,.35);font-family:var(--font-mono);font-size:23px;font-weight:800;letter-spacing:-.1em;line-height:1;transform:rotate(-4deg);}
+.pass-title small{display:block;font-size:10.5px;letter-spacing:.04em;color:rgba(251,245,232,.6);}
+.pass-title strong{display:block;font-family:var(--font-mono);font-size:clamp(20px,2vw,24px);font-weight:800;line-height:1.38;letter-spacing:-.03em;color:#fff8e9;}
+.pass-role{display:inline-block;margin-top:2px;font-size:11.5px;color:rgba(251,245,232,.7);}
+.pass-code{position:relative;z-index:1;margin-top:18px;padding:12px 13px;border:1px dashed rgba(251,245,232,.3);border-radius:12px;background:rgba(0,0,0,.19);color:var(--yellow);font-family:var(--font-mono);font-size:12px;font-weight:600;line-height:1.9;letter-spacing:-.02em;white-space:pre-wrap;overflow-wrap:anywhere;}
+.pass-code .pc-kw{color:#ffb2a2;}
+.pass-code .pc-type{color:#ffe19a;}
+.pass-code .pc-fn{color:#b5e7d4;}
+.pass-code .pc-id{color:#fff8e9;}
+.pass-foot{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;margin-top:18px;padding-top:11px;border-top:1px solid rgba(251,245,232,.14);font-size:10.5px;line-height:1.7;color:rgba(251,245,232,.56);letter-spacing:.02em;}
+.pass-stamp{display:inline-block;padding:2px 9px;border:1.5px solid var(--coral);border-radius:7px;color:#ffad9c;font-family:var(--font-mono);font-size:10px;font-weight:800;letter-spacing:.1em;transform:rotate(-4deg);}
+
+/* ============================================================
+   08 · 三个生活类比 + 下车小抄
+   ============================================================ */
+.analogies-sec{background:linear-gradient(180deg,var(--paper) 0%,#f7f0e3 100%);}
+.analogy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;}
+.analogy-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:21px 21px 19px;overflow:hidden;border:1.5px solid var(--ink);border-radius:22px;background:var(--card);box-shadow:var(--shadow-sm);transition:transform .25s ease,box-shadow .25s ease;}
+.analogy-card:nth-child(2){background:#edf5eb;}
+.analogy-card:nth-child(3){background:#fbf0d8;}
+.analogy-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-md);}
+.analogy-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;}
+.analogy-no{font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--coral-dark);}
+.analogy-kind{padding:2px 8px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(255,253,247,.5);font-size:10px;font-weight:600;color:var(--muted);}
+.analogy-art{display:flex;align-items:center;justify-content:center;min-height:122px;margin-bottom:15px;padding:10px;overflow:hidden;border:1px dashed var(--line-strong);border-radius:14px;background:rgba(255,253,247,.48);}
+.analogy-card h3{font-size:clamp(20px,1.7vw,23px);font-weight:850;line-height:1.38;letter-spacing:-.012em;}
+.analogy-card > p{margin-top:8px;font-size:14px;line-height:1.9;color:var(--ink-2);}
+.analogy-map{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line-strong);font-size:12px;line-height:1.75;color:var(--muted);}
+.analogy-map b{display:block;margin-bottom:2px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.07em;color:var(--teal);}
+.analogy-map code{padding:0 .25em;background:rgba(11,113,100,.07);color:var(--ink);font-family:var(--font-mono);font-size:.9em;}
+/* 类比 1 的小插画：两个顾客窗口 */
+.art-window{display:flex;align-items:center;justify-content:center;gap:6px;font-family:var(--font-mono);font-size:10px;font-weight:700;font-weight:700;}
+.aw-chips{display:flex;flex-direction:column;gap:4px;}
+.aw-chips span{padding:2px 6px;border:1px solid var(--ink);border-radius:6px;background:var(--white);white-space:nowrap;}
+.aw-arrow{color:var(--coral);font-size:14px;}
+.aw-booth{width:139px;overflow:hidden;border:1.5px solid var(--ink);border-radius:8px;background:var(--butter);text-align:center;box-shadow:2px 2px 0 var(--ink);}
+.aw-sign{display:block;padding:3px 4px;background:var(--ink);color:var(--yellow);font-size:9.5px;line-height:1.5;}
+.aw-ticket{display:block;padding:5px 4px;font-family:var(--font-body);font-size:10px;font-weight:650;line-height:1.55;color:var(--ink);}
+/* 类比 2 的小插画：同一根水管/接力棒 */
+.art-pipe{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px;font-family:var(--font-mono);font-weight:700;}
+.ap-node{padding:3px 7px;border:1.5px solid var(--ink);border-radius:7px;background:var(--white);font-size:10.5px;line-height:1.5;white-space:nowrap;}
+.ap-mid{background:var(--yellow);}
+.ap-arrow{color:var(--coral);font-size:12px;}
+.ap-return{display:block;flex:0 0 100%;margin-top:2px;font-family:var(--font-body);font-size:10.5px;font-weight:650;line-height:1.6;color:var(--teal-dark);text-align:center;}
+/* 类比 3 的小插画：锁与门禁卡 */
+.art-pass{display:flex;align-items:center;justify-content:center;gap:10px;}
+.art-lock{position:relative;width:72px;height:82px;flex-shrink:0;}
+.al-shackle{position:absolute;top:0;left:50%;width:36px;height:35px;border:3px solid var(--ink);border-bottom:0;border-radius:19px 19px 0 0;transform:translateX(-50%);}
+.al-body{position:absolute;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:72px;height:52px;border:2px solid var(--ink);border-radius:9px;background:var(--ink);color:var(--yellow);box-shadow:3px 3px 0 var(--coral);font-family:var(--font-mono);font-size:10px;font-weight:800;letter-spacing:.02em;}
+.al-body small{font-family:var(--font-body);font-size:8.5px;font-weight:600;letter-spacing:0;color:rgba(251,245,232,.75);}
+.art-pass-arrow{color:var(--coral);font-family:var(--font-mono);font-size:19px;font-weight:700;}
+.art-pass-card{width:118px;padding:8px;border:1.5px solid var(--ink);border-radius:10px;background:var(--yellow);box-shadow:3px 3px 0 var(--ink);text-align:center;transform:rotate(4deg);}
+.art-pass-card small{display:block;font-family:var(--font-mono);font-size:8px;font-weight:700;letter-spacing:.1em;color:var(--coral-dark);}
+.art-pass-card strong{display:block;font-family:var(--font-mono);font-size:19px;font-weight:800;line-height:1.35;letter-spacing:-.02em;}
+.art-pass-card span{display:block;font-family:var(--font-mono);font-size:9px;font-weight:700;line-height:1.5;}
+.cheat-card{display:grid;grid-template-columns:minmax(0,.52fr) minmax(0,1.48fr);align-items:start;gap:20px 26px;margin-top:23px;padding:22px 25px;border:1.5px solid var(--ink);border-radius:22px;background:var(--ink);color:var(--cream);box-shadow:5px 6px 0 var(--yellow);}
+.cheat-head .mini-label{color:var(--yellow);}
+.cheat-head h3{margin-top:5px;color:#fff8e9;font-size:clamp(20px,2vw,25px);font-weight:850;line-height:1.4;letter-spacing:-.01em;}
+.cheat-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;list-style:none;}
+.cheat-list li{display:flex;flex-direction:column;gap:4px;}
+.cheat-list li > span{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--yellow);}
+.cheat-list p{font-size:12.5px;line-height:1.82;color:rgba(251,245,232,.78);}
+.cheat-list b{color:#fff8e9;font-weight:750;}
+.cheat-list code{padding:.02em .25em;border-radius:4px;background:rgba(255,255,255,.09);color:#ffe8a6;font-family:var(--font-mono);font-size:.88em;white-space:normal;overflow-wrap:anywhere;}
+
+/* ============================================================
+   09 · 结尾五题小测验
+   ============================================================ */
+.quiz-sec{padding-bottom:clamp(64px,7vw,92px);}
+.quiz-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:22px;max-width:none;}
+.quiz-intro{max-width:720px;min-width:0;}
+.score-card{flex:0 0 auto;width:248px;max-width:100%;padding:15px 17px 14px;border-radius:20px;background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--yellow);transform:rotate(.7deg);}
+.score-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.06em;color:rgba(251,245,232,.6);}
+.score-main{display:flex;align-items:baseline;gap:7px;margin-top:2px;}
+.score-main strong{font-family:var(--font-mono);font-size:38px;font-weight:800;line-height:1.2;color:var(--yellow);}
+.score-main span{font-size:12px;font-weight:600;color:rgba(251,245,232,.72);}
+.score-dots{display:flex;gap:5px;margin-top:5px;}
+.score-dots i{flex:1;height:5px;border-radius:999px;background:rgba(251,245,232,.15);transition:background .25s;}
+.score-dots i.is-correct{background:#8fd3b9;}
+.score-dots i.is-wrong{background:var(--coral);}
+.score-hint{min-height:20px;margin-top:7px;font-size:11.5px;line-height:1.65;color:rgba(251,245,232,.7);}
+.reset-quiz{appearance:none;margin-top:5px;padding:4px 0;border:0;border-bottom:1px dashed rgba(251,245,232,.4);background:transparent;color:var(--yellow);font-size:11.5px;font-weight:650;cursor:pointer;transition:border-color .2s,color .2s;}
+.reset-quiz:hover{border-color:var(--yellow);color:#fff1c9;}
+.quiz-list{display:flex;flex-direction:column;gap:15px;}
+.quiz-card{padding:clamp(18px,2.4vw,25px);border:1.5px solid var(--ink);border-radius:22px;background:var(--card);box-shadow:4px 5px 0 rgba(19,38,32,.14);transition:box-shadow .25s,background .25s;}
+.quiz-card.is-correct{background:#f1f8ef;box-shadow:4px 5px 0 var(--teal);}
+.quiz-card.is-wrong{box-shadow:4px 5px 0 var(--coral);}
+.quiz-top{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-bottom:8px;}
+.q-no{display:inline-flex;padding:2px 8px;border-radius:7px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.04em;}
+.q-topic{font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--teal);}
+.q-title{font-size:clamp(16.5px,1.55vw,19.5px);font-weight:800;line-height:1.68;letter-spacing:-.004em;}
+.q-title code{background:var(--butter);font-size:.9em;white-space:normal;}
+.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px;}
+.opt{display:flex;align-items:flex-start;gap:9px;min-width:0;min-height:48px;appearance:none;padding:10px 12px;border:1.5px solid var(--line-strong);border-radius:13px;background:#fffdf8;color:var(--ink);font:inherit;font-size:13.5px;line-height:1.78;text-align:left;cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s,transform .18s;}
+.opt:hover{border-color:var(--ink);box-shadow:2px 3px 0 rgba(19,38,32,.16);transform:translateY(-1px);}
+.opt-key{display:inline-flex;align-items:center;justify-content:center;flex:0 0 24px;width:24px;height:24px;margin-top:1px;border:1px solid rgba(19,38,32,.16);border-radius:50%;background:rgba(19,38,32,.06);font-family:var(--font-mono);font-size:11px;font-weight:700;line-height:1;transition:background .2s,color .2s,border-color .2s;}
+.opt-body{flex:1;min-width:0;}
+.opt-body code{padding:.03em .25em;border-radius:4px;background:rgba(11,113,100,.07);color:var(--ink);font-family:var(--font-mono);font-size:.88em;font-weight:600;white-space:normal;overflow-wrap:anywhere;}
+.opt.is-picked{border-color:var(--ink);box-shadow:2px 3px 0 var(--ink);}
+.opt.is-correct{border-color:var(--teal);background:#e9f4ec;box-shadow:2px 3px 0 var(--teal);}
+.opt.is-correct .opt-key{border-color:var(--teal);background:var(--teal);color:var(--white);}
+.opt.is-wrong{border-color:var(--coral);background:#fff1ea;box-shadow:2px 3px 0 var(--coral);}
+.opt.is-wrong .opt-key{border-color:var(--coral);background:var(--coral);color:var(--white);}
+.feedback{margin-top:12px;padding:12px 14px;border:1.5px solid var(--line-strong);border-radius:14px;background:#f8f0e2;font-size:13.5px;line-height:1.85;color:var(--ink-2);}
+.feedback.is-correct{border-color:rgba(11,113,100,.45);background:#e9f4ec;}
+.feedback.is-wrong{border-color:rgba(232,89,59,.45);background:#fff0e8;}
+.fb-head{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:850;letter-spacing:.01em;color:var(--ink);}
+.fb-icon{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;flex-shrink:0;border-radius:50%;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1;}
+.feedback.is-correct .fb-icon{background:var(--teal);color:var(--white);}
+.feedback.is-wrong .fb-icon{background:var(--coral-dark);color:var(--white);}
+.fb-body p{margin-top:5px;}
+.fb-body code{padding:.03em .25em;border-radius:4px;background:rgba(19,38,32,.07);color:var(--ink);font-family:var(--font-mono);font-size:.88em;font-weight:600;white-space:normal;overflow-wrap:anywhere;}
+.fb-answer{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(19,38,32,.2);font-weight:650;color:var(--ink);}
+.fb-extra{margin-top:8px !important;padding-top:8px;border-top:1px dashed rgba(19,38,32,.17);color:var(--muted);font-size:12.5px;}
+
+/* ============================================================
+   10 · 页脚
+   ============================================================ */
+.site-footer{position:relative;overflow:hidden;padding:34px 0 36px;background:var(--night);color:rgba(251,245,232,.72);}
+.site-footer::after{content:"<<";position:absolute;right:2vw;bottom:-42px;font-family:var(--font-mono);font-size:clamp(120px,18vw,230px);font-weight:800;line-height:1;letter-spacing:-.12em;color:rgba(251,245,232,.035);pointer-events:none;user-select:none;}
+.footer-grid{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px 28px;}
+.footer-brand{display:inline-flex;align-items:center;gap:10px;flex-shrink:0;}
+.footer-brand .brand-mark{box-shadow:2px 2px 0 rgba(0,0,0,.5);border-color:rgba(251,245,232,.28);}
+.footer-brand strong{display:block;font-size:14px;font-weight:800;letter-spacing:.05em;color:#fff8e9;line-height:1.4;}
+.footer-brand small{display:block;margin-top:1px;font-family:var(--font-mono);font-size:8.5px;letter-spacing:.1em;color:rgba(251,245,232,.44);}
+.footer-note{flex:1;min-width:240px;max-width:650px;font-size:11.5px;line-height:1.85;color:rgba(251,245,232,.55);}
+.back-top{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;padding:6px 0;border-bottom:1px dashed rgba(251,245,232,.35);text-decoration:none;color:var(--yellow);font-size:12px;font-weight:650;transition:border-color .2s,color .2s;}
+.back-top:hover{border-color:var(--yellow);color:#fff1c9;}
+
+/* ============================================================
+   11 · 响应式与动效偏好
+   ============================================================ */
+@media (max-width:1120px){
+  .lab-grid{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);}
+  .chapter-nav{gap:0;}
+  .nav-link{padding:8px 9px;}
+}
+@media (max-width:1040px){
+  .chapter-nav{display:none;}
+  .header-tag{margin-left:auto;}
+  .lab-grid{grid-template-columns:1fr;min-height:0;}
+  .code-pane{border-right:0;border-bottom:1.5px solid var(--ink);}
+  .code-foot{padding-bottom:14px;}
+  .lab-code{max-height:370px;overflow-y:auto;}
+  .hero-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:30px;}
+  .stage{padding:18px 20px 20px;}
+  .recipe-grid{gap:14px;}
+}
+@media (max-width:940px){
+  .hero-grid{grid-template-columns:1fr;gap:34px;}
+  .hero-copy{max-width:720px;}
+  .hero-visual{justify-self:start;max-width:480px;margin-left:8px;}
+  .why-grid,.final-grid,.friend-grid,.type-card{grid-template-columns:1fr;}
+  .friend-grid{gap:24px;}
+  .pass-card{max-width:520px;transform:rotate(.8deg);}
+  .console-bad{transform:translateX(0);}
+  .recipes{}
+  .recipe-grid{gap:16px;}
+  .final-head{margin-top:36px;}
+  .code-notes{order:2;}
+  .cheat-card{grid-template-columns:1fr;gap:12px;}
+  .cheat-list{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .analogy-grid{grid-template-columns:1fr;gap:15px;}
+  .analogy-card{display:grid;grid-template-columns:minmax(0,.4fr) minmax(0,.6fr);grid-template-areas:"art top" "art title" "art copy" "art map";column-gap:19px;align-items:center;padding:18px 20px;}
+  .analogy-top{grid-area:top;align-self:end;margin-bottom:6px;}
+  .analogy-art{grid-area:art;margin-bottom:0;min-height:150px;}
+  .analogy-card h3{grid-area:title;}
+  .analogy-card > p{grid-area:copy;}
+  .analogy-map{grid-area:map;align-self:start;margin-top:10px;padding-top:9px;}
+  .score-card{transform:none;}
+}
+@media (max-width:860px){
+  .recipe-grid{grid-template-columns:1fr;}
+  .recipe-card{padding:19px 20px 17px;}
+  .recipe-tip{margin-top:14px;}
+  .type-card{align-items:start;gap:22px;}
+  .type-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;}
+  .type-facts li:last-child{grid-column:1/-1;}
+  .cheat-list{grid-template-columns:1fr;gap:10px;}
+  .cheat-list li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:6px;align-items:start;}
+  .cheat-list li > span{padding-top:2px;}
+}
+@media (max-width:760px){
+  :root{--header-h:62px;}
+  .wrap{width:calc(100% - 32px);}
+  .nav-shell{width:calc(100% - 28px);gap:12px;}
+  .brand-mark{width:34px;height:34px;font-size:17px;}
+  .brand-copy strong{font-size:14px;}
+  .brand-copy small{font-size:8px;letter-spacing:.08em;}
+  .header-tag{font-size:9px;padding:5px 8px;letter-spacing:.04em;}
+  .hero{padding-top:32px;padding-bottom:48px;}
+  .hero h1{font-size:clamp(43px,11vw,68px);margin-top:19px;}
+  .hero-kicker{font-size:11.5px;padding:6px 11px 6px 9px;}
+  .hero-kicker .mono{display:none;}
+  .hero-lead{font-size:15.2px;line-height:1.88;}
+  .hero-actions{gap:8px 16px;margin-top:21px;}
+  .btn{padding:10px 18px;font-size:13.5px;min-height:46px;}
+  .hero-visual{margin-left:0;max-width:100%;padding:12px 12px 6px 2px;}
+  .dispatch-stamp{right:-8px;bottom:26px;width:68px;height:68px;font-size:10.5px;}
+  .dispatch-stamp small{font-size:7px;}
+  .dispatch-bar{padding:10px 15px;font-size:9px;}
+  .dispatch-body{padding:17px 16px 18px;}
+  .section{padding:56px 0;}
+  .sec-title{font-size:clamp(27px,6.4vw,38px);}
+  .sec-lede{font-size:15px;line-height:1.85;}
+  .why-copy p{font-size:14.8px;}
+  .why-copy h3{font-size:20px;}
+  .why-sec{padding-top:50px;}
+  .console-card{border-radius:16px;}
+  .cc-body pre{font-size:11.5px;}
+  .essence-band{grid-template-columns:1fr;gap:9px;padding:15px 16px;}
+  .essence-kicker{grid-row:auto;display:block;padding-right:0;border-right:0;}
+  .essence-flow{font-size:15px;gap:6px 8px;}
+  .lab-sec{padding:56px 0;}
+  .lab-shell{border-radius:22px;box-shadow:7px 8px 0 var(--yellow),0 24px 50px rgba(0,0,0,.3);}
+  .lab-chrome{padding:10px 13px;gap:9px;}
+  .lab-title{font-size:10.5px;}
+  .lab-status{font-size:10px;}
+  .lab-tabs{padding:10px 12px;gap:6px;}
+  .lab-tab{padding:7px 11px;font-size:12px;}
+  .lab-hint{display:none;}
+  .stage{padding:15px 13px 15px;}
+  .pipeline{grid-template-columns:1fr;gap:4px;margin-top:12px;}
+  .pipe-arrow{height:15px;font-size:12px;transform:rotate(90deg);}
+  .pipe-node{flex-direction:row;justify-content:flex-start;gap:8px;min-height:50px;padding:9px 32px 9px 42px;text-align:left;}
+  .pipe-node strong{font-size:13px;}
+  .pipe-node small{font-size:11px;margin-left:auto;padding-right:2px;white-space:nowrap;}
+  .node-no{top:50%;left:12px;transform:translateY(-50%);font-size:10px;}
+  .node-lamp{top:50%;right:13px;transform:translateY(-50%);}
+  .pipe-node.is-active{transform:translateY(-1px);box-shadow:3px 4px 0 var(--coral);}
+  .stage-head{font-size:10px;}
+  .stream-out{font-size:12.5px;min-height:68px;padding:7px 12px;}
+  .screen-meta{font-size:10px;padding:7px 12px;}
+  .step-explain{flex-direction:column;gap:6px;min-height:0;padding:11px 12px;}
+  .explain-tag{align-self:flex-start;}
+  .step-explain p{font-size:12.5px;line-height:1.82;}
+  .stage-controls{gap:6px;}
+  .ctrl-btn{padding:7px 12px;font-size:12px;min-height:39px;}
+  .judge-target{padding:8px 10px;font-size:11.5px;}
+  .judge-target code{font-size:13px;}
+  .judge-target em{margin-left:0;flex-basis:100%;}
+  .judge-rule{padding:9px 11px;}
+  .judge-rule strong{font-size:14px;}
+  .judge-rule small{font-size:11px;}
+  .judge-expr{font-size:22px;min-height:38px;margin-top:9px;}
+  .seat{min-height:78px;padding:7px 4px;}
+  .seat strong{font-size:20px;}
+  .seat small{font-size:9.5px;}
+  .seat-op{font-size:18px;min-width:24px;}
+  .judge-stamp{width:82px;height:82px;right:-4px;top:-21px;}
+  .judge-stamp strong{font-size:21px;}
+  .judge-stamp span{font-size:8.5px;}
+  .judge-verdict{padding:10px 11px;}
+  .judge-verdict p{font-size:12.3px;}
+  .lab-footnote{padding:11px 13px;}
+  .sig-board{border-radius:20px;padding:18px 16px;}
+  .sig-formula{font-size:clamp(16px,4.3vw,23px);gap:0 .2em;margin-top:14px;}
+  .sig-notes{gap:5px 12px;font-size:11px;}
+  .recipe-card{padding:18px 17px 16px;border-radius:18px;}
+  .recipe-card h3{font-size:19px;}
+  .type-card{padding:19px 17px;border-radius:20px;}
+  .type-card h3{font-size:23px;}
+  .type-facts{grid-template-columns:1fr;}
+  .type-facts li:last-child{grid-column:auto;}
+  .alias-demo{padding:13px;}
+  .alias-code{font-size:11px;padding:10px 11px;line-height:1.9;}
+  .final-head{align-items:flex-start;flex-direction:column;gap:7px;}
+  .final-head > p{max-width:none;}
+  .code-window{border-radius:17px;}
+  .final-code{font-size:12px;line-height:1.85;}
+  .fc-line .ln{flex-basis:36px;width:36px;padding-right:10px;font-size:10px;}
+  .code-win-bar{padding:10px 12px;}
+  .run-strip{padding:9px 12px;font-size:11px;}
+  .code-notes{padding:16px 15px 5px;}
+  .fstep{grid-template-columns:37px minmax(0,1fr);gap:10px;padding:14px 14px;border-radius:16px;}
+  .fstep-no{width:34px;height:34px;border-radius:10px;}
+  .fstep h3{font-size:16px;}
+  .fstep p{font-size:13px;}
+  .fstep-code{font-size:11px;}
+  .pass-card{transform:none;}
+  .pass-main{padding:18px 16px 16px;}
+  .analogy-card{display:flex;padding:18px 17px 16px;}
+  .analogy-art{min-height:120px;width:100%;}
+  .analogy-card > p{font-size:13.5px;}
+  .cheat-card{padding:18px 17px;border-radius:19px;}
+  .quiz-head{align-items:stretch;gap:16px;margin-bottom:24px;}
+  .score-card{width:100%;transform:none;display:grid;grid-template-columns:auto 1fr;column-gap:16px;padding:13px 15px;}
+  .score-head{grid-column:1/-1;}
+  .score-main{grid-column:1;grid-row:2/4;align-self:center;}
+  .score-main strong{font-size:34px;}
+  .score-dots{grid-column:2;align-self:center;margin-top:0;}
+  .score-hint{grid-column:2;margin-top:3px;min-height:0;font-size:11px;}
+  .reset-quiz{grid-column:1/-1;justify-self:start;margin-top:6px;}
+  .quiz-card{border-radius:19px;padding:17px 15px;}
+  .options{grid-template-columns:1fr;gap:8px;}
+  .opt{font-size:13px;padding:10px 11px;}
+  .q-title{font-size:16px;}
+  .feedback{font-size:13px;padding:11px 12px;}
+  .footer-grid{align-items:flex-start;flex-direction:column;gap:14px;}
+  .footer-note{font-size:11px;}
+}
+@media (max-width:400px){
+  .hero h1{font-size:42px;letter-spacing:-.05em;}
+  .hero-cout{font-size:.74em;padding:.08em .18em .12em .16em;}
+  .hero-facts li{font-size:10.5px;padding:4px 8px;}
+  .lab-title b{display:none;}
+  .brand-copy small{display:none;}
+  .header-tag{display:none;}
+  .pipe-node small{font-size:10px;}
+  .fc-line code{font-size:11.6px;}
+  .sig-formula{font-size:16px;}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;}
+  .analogy-card:hover,.btn-primary:hover,.ctrl-main:hover,.opt:hover{transform:none;}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="read-progress" aria-hidden="true"><i id="readBar"></i></div>
+
+<header class="site-header">
+  <div class="nav-shell">
+    <a class="brand" href="#top" aria-label="一课一得 · 回到顶部">
+      <span class="brand-mark" aria-hidden="true">&lt;&lt;</span>
+      <span class="brand-copy"><strong>一课一得 · C++</strong><small>INTERACTIVE NOTES / 40</small></span>
+    </a>
+    <nav class="chapter-nav" aria-label="本课章节">
+      <a class="nav-link" href="index.html">全部目录</a>
+      
+      <a class="nav-link" href="#why"><span class="nav-index">01</span>为什么</a>
+      <a class="nav-link" href="#lab"><span class="nav-index">02</span>调度台</a>
+      <a class="nav-link" href="#signature"><span class="nav-index">03</span>写法</a>
+      <a class="nav-link" href="#friend"><span class="nav-index">04</span>友元</a>
+      <a class="nav-link" href="#quiz"><span class="nav-index">05</span>测验</a>
+    </nav>
+    <span class="header-tag">第 40 课 · 左移运算符重载</span>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="hero-kicker"><span class="kicker-dot" aria-hidden="true"></span>第 40 课 · 运算符重载<span class="kicker-slash" aria-hidden="true">/</span><span class="mono">OPERATOR &lt;&lt;</span></p>
+        <h1>
+          <span class="hero-line">让 <span class="hero-cout">cout</span></span>
+          <span class="hero-line">看懂你的 <span class="hero-p">p</span><span class="hero-dot">.</span></span>
+        </h1>
+        <p class="hero-tagline">给 <code>Person</code> 配一位专职打印员。</p>
+        <p class="hero-lead">整数、字符，<code>cout</code> 天生会打印；轮到你自己的 <code>Person</code>，它却摊手说“不认识”。这一课，我们重载 <code>&lt;&lt;</code>，把 <code>cout &lt;&lt; p</code> 变成一句真正能跑的代码。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#lab">进入输出调度台 <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn-quiet" href="#why">先看它为什么报错 <span aria-hidden="true">↘</span></a>
+        </div>
+        <ul class="hero-facts" aria-label="本课关键词">
+          <li>自定义类型输出</li>
+          <li>全局函数重载</li>
+          <li>返回 ostream&amp;</li>
+          <li>friend 友元</li>
+        </ul>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="dispatch">
+          <span class="dispatch-tape"></span>
+          <div class="dispatch-bar"><span>STREAM DISPATCH · 040</span><span>输出交接单</span></div>
+          <div class="dispatch-body">
+            <div class="dispatch-heading">
+              <small>自定义类型 · 专用通道</small>
+              <strong>Person p → std::cout</strong>
+            </div>
+            <div class="parcel">
+              <div class="parcel-head"><span class="parcel-label">托运物</span><code>Person p</code></div>
+              <div class="parcel-fields"><span>m_A <b>10</b></span><span>m_B <b>10</b></span></div>
+            </div>
+            <div class="dispatch-flow">
+              <span class="df-node">cout</span><span class="df-arrow">→</span><span class="df-node df-op">operator&lt;&lt;</span><span class="df-arrow">→</span><span class="df-print">打印成文字</span>
+            </div>
+            <div class="dispatch-terminal">
+              <div class="term-top"><span>控制台 / CONSOLE</span><span>RUN OK</span></div>
+              <div class="term-line"><span class="term-prompt">C:\CPP&gt;</span>cout &lt;&lt; p &lt;&lt; endl;</div>
+              <div class="term-out">m_A = 10 m_B = 10<span class="term-cursor"></span></div>
+            </div>
+          </div>
+          <div class="dispatch-stamp"><span>已交回</span><small>同一个 cout</small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 01 · WHY ===================== -->
+  <section class="section why-sec" id="why" aria-labelledby="why-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><span class="eyebrow-no">01</span>先说为什么</p>
+        <h2 class="sec-title" id="why-title">给 Person 打印，为什么得<span class="hl">先写一份“说明书”</span>？</h2>
+        <p class="sec-lede">你写的 <code>cout &lt;&lt; a</code> 一直很好用，可换成自己造的 <code>Person</code>，它怎么突然不认识了？先看清：<strong>这不是语法脾气，而是缺少一份打印说明书。</strong></p>
+      </header>
+
+      <div class="why-grid">
+        <div class="why-copy">
+          <h3>cout 很聪明，但只聪明在它认识的类型上</h3>
+          <p>对 <code>int</code>、<code>char</code> 这些内置类型，标准库和编译器早就配好了规则，所以 <code>cout &lt;&lt; a</code> 能直接工作。可 <code>Person</code> 是你自己设计的类型：它有几个成员、每个成员该怎样变成文字，<code>ostream</code> 一点也不知道。</p>
+          <p>当它读到 <code>cout &lt;&lt; p</code>，会去找一个能接收“<strong>左边是 ostream，右边是 Person</strong>”的 <code>operator&lt;&lt;</code>。已有的整型版本对不上号，它只好停下来报错。</p>
+          <div class="quote-error"><span>课堂原话大意</span>“它不晓得怎么输出 p……”——编译器不是不想猜，而是根本没有学过这条规则。</div>
+
+          <h3>我们缺的，是一个能接住 (cout, p) 的版本</h3>
+          <p>运算符重载，就是给同一个运算符添一个适配新类型的版本。<code>&lt;&lt;</code> 原本可以做整数左移，也可以做流输出；现在再给它添一个“把 Person 送进 cout”的版本。编译器会按<strong>左右操作数的类型</strong>，自己挑该用哪一个。</p>
+          <p>至于把新版本写成成员函数，还是写成全局函数——C++ 两条路都允许。但 <code>cout &lt;&lt; p</code> 只走得通其中一条。为什么？下一站的调度台，先让成员函数版上台试一试。</p>
+          <div class="side-note">
+            <span class="side-note-icon" aria-hidden="true">?</span>
+            <div><strong>“重载”在这里到底是干什么？</strong><p>一句话：给 <code>operator&lt;&lt;</code> 增加一个“ostream 在左、Person 在右”的新版本。名字没变，适配了新类型——这就是重载。</p></div>
+          </div>
+        </div>
+
+        <div class="console-stack" aria-label="整型输出与 Person 输出对照">
+          <article class="console-card console-ok">
+            <div class="cc-head"><span class="cc-light" aria-hidden="true"></span><span>已有规则 · 输出整型</span><span class="cc-badge">OK</span></div>
+            <div class="cc-body">
+<pre><code><span class="cc-com">// 内置类型：cout 早就认识它</span>
+<span class="tk-kw">int</span> a <span class="tk-op">=</span> <span class="tk-num">10</span>;
+<span class="tk-id">cout</span> <span class="tk-op">&lt;&lt;</span> a <span class="tk-op">&lt;&lt;</span> endl;</code></pre>
+            </div>
+            <div class="cc-output"><span class="cc-out-label">控制台输出</span><span>10</span></div>
+          </article>
+
+          <article class="console-card console-bad">
+            <div class="cc-head"><span class="cc-light" aria-hidden="true"></span><span>你的愿望 · 输出自定义类型</span><span class="cc-badge">? 未学会</span></div>
+            <div class="cc-body">
+<pre><code><span class="cc-com">// Person 是你自己造的，编译器没学过</span>
+<span class="tk-type">Person</span> p(<span class="tk-num">10</span>, <span class="tk-num">10</span>);
+<span class="tk-id">cout</span> <span class="tk-op">&lt;&lt;</span> p <span class="tk-op">&lt;&lt;</span> endl;   <span class="cc-com">// ← 停在这行</span></code></pre>
+            </div>
+            <div class="cc-output"><span class="cc-out-label">控制台输出</span><span>（没有输出，程序先报错）</span></div>
+            <div class="cc-error"><strong>编译器不答应</strong><p>报错大意：“没有与这些操作数匹配的 &lt;&lt; 运算符。”</p><small>它不知道右边这个 Person 该打印哪些成员，也不知道该打印成什么样子。</small></div>
+          </article>
+        </div>
+      </div>
+
+      <div class="essence-band">
+        <span class="essence-kicker">一句话抓住本质</span>
+        <div class="essence-flow"><code>cout &lt;&lt; p</code><span>其实就是</span><code class="essence-call">operator&lt;&lt;(cout, p)</code></div>
+        <p>给 <code>ostream</code> 配一个能接收 <code>Person</code> 的全局 <code>operator&lt;&lt;</code>：让 <code>cout</code> 在左、<code>p</code> 在右，打印完再把 <code>cout</code> 原样交回。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 02 · LAB ===================== -->
+  <section class="section lab-sec" id="lab" aria-labelledby="lab-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><span class="eyebrow-no">02</span>动手调度</p>
+        <h2 class="sec-title" id="lab-title">把它送进 <span class="hl">输出流水线</span></h2>
+        <p class="sec-lede">同一句 <code>cout &lt;&lt; p &lt;&lt; endl</code>，拆开看就是一条流水线。先让<strong>全局函数版</strong>逐环点亮；再切换标签，看<strong>成员函数版</strong>为什么在第一站就被判官驳回。左侧代码会跟着步骤高亮。</p>
+      </header>
+
+      <div class="lab-shell" id="labShell">
+        <div class="lab-chrome">
+          <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="lab-title"><b>operators_lab</b> / 左移运算符重载 · 实时调度</span>
+          <span class="lab-status" aria-live="polite"><i aria-hidden="true"></i><span id="labStatus">等待发车</span></span>
+        </div>
+
+        <div class="lab-tabs" role="tablist" aria-label="选择观察的写法">
+          <button class="lab-tab" type="button" role="tab" id="tabGlobal" aria-controls="panelGlobal" aria-selected="true" tabindex="0">全局函数版 <span class="pill">cout &lt;&lt; p</span></button>
+          <button class="lab-tab" type="button" role="tab" id="tabMember" aria-controls="panelMember" aria-selected="false" tabindex="-1">成员函数版 <span class="pill pill-x">p &lt;&lt; cout</span></button>
+          <span class="lab-hint">切换标签，看两种写法各自的命运</span>
+        </div>
+
+        <!-- 全局函数版 -->
+        <div class="lab-panel" id="panelGlobal" role="tabpanel" aria-labelledby="tabGlobal" tabindex="0">
+          <div class="lab-grid">
+            <div class="code-pane">
+              <div class="code-pane-head"><span>operator&lt;&lt; · 全局函数版</span><span class="active-file">global_operator.cpp</span></div>
+              <div class="lab-code" id="globalCode" role="group" aria-label="全局函数版示例代码，当前步骤高亮对应代码">
+                <div class="cl" data-line="1"><span class="ln" aria-hidden="true">1</span><code><span class="tk-type">ostream</span><span class="tk-op">&amp;</span> <span class="tk-fn">operator&lt;&lt;</span>(<span class="tk-type">ostream</span> <span class="tk-op">&amp;</span>cout, <span class="tk-type">Person</span> <span class="tk-op">&amp;</span>p) {</code></div>
+                <div class="cl" data-line="2"><span class="ln" aria-hidden="true">2</span><code>    cout <span class="tk-op">&lt;&lt;</span> <span class="tk-str">"m_A = "</span> <span class="tk-op">&lt;&lt;</span> p.m_A <span class="tk-op">&lt;&lt;</span> <span class="tk-str">" m_B = "</span> <span class="tk-op">&lt;&lt;</span> p.m_B;</code></div>
+                <div class="cl" data-line="3"><span class="ln" aria-hidden="true">3</span><code>    <span class="tk-kw">return</span> cout;</code></div>
+                <div class="cl" data-line="4"><span class="ln" aria-hidden="true">4</span><code>}</code></div>
+                <div class="cl" data-line="5"><span class="ln" aria-hidden="true">5</span><code></code></div>
+                <div class="cl" data-line="6"><span class="ln" aria-hidden="true">6</span><code><span class="tk-kw">void</span> <span class="tk-fn">test01</span>() {</code></div>
+                <div class="cl" data-line="7"><span class="ln" aria-hidden="true">7</span><code>    <span class="tk-type">Person</span> p(<span class="tk-num">10</span>, <span class="tk-num">10</span>);</code></div>
+                <div class="cl" data-line="8"><span class="ln" aria-hidden="true">8</span><code>    cout <span class="tk-op">&lt;&lt;</span> p <span class="tk-op">&lt;&lt;</span> endl;</code></div>
+                <div class="cl" data-line="9"><span class="ln" aria-hidden="true">9</span><code>    cout <span class="tk-op">&lt;&lt;</span> <span class="tk-str">"Hello World"</span> <span class="tk-op">&lt;&lt;</span> endl;</code></div>
+                <div class="cl" data-line="10"><span class="ln" aria-hidden="true">10</span><code>}</code></div>
+              </div>
+              <p class="code-foot">关键在最后两行：<code>return cout;</code> 把入口交回去，下一棒才能是 <code>&lt;&lt; endl</code>。</p>
+            </div>
+
+            <div class="stage" id="globalStage" aria-label="全局函数版的流插入流水线">
+              <div class="stage-head"><span>FLOW 01 · 流插入流水线</span><span id="globalStepLabel">待机 · 0 / 5</span></div>
+              <div class="rail" aria-hidden="true"><i class="rail-seg"></i><i class="rail-seg"></i><i class="rail-seg"></i><i class="rail-seg"></i><i class="rail-seg"></i></div>
+              <div class="pipeline" aria-label="cout 进管、operator 接住、打印成员、返回 cout、接 endl 五个环节">
+                <div class="pipe-node" data-node="0"><span class="node-no">1</span><i class="node-lamp" aria-hidden="true"></i><strong>cout</strong><small>进管 · 唯一的流</small></div>
+                <span class="pipe-arrow" aria-hidden="true">→</span>
+                <div class="pipe-node" data-node="1"><span class="node-no">2</span><i class="node-lamp" aria-hidden="true"></i><strong>operator&lt;&lt;</strong><small>接住 (cout, p)</small></div>
+                <span class="pipe-arrow" aria-hidden="true">→</span>
+                <div class="pipe-node" data-node="2"><span class="node-no">3</span><i class="node-lamp" aria-hidden="true"></i><strong>打印成员</strong><small>m_A、m_B 成文字</small></div>
+                <span class="pipe-arrow" aria-hidden="true">→</span>
+                <div class="pipe-node" data-node="3"><span class="node-no">4</span><i class="node-lamp" aria-hidden="true"></i><strong>return cout</strong><small>同一根流交回</small></div>
+                <span class="pipe-arrow" aria-hidden="true">→</span>
+                <div class="pipe-node" data-node="4"><span class="node-no">5</span><i class="node-lamp" aria-hidden="true"></i><strong>接 endl</strong><small>换行 + 清空缓冲</small></div>
+              </div>
+
+              <div class="stage-screen">
+                <div class="screen-bar"><span>console · 实时输出</span><span class="screen-live"><i aria-hidden="true"></i>LIVE</span></div>
+                <div class="stream-out" id="streamOut" role="status" aria-live="polite"><span class="out-placeholder">等待 cout 进管……</span></div>
+                <div class="screen-meta"><span id="streamMeta">还没有字符到达屏幕</span><span id="streamIdBadge">标准输出流 · 全局唯一</span></div>
+              </div>
+
+              <div class="step-explain"><span class="explain-tag" id="globalExplainTag">待机</span><p id="globalExplain">点击“自动播放”，跟着五环流水线看 <code>cout &lt;&lt; p &lt;&lt; endl</code> 如何一步步走到屏幕。</p></div>
+
+              <div class="stage-controls">
+                <button class="ctrl-btn ctrl-main" type="button" id="playGlobal">▶ 自动播放</button>
+                <button class="ctrl-btn" type="button" id="nextGlobal">下一步 →</button>
+                <button class="ctrl-btn ctrl-ghost" type="button" id="resetGlobal">↺ 重置</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 成员函数版 -->
+        <div class="lab-panel" id="panelMember" role="tabpanel" aria-labelledby="tabMember" tabindex="0" hidden>
+          <div class="lab-grid">
+            <div class="code-pane">
+              <div class="code-pane-head"><span>operator&lt;&lt; · 成员函数版</span><span class="active-file">member_operator.cpp</span></div>
+              <div class="lab-code" id="memberCode" role="group" aria-label="成员函数版反例代码，当前步骤高亮对应代码">
+                <div class="cl" data-line="1"><span class="ln" aria-hidden="true">1</span><code><span class="tk-kw">class</span> <span class="tk-type">Person</span> {</code></div>
+                <div class="cl" data-line="2"><span class="ln" aria-hidden="true">2</span><code><span class="tk-kw">public</span>:</code></div>
+                <div class="cl" data-line="3"><span class="ln" aria-hidden="true">3</span><code>    <span class="tk-kw">void</span> <span class="tk-fn">operator&lt;&lt;</span>(<span class="tk-type">ostream</span> <span class="tk-op">&amp;</span>cout) {</code></div>
+                <div class="cl" data-line="4"><span class="ln" aria-hidden="true">4</span><code>        cout <span class="tk-op">&lt;&lt;</span> <span class="tk-str">"m_A = "</span> <span class="tk-op">&lt;&lt;</span> m_A <span class="tk-op">&lt;&lt;</span> <span class="tk-str">" m_B = "</span> <span class="tk-op">&lt;&lt;</span> m_B;</code></div>
+                <div class="cl" data-line="5"><span class="ln" aria-hidden="true">5</span><code>    }</code></div>
+                <div class="cl" data-line="6"><span class="ln" aria-hidden="true">6</span><code>};</code></div>
+                <div class="cl" data-line="7"><span class="ln" aria-hidden="true">7</span><code></code></div>
+                <div class="cl" data-line="8"><span class="ln" aria-hidden="true">8</span><code><span class="tk-com">// 我们想要：cout &lt;&lt; p</span></code></div>
+                <div class="cl" data-line="9"><span class="ln" aria-hidden="true">9</span><code><span class="tk-com">// 它却只能：p &lt;&lt; cout</span></code></div>
+                <div class="cl" data-line="10"><span class="ln" aria-hidden="true">10</span><code><span class="tk-com">// 等价于：  p.operator&lt;&lt;(cout)</span></code></div>
+              </div>
+              <p class="code-foot is-bad">成员函数总把调用对象放在左边，所以反例只能写成 <code>p &lt;&lt; cout</code>；这不是我们想要的输出顺序。</p>
+            </div>
+
+            <div class="stage judge-stage" id="memberStage" aria-label="成员函数版的判官校验">
+              <div class="stage-head"><span>FLOW 02 · 成员函数判官</span><span id="memberStepLabel">待机 · 0 / 3</span></div>
+              <div class="rail" aria-hidden="true"><i class="rail-seg"></i><i class="rail-seg"></i><i class="rail-seg"></i></div>
+
+              <div class="judge-target"><span>你想写的是</span><code>cout &lt;&lt; p</code><em>本质：用 cout 去调用 Person 的成员？</em></div>
+
+              <div class="judge-rule">
+                <span class="mini-label">成员函数铁律</span>
+                <strong>调用对象永远站在运算符左边。</strong>
+                <small>所以成员版的 <code>operator&lt;&lt;</code> 只能被写成 <code>p &lt;&lt; cout</code>，不会是 <code>cout &lt;&lt; p</code>。</small>
+              </div>
+
+              <div class="judge-expr" id="judgeExpr" aria-live="polite"><span class="je-wait">等待判官校验……</span></div>
+
+              <div class="judge-scene" id="judgeScene" data-step="0" aria-label="成员函数调用时的左右操作数位置">
+                <span class="judge-stamp" id="judgeStamp" aria-hidden="true"><span>成员函数版</span><strong>驳回</strong></span>
+                <div class="seat seat-left"><span class="seat-tag">左操作数 · 调用者</span><strong id="seatLeft">?</strong><small id="seatLeftType">等待校验</small></div>
+                <div class="seat-op" aria-hidden="true">&lt;&lt;</div>
+                <div class="seat seat-right"><span class="seat-tag">右操作数 · 参数</span><strong id="seatRight">?</strong><small id="seatRightType">等待校验</small></div>
+              </div>
+
+              <div class="judge-verdict" id="judgeVerdict" hidden><span>判官结论</span><p>成员函数只能让 <code>p</code> 站在左边，写成 <code>p &lt;&lt; cout</code>；而我们要的是 <code>cout &lt;&lt; p</code>。所以 <code>operator&lt;&lt;</code> 要写成<strong>全局函数</strong>，才能把 cout 放在第一个参数的位置。另外，若返回 <code>void</code>，链式输出也会在这里断掉。</p></div>
+
+              <div class="step-explain"><span class="explain-tag" id="memberExplainTag">待机</span><p id="memberExplain">点击“让判官校验”，三步看看想把 cout 放到左边时，成员函数为什么会当场驳回。</p></div>
+
+              <div class="stage-controls">
+                <button class="ctrl-btn ctrl-main" type="button" id="playMember">▶ 让判官校验</button>
+                <button class="ctrl-btn" type="button" id="nextMember">下一步 →</button>
+                <button class="ctrl-btn ctrl-ghost" type="button" id="resetMember">↺ 重置</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lab-footnote">
+          <span class="footnote-tag">旁听补遗</span>
+          <p>课堂里还讨论过另一条岔路：成员函数若写成 <code>operator&lt;&lt;(Person &amp;p)</code>，调用就成了 <code>p.operator&lt;&lt;(p)</code>，得传两个 Person；若把参数改成 <code>ostream &amp;cout</code>，又会变成 <code>p &lt;&lt; cout</code>。两条路都让 p 站在左边——所以想写 <code>cout &lt;&lt; p</code>，就选全局函数。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 03 · SIGNATURE & CODE ===================== -->
+  <section class="section recipe-sec" id="signature" aria-labelledby="signature-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><span class="eyebrow-no">03</span>拆开签名</p>
+        <h2 class="sec-title" id="signature-title">把签名<span class="hl">一块一块拼对</span></h2>
+        <p class="sec-lede">目标写法是 <code>cout &lt;&lt; p</code>，所以全局函数的第一个参数必须是 <code>cout</code>，第二个才是 <code>p</code>。再从里到外补齐返回值、函数体和 <code>friend</code>，一块一块拼对。</p>
+      </header>
+
+      <div class="sig-board">
+        <div class="sig-board-head"><span>目标签名 · SIGNATURE</span><span class="sig-badge">写在 Person 外面，作为全局函数</span></div>
+        <div class="sig-formula" role="group" aria-label="目标签名：ostream&amp; operator&lt;&lt;(ostream &amp;cout, Person &amp;p)">
+          <span class="sg sg-ret">ostream&amp;</span><span class="sg sg-name">operator&lt;&lt;</span><span class="sg sg-paren">(</span><span class="sg sg-arg1">ostream &amp;cout</span><span class="sg sg-comma">,</span> <span class="sg sg-arg2">Person &amp;p</span><span class="sg sg-paren">)</span>
+        </div>
+        <div class="sig-notes">
+          <span><i class="n-ret" aria-hidden="true"></i>返回：同一根输出流，才能继续 &lt;&lt;</span>
+          <span><i class="n-name" aria-hidden="true"></i>名字：operator&lt;&lt;</span>
+          <span><i class="n-arg1" aria-hidden="true"></i>左操作数：cout（ostream 引用）</span>
+          <span><i class="n-arg2" aria-hidden="true"></i>右操作数：p（Person 引用）</span>
+        </div>
+      </div>
+
+      <div class="recipe-grid">
+        <article class="recipe-card">
+          <div class="recipe-top"><span class="recipe-letter">A</span><span class="recipe-tag">返回类型 / RETURN</span></div>
+          <h3>交回同一根流：<code>ostream&amp;</code></h3>
+          <p>想继续写 <code>&lt;&lt; endl</code>，<code>cout &lt;&lt; p</code> 的结果就必须还是一根输出流。返回类型写 <code>ostream&amp;</code>，函数末尾也真的要 <code>return cout;</code>。</p>
+          <div class="chain-chip" aria-hidden="true"><span>cout &lt;&lt; p</span><i>→</i><span>ostream&amp;</span><i>→</i><span>&lt;&lt; endl</span></div>
+          <div class="recipe-tip"><b>拿不准时的小技巧</b>不知道返回什么？先写 <code>void</code> 把函数搭起来；写到 <code>return cout;</code> 时，需要返回什么就看出来了。</div>
+        </article>
+
+        <article class="recipe-card">
+          <div class="recipe-top"><span class="recipe-letter">B</span><span class="recipe-tag">参数站位 / POSITION</span></div>
+          <h3>谁站左，谁就是第一个参数</h3>
+          <p>全局函数不靠对象调用，两个操作数都从参数进来：<code>cout &lt;&lt; p</code> 本质是 <code>operator&lt;&lt;(cout, p)</code>。位置一换，意思就变。</p>
+          <div class="pair-map">
+            <span><b>参数 1</b><code>ostream &amp;cout</code> 站左边</span>
+            <span><b>参数 2</b><code>Person &amp;p</code> 站右边</span>
+          </div>
+          <div class="recipe-tip"><b>形参名可以换</b>把 <code>cout</code> 叫成 <code>out</code> 完全没问题；它只是引用起的一个别名，指向的仍是同一个对象。</div>
+        </article>
+
+        <article class="recipe-card">
+          <div class="recipe-top"><span class="recipe-letter">C</span><span class="recipe-tag">函数体 / BODY</span></div>
+          <h3>函数体：借 cout 把成员印出来</h3>
+          <p>进了函数，<code>cout</code> 和 <code>p</code> 都在手里。用 <code>cout</code> 依次输出标签与 <code>p.m_A</code>、<code>p.m_B</code>，最后交回 <code>cout</code>。标签、空格、标点都可以按喜好调整。</p>
+          <div class="mini-snip" aria-hidden="true"><code><span class="tk-id">cout</span> <span class="tk-op">&lt;&lt;</span> <span class="tk-str">"m_A = "</span> <span class="tk-op">&lt;&lt;</span> p.m_A<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="tk-op">&lt;&lt;</span> <span class="tk-str">" m_B = "</span> <span class="tk-op">&lt;&lt;</span> p.m_B;<br><span class="tk-kw">return</span> cout;</code></div>
+          <div class="recipe-tip"><b>顺序不要漏</b>先打印成员，再 <code>return cout;</code>；两步都做完，链式才有下一棒。</div>
+        </article>
+      </div>
+
+      <div class="type-card">
+        <div class="type-copy">
+          <span class="mini-label">转到定义 · 认认 cout 的户口</span>
+          <h3><code>cout</code> 属于 <code>ostream</code>，是<strong>标准输出流对象</strong>。</h3>
+          <p>猜到 <code>cout</code> 的类型，才写得出函数签名。在 VS 里右键 <code>cout</code> → 转到定义，会看到它属于 <code>ostream</code>：<code>O</code> = output（输出），<code>stream</code> = 流。</p>
+          <ul class="type-facts">
+            <li><span class="type-pip" aria-hidden="true">O</span><div><strong>输出流类型</strong><small><code>ostream</code> 是类；<code>cout</code> 是由它创建的、标准输出流对象。</small></div></li>
+            <li><span class="type-pip" aria-hidden="true">1</span><div><strong>全局只有这一个</strong><small>流对象不能随便复制或新建；参数用引用 <code>ostream &amp;cout</code>，接住原本那一个。</small></div></li>
+            <li><span class="type-pip" aria-hidden="true">↩</span><div><strong>返回也交回它</strong><small><code>return cout;</code> 交回同一根流。返回类型带 <code>&amp;</code>，不是复制一个 ostream 回去。</small></div></li>
+          </ul>
+        </div>
+
+        <div class="alias-demo">
+          <div class="alias-head">
+            <span>小实验 · 只改形参名</span>
+            <div class="alias-switch" role="group" aria-label="切换形参名字">
+              <button class="alias-btn is-on" type="button" data-alias="cout" aria-pressed="true">cout</button>
+              <button class="alias-btn" type="button" data-alias="out" aria-pressed="false">out</button>
+            </div>
+          </div>
+          <div class="alias-code"><code><span class="al-return">ostream&amp;</span> <span class="al-fn">operator&lt;&lt;</span>(<span class="al-type">ostream</span> &amp;<span class="al-name" id="aliasParam">cout</span>, <span class="al-type">Person</span> &amp;p) {<br>&nbsp;&nbsp;...&nbsp;&nbsp;<span class="al-kw">return</span> <span class="al-name" id="aliasReturn">cout</span>;<br>}</code></div>
+          <p class="alias-note" id="aliasNote" aria-live="polite">形参叫 <code>cout</code>：它就是全局唯一的标准输出流对象。</p>
+        </div>
+      </div>
+
+      <div class="final-head">
+        <div><span class="mini-label">完整代码 · 可编译版</span><h3>把朋友声明、构造函数和全局函数拼在一起</h3></div>
+        <p>需要 <code>&lt;iostream&gt;</code> 与 <code>using namespace std;</code>。下面这 30 行可以直接交给 g++ 编译。</p>
+      </div>
+
+      <div class="final-grid">
+        <div class="code-window">
+          <div class="code-win-bar">
+            <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="file-pill">left_shift_overload.cpp</span>
+            <button class="copy-btn" id="copyCode" type="button">复制代码</button>
+          </div>
+          <div class="final-code" id="finalCode" role="group" aria-label="完整可编译示例代码">
+            <div class="fc-line"><span class="ln" aria-hidden="true">1</span><code><span class="tk-pre">#include</span> <span class="tk-str">&lt;iostream&gt;</span></code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">2</span><code><span class="tk-kw">using</span> <span class="tk-kw">namespace</span> std;</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">3</span><code></code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">4</span><code><span class="tk-kw">class</span> <span class="tk-type">Person</span> {</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">5</span><code>    <span class="tk-kw">friend</span> <span class="tk-type">ostream</span><span class="tk-op">&amp;</span> <span class="tk-fn">operator&lt;&lt;</span>(<span class="tk-type">ostream</span> <span class="tk-op">&amp;</span>cout, <span class="tk-type">Person</span> <span class="tk-op">&amp;</span>p);</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">6</span><code><span class="tk-kw">public</span>:</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">7</span><code>    <span class="tk-type">Person</span>(<span class="tk-kw">int</span> a, <span class="tk-kw">int</span> b) {</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">8</span><code>        m_A <span class="tk-op">=</span> a;</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">9</span><code>        m_B <span class="tk-op">=</span> b;</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">10</span><code>    }</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">11</span><code><span class="tk-kw">private</span>:</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">12</span><code>    <span class="tk-kw">int</span> m_A;</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">13</span><code>    <span class="tk-kw">int</span> m_B;</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">14</span><code>};</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">15</span><code></code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">16</span><code><span class="tk-type">ostream</span><span class="tk-op">&amp;</span> <span class="tk-fn">operator&lt;&lt;</span>(<span class="tk-type">ostream</span> <span class="tk-op">&amp;</span>cout, <span class="tk-type">Person</span> <span class="tk-op">&amp;</span>p) {</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">17</span><code>    cout <span class="tk-op">&lt;&lt;</span> <span class="tk-str">"m_A = "</span> <span class="tk-op">&lt;&lt;</span> p.m_A <span class="tk-op">&lt;&lt;</span> <span class="tk-str">" m_B = "</span> <span class="tk-op">&lt;&lt;</span> p.m_B;</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">18</span><code>    <span class="tk-kw">return</span> cout;</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">19</span><code>}</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">20</span><code></code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">21</span><code><span class="tk-kw">void</span> <span class="tk-fn">test01</span>() {</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">22</span><code>    <span class="tk-type">Person</span> p(<span class="tk-num">10</span>, <span class="tk-num">10</span>);</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">23</span><code>    cout <span class="tk-op">&lt;&lt;</span> p <span class="tk-op">&lt;&lt;</span> endl;</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">24</span><code>    cout <span class="tk-op">&lt;&lt;</span> <span class="tk-str">"Hello World"</span> <span class="tk-op">&lt;&lt;</span> endl;</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">25</span><code>}</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">26</span><code></code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">27</span><code><span class="tk-kw">int</span> <span class="tk-fn">main</span>() {</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">28</span><code>    <span class="tk-fn">test01</span>();</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">29</span><code>    <span class="tk-kw">return</span> <span class="tk-num">0</span>;</code></div>
+            <div class="fc-line"><span class="ln" aria-hidden="true">30</span><code>}</code></div>
+          </div>
+          <div class="run-strip"><span class="run-label">› 运行结果</span><div class="run-lines"><span>m_A = 10 m_B = 10</span><span>Hello World</span></div></div>
+        </div>
+
+        <aside class="code-notes" aria-label="完整代码的阅读提示">
+          <span class="mini-label">读代码 · 四个关键点</span>
+          <ol>
+            <li><span class="note-no" aria-hidden="true">1</span><div><strong>第 5 行：先递门禁卡</strong><p><code>friend</code> 声明告诉编译器：后面那个全局 <code>operator&lt;&lt;</code> 是 Person 的友元，允许它访问私有成员。</p></div></li>
+            <li><span class="note-no" aria-hidden="true">2</span><div><strong>第 7–9 行：私有属性靠构造函数赋值</strong><p>属性变成 <code>private</code> 后，<code>test01</code> 不能直接写 <code>p.m_A = 10</code>；改用 <code>Person p(10, 10);</code> 走公共构造函数。</p></div></li>
+            <li><span class="note-no" aria-hidden="true">3</span><div><strong>第 16–19 行：全局函数的完整本体</strong><p>第一个参数收 <code>cout</code>，第二个收 <code>p</code>；函数体打印私有成员并 <code>return cout;</code>，让返回类型 <code>ostream&amp;</code> 落到实处。</p></div></li>
+            <li><span class="note-no" aria-hidden="true">4</span><div><strong>第 23–24 行：链式输出接上了</strong><p><code>cout &lt;&lt; p &lt;&lt; endl</code> 之后，还能继续 <code>&lt;&lt; "Hello World" &lt;&lt; endl</code>，因为它们都接在交回的 cout 上。</p></div></li>
+          </ol>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 04 · FRIEND ===================== -->
+  <section class="section friend-sec" id="friend" aria-labelledby="friend-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><span class="eyebrow-no">04</span>打开一扇门</p>
+        <h2 class="sec-title" id="friend-title">私有成员只开门给<span class="hl">“自己人”</span></h2>
+        <p class="sec-lede">把成员属性设成 <code>private</code>，是写类的常见好习惯；但门外那位全局 <code>operator&lt;&lt;</code>，还缺一张能读取 <code>m_A</code>、<code>m_B</code> 的门禁卡。<strong>friend 就是这张卡。</strong></p>
+      </header>
+
+      <div class="friend-grid">
+        <div class="friend-steps">
+          <article class="fstep">
+            <span class="fstep-no" aria-hidden="true">01</span>
+            <div class="fstep-body">
+              <h3>先让属性住进 private：外面不能随便碰了</h3>
+              <p>课堂最初把属性写成 <code>public</code>，在 <code>test01</code> 里可以直接 <code>p.m_A = 10;</code>。改成 <code>private</code> 后，数据更安全；但全局 <code>operator&lt;&lt;</code> 想读 <code>m_A</code>、<code>m_B</code> 时，也会被挡在门外。</p>
+              <div class="fstep-code"><code><span class="tk-kw">private</span>:<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="tk-kw">int</span> m_A;<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="tk-kw">int</span> m_B;</code></div>
+            </div>
+          </article>
+
+          <article class="fstep">
+            <span class="fstep-no" aria-hidden="true">02</span>
+            <div class="fstep-body">
+              <h3>在类里加一行 friend，给全局函数发门禁卡</h3>
+              <p>把全局 <code>operator&lt;&lt;</code> 的<strong>声明</strong>放进 <code>Person</code> 里，在前面加上 <code>friend</code>，末尾别忘分号。函数本体仍然写在类外；它只是被 <code>Person</code> 授权，可以访问私有成员。</p>
+              <div class="fstep-code"><code><span class="tk-kw">friend</span> ostream&amp; <span class="tk-fn">operator&lt;&lt;</span>(ostream &amp;cout, Person &amp;p);</code></div>
+              <span class="fstep-note">friend 不是成员函数；它依然是全局函数。</span>
+            </div>
+          </article>
+
+          <article class="fstep">
+            <span class="fstep-no" aria-hidden="true">03</span>
+            <div class="fstep-body">
+              <h3>测试时改用构造函数：<code>Person p(10, 10);</code></h3>
+              <p>私有成员不能从外面直接赋值了，于是配一个公有的构造函数：<code>Person(int a, int b)</code>，在里面完成 <code>m_A = a; m_B = b;</code>。这样创建对象时就把值给它，比一个个写 set 接口省事。</p>
+              <div class="fstep-code"><code><span class="tk-type">Person</span>(<span class="tk-kw">int</span> a, <span class="tk-kw">int</span> b) {<br>&nbsp;&nbsp;&nbsp;&nbsp;m_A = a;<br>&nbsp;&nbsp;&nbsp;&nbsp;m_B = b;<br>}</code></div>
+            </div>
+          </article>
+
+          <div class="alt-way">
+            <span class="alt-tag">另一条路</span>
+            <p>也可以把成员改回 <code>public</code>，或者给每个属性写 <code>getA()</code>、<code>setA()</code> 这类公共接口，让外面间接访问。不是不行，只是暴露了数据或写起来更麻烦。原课选了更干净的做法：<strong>保持私有，用 friend 定向授权。</strong></p>
+          </div>
+        </div>
+
+        <aside class="pass-card" aria-label="友元门禁卡示意">
+          <div class="pass-head"><span>ACCESS PASS · 定向授权</span><span>NO. 040</span></div>
+          <div class="pass-main">
+            <div class="pass-title">
+              <span class="pass-photo" aria-hidden="true">&lt;&lt;</span>
+              <div><small>持卡人 · 全局函数</small><strong>operator&lt;&lt;</strong><span class="pass-role">权限：读取 Person 的 m_A 与 m_B</span></div>
+            </div>
+            <div class="pass-code"><span class="pc-kw">class</span> <span class="pc-type">Person</span> {<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="pc-kw">friend</span> <span class="pc-type">ostream</span>&amp; <span class="pc-fn">operator&lt;&lt;</span>(<span class="pc-type">ostream</span> &amp;cout, <span class="pc-type">Person</span> &amp;p);<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="pc-kw">private</span>:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="pc-type">int</span> m_A, m_B;<br>};</div>
+            <div class="pass-foot"><span>此卡只发给类里声明过的朋友，不外借。</span><span class="pass-stamp">FRIEND ONLY</span></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 05 · ANALOGIES ===================== -->
+  <section class="section analogies-sec" id="analogies" aria-labelledby="analogies-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><span class="eyebrow-no">···</span>中场换气</p>
+        <h2 class="sec-title" id="analogies-title">三个生活场景，<span class="hl">把抽象接回地面</span></h2>
+        <p class="sec-lede">如果代码还是有点抽象，就先把它们换成生活里的三个场景——打印窗口、同一根水管，和一张门禁卡。记住画面，再回来看签名就顺眼了。</p>
+      </header>
+
+      <div class="analogy-grid">
+        <article class="analogy-card">
+          <div class="analogy-top"><span class="analogy-no">01 / WINDOW</span><span class="analogy-kind">站位 · 全局函数</span></div>
+          <div class="analogy-art" aria-hidden="true">
+            <div class="art-window">
+              <div class="aw-chips"><span>cout</span><span>p</span></div>
+              <span class="aw-arrow">→</span>
+              <div class="aw-booth"><span class="aw-sign">operator&lt;&lt; 专窗</span><span class="aw-ticket">左收 cout<br>右收 p</span></div>
+            </div>
+          </div>
+          <h3>打印窗口：左收 cout，右收 p</h3>
+          <p>把全局 <code>operator&lt;&lt;</code> 想成专门新开的打印窗口。你要打印 <code>p</code>，就把取号牌 <code>cout</code> 递进左边，把包裹 <code>p</code> 递进右边；窗口按顺序收下两样东西，再把包裹上的 <code>m_A</code>、<code>m_B</code> 印成小票。成员函数版却把 <code>p</code> 安排成窗口管理员，让 <code>cout</code> 来当材料——那只能写成 <code>p &lt;&lt; cout</code>，队伍整个站反了。</p>
+          <div class="analogy-map"><b>回到代码</b><code>cout &lt;&lt; p</code> ≡ <code>operator&lt;&lt;(cout, p)</code>；参数顺序就是窗口的左右顺序。</div>
+        </article>
+
+        <article class="analogy-card">
+          <div class="analogy-top"><span class="analogy-no">02 / PIPE</span><span class="analogy-kind">引用 · 返回类型</span></div>
+          <div class="analogy-art" aria-hidden="true">
+            <div class="art-pipe">
+              <span class="ap-node">cout</span><span class="ap-arrow">→</span><span class="ap-node ap-mid">operator&lt;&lt;</span><span class="ap-arrow">→</span><span class="ap-node">还是 cout</span>
+              <span class="ap-return">借走同一根流，打印完原路交回 → 再接 endl</span>
+            </div>
+          </div>
+          <h3>同一根水管：借走，用完原样交回</h3>
+          <p>标准输出流 <code>cout</code> 像全楼唯一的主水管，<strong>大家用的都是它，不是各自再接一根新水管</strong>。函数用引用 <code>ostream &amp;cout</code> 接过水管，借它输出成员；结束时必须 <code>return cout;</code>，把同一根水管交回。只有这样，后面的 <code>&lt;&lt; endl</code> 才有水流可接。若返回 <code>void</code>，就像打印完把管子收进口袋，下一棒只能落空。</p>
+          <div class="analogy-map"><b>回到代码</b><code>ostream &amp;</code> 接住全局唯一对象；<code>return cout;</code> 交回同一根流，不是复制品。</div>
+        </article>
+
+        <article class="analogy-card">
+          <div class="analogy-top"><span class="analogy-no">03 / ACCESS</span><span class="analogy-kind">friend · 友元</span></div>
+          <div class="analogy-art" aria-hidden="true">
+            <div class="art-pass">
+              <div class="art-lock"><span class="al-shackle"></span><span class="al-body">private<small>m_A · m_B</small></span></div>
+              <span class="art-pass-arrow">←</span>
+              <div class="art-pass-card"><small>FRIEND PASS</small><strong>operator&lt;&lt;</strong><span>允许访问私有成员</span></div>
+            </div>
+          </div>
+          <h3>门禁卡：只给声明过的朋友开侧门</h3>
+          <p><code>private</code> 像一间上了锁的房间，<code>m_A</code>、<code>m_B</code> 都锁在里面。全局 <code>operator&lt;&lt;</code> 不是 Person 的成员，按规矩进不去。把它的声明写进类里、前面加 <code>friend</code>，就是登记一句：“这个全局函数是我朋友，可以进来看。”于是函数体里的 <code>p.m_A</code>、<code>p.m_B</code> 一路放行；而 <code>test01</code> 里的直接访问依然会被拦住。</p>
+          <div class="analogy-map"><b>回到代码</b>类内写 <code>friend</code> 声明，类外写函数本体；友元是授权，不是收编成成员。</div>
+        </article>
+      </div>
+
+      <div class="cheat-card">
+        <div class="cheat-head"><span class="mini-label">下课小抄 · CHEAT SHEET</span><h3>带走这四句话，就够了。</h3></div>
+        <ul class="cheat-list">
+          <li><span>01 / 站位</span><p><b>cout 在左，p 在右。</b>用全局函数 <code>operator&lt;&lt;(cout, p)</code>；成员函数只能让 p 在左。</p></li>
+          <li><span>02 / 返回</span><p><b>返回 ostream&amp;。</b>末尾 <code>return cout;</code>，交回同一根流，才能继续 <code>&lt;&lt; endl</code>。</p></li>
+          <li><span>03 / 对象</span><p><b>流用一个引用接住。</b><code>ostream &amp;cout</code>，形参名可换；不按值复制，也不新建。</p></li>
+          <li><span>04 / 门禁</span><p><b>私有成员靠 friend。</b>类内声明 <code>friend</code>，函数本体放类外；只授权，不变成成员。</p></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 06 · QUIZ ===================== -->
+  <section class="section quiz-sec" id="quiz" aria-labelledby="quiz-title">
+    <div class="wrap">
+      <header class="sec-head quiz-head">
+        <div class="quiz-intro">
+          <p class="eyebrow"><span class="eyebrow-no">05</span>检验一下</p>
+          <h2 class="sec-title" id="quiz-title">五道小题，<span class="hl">把站位想明白</span></h2>
+          <p class="sec-lede">五道题，把刚刚学过的站位、类型、返回值和友元过一遍。选对选错都会解释原因，可以放心重选。</p>
+        </div>
+        <div class="score-card" aria-label="答题进度">
+          <div class="score-head"><span>QUIZ PROGRESS</span><span>共 5 题</span></div>
+          <div class="score-main"><strong id="scoreCount">0</strong><span>/ 5 答对</span></div>
+          <div class="score-dots" id="scoreDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="score-hint" id="scoreHint" role="status">还没开始，选一个答案试试看。</p>
+          <button class="reset-quiz" type="button" id="resetQuiz">↺ 重新开始本轮</button>
+        </div>
+      </header>
+
+      <div class="quiz-list">
+        <article class="quiz-card" data-q="0" aria-labelledby="q-title-0">
+          <div class="quiz-top"><span class="q-no">Q1</span><span class="q-topic">写出正确签名</span></div>
+          <h3 class="q-title" id="q-title-0">要全局重载 <code>&lt;&lt;</code>，让 <code>cout &lt;&lt; p &lt;&lt; endl</code> 能一路写下去。下面哪个函数签名最合适？</h3>
+          <div class="options" role="group" aria-label="第 1 题选项">
+            <button class="opt" type="button" data-q="0" data-o="0" aria-pressed="false"><span class="opt-key" aria-hidden="true">A</span><span class="opt-body"><code>void operator&lt;&lt;(ostream &amp;cout, Person &amp;p)</code></span></button>
+            <button class="opt" type="button" data-q="0" data-o="1" aria-pressed="false"><span class="opt-key" aria-hidden="true">B</span><span class="opt-body"><code>ostream&amp; operator&lt;&lt;(ostream &amp;cout, Person &amp;p)</code></span></button>
+            <button class="opt" type="button" data-q="0" data-o="2" aria-pressed="false"><span class="opt-key" aria-hidden="true">C</span><span class="opt-body"><code>ostream&amp; Person::operator&lt;&lt;(ostream &amp;cout)</code>（成员函数）</span></button>
+            <button class="opt" type="button" data-q="0" data-o="3" aria-pressed="false"><span class="opt-key" aria-hidden="true">D</span><span class="opt-body"><code>Person&amp; operator&lt;&lt;(ostream &amp;cout, Person &amp;p)</code></span></button>
+          </div>
+          <div class="feedback" id="fb-0" role="status" aria-live="polite" hidden></div>
+        </article>
+
+        <article class="quiz-card" data-q="1" aria-labelledby="q-title-1">
+          <div class="quiz-top"><span class="q-no">Q2</span><span class="q-topic">cout 怎么接住</span></div>
+          <h3 class="q-title" id="q-title-1">关于 <code>ostream</code> 对象和第一个参数，下面哪种说法正确？</h3>
+          <div class="options" role="group" aria-label="第 2 题选项">
+            <button class="opt" type="button" data-q="1" data-o="0" aria-pressed="false"><span class="opt-key" aria-hidden="true">A</span><span class="opt-body">可以按值写成 <code>ostream cout</code>，反正标准输出流只有一个</span></button>
+            <button class="opt" type="button" data-q="1" data-o="1" aria-pressed="false"><span class="opt-key" aria-hidden="true">B</span><span class="opt-body">必须改成指针 <code>ostream *cout</code> 才能操作全局那个流</span></button>
+            <button class="opt" type="button" data-q="1" data-o="2" aria-pressed="false"><span class="opt-key" aria-hidden="true">C</span><span class="opt-body">每次调用都要新建一个 <code>ostream</code> 对象来输出</span></button>
+            <button class="opt" type="button" data-q="1" data-o="3" aria-pressed="false"><span class="opt-key" aria-hidden="true">D</span><span class="opt-body">用引用接收；形参名可以改成 <code>out</code>，它只是 <code>cout</code> 的别名</span></button>
+          </div>
+          <div class="feedback" id="fb-1" role="status" aria-live="polite" hidden></div>
+        </article>
+
+        <article class="quiz-card" data-q="2" aria-labelledby="q-title-2">
+          <div class="quiz-top"><span class="q-no">Q3</span><span class="q-topic">成员函数为何不行</span></div>
+          <h3 class="q-title" id="q-title-2">为什么重载 <code>&lt;&lt;</code> 时，一般不让它当 Person 的成员函数？</h3>
+          <div class="options" role="group" aria-label="第 3 题选项">
+            <button class="opt" type="button" data-q="2" data-o="0" aria-pressed="false"><span class="opt-key" aria-hidden="true">A</span><span class="opt-body">成员函数不能访问 Person 的私有成员</span></button>
+            <button class="opt" type="button" data-q="2" data-o="1" aria-pressed="false"><span class="opt-key" aria-hidden="true">B</span><span class="opt-body">成员函数只能返回 <code>void</code>，后面接不上 <code>&lt;&lt; endl</code></span></button>
+            <button class="opt" type="button" data-q="2" data-o="2" aria-pressed="false"><span class="opt-key" aria-hidden="true">C</span><span class="opt-body">左操作数必须是调用它的 Person 对象，只能写成 <code>p &lt;&lt; cout</code></span></button>
+            <button class="opt" type="button" data-q="2" data-o="3" aria-pressed="false"><span class="opt-key" aria-hidden="true">D</span><span class="opt-body">C++ 不允许用成员函数重载 <code>&lt;&lt;</code> 运算符</span></button>
+          </div>
+          <div class="feedback" id="fb-2" role="status" aria-live="polite" hidden></div>
+        </article>
+
+        <article class="quiz-card" data-q="3" aria-labelledby="q-title-3">
+          <div class="quiz-top"><span class="q-no">Q4</span><span class="q-topic">友元与私有成员</span></div>
+          <h3 class="q-title" id="q-title-3">属性改成 <code>private</code> 后，全局 <code>operator&lt;&lt;</code> 报“无法访问私有成员”。下面哪种处理最贴合本课？</h3>
+          <div class="options" role="group" aria-label="第 4 题选项">
+            <button class="opt" type="button" data-q="3" data-o="0" aria-pressed="false"><span class="opt-key" aria-hidden="true">A</span><span class="opt-body">把 <code>m_A</code>、<code>m_B</code> 改回 <code>public</code>，或者给每个属性都写 get/set 接口</span></button>
+            <button class="opt" type="button" data-q="3" data-o="1" aria-pressed="false"><span class="opt-key" aria-hidden="true">B</span><span class="opt-body">把 <code>operator&lt;&lt;</code> 搬进 Person 类里，改成成员函数</span></button>
+            <button class="opt" type="button" data-q="3" data-o="2" aria-pressed="false"><span class="opt-key" aria-hidden="true">C</span><span class="opt-body">在 Person 类内加 <code>friend</code> 声明，函数本体仍写在类外</span></button>
+            <button class="opt" type="button" data-q="3" data-o="3" aria-pressed="false"><span class="opt-key" aria-hidden="true">D</span><span class="opt-body">在 <code>test01</code> 里每访问一次，就临时加一个 <code>friend</code></span></button>
+          </div>
+          <div class="feedback" id="fb-3" role="status" aria-live="polite" hidden></div>
+        </article>
+
+        <article class="quiz-card" data-q="4" aria-labelledby="q-title-4">
+          <div class="quiz-top"><span class="q-no">Q5</span><span class="q-topic">链式输出</span></div>
+          <h3 class="q-title" id="q-title-4">在 <code>cout &lt;&lt; p &lt;&lt; endl;</code> 里，如果 <code>operator&lt;&lt;</code> 返回 <code>void</code>，会发生什么？</h3>
+          <div class="options" role="group" aria-label="第 5 题选项">
+            <button class="opt" type="button" data-q="4" data-o="0" aria-pressed="false"><span class="opt-key" aria-hidden="true">A</span><span class="opt-body"><code>endl</code> 不能和自定义类型一起用，只能单独输出</span></button>
+            <button class="opt" type="button" data-q="4" data-o="1" aria-pressed="false"><span class="opt-key" aria-hidden="true">B</span><span class="opt-body"><code>p</code> 变成了 <code>const</code> 对象，第二次输出被拒绝</span></button>
+            <button class="opt" type="button" data-q="4" data-o="2" aria-pressed="false"><span class="opt-key" aria-hidden="true">C</span><span class="opt-body"><code>endl</code> 是字符串，必须给它加双引号</span></button>
+            <button class="opt" type="button" data-q="4" data-o="3" aria-pressed="false"><span class="opt-key" aria-hidden="true">D</span><span class="opt-body"><code>cout &lt;&lt; p</code> 的结果是 <code>void</code>，没有东西可以继续接 <code>&lt;&lt; endl</code></span></button>
+          </div>
+          <div class="feedback" id="fb-4" role="status" aria-live="polite" hidden></div>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <span class="brand-mark" aria-hidden="true">&lt;&lt;</span>
+      <div><strong>输出调度台</strong><small>一课一得 · C++ 互动课</small></div>
+    </div>
+    <p class="footer-note">据《黑马程序员匠心之作 C++ 教程从 0 到 1 入门编程》第 40 课《运算符重载 · 左移运算符重载》课堂转写稿整理，仅作个人学习整理。单文件离线可用，无外部依赖。</p>
+    <a class="back-top" href="#top">回到开头 ↑</a>
+  </div>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+  /* =========================================================
+     01 · 输出调度台：全局函数版 · 五环流水线
+     ========================================================= */
+  const G_MAX = 5;
+  const globalState = { step: 0, playing: false, timer: null };
+  let activeTab = 'global';
+
+  const gNodes = $$('#panelGlobal .pipe-node');
+  const gArrows = $$('#panelGlobal .pipe-arrow');
+  const gSegs = $$('#panelGlobal .rail-seg');
+  const gLines = $$('#globalCode .cl');
+  const G_HOT = { 1: [8], 2: [1], 3: [2], 4: [3], 5: [8, 9] };
+  const G_EXPLAIN = [
+    { tag: '待机', html: '点击“自动播放”：cout 会从最左边进管，一路经过 operator&lt;&lt;、成员打印与回程，最后交给 endl。' },
+    { tag: '第 1 环 · cout 进管', html: '<code>Person p(10, 10);</code> 创建好后，<code>cout &lt;&lt; p</code> 把全局唯一的标准输出流对象 <code>cout</code> 放到最左边——它准备往右边送。' },
+    { tag: '第 2 环 · 接住两个参数', html: '编译器把 <code>cout &lt;&lt; p</code> 看成 <code>operator&lt;&lt;(cout, p)</code>，调用我们写的全局函数：第一个参数用 <code>ostream &amp;</code> 接住 cout，第二个参数用 <code>Person &amp;</code> 接住 p。' },
+    { tag: '第 3 环 · 打印成员', html: '函数体里用 <code>cout</code> 依次输出 <code>"m_A = "</code>、<code>p.m_A</code>、<code>" m_B = "</code>、<code>p.m_B</code>，成员的值变成屏幕上的文字。标签和空格都可以按喜好调整。' },
+    { tag: '第 4 环 · 交回同一根流', html: '最后 <code>return cout;</code>。返回类型必须是 <code>ostream&amp;</code>，交回的也必须是同一个 cout：没有新建流，也没有复制流。' },
+    { tag: '第 5 环 · 继续接 endl', html: '回执还是一根 <code>ostream</code>，后面的 <code>&lt;&lt; endl</code> 就有了左操作数：先让“m_A = 10 m_B = 10”换一行；下一句还能继续输出 <code>"Hello World"</code>。' }
+  ];
+
+  function clearTimer(state) {
+    if (state.timer !== null) {
+      window.clearInterval(state.timer);
+      state.timer = null;
+    }
+  }
+
+  function renderGlobalScreen(step) {
+    const out = $('#streamOut');
+    const meta = $('#streamMeta');
+    const badge = $('#streamIdBadge');
+    meta.classList.toggle('is-live', step >= 3);
+
+    if (step === 0) {
+      out.innerHTML = '<span class="out-placeholder">等待 cout 进管……</span>';
+      meta.textContent = '还没有字符到达屏幕';
+      badge.textContent = '标准输出流 · 全局唯一';
+    } else if (step === 1) {
+      out.innerHTML = '<span class="out-placeholder">cout 已就位，等 operator&lt;&lt; 接住 p……</span>';
+      meta.textContent = 'cout 已站在最左边，等待打印';
+      badge.textContent = '标准输出流 · 全局唯一';
+    } else if (step === 2) {
+      out.innerHTML = '<span class="out-placeholder">operator&lt;&lt; 已接单，准备输出成员……</span>';
+      meta.textContent = '函数已接单，准备输出成员';
+      badge.textContent = '标准输出流 · 全局唯一';
+    } else if (step === 3) {
+      out.innerHTML = 'm_A = 10 m_B = 10<span class="out-caret"></span>';
+      meta.textContent = 'm_A、m_B 已变成文字';
+      badge.textContent = '正在流中排队';
+    } else if (step === 4) {
+      out.innerHTML = 'm_A = 10 m_B = 10<span class="out-caret"></span>';
+      meta.textContent = '已交回 cout · 可以继续 << endl';
+      badge.textContent = '回执：同一根 ostream';
+    } else {
+      out.innerHTML = 'm_A = 10 m_B = 10<span class="out-eol">↵ 换行</span><br><span class="out-next">Hello World</span><span class="out-caret"></span>';
+      meta.textContent = 'endl 换行完成，流还能继续用';
+      badge.textContent = '回执：同一根 ostream';
+    }
+  }
+
+  function renderGlobal() {
+    const step = globalState.step;
+    gNodes.forEach((node, i) => {
+      const active = i === step - 1;
+      node.classList.toggle('is-active', active);
+      node.classList.toggle('is-done', i < step - 1);
+      if (active) node.setAttribute('aria-current', 'step');
+      else node.removeAttribute('aria-current');
+    });
+    gArrows.forEach((arrow, i) => arrow.classList.toggle('is-lit', i < step - 1));
+    gSegs.forEach((seg, i) => {
+      seg.classList.toggle('is-done', i < step - 1);
+      seg.classList.toggle('is-on', i === step - 1);
+    });
+    gLines.forEach((line) => {
+      const lineNo = Number(line.dataset.line);
+      line.classList.toggle('is-hot', (G_HOT[step] || []).includes(lineNo));
+    });
+
+    const label = step === 0 ? '待机 · 0 / 5'
+      : globalState.playing ? `运行中 · ${step} / 5`
+      : step >= G_MAX ? '完成 · 5 / 5'
+      : `单步 · ${step} / 5`;
+    $('#globalStepLabel').textContent = label;
+
+    const ex = G_EXPLAIN[step] || G_EXPLAIN[0];
+    $('#globalExplainTag').textContent = ex.tag;
+    $('#globalExplain').innerHTML = ex.html;
+    renderGlobalScreen(step);
+
+    const playBtn = $('#playGlobal');
+    playBtn.textContent = globalState.playing ? '⏸ 暂停'
+      : step >= G_MAX ? '↻ 再看一遍'
+      : step === 0 ? '▶ 自动播放'
+      : '▶ 继续播放';
+    playBtn.classList.toggle('is-playing', globalState.playing);
+    $('#nextGlobal').disabled = globalState.playing || step >= G_MAX;
+    $('#resetGlobal').disabled = globalState.playing || step === 0;
+    syncChrome();
+  }
+
+  function startGlobal() {
+    if (globalState.playing) return;
+    if (globalState.step >= G_MAX) globalState.step = 0;
+    globalState.playing = true;
+    if (globalState.step === 0) globalState.step = 1;
+    renderGlobal();
+    globalState.timer = window.setInterval(() => {
+      if (globalState.step < G_MAX) globalState.step += 1;
+      if (globalState.step >= G_MAX) {
+        globalState.playing = false;
+        clearTimer(globalState);
+      }
+      renderGlobal();
+    }, 1500);
+  }
+
+  function pauseGlobal() {
+    if (!globalState.playing) return;
+    globalState.playing = false;
+    clearTimer(globalState);
+    renderGlobal();
+  }
+
+  function resetGlobal() {
+    globalState.playing = false;
+    clearTimer(globalState);
+    globalState.step = 0;
+    renderGlobal();
+  }
+
+  /* =========================================================
+     02 · 输出调度台：成员函数版 · 三步判官
+     ========================================================= */
+  const M_MAX = 3;
+  const memberState = { step: 0, playing: false, timer: null };
+  const memberStageEl = $('#memberStage');
+  const mSegs = $$('#panelMember .rail-seg');
+  const mLines = $$('#memberCode .cl');
+  const M_HOT = { 1: [3], 2: [9, 10], 3: [8, 9, 10] };
+  const M_EXPLAIN = [
+    { tag: '待机', html: '点击“让判官校验”，三步看看想把 cout 放到左边时，成员函数为什么会当场驳回。' },
+    { tag: '第 1 步 · 排座位', html: '成员函数调用时，<code>p</code> 是调用者，天然坐在运算符左边；右边才是参数 <code>cout</code>。写成完整形式就是 <code>p.operator&lt;&lt;(cout)</code>。' },
+    { tag: '第 2 步 · 顺序反了', html: '把它简写回运算符形式，只能写成 <code>p &lt;&lt; cout</code>。可我们想要的是 <code>cout &lt;&lt; p</code>——左操作数应该是 cout，而 cout 并不是 Person，没法调用 Person 的成员函数。' },
+    { tag: '第 3 步 · 判官驳回', html: '所以成员函数版走不通：左操作数只能是 <code>p</code>。换成全局函数，<code>operator&lt;&lt;(cout, p)</code> 才能让 cout 站在左边。顺带一提，成员版这里返回 <code>void</code>，即使硬写 <code>p &lt;&lt; cout</code>，也接不上后面的输出。' }
+  ];
+
+  function renderMember() {
+    const step = memberState.step;
+    $('#judgeScene').dataset.step = String(step);
+    const label = step === 0 ? '待机 · 0 / 3'
+      : memberState.playing ? `校验中 · ${step} / 3`
+      : step >= M_MAX ? '驳回 · 3 / 3'
+      : `单步 · ${step} / 3`;
+    $('#memberStepLabel').textContent = label;
+
+    mSegs.forEach((seg, i) => {
+      seg.classList.toggle('is-done', i < step - 1);
+      seg.classList.toggle('is-on', i === step - 1);
+    });
+    mLines.forEach((line) => {
+      const lineNo = Number(line.dataset.line);
+      line.classList.toggle('is-hot', (M_HOT[step] || []).includes(lineNo));
+    });
+
+    const expr = $('#judgeExpr');
+    const left = $('#seatLeft');
+    const leftType = $('#seatLeftType');
+    const right = $('#seatRight');
+    const rightType = $('#seatRightType');
+    if (step === 0) {
+      expr.innerHTML = '<span class="je-wait">等待判官校验……</span>';
+      left.textContent = '?';
+      leftType.textContent = '等待校验';
+      right.textContent = '?';
+      rightType.textContent = '等待校验';
+    } else {
+      expr.innerHTML = step === 1
+        ? '<span class="je-p">p</span>.operator&lt;&lt;(<span class="je-cout">cout</span>)'
+        : '<span class="je-p">p</span> &lt;&lt; <span class="je-cout">cout</span>';
+      left.textContent = 'p';
+      leftType.textContent = '调用者 · Person';
+      right.textContent = 'cout';
+      rightType.textContent = '参数 · ostream&';
+    }
+
+    $('#judgeVerdict').hidden = step < M_MAX;
+    memberStageEl.classList.toggle('is-live', step > 0 || memberState.playing);
+
+    const ex = M_EXPLAIN[step] || M_EXPLAIN[0];
+    $('#memberExplainTag').textContent = ex.tag;
+    $('#memberExplain').innerHTML = ex.html;
+
+    const playBtn = $('#playMember');
+    playBtn.textContent = memberState.playing ? '⏸ 暂停校验'
+      : step >= M_MAX ? '↻ 再看一遍'
+      : step === 0 ? '▶ 让判官校验'
+      : '▶ 继续校验';
+    playBtn.classList.toggle('is-playing', memberState.playing);
+    $('#nextMember').disabled = memberState.playing || step >= M_MAX;
+    $('#resetMember').disabled = memberState.playing || step === 0;
+    syncChrome();
+  }
+
+  function startMember() {
+    if (memberState.playing) return;
+    if (memberState.step >= M_MAX) memberState.step = 0;
+    memberState.playing = true;
+    if (memberState.step === 0) memberState.step = 1;
+    renderMember();
+    memberState.timer = window.setInterval(() => {
+      if (memberState.step < M_MAX) memberState.step += 1;
+      if (memberState.step >= M_MAX) {
+        memberState.playing = false;
+        clearTimer(memberState);
+      }
+      renderMember();
+    }, 1600);
+  }
+
+  function pauseMember() {
+    if (!memberState.playing) return;
+    memberState.playing = false;
+    clearTimer(memberState);
+    renderMember();
+  }
+
+  function resetMember() {
+    memberState.playing = false;
+    clearTimer(memberState);
+    memberState.step = 0;
+    renderMember();
+  }
+
+  /* =========================================================
+     03 · 调度台外壳：状态灯、标签页切换
+     ========================================================= */
+  function syncChrome() {
+    const labShell = $('#labShell');
+    const anyPlaying = globalState.playing || memberState.playing;
+    labShell.classList.toggle('is-running', anyPlaying);
+
+    let status = '等待发车';
+    if (anyPlaying) {
+      status = activeTab === 'member' ? '判官校验中…' : '流正在传送…';
+    } else if (activeTab === 'global' && globalState.step > 0) {
+      status = globalState.step >= G_MAX ? '输出完毕' : '已暂停 · 等你继续';
+    } else if (activeTab === 'member' && memberState.step > 0) {
+      status = memberState.step >= M_MAX ? '成员函数版 · 已驳回' : '判官暂停 · 等你继续';
+    }
+    $('#labStatus').textContent = status;
+  }
+
+  const tabButtons = [$('#tabGlobal'), $('#tabMember')];
+  const panelGlobalEl = $('#panelGlobal');
+  const panelMemberEl = $('#panelMember');
+
+  function switchTab(which) {
+    if (which === activeTab) return;
+    pauseGlobal();
+    pauseMember();
+    activeTab = which;
+    const onGlobal = which === 'global';
+    tabButtons.forEach((tab, i) => {
+      const on = (i === 0) === onGlobal;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+    });
+    panelGlobalEl.hidden = !onGlobal;
+    panelMemberEl.hidden = onGlobal;
+    syncChrome();
+  }
+
+  const handleTabKeydown = (event) => {
+    let target = null;
+    const key = event.key;
+    if (key === 'ArrowRight' || key === 'ArrowDown' || key === 'ArrowLeft' || key === 'ArrowUp') {
+      target = event.currentTarget === tabButtons[0] ? tabButtons[1] : tabButtons[0];
+    } else if (key === 'Home') {
+      target = tabButtons[0];
+    } else if (key === 'End') {
+      target = tabButtons[1];
+    }
+    if (!target) return;
+    event.preventDefault();
+    switchTab(target === tabButtons[0] ? 'global' : 'member');
+    target.focus();
+  };
+
+  tabButtons.forEach((tab, i) => {
+    tab.addEventListener('click', () => switchTab(i === 0 ? 'global' : 'member'));
+    tab.addEventListener('keydown', handleTabKeydown);
+  });
+
+  $('#playGlobal').addEventListener('click', () => {
+    if (globalState.playing) pauseGlobal();
+    else startGlobal();
+  });
+  $('#nextGlobal').addEventListener('click', () => {
+    if (globalState.playing || globalState.step >= G_MAX) return;
+    globalState.step += 1;
+    renderGlobal();
+  });
+  $('#resetGlobal').addEventListener('click', () => {
+    if (!globalState.playing) resetGlobal();
+  });
+
+  $('#playMember').addEventListener('click', () => {
+    if (memberState.playing) pauseMember();
+    else startMember();
+  });
+  $('#nextMember').addEventListener('click', () => {
+    if (memberState.playing || memberState.step >= M_MAX) return;
+    memberState.step += 1;
+    renderMember();
+  });
+  $('#resetMember').addEventListener('click', () => {
+    if (!memberState.playing) resetMember();
+  });
+
+  /* =========================================================
+     04 · 形参名小实验：cout 与 out 是同一个对象
+     ========================================================= */
+  const aliasButtons = $$('.alias-btn');
+  const aliasParamEl = $('#aliasParam');
+  const aliasReturnEl = $('#aliasReturn');
+  const aliasNoteEl = $('#aliasNote');
+  const ALIAS_NOTES = {
+    cout: '形参叫 <code>cout</code>：它就是全局唯一的标准输出流对象。',
+    out: '形参改叫 <code>out</code>：它只是 <code>cout</code> 的引用别名，指向同一个对象。'
+  };
+
+  function setAlias(name) {
+    if (!Object.prototype.hasOwnProperty.call(ALIAS_NOTES, name)) return;
+    aliasButtons.forEach((btn) => {
+      const on = btn.dataset.alias === name;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
+    aliasParamEl.textContent = name;
+    aliasReturnEl.textContent = name;
+    aliasNoteEl.innerHTML = ALIAS_NOTES[name];
+  }
+
+  aliasButtons.forEach((btn) => {
+    btn.addEventListener('click', () => setAlias(btn.dataset.alias));
+  });
+
+  /* =========================================================
+     05 · 完整代码：复制按钮（可回退的离线复制）
+     ========================================================= */
+  const copyBtn = $('#copyCode');
+  const COPY_DEFAULT = '复制代码';
+  let copyFeedbackTimer = null;
+
+  function getFinalCodeText() {
+    return $$('#finalCode .fc-line code').map((line) => line.textContent).join('\n');
+  }
+
+  async function copyFinalCode() {
+    const text = getFinalCodeText();
+    let ok = false;
+
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    } catch (error) {
+      ok = false;
+    }
+
+    if (!ok) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-1000px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        ok = document.execCommand('copy');
+        ta.remove();
+      } catch (error) {
+        ok = false;
+      }
+    }
+
+    if (copyFeedbackTimer !== null) window.clearTimeout(copyFeedbackTimer);
+    copyBtn.classList.toggle('is-done', ok);
+    copyBtn.textContent = ok ? '已复制 ✓' : '请手动选择代码';
+    copyFeedbackTimer = window.setTimeout(() => {
+      copyBtn.textContent = COPY_DEFAULT;
+      copyBtn.classList.remove('is-done');
+      copyFeedbackTimer = null;
+    }, 2400);
+  }
+
+  copyBtn.addEventListener('click', copyFinalCode);
+
+  /* =========================================================
+     06 · 五道选择题：作答、解析、计分与重置
+     ========================================================= */
+  const QUIZ = [
+    {
+      answer: 1,
+      why: [
+        `签名能收下 cout 和 p，但返回 <code>void</code> 让 <code>cout &lt;&lt; p</code> 没有结果，后面接不上 <code>&lt;&lt; endl</code>。`,
+        `返回 <code>ostream&amp;</code>，函数里再 <code>return cout;</code>，同一根流就能继续接 <code>endl</code>；两个参数的顺序也正好对应 cout 在左、p 在右。`,
+        `成员函数的左操作数必须是调用它的 Person 对象，只会变成 <code>p &lt;&lt; cout</code>；cout 不可能调用 Person 的成员函数，写不成 <code>cout &lt;&lt; p</code>。`,
+        `返回 <code>Person&amp;</code> 后，<code>cout &lt;&lt; p</code> 的结果就变成了 Person，不是输出流，再接 <code>&lt;&lt; endl</code> 还是不行。`
+      ],
+      extra: `链式口诀：返回什么，后面就接什么。要接着写 <code>&lt;&lt; endl</code>，<code>operator&lt;&lt;</code> 就必须交回 <code>ostream&amp;</code>。`
+    },
+    {
+      answer: 3,
+      why: [
+        `按值传参会试图复制 <code>ostream</code>；标准输出流对象不能这样复制，复制品也不是原来的 cout。要用引用接住全局唯一的那个对象。`,
+        `指针不是必须的：本课函数签名用的是引用 <code>ostream &amp;</code>，调用时直接传 cout 即可，不必取地址。`,
+        `不该也不能每次新建一个 <code>ostream</code> 对象。<code>cout</code> 是标准库提供的全局标准输出流对象，我们要用的就是它本身。`,
+        `标准输出流对象 cout 全局只有一个，参数用引用 <code>ostream &amp;cout</code> 接住它。形参名只是别名：改成 <code>out</code> 以后，return 的也应是 <code>out</code>，指向的仍是同一个 cout。`
+      ],
+      extra: `记住：<code>ostream</code> 是类型，<code>cout</code> 是对象；签名里用引用接住这唯一对象，形参名可换。`
+    },
+    {
+      answer: 2,
+      why: [
+        `相反，成员函数本来就可以访问 Person 的私有成员。问题不在权限，而在调用形式。`,
+        `成员函数可以返回 <code>ostream&amp;</code>；返回 void 不是它被放弃的根本原因，根因是左操作数。`,
+        `成员函数的左操作数永远是调用它的对象。写成 <code>p &lt;&lt; cout</code> 才能成立，而目标是 <code>cout &lt;&lt; p</code>。`,
+        `C++ 允许用成员函数重载 <code>&lt;&lt;</code>；只是对于“cout 在左、自定义对象在右”的用法，成员函数无法胜任，所以通常写成全局函数。`
+      ],
+      extra: `成员函数看左操作数，全局函数看两个参数。cout 不能成为 Person 的成员调用者，所以选全局函数。`
+    },
+    {
+      answer: 2,
+      why: [
+        `改回 public 或加 get/set 也能让访问通过，但暴露了数据或写起来更麻烦，并不是本课推荐的做法。`,
+        `搬进类里变成成员函数后，左操作数就又只能是 Person 了，写不成 <code>cout &lt;&lt; p</code>，问题没有解决。`,
+        `在类内加 <code>friend</code> 声明是定向授权：只有这个全局函数能访问私有成员；函数本体仍写在类外，保留全局函数身份。`,
+        `friend 声明要写在类里，不是在使用处。在函数里临时加也没有意义，而且 <code>test01</code> 本来就不该直接访问私有成员。`
+      ],
+      extra: `friend 只交“访问私有成员”的钥匙，不改变函数归属：它仍是全局函数，不是成员函数。`
+    },
+    {
+      answer: 3,
+      why: [
+        `<code>endl</code> 可以和自定义类型一起用，只要前面那个表达式的结果是一个可用的输出流。`,
+        `题里的 <code>p</code> 并不是 const 对象；第二次输出被拒绝与 const 无关，问题在返回类型。`,
+        `<code>endl</code> 是操纵符，不是字符串；它不需要加双引号，只要流还能继续接就可以使用。`,
+        `若返回 <code>void</code>，<code>cout &lt;&lt; p</code> 这一段的类型就是 void，而 <code>&lt;&lt;</code> 需要左操作数为输出流来继续；编译器会拒绝后面的 <code>&lt;&lt; endl</code>。`
+      ],
+      extra: `所以返回类型要写成 <code>ostream&amp;</code> 并 <code>return cout;</code>：返回什么类型，后面才能继续接什么。`
+    }
+  ];
+
+  const LETTERS = ['A', 'B', 'C', 'D'];
+  const quizState = new Array(QUIZ.length).fill(null);
+  const quizCards = $$('.quiz-card');
+
+  function updateQuizScore() {
+    let answered = 0;
+    let correct = 0;
+    quizState.forEach((st) => {
+      if (st) {
+        answered += 1;
+        if (st.correct) correct += 1;
+      }
+    });
+    $('#scoreCount').textContent = String(correct);
+    $$('#scoreDots i').forEach((dot, i) => {
+      const st = quizState[i];
+      dot.classList.toggle('is-correct', Boolean(st && st.correct));
+      dot.classList.toggle('is-wrong', Boolean(st && !st.correct));
+    });
+    let hint;
+    if (answered === 0) hint = '还没开始，选一个答案试试看。';
+    else if (correct === QUIZ.length) hint = '全部答对！你已经能自己写 operator<< 了。';
+    else if (answered === QUIZ.length) hint = `已答完 ${answered} 题，答对 ${correct} 题。看看解析，再重选一次。`;
+    else hint = `已答 ${answered} / ${QUIZ.length} 题，当前答对 ${correct} 题。`;
+    $('#scoreHint').textContent = hint;
+  }
+
+  function renderFeedback(qi) {
+    const q = QUIZ[qi];
+    const st = quizState[qi];
+    const fb = document.getElementById('fb-' + qi);
+    if (!fb) return;
+    if (!st) {
+      fb.hidden = true;
+      fb.innerHTML = '';
+      fb.classList.remove('is-correct', 'is-wrong');
+      return;
+    }
+    fb.classList.toggle('is-correct', st.correct);
+    fb.classList.toggle('is-wrong', !st.correct);
+    if (st.correct) {
+      fb.innerHTML = `<div class="fb-head"><span class="fb-icon" aria-hidden="true">✓</span>答对了！</div><div class="fb-body"><p>${q.why[st.picked]}</p><p class="fb-extra">${q.extra}</p></div>`;
+    } else {
+      fb.innerHTML = `<div class="fb-head"><span class="fb-icon" aria-hidden="true">✕</span>还差一点：选项 ${LETTERS[st.picked]} 错在这里。</div><div class="fb-body"><p>${q.why[st.picked]}</p><div class="fb-answer"><strong>正确答案是 ${LETTERS[q.answer]}：</strong>${q.why[q.answer]}</div><p class="fb-extra">${q.extra}</p></div>`;
+    }
+    fb.hidden = false;
+  }
+
+  function chooseOption(qi, oi) {
+    const q = QUIZ[qi];
+    const card = quizCards[qi];
+    if (!q || !card) return;
+    const correct = oi === q.answer;
+    quizState[qi] = { picked: oi, correct };
+    $$('.opt', card).forEach((opt) => {
+      const idx = Number(opt.dataset.o);
+      opt.classList.toggle('is-picked', idx === oi);
+      opt.classList.toggle('is-correct', idx === q.answer);
+      opt.classList.toggle('is-wrong', idx === oi && !correct);
+      opt.setAttribute('aria-pressed', String(idx === oi));
+    });
+    card.classList.toggle('is-correct', correct);
+    card.classList.toggle('is-wrong', !correct);
+    renderFeedback(qi);
+    updateQuizScore();
+  }
+
+  function resetQuiz() {
+    quizState.fill(null);
+    quizCards.forEach((card, qi) => {
+      card.classList.remove('is-correct', 'is-wrong');
+      $$('.opt', card).forEach((opt) => {
+        opt.classList.remove('is-picked', 'is-correct', 'is-wrong');
+        opt.setAttribute('aria-pressed', 'false');
+      });
+      const fb = document.getElementById('fb-' + qi);
+      if (fb) {
+        fb.hidden = true;
+        fb.innerHTML = '';
+        fb.classList.remove('is-correct', 'is-wrong');
+      }
+    });
+    updateQuizScore();
+  }
+
+  $$('.opt').forEach((opt) => {
+    opt.addEventListener('click', () => chooseOption(Number(opt.dataset.q), Number(opt.dataset.o)));
+  });
+  $('#resetQuiz').addEventListener('click', resetQuiz);
+
+  /* =========================================================
+     07 · 顶部阅读进度与章节导航高亮
+     ========================================================= */
+  const navLinks = $$('.chapter-nav .nav-link');
+  const navTargets = navLinks
+    .map((link) => ({ link, el: document.querySelector(link.getAttribute('href')) }))
+    .filter((item) => item.el);
+  const readBar = $('#readBar');
+
+  function updateOnScroll() {
+    const doc = document.documentElement;
+    const y = window.scrollY || doc.scrollTop || 0;
+    const max = doc.scrollHeight - window.innerHeight;
+    const ratio = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+    readBar.style.width = (ratio * 100).toFixed(2) + '%';
+
+    const headerH = parseInt(getComputedStyle(doc).getPropertyValue('--header-h'), 10) || 68;
+    const marker = y + headerH + 92;
+    let current = '';
+    navTargets.forEach(({ el }) => {
+      const top = el.getBoundingClientRect().top + y;
+      if (top <= marker) current = el.id;
+    });
+    navLinks.forEach((link) => {
+      const on = link.getAttribute('href') === '#' + current;
+      link.classList.toggle('is-active', on);
+      if (on) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+
+  let scrollTicking = false;
+  function onScrollRequest() {
+    if (scrollTicking) return;
+    scrollTicking = true;
+    window.requestAnimationFrame(() => {
+      scrollTicking = false;
+      updateOnScroll();
+    });
+  }
+  window.addEventListener('scroll', onScrollRequest, { passive: true });
+  window.addEventListener('resize', onScrollRequest);
+  window.addEventListener('load', updateOnScroll);
+
+  /* =========================================================
+     08 · 首次渲染
+     ========================================================= */
+  renderGlobal();
+  renderMember();
+  updateQuizScore();
+  updateOnScroll();
+})();
+</script>
+</body>
+</html>

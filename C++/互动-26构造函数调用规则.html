@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="C++ 零基础互动课件：第 26 讲 构造函数调用规则。拖动编译器的小卖部补货单，看懂默认构造、有参构造、拷贝构造与析构函数什么时候由编译器提供。">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f3eddc">
+<title>第 26 讲 · 构造函数调用规则｜编译器的小卖部</title>
+<style>
+:root{
+  --paper:#f3eddc; --paper-deep:#eae2cd; --cream:#fffaf0; --white:#fffdf8;
+  --ink:#16241f; --ink-soft:#2c3d35; --muted:#5b685f; --line:rgba(22,36,31,.16);
+  --teal:#0c6b5c; --teal-deep:#0d3a32; --teal-night:#0b302a; --mint:#d9e9dd; --mint-light:#edf5ec;
+  --coral:#e5573b; --coral-deep:#a63b26; --blush:#f8ddd1;
+  --yellow:#f2c34d; --butter:#f8e8b9;
+  --editor:#0d1f1a; --editor-soft:#1a332c;
+  --shadow:5px 6px 0 rgba(22,36,31,.14);
+  --radius:22px; --header-h:68px; --wrap:1160px;
+  --font-body:"PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC","Hiragino Sans GB",system-ui,sans-serif;
+  --font-serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",Georgia,serif;
+  --font-mono:"JetBrains Mono","Cascadia Code","Cascadia Mono","SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 18px);-webkit-text-size-adjust:100%;overflow-x:hidden}
+body{margin:0;font-family:var(--font-body);font-size:17px;line-height:1.8;color:var(--ink);background-color:var(--paper);background-image:radial-gradient(rgba(22,36,31,.055) 1px,transparent 1.4px);background-size:26px 26px;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+img,svg{max-width:100%}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+::selection{background:var(--yellow);color:var(--ink)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:3px;border-radius:6px}
+[hidden]{display:none !important}
+.sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:fixed;left:16px;top:-90px;z-index:200;background:var(--ink);color:var(--cream);padding:10px 18px;border-radius:10px;text-decoration:none;transition:top .2s;font-size:14px}
+.skip-link:focus{top:12px}
+
+/* ---------- reading progress + sticky header ---------- */
+.scroll-progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:90;background:rgba(22,36,31,.06);pointer-events:none}
+.scroll-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--yellow) 58%,var(--coral));transition:width .08s linear}
+.site-header{position:sticky;top:0;z-index:70;background:rgba(243,237,220,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1.5px solid rgba(22,36,31,.13)}
+.nav-shell{max-width:var(--wrap);margin:0 auto;min-height:var(--header-h);display:flex;align-items:center;gap:20px;padding:10px clamp(18px,4vw,40px)}
+.brand{display:inline-flex;align-items:center;gap:12px;text-decoration:none;flex-shrink:0}
+.brand-mark{width:44px;height:44px;border-radius:14px;background:var(--ink);color:var(--cream);display:grid;place-items:center;position:relative;box-shadow:3px 3px 0 var(--yellow);font-family:var(--font-mono);line-height:1;flex-shrink:0}
+.brand-mark span{position:absolute;top:6px;left:8px;font-size:9.5px;letter-spacing:.04em;opacity:.72}
+.brand-mark strong{font-size:17px;font-weight:800;margin-top:6px}
+.brand-text{display:flex;flex-direction:column;line-height:1.25}
+.brand-text small{font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px;white-space:nowrap}
+.brand-text strong{font-family:var(--font-serif);font-size:17px;letter-spacing:.03em;white-space:nowrap}
+.chapter-nav{display:flex;align-items:center;gap:2px;margin-left:auto}
+.nav-link{display:inline-flex;align-items:baseline;gap:6px;padding:8px 11px;border-radius:999px;text-decoration:none;font-size:13.5px;font-weight:600;color:var(--ink-soft);white-space:nowrap;transition:background .2s,color .2s}
+.nav-link .nav-num{font-family:var(--font-mono);font-size:9.5px;color:var(--teal);letter-spacing:.02em}
+.nav-link:hover{background:rgba(255,253,248,.9);color:var(--teal)}
+.nav-link.is-active{background:var(--ink);color:var(--cream)}
+.nav-link.is-active .nav-num{color:var(--yellow)}
+.header-tag{flex-shrink:0;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.06em;color:var(--muted);padding:6px 9px;border:1px dashed rgba(22,36,31,.32);border-radius:8px;white-space:nowrap}
+
+/* ---------- shared layout ---------- */
+.wrap{width:min(var(--wrap),calc(100% - 2*clamp(18px,4vw,40px)));margin-inline:auto}
+.section{padding:clamp(60px,8vw,106px) 0;position:relative}
+.section-head{max-width:900px;margin-bottom:clamp(28px,4vw,46px)}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:11.5px;font-weight:700;letter-spacing:.12em;color:var(--teal);margin:0 0 15px;line-height:1.6}
+.eyebrow::before{content:"";width:24px;height:2px;background:currentColor;border-radius:2px;flex-shrink:0}
+.section-title{font-family:var(--font-serif);font-weight:900;font-size:clamp(27px,4.1vw,48px);line-height:1.24;letter-spacing:-.01em;margin:0 0 16px;text-wrap:balance}
+.section-lede{margin:0;font-size:clamp(15.5px,1.4vw,18px);color:var(--muted);line-height:1.85;max-width:800px}
+.hl{position:relative;display:inline-block;z-index:0;white-space:nowrap}
+.hl::after{content:"";position:absolute;left:-.05em;right:-.05em;bottom:.06em;height:.4em;background:var(--yellow);z-index:-1;border-radius:4px;transform:rotate(-1.2deg)}
+.hl-warm::after{background:var(--blush)}
+.hl-teal::after{background:var(--mint)}
+p code,li code,.rule-note code,.supply-note code,.result-reason code,.quiz-q code,.option code,.supply-summary code,.proof-body code,.analogy-map code,.kit p code,.extension p code,.footer-inner code{font-family:var(--font-mono);font-size:.86em;background:rgba(12,107,92,.085);border:1px solid rgba(12,107,92,.16);border-radius:6px;padding:.1em .36em;color:var(--teal-deep);overflow-wrap:anywhere}
+.hero-title code,.btn code{font-family:var(--font-mono);font-size:.86em;background:rgba(255,250,240,.14);border:1px solid rgba(255,250,240,.24);border-radius:5px;padding:.05em .3em}
+
+/* ---------- hero ---------- */
+.hero{position:relative;padding:clamp(34px,5vw,70px) 0 clamp(46px,6vw,84px);overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(26px,4.5vw,64px);align-items:center;position:relative}
+.hero-copy{position:relative;z-index:2;min-width:0}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;font-family:var(--font-mono);font-size:11.5px;letter-spacing:.06em;color:var(--teal-deep);background:var(--cream);border:1.5px solid var(--ink);border-radius:999px;padding:7px 14px;box-shadow:3px 3px 0 rgba(22,36,31,.14);margin:0 0 24px;line-height:1.5}
+.hero-kicker b{font-weight:800}
+.hero-kicker .kicker-slash{opacity:.4}
+.hero-title{font-family:var(--font-serif);font-weight:900;font-size:clamp(40px,5.8vw,74px);line-height:1.14;letter-spacing:-.015em;margin:0 0 24px}
+.hero-title .title-lesson{display:block;font-family:var(--font-body);font-size:clamp(14px,1.35vw,18px);font-weight:800;letter-spacing:.1em;color:var(--teal);margin-bottom:14px;line-height:1.5}
+.hero-title .title-row{display:block}
+.hero-title .mark{position:relative;display:inline-block;z-index:0;padding:0 .05em}
+.hero-title .mark::after{content:"";position:absolute;left:-.03em;right:-.03em;bottom:.07em;height:.33em;background:var(--coral);z-index:-1;transform:rotate(-1.6deg);border-radius:5px;opacity:.9}
+.hero-lead{font-size:clamp(18px,1.7vw,23px);line-height:1.68;font-weight:700;margin:0 0 14px;max-width:620px;text-wrap:pretty}
+.hero-lead code{font-family:var(--font-mono);font-size:.84em;background:var(--ink);color:var(--cream);border:0;border-radius:7px;padding:.11em .42em;white-space:nowrap;font-weight:500;box-shadow:2px 2px 0 var(--yellow)}
+.hero-desc{font-size:16.5px;line-height:1.9;color:var(--muted);margin:0 0 28px;max-width:610px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:26px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:700;font-size:15.5px;line-height:1.4;padding:13px 22px;border-radius:14px;border:1.5px solid var(--ink);transition:transform .18s ease,box-shadow .18s ease,background .18s ease;white-space:nowrap}
+.btn-primary{background:var(--ink);color:var(--cream);box-shadow:5px 5px 0 var(--coral)}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--coral)}
+.btn-primary:active{transform:translate(2px,2px);box-shadow:3px 3px 0 var(--coral)}
+.btn-ghost{background:transparent;color:var(--ink);box-shadow:4px 4px 0 rgba(22,36,31,.15)}
+.btn-ghost:hover{background:var(--cream);transform:translate(-2px,-2px);box-shadow:6px 6px 0 rgba(22,36,31,.15)}
+.btn .arrow{display:inline-block;transition:transform .2s}
+.btn:hover .arrow{transform:translateX(3px)}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px 22px;list-style:none;margin:0;padding:0;font-family:var(--font-mono);font-size:11.5px;letter-spacing:.02em;color:var(--muted)}
+.hero-meta li{display:inline-flex;align-items:center;gap:7px}
+.hero-meta li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--teal);flex-shrink:0}
+.hero-receipt{position:relative;z-index:1;display:flex;justify-content:center;padding:14px 8px 16px;min-width:0}
+.hero-receipt:hover .receipt{transform:rotate(.8deg) translateY(-4px)}
+.hero-deco{position:absolute;pointer-events:none;z-index:0}
+.hero-deco--ring{width:250px;height:250px;border:1.5px dashed rgba(22,36,31,.22);border-radius:50%;right:-100px;top:-86px}
+.hero-deco--dot{width:13px;height:13px;background:var(--teal);border-radius:50%;left:47%;top:5%;box-shadow:23px 17px 0 -4px var(--coral),45px -7px 0 -6px var(--yellow)}
+.base-top{position:absolute;right:-8px;top:-17px;rotate:6deg;background:var(--yellow);border:1.5px solid var(--ink);border-radius:10px;padding:6px 12px;font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.05em;box-shadow:3px 3px 0 rgba(22,36,31,.2);z-index:4;white-space:nowrap}
+.receipt{position:relative;width:min(100%,390px);filter:drop-shadow(11px 13px 0 rgba(22,36,31,.13));transform:rotate(2.6deg);transition:transform .35s ease;z-index:2}
+.receipt-paper{--notch:10px;position:relative;background-color:var(--cream);background-image:radial-gradient(circle at 50% 0,transparent var(--notch),var(--cream) calc(var(--notch) + .7px)),radial-gradient(circle at 50% 100%,transparent var(--notch),var(--cream) calc(var(--notch) + .7px));background-size:24px 13px,24px 13px;background-position:top left,bottom left;background-repeat:repeat-x,repeat-x;padding:30px 27px 28px;border-left:1.5px solid rgba(22,36,31,.55);border-right:1.5px solid rgba(22,36,31,.55)}
+.receipt-tape{position:absolute;top:-11px;left:50%;translate:-50% 0;rotate:-3deg;width:110px;height:27px;background:rgba(242,195,77,.78);border-left:1.5px dashed rgba(22,36,31,.22);border-right:1.5px dashed rgba(22,36,31,.22);z-index:3;box-shadow:0 2px 0 rgba(22,36,31,.07);clip-path:polygon(0 0,100% 0,98% 50%,100% 100%,0 100%,2% 50%)}
+.receipt-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.08em;color:var(--muted);margin-bottom:12px;padding-top:5px}
+.receipt-head strong{color:var(--ink);font-weight:700;white-space:nowrap}
+.receipt-title{text-align:center;margin:2px 0 3px;font-family:var(--font-serif);font-weight:900;font-size:clamp(23px,2.3vw,28px);letter-spacing:.07em;line-height:1.3}
+.receipt-sub{text-align:center;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.14em;color:var(--muted);margin:0 0 15px}
+.receipt-rule{height:0;border-top:1.5px dashed rgba(22,36,31,.3);margin:14px 0}
+.receipt-cols{display:grid;grid-template-columns:minmax(0,1.1fr) auto;gap:8px;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.1em;color:var(--muted);padding-bottom:7px;border-bottom:1px solid rgba(22,36,31,.16)}
+.receipt-row{display:grid;grid-template-columns:minmax(0,1.08fr) auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px dashed rgba(22,36,31,.18)}
+.receipt-name{display:flex;flex-direction:column;line-height:1.35;min-width:0}
+.receipt-name strong{font-family:var(--font-serif);font-size:17px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+.receipt-name small{font-family:var(--font-mono);font-size:9.5px;color:var(--muted);margin-top:2px;letter-spacing:.01em}
+.receipt-value{justify-self:end;display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:11px;font-weight:700;border:1.5px solid var(--ink);border-radius:8px;padding:4px 8px;line-height:1.4;white-space:nowrap}
+.receipt-value--in{background:var(--teal);color:var(--cream)}
+.receipt-value--in::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--yellow);flex-shrink:0}
+.receipt-value--out{background:transparent;color:var(--coral-deep);border-style:dashed;border-color:var(--coral-deep)}
+.receipt-value--out::before{content:"";width:9px;height:1.5px;background:currentColor;flex-shrink:0}
+.receipt-note{text-align:center;font-size:12.5px;color:var(--muted);margin:13px 0 0;line-height:1.7}
+.receipt-barcode{margin-top:15px;display:flex;align-items:center;gap:11px}
+.barcode{height:39px;flex:1;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px,var(--ink) 8px 11px,transparent 11px 13px)}
+.receipt-barcode span{font-family:var(--font-mono);font-size:9px;letter-spacing:.12em;color:var(--muted);white-space:nowrap}
+.receipt-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:13px}
+.receipt-foot-note{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.08em;color:var(--muted);line-height:1.6}
+.receipt-stamp{display:inline-block;border:2px double var(--coral);color:var(--coral-deep);border-radius:8px;padding:4px 9px 3px;font-family:var(--font-serif);font-weight:900;font-size:15px;letter-spacing:.1em;line-height:1.2;text-align:center;rotate:-6deg;background:rgba(248,221,209,.4);flex-shrink:0}
+.receipt-stamp small{display:block;font-family:var(--font-mono);font-size:7px;letter-spacing:.16em;font-weight:700;margin-top:2px}
+
+/* ---------- 01 rules ---------- */
+#rules{padding-top:clamp(50px,6vw,82px)}
+.kit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:clamp(42px,6vw,68px)}
+.kit{position:relative;background:var(--white);border:1.5px solid var(--ink);border-radius:var(--radius);padding:24px 22px 20px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:0}
+.kit-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
+.kit-no{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;color:var(--muted);padding-top:3px}
+.kit-tag{font-family:var(--font-mono);font-size:10px;letter-spacing:.02em;padding:4px 8px;border-radius:6px;background:var(--mint);color:var(--teal-deep);font-weight:700;white-space:nowrap;line-height:1.5}
+.kit-tag--warm{background:var(--butter);color:#5a420b}
+.kit h3{font-family:var(--font-serif);font-size:clamp(19px,1.9vw,22px);font-weight:900;margin:0 0 10px;line-height:1.35}
+.kit-sig{font-family:var(--font-mono);font-size:11.5px;background:#eef2e9;border:1px solid rgba(22,36,31,.12);border-radius:9px;padding:8px 10px;margin:0 0 13px;overflow-wrap:anywhere;color:var(--teal-deep);line-height:1.6}
+.kit p{margin:0 0 16px;font-size:14.5px;line-height:1.85;color:var(--ink-soft)}
+.kit p.kit-foot{margin:0;padding-top:13px;border-top:1px dashed rgba(22,36,31,.22);font-family:var(--font-mono);font-size:10.5px;letter-spacing:.02em;color:var(--muted);line-height:1.7}
+.kit-foot b{color:var(--teal-deep);font-weight:700}
+.kit-foot--warm b{color:var(--coral-deep)}
+.rules-intro{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;margin:0 0 8px;font-family:var(--font-serif);font-weight:900;font-size:clamp(23px,2.6vw,31px);line-height:1.35}
+.rules-intro .subhead-note{font-family:var(--font-body);font-weight:500;font-size:13.5px;color:var(--muted);letter-spacing:0}
+.rules-intro em{font-style:normal;color:var(--coral-deep)}
+.rules-lede{margin:0 0 22px;color:var(--muted);font-size:15px;max-width:800px;line-height:1.85}
+.rule-list{display:flex;flex-direction:column;gap:16px}
+.rule-card{display:grid;grid-template-columns:minmax(196px,.68fr) minmax(0,1.32fr);gap:clamp(16px,3vw,34px);background:var(--cream);border:1.5px solid var(--ink);border-radius:var(--radius);padding:clamp(21px,2.8vw,31px);box-shadow:var(--shadow);position:relative;min-width:0}
+.rule-card--feature{background:var(--white)}
+.rule-case{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0}
+.rule-index{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.11em;color:var(--teal);font-weight:700;margin:0;line-height:1.5}
+.rule-index::before{content:"";width:20px;height:2px;background:currentColor;border-radius:2px;flex-shrink:0}
+.rule-name{font-family:var(--font-serif);font-size:clamp(20px,2.2vw,26px);font-weight:900;line-height:1.35;margin:0}
+.rule-example{margin:0;font-family:var(--font-mono);font-size:11px;color:var(--muted);background:rgba(22,36,31,.055);border-radius:6px;padding:4px 8px;overflow-wrap:anywhere;line-height:1.7;max-width:100%}
+.rule-body{min-width:0}
+.rule-headline{margin:0 0 13px;font-weight:800;font-size:clamp(16.5px,1.55vw,19.5px);line-height:1.6}
+.rule-chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0 0 13px;padding:0}
+.chip{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:11px;font-weight:700;border-radius:8px;padding:5px 9px;line-height:1.55;border:1px solid transparent;white-space:nowrap}
+.chip--in{background:var(--mint);color:var(--teal-deep);border-color:rgba(12,107,92,.24)}
+.chip--out{background:var(--blush);color:var(--coral-deep);border-color:rgba(166,59,38,.24);text-decoration:line-through;text-decoration-thickness:1px}
+.chip--you{background:var(--butter);color:#5a420b;border-color:rgba(90,66,11,.24)}
+.rule-note{margin:0 0 12px;font-size:14.5px;line-height:1.85;color:var(--ink-soft)}
+.rule-note strong{font-weight:700}
+.rule-try{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--teal);text-decoration:none;border-bottom:1.5px solid rgba(12,107,92,.35);padding-bottom:1px;transition:color .2s,border-color .2s;line-height:1.6}
+.rule-try:hover{color:var(--coral-deep);border-color:var(--coral)}
+.rule-try .arrow{display:inline-block;transition:transform .2s}
+.rule-try:hover .arrow{transform:translate(2px,-2px)}
+.mnemonic{margin-top:24px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px;background:var(--teal-deep);color:var(--cream);border-radius:22px;padding:22px 27px;box-shadow:var(--shadow);position:relative;overflow:hidden;border:1.5px solid var(--ink)}
+.mnemonic::after{content:"";position:absolute;right:-30px;top:-54px;width:170px;height:170px;border:24px solid rgba(255,250,240,.06);border-radius:50%;pointer-events:none}
+.mnemonic-label{font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;color:var(--yellow);border:1px dashed rgba(242,195,77,.55);border-radius:6px;padding:5px 9px;white-space:nowrap;line-height:1.5}
+.mnemonic-text{font-family:var(--font-serif);font-weight:900;font-size:clamp(19px,2.4vw,27px);letter-spacing:.04em;line-height:1.45;margin:0}
+.mnemonic-sub{margin:0;font-size:13px;color:rgba(255,250,240,.72);flex-basis:100%;line-height:1.7}
+.extension{margin-top:18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;background:var(--butter);border:1.5px dashed rgba(22,36,31,.45);border-radius:18px;padding:16px 20px;font-size:14px;line-height:1.85;color:var(--ink-soft)}
+.extension-tag{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.06em;background:var(--ink);color:var(--cream);border-radius:6px;padding:4px 8px;white-space:nowrap;margin-top:3px;line-height:1.6}
+.extension p{margin:0}
+.extension strong{color:var(--ink)}
+
+/* ---------- 02 simulator (dark lab) ---------- */
+.simulator{padding-top:clamp(40px,5vw,64px)}
+.sim-shell{background:linear-gradient(155deg,#10362f 0%,#0b2a24 52%,#0d2f29 100%);color:var(--cream);border:1.5px solid #071c17;border-radius:32px;padding:clamp(22px,3.8vw,46px);box-shadow:12px 14px 0 rgba(22,36,31,.86);position:relative;overflow:hidden}
+.sim-shell::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,250,240,.065) 1px,transparent 1.4px);background-size:22px 22px;pointer-events:none}
+.sim-head{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(16px,3vw,40px);align-items:end;margin-bottom:clamp(20px,3vw,32px)}
+.sim-eyebrow{color:var(--yellow)}
+.sim-eyebrow::before{background:var(--yellow)}
+.sim-title{font-family:var(--font-serif);font-weight:900;font-size:clamp(27px,3.5vw,43px);line-height:1.25;margin:0 0 11px;letter-spacing:.01em}
+.sim-title .mark{color:var(--yellow)}
+.sim-lede{margin:0;color:rgba(255,250,240,.76);font-size:15px;line-height:1.85;max-width:580px}
+.sim-lede strong{color:var(--cream);font-weight:700}
+.sim-head-right{justify-self:end;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.sim-badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.04em;border:1px solid rgba(255,250,240,.22);border-radius:999px;padding:6px 12px;color:rgba(255,250,240,.86);background:rgba(255,250,240,.05);white-space:nowrap;line-height:1.5}
+.sim-badge b{color:var(--yellow);font-size:12px}
+.sim-badge .dot{width:6px;height:6px;border-radius:50%;background:#6fd6a8;box-shadow:0 0 0 3px rgba(111,214,168,.16);flex-shrink:0}
+.sim-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:16px;align-items:start}
+.sim-panel{background:rgba(255,250,240,.055);border:1px solid rgba(255,250,240,.14);border-radius:22px;padding:clamp(16px,2.3vw,25px);min-width:0}
+.sim-panel--supply{background:rgba(255,250,240,.075);border-color:rgba(255,250,240,.2)}
+.panel-kicker{display:flex;align-items:center;gap:9px;margin:0 0 6px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.08em;color:var(--yellow);font-weight:700;line-height:1.6}
+.panel-kicker .step-no{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--yellow);color:var(--ink);font-size:11px;letter-spacing:0;flex-shrink:0;font-weight:800}
+.panel-title{font-family:var(--font-serif);font-size:clamp(19px,1.9vw,23px);font-weight:900;margin:0 0 7px;line-height:1.4;color:var(--cream)}
+.panel-desc{margin:0 0 14px;font-size:13px;line-height:1.8;color:rgba(255,250,240,.62)}
+.supplier-list{display:grid;gap:9px}
+.supplier{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding:12px 13px;border-radius:14px;background:rgba(255,250,240,.045);border:1px solid rgba(255,250,240,.12);cursor:pointer;transition:background .2s,border-color .2s;margin:0}
+.supplier:hover{background:rgba(255,250,240,.085);border-color:rgba(255,250,240,.26)}
+.supplier.is-checked{background:rgba(242,195,77,.1);border-color:rgba(242,195,77,.52)}
+.supplier input{position:absolute;opacity:0;width:24px;height:24px;margin:0;pointer-events:none}
+.supplier-box{width:24px;height:24px;border-radius:8px;border:1.5px solid rgba(255,250,240,.5);display:grid;place-items:center;margin-top:1px;background:rgba(255,250,240,.04);transition:background .2s,border-color .2s;flex-shrink:0}
+.supplier-box::after{content:"";width:11px;height:6px;border-left:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(-45deg) translate(1px,-1px) scale(0);transition:transform .18s ease;opacity:0}
+.supplier.is-checked .supplier-box{background:var(--yellow);border-color:var(--yellow)}
+.supplier.is-checked .supplier-box::after{transform:rotate(-45deg) translate(1px,-1px) scale(1);opacity:1}
+.supplier input:focus-visible + .supplier-box{outline:3px solid var(--yellow);outline-offset:3px}
+.supplier-text{display:flex;flex-direction:column;gap:2px;min-width:0;line-height:1.45}
+.supplier-text strong{font-size:15px;font-weight:700;letter-spacing:.01em;color:var(--cream)}
+.supplier-text code{font-family:var(--font-mono);font-size:11px;color:rgba(255,250,240,.58);overflow-wrap:anywhere;background:none;border:0;padding:0}
+.supplier-text code::before{content:"// ";color:rgba(255,250,240,.32)}
+.preset-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px;align-items:center}
+.preset-label{font-family:var(--font-mono);font-size:10px;letter-spacing:.06em;color:rgba(255,250,240,.5);margin-right:2px;white-space:nowrap}
+.preset{font-size:11.5px;font-weight:600;line-height:1.45;color:rgba(255,250,240,.86);background:rgba(255,250,240,.06);border:1px solid rgba(255,250,240,.22);border-radius:999px;padding:5px 11px;transition:background .2s,color .2s,border-color .2s}
+.preset:hover{background:rgba(255,250,240,.14);border-color:rgba(255,250,240,.45)}
+.preset.is-active{background:var(--cream);color:var(--teal-deep);border-color:var(--cream);font-weight:700}
+.sim-tip{margin:12px 0 0;font-size:11.5px;line-height:1.75;color:rgba(255,250,240,.46)}
+.supply-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:2px}
+.compiler-badge{flex-shrink:0;font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.02em;background:var(--yellow);color:var(--ink);border-radius:999px;padding:5px 10px;white-space:nowrap;margin-top:2px;line-height:1.5}
+.supply-list{display:flex;flex-direction:column;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.call-zone{margin-top:20px;padding-top:16px;border-top:1px dashed rgba(255,250,240,.16)}
+.call-zone .panel-title{font-size:clamp(18px,1.8vw,21px);margin-bottom:5px}
+.supply{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:11px;align-items:start;padding:11px 12px;border-radius:14px;border:1px solid rgba(255,250,240,.12);background:rgba(255,250,240,.04);transition:background .25s,border-color .25s}
+.supply-icon{width:29px;height:29px;border-radius:10px;display:grid;place-items:center;font-family:var(--font-mono);font-size:10.5px;font-weight:800;margin-top:1px;flex-shrink:0;transition:background .25s,color .25s}
+.supply[data-supply="user"]{border-color:rgba(242,195,77,.4);background:rgba(242,195,77,.07)}
+.supply[data-supply="user"] .supply-icon{background:rgba(242,195,77,.2);color:var(--yellow)}
+.supply[data-supply="compiler"]{border-color:rgba(111,214,168,.36);background:rgba(111,214,168,.07)}
+.supply[data-supply="compiler"] .supply-icon{background:#6fd6a8;color:#0a2b22}
+.supply[data-supply="none"]{opacity:.88}
+.supply[data-supply="none"] .supply-icon{background:rgba(255,120,100,.16);color:#ff9d8a}
+.supply-main{min-width:0}
+.supply-name{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px;font-size:14px;font-weight:700;line-height:1.5;color:var(--cream)}
+.supply-name code{font-family:var(--font-mono);font-weight:500;font-size:10.5px;color:rgba(255,250,240,.55);overflow-wrap:anywhere}
+.supply-note{margin:2px 0 0;font-size:12px;line-height:1.7;color:rgba(255,250,240,.62)}
+.supply-note code{font-family:var(--font-mono);font-size:10.5px;color:var(--butter);background:rgba(255,250,240,.07);border:0;padding:0 .2em;border-radius:3px;overflow-wrap:anywhere}
+.supply-pill{font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.01em;border-radius:7px;padding:4px 8px;white-space:nowrap;flex-shrink:0;margin-top:1px;line-height:1.5}
+.supply[data-supply="user"] .supply-pill{background:var(--yellow);color:var(--ink)}
+.supply[data-supply="compiler"] .supply-pill{background:#6fd6a8;color:#0a2b22}
+.supply[data-supply="none"] .supply-pill{background:rgba(255,120,100,.15);color:#ffb3a4;border:1px dashed rgba(255,154,138,.5)}
+.supply.is-pop{animation:rowPop .36s ease}
+@keyframes rowPop{0%{transform:scale(.985)}55%{transform:scale(1.012)}100%{transform:scale(1)}}
+.supply-summary{margin:13px 0 0;padding:11px 13px;background:rgba(0,0,0,.18);border-left:3px solid var(--yellow);border-radius:0 12px 12px 0;font-size:13px;line-height:1.8;color:rgba(255,250,240,.86)}
+.supply-summary strong{color:var(--yellow);font-weight:700}
+.supply-summary code{font-family:var(--font-mono);font-size:11px;background:rgba(255,250,240,.09);border:0;border-radius:4px;padding:.05em .28em;color:var(--butter)}
+.supply-foot{margin:11px 0 0;font-size:11.5px;line-height:1.75;color:rgba(255,250,240,.48)}
+.call-list{display:grid;gap:8px;margin-top:12px}
+.call-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(255,250,240,.045);border:1px solid rgba(255,250,240,.14);border-radius:13px;padding:10px 12px;color:rgba(255,250,240,.86);transition:background .2s,border-color .2s;font-size:13.5px;line-height:1.5;font-family:var(--font-body)}
+.call-btn:hover{background:rgba(255,250,240,.085);border-color:rgba(255,250,240,.28)}
+.call-btn.is-active{background:var(--cream);color:var(--teal-deep);border-color:var(--cream);box-shadow:0 4px 0 rgba(0,0,0,.22);font-weight:700}
+.call-radio{width:16px;height:16px;border-radius:50%;border:1.5px solid rgba(255,250,240,.5);flex-shrink:0;position:relative;transition:border-color .2s}
+.call-btn.is-active .call-radio{border-color:var(--teal)}
+.call-btn.is-active .call-radio::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--teal)}
+.call-name{font-weight:700;line-height:1.4}
+.call-code{font-family:var(--font-mono);font-size:11px;opacity:.68;margin-left:auto;white-space:nowrap}
+.call-btn.is-active .call-code{opacity:.78;color:var(--teal-deep)}
+.call-result{margin-top:13px;background:rgba(5,22,18,.55);border:1px solid rgba(255,250,240,.14);border-radius:16px;padding:15px;min-height:200px}
+.call-result.is-refresh{animation:resultIn .28s ease}
+@keyframes resultIn{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:none}}
+.result-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:12px}
+.result-verdict{font-family:var(--font-mono);font-size:10.5px;font-weight:800;letter-spacing:.03em;border-radius:7px;padding:5px 9px;line-height:1.5;white-space:nowrap}
+.call-result[data-result="pass"] .result-verdict{background:#6fd6a8;color:#0a2b22}
+.call-result[data-result="fail"] .result-verdict{background:var(--coral);color:#2a0b04}
+.result-title{font-size:14px;font-weight:700;line-height:1.5;color:var(--cream)}
+.result-body{display:grid;gap:12px}
+.result-label{display:block;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.12em;color:rgba(255,250,240,.45);margin-bottom:6px}
+.result-terminal{background:#061511;border:1px solid rgba(255,250,240,.1);border-radius:11px;overflow:hidden}
+.term-bar{display:flex;align-items:center;gap:5px;padding:7px 11px;background:rgba(255,250,240,.05);border-bottom:1px solid rgba(255,250,240,.07)}
+.term-bar i{width:7px;height:7px;border-radius:50%;background:rgba(255,250,240,.22);flex-shrink:0}
+.term-bar i:nth-child(1){background:#e5573b}
+.term-bar i:nth-child(2){background:#f2c34d}
+.term-bar i:nth-child(3){background:#6fd6a8}
+.term-bar span{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.05em;color:rgba(255,250,240,.4);margin-left:5px}
+.term-out{margin:0;padding:11px 13px;font-family:var(--font-mono);font-size:11.5px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;color:#e9e3d2}
+.term-quiet{color:rgba(255,250,240,.42);font-style:italic}
+.term-error{color:#ffad9d}
+.term-cn{margin:0;padding:9px 13px;border-top:1px dashed rgba(255,250,240,.12);font-size:12px;line-height:1.7;color:var(--butter);background:rgba(255,250,240,.03)}
+.out-ctor{color:#f2d47d}.out-copy{color:#89e0b8}.out-age{color:#a9d8ee}.out-dtor{color:#a9b8ae}
+.result-reason{margin:0;font-size:13px;line-height:1.85;color:rgba(255,250,240,.86)}
+.result-reason strong{color:var(--yellow);font-weight:700}
+.result-reason code{font-family:var(--font-mono);font-size:11px;background:rgba(255,250,240,.09);border:0;border-radius:4px;padding:.08em .32em;color:var(--butter);overflow-wrap:anywhere}
+.result-facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.result-facts span{font-family:var(--font-mono);font-size:10px;letter-spacing:.01em;background:rgba(255,250,240,.07);border:1px solid rgba(255,250,240,.12);border-radius:6px;padding:3px 7px;color:rgba(255,250,240,.8);line-height:1.6}
+.result-footnote{margin:10px 0 0;padding:9px 11px;background:rgba(229,87,59,.13);border:1px dashed rgba(255,154,138,.4);border-radius:10px;font-size:11.5px;line-height:1.8;color:#ffc9be}
+/* ---------- 03 code lab ---------- */
+.code-shell{background:var(--white);border:1.5px solid var(--ink);border-radius:28px;box-shadow:8px 9px 0 rgba(22,36,31,.16);overflow:hidden}
+.code-tabs{display:flex;gap:6px;overflow-x:auto;padding:14px 16px 0;background:var(--cream);border-bottom:1.5px solid var(--ink);scrollbar-width:thin}
+.code-tab{flex-shrink:0;display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;padding:11px 18px 12px;border:1.5px solid rgba(22,36,31,.24);border-bottom:0;border-radius:14px 14px 0 0;background:transparent;color:var(--ink-soft);text-align:left;position:relative;top:1.5px;transition:background .2s,color .2s;min-width:150px}
+.code-tab small{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.08em;color:var(--muted);font-weight:600;line-height:1.5}
+.code-tab strong{font-size:14.5px;font-weight:700;line-height:1.5;white-space:nowrap}
+.code-tab:hover{background:rgba(255,253,248,.8)}
+.code-tab[aria-selected="true"]{background:var(--white);border-color:var(--ink);color:var(--ink);box-shadow:inset 0 3px 0 var(--yellow)}
+.code-tab[aria-selected="true"] small{color:var(--teal)}
+.code-tab:focus-visible{outline-offset:-4px}
+.code-body{padding:clamp(16px,2.4vw,26px);background:var(--white)}
+.code-hint{margin:0 0 16px;font-size:13.5px;line-height:1.8;color:var(--muted)}
+.code-hint b{color:var(--ink);font-weight:700}
+.code-panel[hidden]{display:none}
+.proof-grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:18px;align-items:start}
+.editor{background:#0d1f1a;border:1.5px solid #081713;border-radius:18px;overflow:hidden;min-width:0;box-shadow:5px 6px 0 rgba(22,36,31,.16)}
+.editor-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding:10px 14px;background:#122a24;border-bottom:1px solid rgba(255,250,240,.08)}
+.window-dots{display:inline-flex;gap:5px;margin-right:2px}
+.window-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,250,240,.2);display:block}
+.window-dots i:nth-child(1){background:#e5573b}
+.window-dots i:nth-child(2){background:#f2c34d}
+.window-dots i:nth-child(3){background:#6fd6a8}
+.editor-file{font-family:var(--font-mono);font-size:10.5px;font-weight:700;color:#0d1f1a;background:var(--yellow);border-radius:5px;padding:2px 7px;line-height:1.5}
+.editor-desc{font-family:var(--font-mono);font-size:10.5px;color:rgba(255,250,240,.56);line-height:1.5}
+.editor-scroll{margin-left:auto;font-family:var(--font-mono);font-size:9.5px;color:rgba(255,250,240,.36);white-space:nowrap}
+.code-pre{margin:0;padding:12px 0 14px;background:#0d1f1a;color:#dfe9e2;font-family:var(--font-mono);font-size:12.5px;line-height:1.72;overflow:auto;max-height:min(66vh,620px);tab-size:4;scrollbar-width:thin;scrollbar-color:#2e5649 #0d1f1a}
+.code-pre code{display:block;font-family:var(--font-mono);min-width:max-content;padding:0 14px}
+.code-pre:focus-visible{outline-offset:-4px}
+.code-pre.is-highlighted{white-space:normal;padding:10px 0 14px;overflow-x:auto}
+.code-pre.is-highlighted code{display:block;min-width:max-content}
+.code-line{display:flex;align-items:flex-start;min-height:1.72em;line-height:1.72;white-space:pre}
+.code-line .ln{flex:0 0 40px;width:40px;padding-right:13px;text-align:right;color:rgba(223,233,226,.29);user-select:none;-webkit-user-select:none;font-size:11px;line-height:inherit}
+.code-line .lc{display:block;flex:1;padding-right:16px;white-space:pre;color:inherit}
+.code-line:hover{background:rgba(255,250,240,.035)}
+.code-line.is-bad{background:rgba(229,87,59,.15);box-shadow:inset 3px 0 0 var(--coral)}
+.code-line.is-bad .ln{color:#ff9d8a;font-weight:700}
+.tok-kw{color:#f2b36e;font-weight:600}
+.tok-type{color:#f2d47d}
+.tok-fn{color:#8ad9f0}
+.tok-var{color:#b9e3d0}
+.tok-ident{color:#dfe9e2}
+.tok-str{color:#b7e89a}
+.tok-num{color:#ff9d8a}
+.tok-com{color:#7b948a;font-style:italic}
+.tok-pp{color:#c7b3ec}
+.tok-op{color:#f0c9a3}
+.tok-punct{color:#a9bcb3}
+.proof{display:flex;flex-direction:column;gap:12px;min-width:0}
+.proof-card{border:1.5px solid var(--ink);border-radius:18px;overflow:hidden;background:var(--cream);box-shadow:4px 5px 0 rgba(22,36,31,.1)}
+.proof-card--fail{background:#fff7f2}
+.proof-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:11px 15px;border-bottom:1.5px solid var(--ink);background:var(--mint)}
+.proof-card--fail .proof-head{background:var(--blush)}
+.proof-badge{font-family:var(--font-mono);font-size:10.5px;font-weight:800;letter-spacing:.02em;padding:4px 8px;border-radius:6px;background:var(--ink);color:var(--cream);line-height:1.5;white-space:nowrap}
+.proof-card--fail .proof-badge{background:var(--coral-deep);color:#fff8f0}
+.proof-head h4{margin:0;font-size:13px;font-weight:700;line-height:1.55;color:var(--ink)}
+.proof-head code{font-family:var(--font-mono);font-size:12px;font-weight:600}
+.proof-body{padding:14px 15px 15px;display:flex;flex-direction:column;gap:10px}
+.proof-body > p{margin:0;font-size:13.5px;line-height:1.85;color:var(--ink-soft)}
+.proof-body > p strong{color:var(--ink);font-weight:700}
+.proof-body .result-terminal{background:#0c1d18;border-color:#081713}
+.proof-body .term-out{font-size:11.5px}
+.proof-key{margin:0;padding:10px 12px;border-radius:10px;background:var(--butter);font-size:12.5px;line-height:1.8;color:#4c3a0c}
+.proof-key b{font-weight:700}
+.proof-note{margin:0;font-size:12px;line-height:1.75;color:var(--muted)}
+.try-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;align-self:flex-start;padding:9px 14px;border-radius:11px;border:1.5px dashed rgba(12,107,92,.55);background:rgba(12,107,92,.07);color:var(--teal-deep);font-size:12.5px;font-weight:700;line-height:1.5;transition:background .2s,border-color .2s,transform .2s}
+.try-link:hover{background:var(--mint);border-color:var(--teal);transform:translateY(-2px)}
+.try-link .arrow{display:inline-block;font-family:var(--font-mono);transition:transform .2s}
+.try-link:hover .arrow{transform:translateY(-2px)}
+.code-footnote{margin:16px 2px 0;font-size:12px;line-height:1.8;color:var(--muted)}
+.code-footnote b{color:var(--ink)}
+
+/* ---------- 04 analogies ---------- */
+.analogies{background:var(--paper-deep);border-top:1.5px solid rgba(22,36,31,.12);border-bottom:1.5px solid rgba(22,36,31,.12)}
+.analogy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.analogy{position:relative;background:var(--white);border:1.5px solid var(--ink);border-radius:24px;padding:clamp(20px,2.6vw,28px);box-shadow:var(--shadow);display:flex;gap:16px;align-items:flex-start;min-width:0}
+.analogy-tile{flex:0 0 auto;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-family:var(--font-serif);font-size:27px;font-weight:900;line-height:1;position:relative;box-shadow:3px 3px 0 rgba(22,36,31,.14)}
+.analogy:nth-child(4n+1) .analogy-tile{background:var(--butter);color:#6a4b08}
+.analogy:nth-child(4n+2) .analogy-tile{background:var(--mint);color:var(--teal-deep)}
+.analogy:nth-child(4n+3) .analogy-tile{background:var(--blush);color:var(--coral-deep)}
+.analogy:nth-child(4n+4) .analogy-tile{background:#d7e7ee;color:#1e4e60}
+.analogy-content{min-width:0;flex:1}
+.analogy-kicker{margin:1px 0 3px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--teal);line-height:1.6}
+.analogy h3{font-family:var(--font-serif);font-size:clamp(19px,2vw,23px);font-weight:900;line-height:1.4;margin:0 0 8px}
+.analogy p{margin:0 0 11px;font-size:14.5px;line-height:1.9;color:var(--ink-soft)}
+.analogy-map{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.analogy-map span{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:10px;line-height:1.5;color:var(--muted);background:rgba(22,36,31,.045);border:1px solid rgba(22,36,31,.08);border-radius:6px;padding:3px 7px}
+.analogy-map b{color:var(--teal-deep);font-weight:700}
+.analogies-foot{margin:22px 0 0;font-size:13.5px;line-height:1.85;color:var(--muted);text-align:center}
+
+/* ---------- 05 quiz ---------- */
+#quiz{padding-bottom:clamp(50px,6vw,82px)}
+.quiz-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:-10px 0 24px;padding:11px 16px;background:var(--cream);border:1.5px dashed rgba(22,36,31,.3);border-radius:12px}
+.quiz-note{font-size:12.5px;color:var(--muted);line-height:1.7}
+.quiz-count{font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--teal-deep);white-space:nowrap;line-height:1.6}
+.quiz-list{display:flex;flex-direction:column;gap:16px}
+.quiz-card{background:var(--white);border:1.5px solid var(--ink);border-radius:22px;padding:clamp(18px,2.5vw,26px);box-shadow:var(--shadow);min-width:0}
+.quiz-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.quiz-no{display:inline-grid;place-items:center;min-width:34px;height:28px;padding:0 8px;border-radius:8px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:11.5px;font-weight:800;letter-spacing:.03em;line-height:1;flex-shrink:0}
+.quiz-topic{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.07em;color:var(--muted);line-height:1.6}
+.quiz-card[data-answered] .quiz-no{background:var(--teal)}
+.quiz-q{margin:0 0 14px;font-size:clamp(16px,1.55vw,18.5px);font-weight:700;line-height:1.7;color:var(--ink);text-wrap:pretty}
+.quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.option{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;background:var(--cream);border:1.5px solid rgba(22,36,31,.22);border-radius:13px;padding:11px 13px;transition:background .18s,border-color .18s,transform .18s,box-shadow .18s;min-height:48px;font-size:14.5px;line-height:1.65;color:var(--ink-soft);font-family:var(--font-body)}
+.option:hover:not(:disabled){background:var(--white);border-color:var(--teal);transform:translateY(-1px);box-shadow:3px 3px 0 rgba(22,36,31,.1)}
+.option:disabled{cursor:default}
+.opt-key{flex-shrink:0;display:inline-grid;place-items:center;width:25px;height:25px;border-radius:8px;background:rgba(22,36,31,.07);font-family:var(--font-mono);font-size:11px;font-weight:800;color:var(--ink);margin-top:1px;line-height:1;transition:background .18s,color .18s}
+.opt-text{min-width:0;overflow-wrap:anywhere}
+.option code{font-size:.84em}
+.option.is-correct{background:var(--mint);border-color:var(--teal);color:var(--ink);box-shadow:inset 0 0 0 1px var(--teal)}
+.option.is-correct .opt-key{background:var(--teal);color:var(--cream)}
+.option.is-wrong{background:#fff0ea;border-color:var(--coral);color:var(--ink);box-shadow:inset 0 0 0 1px var(--coral)}
+.option.is-wrong .opt-key{background:var(--coral);color:#fff8f0}
+.option:disabled:not(.is-correct):not(.is-wrong){opacity:.52}
+.quiz-feedback{margin-top:13px;padding:13px 15px;border-radius:12px;border:1.5px solid rgba(22,36,31,.16);background:var(--mint-light);font-size:13.5px;line-height:1.85;color:var(--ink-soft)}
+.quiz-feedback.is-wrong{background:#fff3ed;border-color:rgba(166,59,38,.28)}
+.quiz-feedback p{margin:0 0 5px}
+.quiz-feedback p:last-child{margin-bottom:0}
+.fb-head{display:flex;align-items:center;gap:8px;margin-bottom:5px;color:var(--teal-deep)}
+.quiz-feedback.is-wrong .fb-head{color:var(--coral-deep)}
+.fb-head strong{font-size:14px;font-weight:800}
+.fb-icon{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:var(--teal);color:var(--cream);font-size:12px;font-weight:800;line-height:1;flex-shrink:0}
+.quiz-feedback.is-wrong .fb-icon{background:var(--coral)}
+.quiz-feedback strong{color:var(--ink);font-weight:700}
+.fb-more{padding-top:7px;border-top:1px dashed rgba(22,36,31,.18)}
+.quiz-result{display:flex;flex-wrap:wrap;align-items:center;gap:16px 22px;margin-top:20px;background:var(--ink);color:var(--cream);border-radius:22px;padding:20px 24px;box-shadow:6px 7px 0 rgba(22,36,31,.18)}
+.quiz-score{display:flex;align-items:baseline;gap:4px;font-family:var(--font-mono);flex-shrink:0}
+.quiz-score strong{font-family:var(--font-serif);font-size:48px;font-weight:900;color:var(--yellow);line-height:1}
+.quiz-score span{font-size:17px;color:rgba(255,250,240,.55);font-weight:700}
+.quiz-result-main{flex:1;min-width:220px}
+.quiz-result h3{font-family:var(--font-serif);font-size:clamp(18px,2vw,22px);font-weight:900;margin:0 0 4px;line-height:1.4;color:var(--cream)}
+.quiz-result p{margin:0;font-size:13px;line-height:1.8;color:rgba(255,250,240,.72)}
+.quiz-reset{flex-shrink:0;font-size:13px;font-weight:700;background:transparent;color:var(--cream);border:1.5px solid rgba(255,250,240,.4);border-radius:11px;padding:9px 15px;transition:background .2s,border-color .2s,color .2s;line-height:1.5}
+.quiz-reset:hover{background:var(--cream);color:var(--ink);border-color:var(--cream)}
+
+/* ---------- footer ---------- */
+.site-footer{background:var(--teal-deep);color:rgba(255,250,240,.78);padding:30px 0 34px;position:relative;overflow:hidden}
+.site-footer::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,250,240,.06) 1px,transparent 1.4px);background-size:22px 22px;pointer-events:none}
+.footer-inner{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px 30px}
+.footer-brand{display:flex;flex-direction:column;gap:4px;max-width:720px}
+.footer-brand strong{font-family:var(--font-serif);font-size:16.5px;font-weight:900;letter-spacing:.03em;color:var(--cream)}
+.footer-brand span{font-size:12px;line-height:1.8;color:rgba(255,250,240,.55)}
+.footer-meta{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.footer-meta > span{font-family:var(--font-mono);font-size:9px;letter-spacing:.12em;color:rgba(255,250,240,.36);white-space:nowrap}
+.footer-top{font-size:12.5px;font-weight:700;color:var(--yellow);text-decoration:none;border-bottom:1px dashed rgba(242,195,77,.5);padding-bottom:1px;line-height:1.6}
+.footer-top:hover{color:var(--cream);border-color:var(--cream)}
+
+/* ---------- responsive ---------- */
+@media (max-width:1080px){
+  .header-tag{display:none}
+  .nav-link{padding:8px 9px;font-size:13px}
+  .brand-text small{display:none}
+}
+@media (max-width:960px){
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:26px}
+  .hero-copy{max-width:700px}
+  .hero-receipt{padding:8px 6px 12px}
+  .receipt{width:min(100%,400px)}
+  .hero-deco--dot{left:auto;right:10%;top:3%}
+  .sim-head{grid-template-columns:minmax(0,1fr);align-items:start}
+  .sim-head-right{justify-self:start;flex-direction:row;flex-wrap:wrap;align-items:center}
+  .sim-grid{grid-template-columns:minmax(0,1fr)}
+  .kit-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  .kit{padding:20px 20px 17px}
+  .proof-grid{grid-template-columns:minmax(0,1fr)}
+  .analogy-grid{grid-template-columns:minmax(0,1fr)}
+  .quiz-options{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:860px){
+  .chapter-nav{display:none}
+  .nav-shell{justify-content:space-between}
+  .rule-card{grid-template-columns:minmax(0,1fr);gap:14px}
+  .rule-case{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 10px}
+  .rule-index{flex-basis:100%}
+}
+@media (max-width:720px){
+  body{font-size:16px}
+  .section{padding:52px 0}
+  .code-body{padding:13px}
+  .code-tabs{padding:10px 10px 0}
+  .code-tab{min-width:136px;padding:9px 13px 10px}
+  .sim-shell{border-radius:24px;box-shadow:7px 8px 0 rgba(22,36,31,.86)}
+  .mnemonic{padding:18px 19px;border-radius:18px}
+  .extension{grid-template-columns:minmax(0,1fr);gap:8px;padding:14px 16px}
+  .extension-tag{justify-self:start;margin-top:0}
+  .quiz-result{padding:18px}
+  .quiz-reset{margin-left:auto}
+  .footer-meta{align-items:flex-start}
+  .modal-open{overflow:hidden}
+}
+@media (max-width:560px){
+  .wrap{width:min(var(--wrap),calc(100% - 28px))}
+  :root{--header-h:62px}
+  .nav-shell{padding:9px 14px;gap:10px;min-height:62px}
+  .brand{gap:9px}
+  .brand-mark{width:38px;height:38px;border-radius:12px;box-shadow:2px 2px 0 var(--yellow)}
+  .brand-mark strong{font-size:15px}
+  .brand-mark span{font-size:8.5px;top:5px;left:7px}
+  .brand-text strong{font-size:15px}
+  .hero{padding-top:26px}
+  .hero-kicker{font-size:10.5px;padding:6px 11px;margin-bottom:18px}
+  .hero-title{margin-bottom:18px}
+  .hero-lead{font-size:17px}
+  .hero-desc{font-size:15px;margin-bottom:22px}
+  .btn{padding:12px 17px;font-size:14.5px;border-radius:12px}
+  .receipt-paper{padding:28px 20px 24px}
+  .receipt-name strong{font-size:15.5px}
+  .receipt-value{font-size:10px;padding:3px 6px;gap:4px}
+  .receipt-head{font-size:8.5px}
+  .base-top{right:-4px;top:-14px;font-size:9.5px;padding:5px 8px}
+  .section-title{font-size:clamp(25px,7vw,34px)}
+  .editor-head{padding:8px 10px;gap:6px 8px}
+  .editor-desc{width:100%;order:5;padding-left:0}
+  .editor-scroll{display:none}
+  .code-pre{font-size:11.5px;max-height:58vh}
+  .code-line .ln{flex-basis:30px;width:30px;padding-right:9px;font-size:10px}
+  .code-pre code{padding:0 6px}
+  .sim-panel{padding:15px 13px;border-radius:18px}
+  .supply{grid-template-columns:auto minmax(0,1fr);gap:9px}
+  .supply-pill{grid-column:2;justify-self:start;margin-top:2px}
+  .supply-icon{width:26px;height:26px;border-radius:8px}
+  .call-code{font-size:10px}
+  .term-out{font-size:10.5px;padding:10px 11px}
+  .quiz-card{padding:16px 14px}
+  .option{padding:10px 11px;font-size:14px}
+  .analogy{padding:18px 16px;gap:12px;border-radius:20px}
+  .analogy-tile{width:44px;height:44px;border-radius:13px;font-size:22px}
+  .analogy h3{font-size:19px}
+  .footer-inner{gap:12px}
+  .footer-meta > span{white-space:normal}
+}
+@media (max-width:380px){
+  .receipt-name strong{font-size:14.5px}
+  .receipt-stamp{font-size:13px;padding:3px 7px}
+  .btn{width:100%}
+  .hero-actions{gap:10px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+}
+</style>
+</head>
+<body id="top">
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="scroll-progress" aria-hidden="true"><span id="progressBar"></span></div>
+<header class="site-header">
+  <div class="nav-shell">
+    <a class="brand" href="#top" aria-label="第 26 讲 构造函数调用规则，返回顶部">
+      <span class="brand-mark" aria-hidden="true"><span>C++</span><strong>26</strong></span>
+      <span class="brand-text"><small>互动课件 · 对象特性</small><strong>构造函数调用规则</strong></span>
+    </a>
+    <nav class="chapter-nav" aria-label="本课导航">
+      <a class="nav-link" href="index.html">全部目录</a>
+      
+      <a class="nav-link" href="#rules"><span class="nav-num">01</span>补货规则</a>
+      <a class="nav-link" href="#simulator"><span class="nav-num">02</span>补货模拟器</a>
+      <a class="nav-link" href="#code"><span class="nav-num">03</span>代码现场</a>
+      <a class="nav-link" href="#analogies"><span class="nav-num">04</span>生活类比</a>
+      <a class="nav-link" href="#quiz"><span class="nav-num">05</span>小测验</a>
+    </nav>
+    <span class="header-tag">C++ 入门 · 第 26 课</span>
+  </div>
+</header>
+<main id="main">
+<noscript>
+  <div class="wrap" style="padding-top:18px">
+    <p style="margin:0;padding:12px 16px;border:1.5px dashed #a63b26;background:#fff3ed;border-radius:12px;font-size:14px;line-height:1.8;color:#7a2c1b">这一页的补货模拟器、代码高亮和小测验需要启用 JavaScript 才能使用；文字内容与示例代码不受影响。</p>
+  </div>
+</noscript>
+
+<!-- ============ HERO ============ -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="hero-kicker"><b>C++ 入门 · 第 26 讲</b><span class="kicker-slash" aria-hidden="true">/</span><span>类和对象 · 对象特性</span></p>
+      <h1 class="hero-title" id="hero-title">
+        <span class="title-lesson">第 26 讲 · 构造函数调用规则</span>
+        <span class="title-row">你写的每一行，</span>
+        <span class="title-row"><span class="mark">编译器</span>都记着。</span>
+      </h1>
+      <p class="hero-lead">你写了有参构造，为什么 <code>Person p;</code> 反而报错了？因为编译器会补货，也会撤货。这一课，我们把它的补货清单摊开来看。</p>
+      <p class="hero-desc">写出一个类，编译器默认会替你补上三个函数：默认构造、析构、拷贝构造。但其中两个构造函数，会因为你的写法被撤回。会看清单，比死记规则更稳。</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#simulator">打开补货模拟器 <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href="#rules">先看三句口诀 <span class="arrow" aria-hidden="true">↓</span></a>
+      </div>
+      <ul class="hero-meta" aria-label="本课信息">
+        <li>约 12 分钟</li>
+        <li>4 组代码验证</li>
+        <li>8 种写法组合</li>
+        <li>5 道小测验</li>
+      </ul>
+    </div>
+    <div class="hero-receipt">
+      <span class="hero-deco hero-deco--ring" aria-hidden="true"></span>
+      <span class="hero-deco hero-deco--dot" aria-hidden="true"></span>
+      <div class="receipt" role="img" aria-label="编译器自动补货单：什么构造都不写时，默认无参构造由编译器补，空实现；有参构造不补；拷贝构造由编译器补，做值拷贝。你写了 0 个构造函数，编译器先替你备齐这些。">
+        <span class="receipt-tape" aria-hidden="true"></span>
+        <span class="base-top">自动补货 · 字第 026 号</span>
+        <div class="receipt-paper">
+          <div class="receipt-head"><strong>编译器的小卖部</strong><span>NO. 026</span></div>
+          <div class="receipt-title">自动补货单</div>
+          <p class="receipt-sub">PERSON · CONSTRUCTOR KIT</p>
+          <div class="receipt-rule" aria-hidden="true"></div>
+          <div class="receipt-cols"><span>品名</span><span>当前状态</span></div>
+          <div class="receipt-row">
+            <span class="receipt-name"><strong>默认无参构造</strong><small>Person()</small></span>
+            <span class="receipt-value receipt-value--in">补 · 空实现</span>
+          </div>
+          <div class="receipt-row">
+            <span class="receipt-name"><strong>有参构造</strong><small>Person(int age)</small></span>
+            <span class="receipt-value receipt-value--out">不补</span>
+          </div>
+          <div class="receipt-row">
+            <span class="receipt-name"><strong>拷贝构造</strong><small>Person(const Person &amp;p)</small></span>
+            <span class="receipt-value receipt-value--in">补 · 值拷贝</span>
+          </div>
+          <div class="receipt-rule" aria-hidden="true"></div>
+          <p class="receipt-note">你写了 <b>0</b> 个构造函数，编译器先替你备齐这些。</p>
+          <div class="receipt-barcode" aria-hidden="true"><span class="barcode"></span><span>26-CPP-CTOR-RULE</span></div>
+          <div class="receipt-foot">
+            <span class="receipt-foot-note">凭此小票 · 开始学 C++</span>
+            <span class="receipt-stamp">合格<small>COMPILER CHECKED</small></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 01 RULES ============ -->
+<section class="section" id="rules" aria-labelledby="rules-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">01 / 开场先盘点 · 编译器默认给什么</p>
+      <h2 class="section-title" id="rules-title">开工先领<span class="hl">三件套</span>，再看谁会被<span class="hl hl-warm">撤回</span>。</h2>
+      <p class="section-lede">只要写出一个 <code>class</code>，哪怕花括号里一行代码都没有，编译器也<strong>至少</strong>替你补上三个函数。先认清它们各自是谁、干不干活。</p>
+    </div>
+
+    <div class="kit-grid">
+      <article class="kit">
+        <div class="kit-top"><span class="kit-no">KIT · 01</span><span class="kit-tag">函数体为空</span></div>
+        <h3>默认构造函数</h3>
+        <p class="kit-sig">Person()</p>
+        <p>创建对象时如果不传参数，调用的就是它。当你一个构造函数都没写时，编译器会把它补上。</p>
+        <p class="kit-foot">编译器补的版本：<b>空实现</b>，什么也不做。</p>
+      </article>
+      <article class="kit">
+        <div class="kit-top"><span class="kit-no">KIT · 02</span><span class="kit-tag">对象谢幕时自动上岗</span></div>
+        <h3>析构函数</h3>
+        <p class="kit-sig">~Person()</p>
+        <p>对象销毁前自动调用，负责收尾。它没有参数，也不能重载，一个类只有这一份；本课例子里我们给它写了打印，只为看见它何时发生。</p>
+        <p class="kit-foot">编译器补的版本：<b>空实现</b>；<b>始终提供</b>，不参与“撤回”。</p>
+      </article>
+      <article class="kit">
+        <div class="kit-top"><span class="kit-no">KIT · 03</span><span class="kit-tag kit-tag--warm">真的会干活</span></div>
+        <h3>拷贝构造函数</h3>
+        <p class="kit-sig">Person(const Person &amp;p)</p>
+        <p>用已有对象来创建新对象时调用。它把成员逐个做等号赋值——相当于 <code>m_Age = p.m_Age;</code>，类里有什么属性就抄什么。</p>
+        <p class="kit-foot kit-foot--warm">编译器补的版本：<b>值拷贝</b>；不会打印，但会抄写。</p>
+      </article>
+    </div>
+
+    <div class="rules-intro">
+      真正要记的，是这三条<em>补货规则</em>
+      <span class="subhead-note">只约束“构造函数”；析构函数永远都在。</span>
+    </div>
+    <p class="rules-lede">规则的关键，是你<strong>写了什么</strong>。下面每一格，都可以一键装进模拟器里亲眼验证。</p>
+
+    <div class="rule-list">
+      <article class="rule-card rule-card--feature">
+        <div class="rule-case">
+          <p class="rule-index">规则 01</p>
+          <h3 class="rule-name">什么都不写</h3>
+          <p class="rule-example">class Person {};</p>
+        </div>
+        <div class="rule-body">
+          <p class="rule-headline">默认无参 + 拷贝构造，全部由编译器包办</p>
+          <ul class="rule-chips" aria-label="编译器补货结果">
+            <li class="chip chip--in">✓ 默认无参构造 · 补（空实现）</li>
+            <li class="chip chip--in">✓ 拷贝构造 · 补（值拷贝）</li>
+            <li class="chip chip--out">✗ 有参构造 · 不补</li>
+          </ul>
+          <p class="rule-note">这时 <code>Person p;</code> 和 <code>Person p2(p);</code> 都能通过；想写 <code>Person p(28);</code> 就不行——有参构造得你自己写。</p>
+          <a class="rule-try js-try" href="#simulator" data-try="none" data-try-call="default">去模拟器验证这一格 <span class="arrow" aria-hidden="true">↗</span></a>
+        </div>
+      </article>
+
+      <article class="rule-card">
+        <div class="rule-case">
+          <p class="rule-index">规则 02</p>
+          <h3 class="rule-name">只写了有参构造</h3>
+          <p class="rule-example">Person(int age) { ... }</p>
+        </div>
+        <div class="rule-body">
+          <p class="rule-headline">有参来了，无参退场；拷贝构造仍在</p>
+          <ul class="rule-chips" aria-label="编译器补货结果">
+            <li class="chip chip--out">✗ 默认无参构造 · 已撤回</li>
+            <li class="chip chip--in">✓ 拷贝构造 · 补（值拷贝）</li>
+            <li class="chip chip--you">✎ 有参构造 · 你写的</li>
+          </ul>
+          <p class="rule-note"><code>Person p;</code> 立刻报错（VS 提示：没有合适的默认构造函数可用）；但 <code>Person p(28);</code> 照常可用，<code>Person p2(p);</code> 也能走编译器补的拷贝构造。</p>
+          <a class="rule-try js-try" href="#simulator" data-try="param" data-try-call="default">去模拟器验证这一格 <span class="arrow" aria-hidden="true">↗</span></a>
+        </div>
+      </article>
+
+      <article class="rule-card">
+        <div class="rule-case">
+          <p class="rule-index">规则 03</p>
+          <h3 class="rule-name">只写了拷贝构造</h3>
+          <p class="rule-example">Person(const Person &amp;p) { ... }</p>
+        </div>
+        <div class="rule-body">
+          <p class="rule-headline">拷贝一出，编译器一个构造函数也不再补</p>
+          <ul class="rule-chips" aria-label="编译器补货结果">
+            <li class="chip chip--out">✗ 默认无参构造 · 不补</li>
+            <li class="chip chip--out">✗ 有参构造 · 不补</li>
+            <li class="chip chip--you">✎ 拷贝构造 · 你写的</li>
+          </ul>
+          <p class="rule-note"><code>Person p;</code> 报错，<code>Person p(28);</code> 也报错——连第一个对象都造不出来，拷贝构造也就无处施展。别担心，析构函数不受影响，照常由编译器提供。</p>
+          <a class="rule-try js-try" href="#simulator" data-try="copy" data-try-call="default">去模拟器验证这一格 <span class="arrow" aria-hidden="true">↗</span></a>
+        </div>
+      </article>
+    </div>
+
+    <div class="mnemonic">
+      <span class="mnemonic-label">口诀 · 记这一句</span>
+      <p class="mnemonic-text">有参挤掉无参，拷贝全权接管。</p>
+      <p class="mnemonic-sub">顺序别记反：先看你写了什么，再决定编译器还补不补。两句话都不涉及析构——它一直由编译器备着空实现。</p>
+    </div>
+
+    <div class="extension">
+      <span class="extension-tag">延伸一格</span>
+      <p><strong>那……只写默认无参构造呢？</strong> 老师在课上没有单独演这一格。按同一条规则推：编译器仍会补拷贝构造，但不会补有参构造。想亲眼确认，去模拟器只勾「默认无参构造」，看补货单立刻变成：<strong>默认无参 = 你写的，拷贝 = 编译器补，有参 = 不提供</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 SIMULATOR ============ -->
+<section class="section simulator" id="simulator" aria-labelledby="sim-title">
+  <div class="wrap">
+    <div class="sim-shell">
+      <div class="sim-head">
+        <div>
+          <p class="eyebrow sim-eyebrow">02 / 核心互动 · 编译器供给模拟器</p>
+          <h2 class="sim-title" id="sim-title">欢迎光临，<span class="mark">编译器的小卖部</span>。</h2>
+          <p class="sim-lede">你写下的每个构造函数，都是一次“自报家门”。勾选你写了哪些，看货架上<strong>补了什么、撤了什么</strong>；最后挑一种写法，试试编译器收不收。</p>
+        </div>
+        <div class="sim-head-right">
+          <span class="sim-badge"><span class="dot" aria-hidden="true"></span>实时推演 · 不联网</span>
+          <span class="sim-badge">析构函数 <b>始终提供</b> · 空实现</span>
+        </div>
+      </div>
+
+      <div class="sim-grid">
+        <section class="sim-panel" aria-labelledby="write-title">
+          <div class="panel-kicker"><span class="step-no" aria-hidden="true">1</span>第 1 步 · 我的写法</div>
+          <h3 class="panel-title" id="write-title">我写了哪些构造函数？</h3>
+          <p class="panel-desc">勾选你真正写进类里的那些。没勾的，才是编译器要考虑补不补的。</p>
+          <div class="supplier-list" role="group" aria-labelledby="write-title">
+            <label class="supplier" for="w-def">
+              <input type="checkbox" id="w-def" data-key="def">
+              <span class="supplier-box" aria-hidden="true"></span>
+              <span class="supplier-text"><strong>默认无参构造</strong><code>Person() { }</code></span>
+            </label>
+            <label class="supplier" for="w-param">
+              <input type="checkbox" id="w-param" data-key="param">
+              <span class="supplier-box" aria-hidden="true"></span>
+              <span class="supplier-text"><strong>有参构造</strong><code>Person(int age) { m_Age = age; }</code></span>
+            </label>
+            <label class="supplier" for="w-copy">
+              <input type="checkbox" id="w-copy" data-key="copy">
+              <span class="supplier-box" aria-hidden="true"></span>
+              <span class="supplier-text"><strong>拷贝构造</strong><code>Person(const Person &amp;p) { m_Age = p.m_Age; }</code></span>
+            </label>
+          </div>
+          <div class="preset-row" role="group" aria-label="快捷预设">
+            <span class="preset-label">快捷预设</span>
+            <button type="button" class="preset" data-preset="none">什么都不写</button>
+            <button type="button" class="preset" data-preset="param">只写有参</button>
+            <button type="button" class="preset" data-preset="copy">只写拷贝</button>
+            <button type="button" class="preset" data-preset="all">三种都写</button>
+          </div>
+          <p class="sim-tip">小提示：试试点一下「什么都不写」按钮——只改勾选，补货单和下方的编译结果会一起变化。</p>
+        </section>
+
+        <section class="sim-panel sim-panel--supply" aria-labelledby="supply-title">
+          <div class="panel-kicker"><span class="step-no" aria-hidden="true">2</span>第 2 步 · 编译器补货</div>
+          <div class="supply-head">
+            <h3 class="panel-title" id="supply-title">编译器的小推车，推来了什么？</h3>
+            <span class="compiler-badge" id="compilerCount">补 2 项</span>
+          </div>
+          <p class="panel-desc">三种构造各看一行：是「你写的」，是「编译器补的」，还是「不提供」。</p>
+          <ul class="supply-list" aria-label="编译器提供清单">
+            <li class="supply" id="row-def" data-supply="compiler">
+              <span class="supply-icon" aria-hidden="true">补</span>
+              <div class="supply-main">
+                <div class="supply-name">默认无参构造 <code>Person()</code></div>
+                <p class="supply-note">空实现：函数体里一行代码都没有。</p>
+              </div>
+              <span class="supply-pill">编译器补</span>
+            </li>
+            <li class="supply" id="row-param" data-supply="none">
+              <span class="supply-icon" aria-hidden="true">无</span>
+              <div class="supply-main">
+                <div class="supply-name">有参构造 <code>Person(int age)</code></div>
+                <p class="supply-note">编译器不会替你猜参数；有参构造从不自动补。</p>
+              </div>
+              <span class="supply-pill">不提供</span>
+            </li>
+            <li class="supply" id="row-copy" data-supply="compiler">
+              <span class="supply-icon" aria-hidden="true">补</span>
+              <div class="supply-main">
+                <div class="supply-name">拷贝构造 <code>Person(const Person &amp;p)</code></div>
+                <p class="supply-note">逐属性值拷贝：悄悄执行 <code>m_Age = p.m_Age;</code>。</p>
+              </div>
+              <span class="supply-pill">编译器补</span>
+            </li>
+          </ul>
+          <p class="supply-summary" id="supplySummary" aria-live="polite">你还没写任何构造函数：编译器把<strong>默认无参</strong>和<strong>拷贝构造</strong>都补上了，<strong>有参构造</strong>不补。</p>
+          <p class="supply-foot">析构函数不在“其他构造函数”里：无论怎么勾，它都由编译器补一份空实现。</p>
+
+          <div class="call-zone">
+            <div class="panel-kicker"><span class="step-no" aria-hidden="true">3</span>第 3 步 · 试一种调用</div>
+            <h4 class="panel-title" id="call-title">挑一种写法，看它能不能过。</h4>
+            <div class="call-list" role="group" aria-labelledby="call-title">
+              <button type="button" class="call-btn is-active" data-call="default" aria-pressed="true">
+                <span class="call-radio" aria-hidden="true"></span>
+                <span class="call-name">默认无参调用</span>
+                <code class="call-code">Person p;</code>
+              </button>
+              <button type="button" class="call-btn" data-call="param" aria-pressed="false">
+                <span class="call-radio" aria-hidden="true"></span>
+                <span class="call-name">有参调用</span>
+                <code class="call-code">Person p(28);</code>
+              </button>
+              <button type="button" class="call-btn" data-call="copy" aria-pressed="false">
+                <span class="call-radio" aria-hidden="true"></span>
+                <span class="call-name">拷贝构造调用</span>
+                <code class="call-code">Person p2(p);</code>
+              </button>
+            </div>
+            <div class="call-result" id="callResult" data-result="pass" role="status" aria-live="polite">
+              <p class="result-reason">正在读取补货单……</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 CODE LAB ============ -->
+<section class="section" id="code" aria-labelledby="code-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">03 / 代码现场 · 四步验证</p>
+      <h2 class="section-title" id="code-title">跟着老师<span class="hl">四步</span>，把规则跑一遍。</h2>
+      <p class="section-lede">下面四段代码都来自本课的例子——只修正转写错字、整理缩进。点标签切换实验：左边看代码，右边看运行结果或报错。每一格都能一键装进上面的模拟器。</p>
+    </div>
+
+    <div class="code-shell">
+      <div class="code-tabs" role="tablist" aria-label="四组验证实验">
+        <button type="button" class="code-tab" id="tab-1" role="tab" aria-selected="true" aria-controls="panel-1" tabindex="0"><small>实验 01</small><strong>三种构造都写</strong></button>
+        <button type="button" class="code-tab" id="tab-2" role="tab" aria-selected="false" aria-controls="panel-2" tabindex="-1"><small>实验 02</small><strong>注释掉拷贝构造</strong></button>
+        <button type="button" class="code-tab" id="tab-3" role="tab" aria-selected="false" aria-controls="panel-3" tabindex="-1"><small>实验 03</small><strong>只留有参构造</strong></button>
+        <button type="button" class="code-tab" id="tab-4" role="tab" aria-selected="false" aria-controls="panel-4" tabindex="-1"><small>实验 04</small><strong>只留拷贝构造</strong></button>
+      </div>
+      <div class="code-body">
+        <p class="code-hint"><b>怎么看：</b>左边是 <code>person.cpp</code>，右边是对应的运行结果或编译器报错。代码里被注释掉的构造函数，正是这一步要观察的“变量”。</p>
+
+        <!-- panel 1 -->
+        <article class="code-panel" id="panel-1" role="tabpanel" aria-labelledby="tab-1">
+          <h3 class="sr-only">实验 01：三种构造都写</h3>
+          <div class="proof-grid">
+            <div class="editor">
+              <div class="editor-head">
+                <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="editor-file">person.cpp</span>
+                <span class="editor-desc">实验 01 · 三种构造 + 析构都自己写</span>
+                <span class="editor-scroll">↕ 可滚动</span>
+              </div>
+<pre class="code-pre" tabindex="0" aria-label="实验 01 代码：Person 类写了默认构造、析构、有参构造和拷贝构造；test01 用 Person p2(p) 做拷贝"><code>#include &lt;iostream&gt;
+using namespace std;
+
+class Person {
+public:
+    // 无参（默认）构造函数
+    Person() {
+        cout &lt;&lt; "Person的默认构造函数调用" &lt;&lt; endl;
+    }
+
+    // 析构函数
+    ~Person() {
+        cout &lt;&lt; "Person的析构函数调用" &lt;&lt; endl;
+    }
+
+    // 有参构造函数
+    Person(int age) {
+        m_Age = age;
+        cout &lt;&lt; "Person的有参构造函数调用" &lt;&lt; endl;
+    }
+
+    // 拷贝构造函数
+    Person(const Person &amp;p) {
+        m_Age = p.m_Age;
+        cout &lt;&lt; "Person的拷贝构造函数调用" &lt;&lt; endl;
+    }
+
+    int m_Age;
+};
+
+void test01() {
+    Person p;
+    p.m_Age = 18;
+
+    Person p2(p);
+    cout &lt;&lt; "P2的年龄为：" &lt;&lt; p2.m_Age &lt;&lt; endl;
+}
+
+int main() {
+    test01();
+    return 0;
+}
+</code></pre>
+            </div>
+            <div class="proof">
+              <div class="proof-card">
+                <div class="proof-head"><span class="proof-badge">✓ 编译通过</span><h4>运行结果 · test01() 里做了两次构造</h4></div>
+                <div class="proof-body">
+                  <div class="result-terminal">
+                    <div class="term-bar"><i></i><i></i><i></i><span>terminal · ./person</span></div>
+<pre class="term-out"><span class="out-ctor">Person的默认构造函数调用</span>
+<span class="out-copy">Person的拷贝构造函数调用</span>
+<span class="out-age">P2的年龄为：18</span>
+<span class="out-dtor">Person的析构函数调用</span>
+<span class="out-dtor">Person的析构函数调用</span></pre>
+                  </div>
+                  <p><strong>第 1 行</strong>来自 <code>Person p;</code>；<strong>第 2 行</strong>来自 <code>Person p2(p);</code>——拷贝构造把 <code>m_Age = p.m_Age;</code> 抄了过去，所以第 3 行打印出 18。</p>
+                  <p>函数结束时，后创建的先销毁：p2、p 依次调用析构，于是最后是两行“析构”。</p>
+                  <p class="proof-key"><b>这一格的关键：</b>拷贝构造真的完成了值拷贝；它打印的那行话，是我们自己写进函数体的。</p>
+                </div>
+              </div>
+              <button type="button" class="try-link js-try" data-try="all" data-try-call="default">把「三种都写」装进模拟器 <span class="arrow" aria-hidden="true">↑</span></button>
+            </div>
+          </div>
+        </article>
+
+        <!-- panel 2 -->
+        <article class="code-panel" id="panel-2" role="tabpanel" aria-labelledby="tab-2" hidden>
+          <h3 class="sr-only">实验 02：注释掉拷贝构造</h3>
+          <div class="proof-grid">
+            <div class="editor">
+              <div class="editor-head">
+                <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="editor-file">person.cpp</span>
+                <span class="editor-desc">实验 02 · 只把拷贝构造注释掉</span>
+                <span class="editor-scroll">↕ 可滚动</span>
+              </div>
+<pre class="code-pre" tabindex="0" aria-label="实验 02 代码：在实验 01 的基础上把拷贝构造函数注释掉，其余不动"><code>#include &lt;iostream&gt;
+using namespace std;
+
+class Person {
+public:
+    // 无参（默认）构造函数
+    Person() {
+        cout &lt;&lt; "Person的默认构造函数调用" &lt;&lt; endl;
+    }
+
+    // 析构函数
+    ~Person() {
+        cout &lt;&lt; "Person的析构函数调用" &lt;&lt; endl;
+    }
+
+    // 有参构造函数
+    Person(int age) {
+        m_Age = age;
+        cout &lt;&lt; "Person的有参构造函数调用" &lt;&lt; endl;
+    }
+
+    // 拷贝构造函数
+    /* Person(const Person &amp;p) {
+        m_Age = p.m_Age;
+        cout &lt;&lt; "Person的拷贝构造函数调用" &lt;&lt; endl;
+    } */
+
+    int m_Age;
+};
+
+void test01() {
+    Person p;
+    p.m_Age = 18;
+
+    Person p2(p);
+    cout &lt;&lt; "P2的年龄为：" &lt;&lt; p2.m_Age &lt;&lt; endl;
+}
+
+int main() {
+    test01();
+    return 0;
+}
+</code></pre>
+            </div>
+            <div class="proof">
+              <div class="proof-card">
+                <div class="proof-head"><span class="proof-badge">✓ 编译通过</span><h4>运行结果 · 少了一行，但拷贝没少</h4></div>
+                <div class="proof-body">
+                  <div class="result-terminal">
+                    <div class="term-bar"><i></i><i></i><i></i><span>terminal · ./person</span></div>
+<pre class="term-out"><span class="out-ctor">Person的默认构造函数调用</span>
+<span class="out-age">P2的年龄为：18</span>
+<span class="out-dtor">Person的析构函数调用</span>
+<span class="out-dtor">Person的析构函数调用</span></pre>
+                  </div>
+                  <p>和实验 01 比，只少了一行“Person的拷贝构造函数调用”。可 <code>P2的年龄为：18</code> 照旧——拷贝确实发生了。</p>
+                  <p>因为你把拷贝构造函数注释掉了，编译器就补了一份隐藏的：逐个属性做等号赋值，相当于 <code>p2.m_Age = p.m_Age;</code>。编译器补的版本，当然不会执行你注释掉的打印语句。</p>
+                  <p class="proof-key"><b>这一格的关键：</b>没打印 ≠ 没拷贝。编译器补的拷贝构造不声不响，但它是真的在干活。</p>
+                </div>
+              </div>
+              <button type="button" class="try-link js-try" data-try="defparam" data-try-call="default">把「只写默认 + 有参」装进模拟器 <span class="arrow" aria-hidden="true">↑</span></button>
+            </div>
+          </div>
+        </article>
+
+        <!-- panel 3 -->
+        <article class="code-panel" id="panel-3" role="tabpanel" aria-labelledby="tab-3" hidden>
+          <h3 class="sr-only">实验 03：只留有参构造</h3>
+          <div class="proof-grid">
+            <div class="editor">
+              <div class="editor-head">
+                <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="editor-file">person.cpp</span>
+                <span class="editor-desc">实验 03 · 默认与拷贝注释掉，只留有参构造</span>
+                <span class="editor-scroll">↕ 可滚动</span>
+              </div>
+<pre class="code-pre" tabindex="0" aria-label="实验 03 代码：只保留有参构造函数；test01 用 Person p(28) 创建对象，再用 Person p2(p) 做拷贝，运行正常"><code>#include &lt;iostream&gt;
+using namespace std;
+
+class Person {
+public:
+    // 无参（默认）构造函数：注释掉
+    /* Person() {
+        cout &lt;&lt; "Person的默认构造函数调用" &lt;&lt; endl;
+    } */
+
+    // 析构函数
+    ~Person() {
+        cout &lt;&lt; "Person的析构函数调用" &lt;&lt; endl;
+    }
+
+    // 有参构造函数：只留这一个
+    Person(int age) {
+        m_Age = age;
+        cout &lt;&lt; "Person的有参构造函数调用" &lt;&lt; endl;
+    }
+
+    // 拷贝构造函数：注释掉
+    /* Person(const Person &amp;p) {
+        m_Age = p.m_Age;
+        cout &lt;&lt; "Person的拷贝构造函数调用" &lt;&lt; endl;
+    } */
+
+    int m_Age;
+};
+
+void test01() {
+    // 如果写 Person p; 会报错：没有合适的默认构造函数可用
+    // 必须改成有参调用：
+    Person p(28);
+
+    Person p2(p);
+    cout &lt;&lt; "P2的年龄为：" &lt;&lt; p2.m_Age &lt;&lt; endl;
+}
+
+int main() {
+    test01();
+    return 0;
+}
+</code></pre>
+            </div>
+            <div class="proof">
+              <div class="proof-card proof-card--fail">
+                <div class="proof-head"><span class="proof-badge">✗ 编译失败</span><h4>半路插曲：如果写 <code>Person p;</code> 会怎样</h4></div>
+                <div class="proof-body">
+                  <div class="result-terminal">
+                    <div class="term-bar"><i></i><i></i><i></i><span>编译输出 · g++ 原文</span></div>
+                    <pre class="term-out"><span class="term-error">error: no matching function for call to 'Person::Person()'</span></pre>
+                    <p class="term-cn">中文意思：Person 没有合适的默认构造函数可用。</p>
+                  </div>
+                  <p>默认构造函数被你注释掉了，编译器也不再补——<code>Person p;</code> 找不到无参版本，直接报错。改成 <code>Person p(28);</code> 才能继续。</p>
+                </div>
+              </div>
+              <div class="proof-card">
+                <div class="proof-head"><span class="proof-badge">✓ 编译通过</span><h4>改成 <code>Person p(28);</code> 之后</h4></div>
+                <div class="proof-body">
+                  <div class="result-terminal">
+                    <div class="term-bar"><i></i><i></i><i></i><span>terminal · ./person</span></div>
+<pre class="term-out"><span class="out-ctor">Person的有参构造函数调用</span>
+<span class="out-age">P2的年龄为：28</span>
+<span class="out-dtor">Person的析构函数调用</span>
+<span class="out-dtor">Person的析构函数调用</span></pre>
+                  </div>
+                  <p><code>Person p(28);</code> 走你保留的有参构造；<code>Person p2(p);</code> 同样通过：你只写了有参构造，拷贝构造仍由编译器补——所以这次没有“拷贝构造函数调用”的打印，但 28 已经抄给了 p2。</p>
+                  <p class="proof-key"><b>这一格的关键：</b>有参构造挤掉了默认无参；只要没写拷贝构造，编译器就还补拷贝构造。</p>
+                </div>
+              </div>
+              <button type="button" class="try-link js-try" data-try="param" data-try-call="param">把「只写有参」装进模拟器 <span class="arrow" aria-hidden="true">↑</span></button>
+            </div>
+          </div>
+        </article>
+
+        <!-- panel 4 -->
+        <article class="code-panel" id="panel-4" role="tabpanel" aria-labelledby="tab-4" hidden>
+          <h3 class="sr-only">实验 04：只留拷贝构造</h3>
+          <div class="proof-grid">
+            <div class="editor">
+              <div class="editor-head">
+                <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="editor-file">person.cpp</span>
+                <span class="editor-desc">实验 04 · 默认与有参注释掉，只留拷贝构造</span>
+                <span class="editor-scroll">↕ 可滚动</span>
+              </div>
+<pre class="code-pre" tabindex="0" aria-label="实验 04 代码：只保留拷贝构造函数；test01 中写 Person p; 与 Person p2(28); 都会编译失败"><code>#include &lt;iostream&gt;
+using namespace std;
+
+class Person {
+public:
+    // 无参（默认）构造函数：注释掉
+    /* Person() {
+        cout &lt;&lt; "Person的默认构造函数调用" &lt;&lt; endl;
+    } */
+
+    // 析构函数
+    ~Person() {
+        cout &lt;&lt; "Person的析构函数调用" &lt;&lt; endl;
+    }
+
+    // 有参构造函数：注释掉
+    /* Person(int age) {
+        m_Age = age;
+        cout &lt;&lt; "Person的有参构造函数调用" &lt;&lt; endl;
+    } */
+
+    // 拷贝构造函数：只留这一个
+    Person(const Person &amp;p) {
+        m_Age = p.m_Age;
+        cout &lt;&lt; "Person的拷贝构造函数调用" &lt;&lt; endl;
+    }
+
+    int m_Age;
+};
+
+void test01() {
+    Person p;       // 报错：没有默认构造函数可用
+    Person p2(28);  // 报错：没有构造函数能接受一个 int
+
+    cout &lt;&lt; "P2的年龄为：" &lt;&lt; p2.m_Age &lt;&lt; endl;
+}
+
+int main() {
+    test01();
+    return 0;
+}
+</code></pre>
+            </div>
+            <div class="proof">
+              <div class="proof-card proof-card--fail">
+                <div class="proof-head"><span class="proof-badge">✗ 编译失败</span><h4>两种调用，都过不了编译</h4></div>
+                <div class="proof-body">
+                  <div class="result-terminal">
+                    <div class="term-bar"><i></i><i></i><i></i><span>编译输出 · g++ 原文</span></div>
+                    <pre class="term-out"><span class="term-error">error: no matching function for call to 'Person::Person()'
+error: cannot convert 'int' to 'const Person&amp;'</span></pre>
+                    <p class="term-cn">中文意思：Person 没有合适的默认构造函数可用；也没有能接受一个 int 的构造函数。</p>
+                  </div>
+                  <p><code>Person p;</code> 找不到默认无参构造；<code>Person p2(28);</code> 也匹配不上——编译器一个构造函数都没补，唯一存在的是你写的拷贝构造。</p>
+                  <p>析构函数仍然存在（它不是构造函数，不受规则影响）。但只有拷贝构造时，你连第一个 <code>Person</code> 对象都造不出来，拷贝也就无从谈起。</p>
+                  <p class="proof-key"><b>这一格的关键：</b>写了拷贝构造，编译器不再补其他构造函数；析构函数照旧。</p>
+                </div>
+              </div>
+              <button type="button" class="try-link js-try" data-try="copy" data-try-call="copy">把「只写拷贝」装进模拟器 <span class="arrow" aria-hidden="true">↑</span></button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+    <p class="code-footnote"><b>代码说明：</b>样例只修正了转写错字、统一了缩进，逻辑与课上一致；右侧 4 组运行结果与报错原文均由 g++ 实测。不同编译器的报错措辞会略有差异，Visual Studio 里会提示“Person 没有合适的默认构造函数可用”，意思相同。</p>
+  </div>
+</section>
+<!-- ============ 04 ANALOGIES ============ -->
+<section class="section analogies" id="analogies" aria-labelledby="analogies-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">04 / 换个说法 · 把规则讲成人话</p>
+      <h2 class="section-title" id="analogies-title">四个生活比喻，<span class="hl hl-teal">一次打通</span>。</h2>
+      <p class="section-lede">如果规则还是有点绕，就先记住下面四个画面。每一个画面，都对应着这课的一个知识点。</p>
+    </div>
+
+    <div class="analogy-grid">
+      <article class="analogy">
+        <div class="analogy-tile" aria-hidden="true">餐</div>
+        <div class="analogy-content">
+          <p class="analogy-kicker">类比 01 · 自动配餐窗口</p>
+          <h3>你不点，它才默认配餐</h3>
+          <p>把编译器想成食堂的默认窗口：你不开口，它就给你配<strong>白饭</strong>和<strong>例汤</strong>。你自带一份加菜，窗口会把白饭撤了——你摆明要按自己的要求来；但例汤照给。要是你连例汤都自带，窗口觉得这桌你全包了，其他的一概不配。</p>
+          <div class="analogy-map" aria-label="类比对应关系">
+            <span><b>白饭</b> 默认无参构造</span>
+            <span><b>例汤</b> 拷贝构造</span>
+            <span><b>加菜</b> 有参构造</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="analogy">
+        <div class="analogy-tile" aria-hidden="true">印</div>
+        <div class="analogy-content">
+          <p class="analogy-kicker">类比 02 · 复印件</p>
+          <h3>复印件不是原件，但内容一样</h3>
+          <p>拷贝构造像复印证件：内容一模一样，却是两份独立的东西。编译器补的拷贝构造，就是悄悄把 <code>m_Age = 18</code> 抄到新对象身上。你注释掉打印后它不吭声，但年龄早就抄过去了——<strong>没打印，不等于没干活</strong>。</p>
+          <div class="analogy-map" aria-label="类比对应关系">
+            <span><b>原件</b> p</span>
+            <span><b>复印件</b> p2</span>
+            <span><b>逐项抄写</b> 值拷贝</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="analogy">
+        <div class="analogy-tile" aria-hidden="true">选</div>
+        <div class="analogy-content">
+          <p class="analogy-kicker">类比 03 · 自动售货机</p>
+          <h3>它不会替你选口味</h3>
+          <p>有参构造为什么从不自动补？因为它不知道 <code>age</code> 该填 28 还是 3。你只写有参构造，等于告诉编译器：“想造对象，请把年龄带来。”所以不给年龄的 <code>Person p;</code>，它当然不接单。</p>
+          <div class="analogy-map" aria-label="类比对应关系">
+            <span><b>选口味</b> 传入参数</span>
+            <span><b>不替你选</b> 编译器不补有参构造</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="analogy">
+        <div class="analogy-tile" aria-hidden="true">灯</div>
+        <div class="analogy-content">
+          <p class="analogy-kicker">类比 04 · 最后走的人关灯</p>
+          <h3>对象谢幕时，析构自动上岗</h3>
+          <p>对象离开作用域（比如函数执行完），析构函数会被自动调用，像最后走的同学顺手关灯。编译器补的版本是<strong>空实现</strong>；本课例子里我们手写了打印，只是为了看见它什么时候发生。</p>
+          <div class="analogy-map" aria-label="类比对应关系">
+            <span><b>放学</b> 离开作用域</span>
+            <span><b>关灯</b> 自动调用析构</span>
+            <span><b>空实现</b> 编译器补的那份</span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <p class="analogies-foot">四个画面合起来，就是一句话：<strong>你写了的，按你的来；你没写的，编译器才决定补不补。</strong></p>
+  </div>
+</section>
+
+<!-- ============ 05 QUIZ ============ -->
+<section class="section" id="quiz" aria-labelledby="quiz-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">05 / 最后自测 · 5 道选择题</p>
+      <h2 class="section-title" id="quiz-title">别急着翻答案，<span class="hl">先选一个</span>。</h2>
+      <p class="section-lede">每道题都是刚才讲过的规则换了个问法。选对或选错都会立刻给出解析——选错的那一项，也会告诉你错在哪。</p>
+    </div>
+
+    <div class="quiz-toolbar">
+      <span class="quiz-note">共 5 题 · 单选 · 选完即看解析</span>
+      <span class="quiz-count" id="quizProgress" aria-live="polite">已答 0 / 5</span>
+    </div>
+
+    <div class="quiz-list" id="quizList">
+      <article class="quiz-card" data-quiz="0" data-answer="1">
+        <div class="quiz-head"><span class="quiz-no" aria-hidden="true">Q1</span><span class="quiz-topic">默认补货</span></div>
+        <h3 class="quiz-q" id="q1-title"><code>Person</code> 类里一个构造函数都不写，编译器会替你提供哪些构造函数？</h3>
+        <div class="quiz-options" role="group" aria-labelledby="q1-title">
+          <button type="button" class="option" data-opt="0"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">只有默认无参构造</span></button>
+          <button type="button" class="option" data-opt="1"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">默认无参构造和拷贝构造</span></button>
+          <button type="button" class="option" data-opt="2"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">默认无参构造、拷贝构造和有参构造</span></button>
+          <button type="button" class="option" data-opt="3"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">一个都不提供，必须自己写</span></button>
+        </div>
+        <div class="quiz-feedback" role="status" hidden></div>
+      </article>
+
+      <article class="quiz-card" data-quiz="1" data-answer="1">
+        <div class="quiz-head"><span class="quiz-no" aria-hidden="true">Q2</span><span class="quiz-topic">一条一条撤回</span></div>
+        <h3 class="quiz-q" id="q2-title">类里只写了有参构造 <code>Person(int age)</code>，下面哪种说法正确？</h3>
+        <div class="quiz-options" role="group" aria-labelledby="q2-title">
+          <button type="button" class="option" data-opt="0"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">编译器仍会补默认无参构造，所以 <code>Person p;</code> 能通过</span></button>
+          <button type="button" class="option" data-opt="1"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text"><code>Person p;</code> 会报错；但 <code>Person p(28);</code> 和 <code>Person p2(p);</code> 都仍可用</span></button>
+          <button type="button" class="option" data-opt="2"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">拷贝构造也不提供了，两种写法都报错</span></button>
+          <button type="button" class="option" data-opt="3"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text"><code>Person p;</code> 能通过，编译器会自动把年龄设成 0</span></button>
+        </div>
+        <div class="quiz-feedback" role="status" hidden></div>
+      </article>
+
+      <article class="quiz-card" data-quiz="2" data-answer="2">
+        <div class="quiz-head"><span class="quiz-no" aria-hidden="true">Q3</span><span class="quiz-topic">只剩下拷贝构造</span></div>
+        <h3 class="quiz-q" id="q3-title">类里只写了拷贝构造 <code>Person(const Person &amp;p)</code>，下列哪个调用能通过编译？</h3>
+        <div class="quiz-options" role="group" aria-labelledby="q3-title">
+          <button type="button" class="option" data-opt="0"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text"><code>Person p;</code></span></button>
+          <button type="button" class="option" data-opt="1"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text"><code>Person p(28);</code></span></button>
+          <button type="button" class="option" data-opt="2"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text"><code>Person p2(p);</code>（假设 p 已经存在）</span></button>
+          <button type="button" class="option" data-opt="3"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">都不能通过，因为编译器连析构函数也不补了</span></button>
+        </div>
+        <div class="quiz-feedback" role="status" hidden></div>
+      </article>
+
+      <article class="quiz-card" data-quiz="3" data-answer="0">
+        <div class="quiz-head"><span class="quiz-no" aria-hidden="true">Q4</span><span class="quiz-topic">跑一遍 test01</span></div>
+        <h3 class="quiz-q" id="q4-title">把 <code>test01</code> 里用到的那个拷贝构造函数<strong>注释掉</strong>后再运行，输出会变成什么？</h3>
+        <div class="quiz-options" role="group" aria-labelledby="q4-title">
+          <button type="button" class="option" data-opt="0"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">少了「拷贝构造函数调用」那行，但 <code>P2的年龄为：18</code> 照常打印</span></button>
+          <button type="button" class="option" data-opt="1"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text"><code>P2的年龄为：18</code> 变成乱码，因为对象没被构造</span></button>
+          <button type="button" class="option" data-opt="2"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text"><code>P2的年龄为：0</code>，因为编译器补的拷贝构造是空实现</span></button>
+          <button type="button" class="option" data-opt="3"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">编译失败，因为拷贝构造被注释掉后编译器也不再提供</span></button>
+        </div>
+        <div class="quiz-feedback" role="status" hidden></div>
+      </article>
+
+      <article class="quiz-card" data-quiz="4" data-answer="1">
+        <div class="quiz-head"><span class="quiz-no" aria-hidden="true">Q5</span><span class="quiz-topic">为什么是这样</span></div>
+        <h3 class="quiz-q" id="q5-title">编译器为什么不顺便替你补一个有参构造函数？</h3>
+        <div class="quiz-options" role="group" aria-labelledby="q5-title">
+          <button type="button" class="option" data-opt="0"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">有参构造语法太复杂，编译器实现不了</span></button>
+          <button type="button" class="option" data-opt="1"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">编译器不知道参数该填什么值——比如 <code>age</code> 到底是 28 还是 3</span></button>
+          <button type="button" class="option" data-opt="2"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">为了省内存，有参构造只在运行时生成</span></button>
+          <button type="button" class="option" data-opt="3"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">有参构造和析构函数冲突，不能自动生成</span></button>
+        </div>
+        <div class="quiz-feedback" role="status" hidden></div>
+      </article>
+    </div>
+
+    <div class="quiz-result" id="quizResult" hidden aria-live="polite">
+      <div class="quiz-score" aria-label="答对题数"><strong id="quizScore">0</strong><span>/ 5</span></div>
+      <div class="quiz-result-main">
+        <h3 id="quizResultTitle">答完啦，来看看这次的结果。</h3>
+        <p id="quizResultText">五道题都选了之后，这里会给出你的得分与下一步建议。</p>
+      </div>
+      <button type="button" class="quiz-reset" id="quizReset">再测一次 <span aria-hidden="true">↻</span></button>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <strong>C++ 入门互动课 · 第 26 讲</strong>
+      <span>构造函数调用规则｜据课程转写稿整理，示例代码已修正转写错字并经 g++ 实测。仅供个人学习整理使用。</span>
+    </div>
+    <div class="footer-meta">
+      <span>SINGLE FILE · NO DEPENDENCY · OFFLINE</span>
+      <a class="footer-top" href="#top">回到开头 ↑</a>
+    </div>
+  </div>
+</footer>
+<script>
+(function () {
+  'use strict';
+
+  var raf = window.requestAnimationFrame ? window.requestAnimationFrame.bind(window) : function (fn) { return window.setTimeout(fn, 16); };
+  function toArray(list) { return Array.prototype.slice.call(list); }
+  function byId(id) { return document.getElementById(id); }
+
+  /* ============================================================
+     01 · 阅读进度条 + 章节导航高亮
+     ============================================================ */
+  var progressBar = byId('progressBar');
+  var navLinks = toArray(document.querySelectorAll('.nav-link'));
+  var navSections = navLinks.map(function (link) {
+    return document.querySelector(link.getAttribute('href'));
+  }).filter(Boolean);
+  var readingTick = false;
+
+  function updateReading() {
+    readingTick = false;
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - window.innerHeight;
+    var y = window.pageYOffset || doc.scrollTop || 0;
+    var ratio = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+    if (progressBar) progressBar.style.width = (ratio * 100).toFixed(2) + '%';
+    var currentId = '';
+    navSections.forEach(function (section) {
+      if (section.getBoundingClientRect().top <= 150) currentId = section.id;
+    });
+    navLinks.forEach(function (link) {
+      var on = link.getAttribute('href') === '#' + currentId;
+      link.classList.toggle('is-current', on);
+      if (on) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  function requestReading() {
+    if (!readingTick) {
+      readingTick = true;
+      raf(updateReading);
+    }
+  }
+  window.addEventListener('scroll', requestReading, { passive: true });
+  window.addEventListener('resize', requestReading);
+  updateReading();
+
+  /* ============================================================
+     02 · 代码区：逐行 + 词法着色（自绘 span，不依赖任何库）
+     ============================================================ */
+  var KEYWORDS = /^(class|struct|public|private|protected|using|namespace|return|void|int|char|bool|double|float|long|short|const|static|virtual|new|delete|this|true|false|nullptr|if|else|for|while|do|switch|case|default|break|continue)$/;
+  var VAR_NAMES = /^(age|p|p2|cout|endl)$/;
+
+  function escHtml(text) {
+    return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function syntaxLine(line) {
+    var out = '';
+    var i = 0;
+    var n = line.length;
+    while (i < n) {
+      var ch = line.charAt(i);
+
+      if (/\s/.test(ch)) { out += ch; i += 1; continue; }
+
+      // 行注释
+      if (line.substr(i, 2) === '//') {
+        out += '<span class="tok-com">' + escHtml(line.slice(i)) + '</span>';
+        break;
+      }
+      // 单行块注释 /* ... */
+      if (line.substr(i, 2) === '/*') {
+        var closeAt = line.indexOf('*/', i + 2);
+        var stopAt = closeAt === -1 ? n : closeAt + 2;
+        out += '<span class="tok-com">' + escHtml(line.slice(i, stopAt)) + '</span>';
+        i = stopAt;
+        continue;
+      }
+      // 预处理指令：#include <iostream>
+      if (ch === '#' && line.slice(0, i).trim() === '') {
+        out += '<span class="tok-pp">' + escHtml(line.slice(i)) + '</span>';
+        break;
+      }
+      // 字符串字面量
+      if (ch === '"') {
+        var j = i + 1;
+        while (j < n) {
+          if (line.charAt(j) === '\\') { j += 2; continue; }
+          if (line.charAt(j) === '"') { j += 1; break; }
+          j += 1;
+        }
+        out += '<span class="tok-str">' + escHtml(line.slice(i, j)) + '</span>';
+        i = j;
+        continue;
+      }
+      // 字符字面量
+      if (ch === "'") {
+        var k = i + 1;
+        while (k < n) {
+          if (line.charAt(k) === '\\') { k += 2; continue; }
+          if (line.charAt(k) === "'") { k += 1; break; }
+          k += 1;
+        }
+        out += '<span class="tok-str">' + escHtml(line.slice(i, k)) + '</span>';
+        i = k;
+        continue;
+      }
+      // 数字
+      if (ch >= '0' && ch <= '9') {
+        var numMatch = /^[0-9]+(?:\.[0-9]+)?/.exec(line.slice(i));
+        out += '<span class="tok-num">' + numMatch[0] + '</span>';
+        i += numMatch[0].length;
+        continue;
+      }
+      // 标识符 / 关键字 / 类型 / 函数名
+      if (/[A-Za-z_]/.test(ch)) {
+        var ident = /^[A-Za-z_][A-Za-z0-9_]*/.exec(line.slice(i))[0];
+        var after = line.slice(i + ident.length);
+        var nextNonSpace = after.replace(/^\s+/, '').charAt(0);
+        var cls = 'tok-ident';
+        if (KEYWORDS.test(ident)) cls = 'tok-kw';
+        else if (ident === 'Person') cls = 'tok-type';
+        else if (/^m_[A-Za-z]/.test(ident) || VAR_NAMES.test(ident)) cls = 'tok-var';
+        else if (nextNonSpace === '(') cls = 'tok-fn';
+        out += '<span class="' + cls + '">' + escHtml(ident) + '</span>';
+        i += ident.length;
+        continue;
+      }
+      // 运算符（含双字符）
+      var opMatch = /^(?:<<|>>|<=|>=|==|!=|&&|\|\||::|\+\+|--|[=+\-*\/%<>!&|^~?:])/.exec(line.slice(i));
+      if (opMatch) {
+        out += '<span class="tok-op">' + escHtml(opMatch[0]) + '</span>';
+        i += opMatch[0].length;
+        continue;
+      }
+      // 标点
+      if ('{}()[];,.:'.indexOf(ch) !== -1) {
+        out += '<span class="tok-punct">' + ch + '</span>';
+        i += 1;
+        continue;
+      }
+      // 其他字符原样输出
+      out += escHtml(ch);
+      i += 1;
+    }
+    return out;
+  }
+
+  function highlightBlocks() {
+    toArray(document.querySelectorAll('.code-pre')).forEach(function (pre) {
+      var code = pre.querySelector('code');
+      if (!code) return;
+      var raw = code.textContent.replace(/\r\n/g, '\n').replace(/\n+$/, '');
+      var lines = raw.split('\n');
+      code.innerHTML = lines.map(function (line, index) {
+        return '<span class="code-line"><span class="ln" aria-hidden="true">' + (index + 1) + '</span><span class="lc">' + (syntaxLine(line) || ' ') + '</span></span>';
+      }).join('');
+      pre.classList.add('is-highlighted');
+    });
+  }
+  highlightBlocks();
+
+  /* ============================================================
+     03 · 代码实验标签页（支持方向键 / Home / End）
+     ============================================================ */
+  var codeTabs = toArray(document.querySelectorAll('.code-tab'));
+  var codePanels = toArray(document.querySelectorAll('.code-panel'));
+
+  function selectPanel(index, moveFocus) {
+    codeTabs.forEach(function (tab, i) {
+      var on = i === index;
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      tab.tabIndex = on ? 0 : -1;
+      if (on && moveFocus) tab.focus();
+    });
+    codePanels.forEach(function (panel, i) {
+      panel.hidden = i !== index;
+    });
+  }
+  codeTabs.forEach(function (tab, i) {
+    tab.addEventListener('click', function () { selectPanel(i, false); });
+    tab.addEventListener('keydown', function (ev) {
+      var next = null;
+      if (ev.key === 'ArrowRight') next = (i + 1) % codeTabs.length;
+      else if (ev.key === 'ArrowLeft') next = (i - 1 + codeTabs.length) % codeTabs.length;
+      else if (ev.key === 'Home') next = 0;
+      else if (ev.key === 'End') next = codeTabs.length - 1;
+      if (next !== null) {
+        ev.preventDefault();
+        selectPanel(next, true);
+      }
+    });
+  });
+
+  /* ============================================================
+     04 · 编译器供给模拟器
+     ============================================================ */
+  var OTHER_CTOR_NAMES = ['def', 'param', 'copy'];
+  var SUPPLY_NOTES = {
+    def: {
+      compiler: '空实现：函数体里一行代码都没有。',
+      user: '你写的版本：函数体里是什么就执行什么；本课例子里会打印一行话。',
+      none: '编译器不补：有参构造占了位，默认无参就退场了。'
+    },
+    param: {
+      user: '有参构造：把传入的 age 交给 m_Age，本课例子里还会打印一行话。',
+      none: '编译器不会替你猜参数；有参构造从不自动补。'
+    },
+    copy: {
+      compiler: '逐属性值拷贝：悄悄执行 <code>m_Age = p.m_Age;</code>，不会打印。',
+      user: '你写的值拷贝：<code>m_Age = p.m_Age;</code>，并按你的函数体执行其他语句。',
+      none: '不提供。'
+    }
+  };
+  var SUPPLY_PILLS = {
+    compiler: { icon: '补', pill: '编译器补' },
+    user: { icon: '写', pill: '你写的' },
+    none: { icon: '无', pill: '不提供' }
+  };
+  var PRESETS = {
+    none: { def: false, param: false, copy: false },
+    param: { def: false, param: true, copy: false },
+    copy: { def: false, param: false, copy: true },
+    all: { def: true, param: true, copy: true }
+  };
+  var TRY_STATES = {
+    none: { def: false, param: false, copy: false },
+    param: { def: false, param: true, copy: false },
+    copy: { def: false, param: false, copy: true },
+    all: { def: true, param: true, copy: true },
+    defparam: { def: true, param: true, copy: false }
+  };
+
+  var user = { def: false, param: false, copy: false };
+  var currentCall = 'default';
+  var checkboxes = toArray(document.querySelectorAll('.supplier input[type="checkbox"]'));
+  var presetButtons = toArray(document.querySelectorAll('.preset'));
+  var callButtons = toArray(document.querySelectorAll('.call-btn'));
+  var callResult = byId('callResult');
+  var supplySummary = byId('supplySummary');
+  var compilerCount = byId('compilerCount');
+  var tryLinks = toArray(document.querySelectorAll('.js-try'));
+
+  function getSupply() {
+    return {
+      def: user.def ? 'user' : ((user.param || user.copy) ? 'none' : 'compiler'),
+      param: user.param ? 'user' : 'none',
+      copy: user.copy ? 'user' : 'compiler'
+    };
+  }
+
+  function applyStateToRows(supply, animate) {
+    OTHER_CTOR_NAMES.forEach(function (key) {
+      var row = byId('row-' + key);
+      if (!row) return;
+      var state = supply[key];
+      var view = SUPPLY_PILLS[state];
+      var changed = row.dataset.supply !== state;
+      row.dataset.supply = state;
+      row.querySelector('.supply-icon').textContent = view.icon;
+      row.querySelector('.supply-pill').textContent = view.pill;
+      row.querySelector('.supply-note').innerHTML = SUPPLY_NOTES[key][state];
+      if (changed && animate) {
+        row.classList.remove('is-pop');
+        void row.offsetWidth;
+        row.classList.add('is-pop');
+      }
+    });
+  }
+
+  function summaryHtml(supply) {
+    if (!user.def && !user.param && !user.copy) {
+      return '你还没写任何构造函数：编译器把<strong>默认无参</strong>和<strong>拷贝构造</strong>都补上了，<strong>有参构造</strong>不补。';
+    }
+    if (user.copy) {
+      if (user.def && user.param) {
+        return '三种构造都是你自己写的，编译器一项也不用补：<strong>拷贝构造</strong>让编译器不再提供其他构造函数。';
+      }
+      if (user.def) {
+        return '你写了<strong>默认无参构造</strong>和<strong>拷贝构造</strong>，编译器一项也不补；<strong>有参构造</strong>仍不提供。';
+      }
+      if (user.param) {
+        return '你写了<strong>有参构造</strong>和<strong>拷贝构造</strong>，编译器一项也不补；<strong>默认无参构造</strong>不提供。';
+      }
+      return '你只写了<strong>拷贝构造</strong>，编译器一项也不补：<strong>默认无参</strong>和<strong>有参构造</strong>都不提供——连第一个 Person 都造不出来。';
+    }
+    if (user.param) {
+      if (user.def) {
+        return '你写了<strong>默认无参构造</strong>和<strong>有参构造</strong>：编译器不再补任何无参或有参版本，但仍补<strong>拷贝构造</strong>。三种构造齐了。';
+      }
+      return '你写了<strong>有参构造</strong>，编译器把<strong>默认无参构造</strong>撤回了，但<strong>拷贝构造</strong>还补着。';
+    }
+    return '你写了<strong>默认无参构造</strong>，编译器不再补它，但仍补<strong>拷贝构造</strong>；<strong>有参构造</strong>不补。';
+  }
+
+  function syncSupplierLabels() {
+    checkboxes.forEach(function (cb) {
+      var label = cb.closest ? cb.closest('.supplier') : cb.parentNode;
+      if (label && label.classList) label.classList.toggle('is-checked', cb.checked);
+    });
+  }
+
+  function syncPresetButtons() {
+    presetButtons.forEach(function (btn) {
+      var preset = PRESETS[btn.dataset.preset];
+      if (!preset) return;
+      var on = preset.def === user.def && preset.param === user.param && preset.copy === user.copy;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function syncCallButtons() {
+    callButtons.forEach(function (btn) {
+      var on = btn.dataset.call === currentCall;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function quietTerminal(text) {
+    return '<span class="result-label">运行时会看到</span><div class="result-terminal"><div class="term-bar"><i></i><i></i><i></i><span>终端 · 运行输出</span></div><pre class="term-out"><span class="term-quiet">' + text + '</span></pre></div>';
+  }
+  function errorTerminal(errors) {
+    var lines = errors.map(function (line) { return '<span class="term-error">' + line + '</span>'; }).join('\n');
+    return '<span class="result-label">编译器会说什么</span><div class="result-terminal"><div class="term-bar"><i></i><i></i><i></i><span>终端 · 编译输出</span></div><pre class="term-out">' + lines + '</pre></div>';
+  }
+  function resultHtml(pass, verdict, title, body, facts, footnote) {
+    var html = '<div class="result-top"><span class="result-verdict">' + verdict + '</span><span class="result-title">' + title + '</span></div><div class="result-body">' + body;
+    if (facts && facts.length) {
+      html += '<div class="result-facts">' + facts.map(function (fact) { return '<span>' + fact + '</span>'; }).join('') + '</div>';
+    }
+    if (footnote) html += '<p class="result-footnote">' + footnote + '</p>';
+    return html + '</div>';
+  }
+
+  function callOutcome(call, supply) {
+    if (call === 'default') {
+      if (supply.def === 'compiler') {
+        return {
+          pass: true,
+          html: resultHtml(true, '✓ 编译通过', '调用编译器补的默认无参构造',
+            quietTerminal('（没有输出：空实现，什么也不做）') +
+            '<p class="result-reason"><code>Person p;</code> 不传参数，正好匹配编译器补上的 <code>Person()</code>。它是空实现：对象能造出来，但函数体里没有代码，所以运行时什么都不打印。</p>',
+            ['写法：Person p;', '构造函数：编译器补的默认无参构造', '运行时行为：空实现，无输出'], '')
+        };
+      }
+      if (supply.def === 'user') {
+        return {
+          pass: true,
+          html: resultHtml(true, '✓ 编译通过', '调用你自己写的默认无参构造',
+            '<p class="result-reason"><code>Person p;</code> 不传参数，调用的正是你写的 <code>Person()</code>。运行时执行的是你的函数体——本课例子里，它会打印一行「Person的默认构造函数调用」。</p>',
+            ['写法：Person p;', '构造函数：你写的默认无参构造', '运行时行为：按你的函数体来'], '')
+        };
+      }
+      var need;
+      if (user.copy && user.param) {
+        need = '你写了有参构造和拷贝构造，编译器不再补任何构造函数：默认无参构造缺席，拷贝构造又需要已有对象当原件，<code>Person p;</code> 自然无解。';
+      } else if (user.copy) {
+        need = '你只写了拷贝构造，编译器没再补其他构造函数；拷贝构造要拿一个已有的 Person 当原件，造不出第一个对象。';
+      } else {
+        need = '你写了有参构造，编译器就把默认无参构造撤回了。现在没有能“不传参数”就调用的构造函数。';
+      }
+      var fix = user.param
+        ? '改法：把 <code>Person p;</code> 换成 <code>Person p(28);</code>，或者勾上「默认无参构造」。'
+        : '改法：勾上「默认无参构造」或「有参构造」，或者取消勾选「拷贝构造」让编译器重新补货。';
+      return {
+        pass: false,
+        html: resultHtml(false, '✗ 编译报错', 'Person p; 找不到可用的构造函数',
+          errorTerminal(["error: no matching function for call to 'Person::Person()'"]) +
+          '<p class="result-reason">' + need + ' 编译器的原话翻译成人话：<strong>Person 没有合适的默认构造函数可用</strong>。</p>',
+          ['写法：Person p;', '缺少：默认无参构造', '默认无参：不提供'], fix)
+      };
+    }
+
+    if (call === 'param') {
+      if (supply.param === 'user') {
+        return {
+          pass: true,
+          html: resultHtml(true, '✓ 编译通过', '调用你自己写的有参构造',
+            '<p class="result-reason"><code>Person p(28);</code> 把 28 当成实参，交给你的 <code>Person(int age)</code>：函数体里 <code>m_Age = age;</code> 把 28 存进 m_Age。本课例子里，它还会打印一行「Person的有参构造函数调用」。</p>',
+            ['写法：Person p(28);', '实参：28 → 形参 age', '构造函数：你写的有参构造'], '')
+        };
+      }
+      var why;
+      if (supply.copy === 'user' && supply.def === 'none') {
+        why = '编译器一个构造函数也没补，现有的只有你写的拷贝构造；它只接收同类型的 Person，接不住一个 int。';
+      } else if (supply.copy === 'user') {
+        why = '编译器没补有参构造；现有的构造函数里没有能接收一个 int 的版本。';
+      } else {
+        why = '编译器从不自动补有参构造；当前类里没有能接收一个 int 的构造函数。';
+      }
+      return {
+        pass: false,
+        html: resultHtml(false, '✗ 编译报错', 'Person p(28); 的参数没人接',
+          errorTerminal(["error: no matching function for call to 'Person::Person(int)'"]) +
+          '<p class="result-reason">' + why + ' 多传的 28 找不到对应的形参，编译器只能拒绝。</p>',
+          ['写法：Person p(28);', '缺少：有参构造 Person(int)', '有参构造：从不自动补'], '改法：勾上「有参构造」，再点这个调用试试。')
+      };
+    }
+
+    // call === 'copy'
+    if (supply.def === 'none' && supply.param === 'none') {
+      return {
+        pass: false,
+        html: resultHtml(false, '⚠ 先看前提', 'p 从哪来？',
+          '<p class="result-reason"><code>Person p2(p);</code> 需要一个已经存在的 <code>p</code> 当原件。可是默认无参和有参构造都不提供，你连第一个 <code>Person</code> 都造不出来——拷贝这一步也就无从开始。</p>',
+          ['写法：Person p2(p);', '前提：p 已存在', '当前：造不出 p'], '改法：勾上「默认无参构造」或「有参构造」，或者取消勾选「拷贝构造」让编译器重新补货。')
+      };
+    }
+    if (supply.copy === 'compiler') {
+      var tail = '';
+      if (supply.param === 'none') {
+        tail = ' 注意：这里的 p 要用 <code>Person p;</code> 造出来；如果只写了默认无参构造，p.m_Age 还没被赋值，抄过去的值不确定，但编译能通过。';
+      }
+      return {
+        pass: true,
+        html: resultHtml(true, '✓ 编译通过', '调用编译器补的拷贝构造',
+          quietTerminal('（没有输出：编译器补的拷贝构造不会打印）') +
+          '<p class="result-reason"><code>Person p2(p);</code> 调用的拷贝构造不是你写的，编译器补了一份：在后台逐个属性做等号赋值，<code>m_Age = p.m_Age;</code>，把 p 抄给 p2。不打印，但真的抄了。</p>',
+          ['写法：Person p2(p);', '拷贝来源：编译器补的值拷贝', '运行时：静默复制，无打印'], tail + ' 只要 p 已经存在，p2(p) 就成立。')
+      };
+    }
+    var sourceNote = '';
+    if (supply.param === 'user' && supply.def === 'none') {
+      sourceNote = ' 这里的 p 要先用 <code>Person p(28);</code> 造出来；直接写 <code>Person p;</code> 可不行。';
+    }
+    return {
+      pass: true,
+      html: resultHtml(true, '✓ 编译通过', '调用你自己写的拷贝构造',
+        '<p class="result-reason"><code>Person p2(p);</code> 调用你写的 <code>Person(const Person &amp;p)</code>：函数体里 <code>m_Age = p.m_Age;</code> 把年龄抄给 p2，并执行你在函数体里写的其他语句（本课例子里会打印一行「Person的拷贝构造函数调用」）。</p>',
+        ['写法：Person p2(p);', '拷贝来源：你写的拷贝构造', '值拷贝：m_Age = p.m_Age'], sourceNote || ' 只要 p 已经存在，p2(p) 就成立。')
+    };
+  }
+
+  function renderCall() {
+    if (!callResult) return;
+    var outcome = callOutcome(currentCall, getSupply());
+    callResult.dataset.result = outcome.pass ? 'pass' : 'fail';
+    callResult.innerHTML = outcome.html;
+    callResult.classList.remove('is-refresh');
+    void callResult.offsetWidth;
+    callResult.classList.add('is-refresh');
+  }
+
+  function renderSimulator(animate) {
+    var supply = getSupply();
+    applyStateToRows(supply, animate);
+    var provided = OTHER_CTOR_NAMES.filter(function (key) { return supply[key] === 'compiler'; }).length;
+    if (compilerCount) compilerCount.textContent = provided === 0 ? '一项也不补' : '补 ' + provided + ' 项';
+    if (supplySummary) supplySummary.innerHTML = summaryHtml(supply);
+    renderCall();
+    syncPresetButtons();
+  }
+
+  function setState(state, call, animate) {
+    user.def = !!state.def;
+    user.param = !!state.param;
+    user.copy = !!state.copy;
+    checkboxes.forEach(function (cb) {
+      cb.checked = !!user[cb.dataset.key];
+    });
+    syncSupplierLabels();
+    if (call) currentCall = call;
+    syncCallButtons();
+    renderSimulator(animate);
+  }
+
+  checkboxes.forEach(function (cb) {
+    cb.addEventListener('change', function () {
+      user[cb.dataset.key] = cb.checked;
+      syncSupplierLabels();
+      renderSimulator(true);
+    });
+  });
+
+  presetButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var preset = PRESETS[btn.dataset.preset];
+      if (preset) setState(preset, null, true);
+    });
+  });
+
+  callButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      currentCall = btn.dataset.call;
+      syncCallButtons();
+      renderCall();
+    });
+  });
+
+  tryLinks.forEach(function (link) {
+    link.addEventListener('click', function () {
+      var state = TRY_STATES[link.dataset.try];
+      if (!state) return;
+      setState(state, link.dataset.tryCall || 'default', true);
+      // 代码区里的按钮不会像锚点那样自动跳转，这里补一次平滑滚动，把人带回模拟器。
+      var sim = byId('simulator');
+      if (link.tagName === 'BUTTON' && sim && typeof sim.scrollIntoView === 'function') {
+        sim.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+
+  OTHER_CTOR_NAMES.forEach(function (key) {
+    var row = byId('row-' + key);
+    if (row) {
+      row.addEventListener('animationend', function () { row.classList.remove('is-pop'); });
+    }
+  });
+
+  // 初始化：小票与模拟器都从“什么都不写”开始
+  setState({ def: false, param: false, copy: false }, 'default', false);
+
+  /* ============================================================
+     05 · 小测验：选完即判，对错都讲原因
+     ============================================================ */
+  var quizCards = toArray(document.querySelectorAll('.quiz-card'));
+  var quizProgress = byId('quizProgress');
+  var quizResult = byId('quizResult');
+  var quizScore = byId('quizScore');
+  var quizResultTitle = byId('quizResultTitle');
+  var quizResultText = byId('quizResultText');
+  var quizReset = byId('quizReset');
+  var LETTERS = ['A', 'B', 'C', 'D'];
+  var quizAnswered = 0;
+  var quizCorrect = 0;
+
+  var QUIZ_FEEDBACK = [
+    {
+      right: '<strong>B 正确。</strong>一个构造函数都不写时，编译器默认提供三个函数：默认构造、析构、拷贝构造。其中构造函数是<strong>默认无参构造 + 拷贝构造</strong>：默认无参构造是空实现，拷贝构造会逐属性做值拷贝。',
+      more: '有参构造从来不在“默认大礼包”里：编译器不知道参数该填什么。',
+      wrong: {
+        0: '漏了拷贝构造：编译器补的默认三件套里，除了默认构造和析构，还有拷贝构造。',
+        2: '多算了有参构造：编译器不会替你猜参数，有参构造必须自己写。',
+        3: '说反了：一个构造函数都不写时，编译器会补上默认无参构造、拷贝构造（以及析构函数）。'
+      }
+    },
+    {
+      right: '<strong>B 正确。</strong>只要用户写了有参构造，编译器就不再补默认无参构造，但拷贝构造仍然提供；所以 <code>Person p;</code> 报错，<code>Person p(28);</code> 和随后的 <code>Person p2(p);</code> 都能通过。',
+      more: '这就是“有参挤掉无参，拷贝照旧”。编译器补的拷贝构造会悄悄抄年龄，不会打印。',
+      wrong: {
+        0: '不对：用户写了有参构造之后，编译器就撤回默认无参构造，<code>Person p;</code> 会报 <code>no matching function for call to \'Person::Person()\'</code>。',
+        2: '不对：被撤回的只有默认无参构造；拷贝构造仍在，因为用户没有写拷贝构造。',
+        3: '不会：默认无参构造根本没有被提供，编译器也不会自动把年龄设成 0，<code>Person p;</code> 直接编译失败。'
+      }
+    },
+    {
+      right: '<strong>C 正确。</strong>只写拷贝构造时，编译器不再补任何其他构造函数：默认无参和有参都不提供。此时只有 <code>Person p2(p);</code> 这种“拿已有对象来拷贝”的调用形式匹配得上——前提是 p 已经存在。',
+      more: '析构函数不是构造函数，不受这条规则影响，仍由编译器提供空实现。',
+      wrong: {
+        0: '<code>Person p;</code> 要调用默认无参构造，但它没有被提供，编译会失败。',
+        1: '<code>Person p(28);</code> 要调用能接收 int 的有参构造，可你没有写它，编译器也不提供，编译会失败。',
+        3: '析构函数不受影响，仍由编译器提供空实现；错在这句话的后半句。'
+      }
+    },
+    {
+      right: '<strong>A 正确。</strong>把拷贝构造注释掉，相当于回到“用户没写拷贝构造”的状态，编译器会补一份逐属性值拷贝的版本：<code>p2.m_Age = p.m_Age;</code>。年龄 18 照样抄过去，只是少了你写的那行打印。',
+      more: '没打印 ≠ 没拷贝：编译器补的拷贝构造是值拷贝，不是空实现。',
+      wrong: {
+        1: '不会变成乱码：p2 仍被正常构造，编译器补的拷贝构造把 m_Age 抄了过去，所以照样打印 18。',
+        2: '不会变成 0：编译器补的拷贝构造是逐属性值拷贝（<code>m_Age = p.m_Age;</code>），不是空实现；18 会被抄过去。',
+        3: '不会编译失败：你把拷贝构造注释掉后，编译器就重新补一份拷贝构造，程序照常通过，只是少了那句打印。'
+      }
+    },
+    {
+      right: '<strong>B 正确。</strong>无参构造可以什么都不接收，编译器补一个空实现就好；有参构造需要调用者提供实参，编译器没有依据替你决定 <code>age</code> 填几，所以它从不自动提供有参构造。',
+      more: '有参构造是不是空实现、能不能自动补，这是两回事：编译器能补空实现，但没法替你编造参数值。',
+      wrong: {
+        0: '不是实现不了：有参构造的语法很普通，只是编译器没有依据替你决定实参值。',
+        2: '跟省内存无关，有参构造也不是运行时才生成；编译器从不自动提供有参构造。',
+        3: '有参构造与析构函数并不冲突：析构函数始终由编译器提供，有参构造不补的原因只是参数值无从确定。'
+      }
+    }
+  ];
+
+  function feedbackHtml(qIndex, chosen, isRight) {
+    var item = QUIZ_FEEDBACK[qIndex];
+    var answer = Number(quizCards[qIndex].dataset.answer);
+    if (isRight) {
+      return '<div class="fb-head"><span class="fb-icon" aria-hidden="true">✓</span><strong>答对了！</strong></div>' +
+        '<p>' + item.right + '</p>' +
+        '<p class="fb-more"><strong>再记一句：</strong>' + item.more + '</p>';
+    }
+    return '<div class="fb-head"><span class="fb-icon" aria-hidden="true">✗</span><strong>不对哦，正确选项是 ' + LETTERS[answer] + '。</strong></div>' +
+      '<p><strong>你选的 ' + LETTERS[chosen] + '：</strong>' + item.wrong[chosen] + '</p>' +
+      '<p>' + item.right + '</p>' +
+      '<p class="fb-more"><strong>再记一句：</strong>' + item.more + '</p>';
+  }
+
+  function checkQuizDone() {
+    if (quizAnswered < quizCards.length || !quizResult) return;
+    if (quizScore) quizScore.textContent = String(quizCorrect);
+    var title = '';
+    var text = '';
+    if (quizCorrect === quizCards.length) {
+      title = '满分通关：补货规则已经装进脑子了。';
+      text = '有参挤掉无参，拷贝全权接管；析构始终都在。试着合上页面，给同学讲一遍这三句话。';
+    } else if (quizCorrect >= 4) {
+      title = '只差一点点，你掌握得不错。';
+      text = '错的那道题，多半是某条规则记混了。回到「三句口诀」和「补货模拟器」再看一眼，第二次就能满分。';
+    } else if (quizCorrect >= 2) {
+      title = '基本有感觉了，再回炉一下。';
+      text = '建议用模拟器把「只写有参」和「只写拷贝」各点一遍，看补货清单怎么变；再回到这里的错题读一遍解析。';
+    } else {
+      title = '别灰心，规则只有三句话。';
+      text = '先记住：什么都不写 → 默认无参 + 拷贝构造；写有参 → 撤默认、留拷贝；写拷贝 → 其他都不补。看完模拟器再测一次。';
+    }
+    if (quizResultTitle) quizResultTitle.textContent = title;
+    if (quizResultText) quizResultText.textContent = text;
+    quizResult.hidden = false;
+  }
+
+  function answerQuestion(card, chosen) {
+    if (card.dataset.answered === 'true') return;
+    var qIndex = Number(card.dataset.quiz);
+    var answer = Number(card.dataset.answer);
+    var item = QUIZ_FEEDBACK[qIndex];
+    if (!item) return;
+    var isRight = chosen === answer;
+    var options = toArray(card.querySelectorAll('.option'));
+
+    card.dataset.answered = 'true';
+    options.forEach(function (btn) {
+      var i = Number(btn.dataset.opt);
+      btn.disabled = true;
+      btn.classList.remove('is-correct', 'is-wrong', 'is-chosen');
+      if (i === answer) btn.classList.add('is-correct');
+      if (i === chosen && !isRight) btn.classList.add('is-wrong');
+      if (i === chosen) btn.classList.add('is-chosen');
+      if (!isRight && i === chosen) btn.setAttribute('aria-label', '你的选择（错误）');
+    });
+
+    var box = card.querySelector('.quiz-feedback');
+    if (box) {
+      box.hidden = false;
+      box.classList.toggle('is-wrong', !isRight);
+      box.innerHTML = feedbackHtml(qIndex, chosen, isRight);
+    }
+    quizAnswered += 1;
+    if (isRight) quizCorrect += 1;
+    if (quizProgress) quizProgress.textContent = '已答 ' + quizAnswered + ' / ' + quizCards.length;
+    checkQuizDone();
+  }
+
+  quizCards.forEach(function (card) {
+    toArray(card.querySelectorAll('.option')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        answerQuestion(card, Number(btn.dataset.opt));
+      });
+    });
+  });
+
+  if (quizReset) {
+    quizReset.addEventListener('click', function () {
+      quizAnswered = 0;
+      quizCorrect = 0;
+      quizCards.forEach(function (card) {
+        delete card.dataset.answered;
+        toArray(card.querySelectorAll('.option')).forEach(function (btn) {
+          btn.disabled = false;
+          btn.classList.remove('is-correct', 'is-wrong', 'is-chosen');
+          btn.removeAttribute('aria-label');
+        });
+        var box = card.querySelector('.quiz-feedback');
+        if (box) {
+          box.hidden = true;
+          box.innerHTML = '';
+          box.classList.remove('is-wrong');
+        }
+      });
+      if (quizProgress) quizProgress.textContent = '已答 0 / ' + quizCards.length;
+      if (quizResult) quizResult.hidden = true;
+      if (quizScore) quizScore.textContent = '0';
+      var firstOption = quizCards[0] ? quizCards[0].querySelector('.option') : null;
+      if (firstOption && firstOption.focus) firstOption.focus();
+    });
+  }
+})();
+</script>
+</body>
+</html>

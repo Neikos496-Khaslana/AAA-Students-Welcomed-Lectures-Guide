@@ -1,0 +1,2866 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f1ecde">
+<meta name="description" content="C++ 第 46 课「继承方式」零基础互动课件：三道继承门，给权限换块牌。亲手把父类成员送过 public / protected / private 继承门，看权限怎么降级、private 成员怎么被藏进编译器黑屋。">
+<title>三道继承门，给权限换块牌｜C++ 第 46 课 · 继承方式</title>
+<script>
+  /* 提前标记 JS 可用；若主脚本未能就绪，3 秒后自动恢复全部内容的可见性。 */
+  document.documentElement.classList.add('js');
+  window.setTimeout(function () {
+    if (!document.documentElement.hasAttribute('data-ready')) {
+      document.documentElement.classList.remove('js');
+    }
+  }, 3000);
+</script>
+<style>
+/* ============================================================
+   互动-46 继承方式 · 视觉系统
+   纸张 / 墨色 / 金 / 朱；三种权限四套颜色：
+   public 绿 · protected 赭 · private 莓 · 黑屋 墨黑
+   ============================================================ */
+:root{
+  --paper:#f1ecde;
+  --paper-deep:#e8e1cf;
+  --cream:#fbf8ef;
+  --white:#fffdf7;
+  --ink:#172033;
+  --ink-2:#2b3749;
+  --muted:#596377;
+  --line:rgba(23,32,51,.13);
+  --line-2:rgba(23,32,51,.24);
+  --night:#0d1730;
+  --night-2:#15233f;
+  --gold:#f2bd4d;
+  --gold-deep:#c9962b;
+  --gold-soft:#fbefcf;
+  --flame:#e4582e;
+  --flame-deep:#ab3d1b;
+  --pub:#0d7a5c;      --pub-soft:#dcefe6; --pub-deep:#074f3c; --pub-line:rgba(13,122,92,.32);
+  --pro:#a56108;      --pro-soft:#f9e9c7; --pro-deep:#6f4305; --pro-line:rgba(165,97,8,.34);
+  --pri:#8c2d4b;      --pri-soft:#f6dde4; --pri-deep:#651d34; --pri-line:rgba(140,45,75,.32);
+  --hid:#17161d;      --hid-soft:#1f1d27;
+  --font-body:"Noto Sans SC","Source Han Sans SC","Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;
+  --font-display:"Noto Serif SC","Source Han Serif SC","Songti SC","Noto Serif CJK SC",SimSun,serif;
+  --font-mono:"Cascadia Code","JetBrains Mono","SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  --shadow:5px 6px 0 var(--ink);
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{
+  margin:0;
+  background-color:var(--paper);
+  background-image:radial-gradient(rgba(23,32,51,.055) 1px, transparent 1.2px);
+  background-size:22px 22px;
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:16px;
+  line-height:1.8;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:clip;
+}
+h1,h2,h3,h4,p,figure,blockquote,dl,dd{margin:0}
+ul,ol{margin:0;padding:0}
+button{font:inherit;color:inherit}
+input{font:inherit}
+a{color:inherit}
+img,svg{display:block}
+[hidden]{display:none!important}
+::selection{background:var(--flame);color:var(--cream)}
+:focus-visible{outline:3px solid #2453b8;outline-offset:3px;border-radius:8px}
+.ico{width:1.15em;height:1.15em;flex:0 0 auto}
+.sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+.skip-link{position:fixed;left:14px;top:-80px;z-index:1000;padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--cream);font-size:13px;font-weight:700;text-decoration:none;transition:top .2s}
+.skip-link:focus{top:10px}
+.wrap{width:min(1160px, calc(100% - 44px));margin-inline:auto}
+
+/* ---------- 顶部进度条 + 粘性导航 ---------- */
+.scroll-progress{position:fixed;inset:0 0 auto 0;height:3px;z-index:800;background:rgba(23,32,51,.07);pointer-events:none}
+.scroll-progress i{display:block;height:100%;width:0;border-radius:0 4px 4px 0;background:linear-gradient(90deg,var(--flame),var(--gold));transition:width .1s linear}
+.site-header{position:sticky;top:0;z-index:600;background:rgba(241,236,222,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav-shell{width:min(1220px, calc(100% - 36px));min-height:68px;margin-inline:auto;display:flex;align-items:center;gap:16px}
+.brand{display:inline-flex;align-items:center;gap:11px;flex:0 0 auto;text-decoration:none;border-radius:12px}
+.brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--night);color:var(--gold);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--gold);flex:0 0 auto}
+.brand-mark svg{width:23px;height:23px}
+.brand-text{display:flex;flex-direction:column;line-height:1.2}
+.brand-text strong{font-family:var(--font-display);font-size:16px;font-weight:800;letter-spacing:.08em}
+.brand-text small{margin-top:4px;font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.13em;color:var(--muted)}
+.chapter-nav{display:flex;align-items:center;gap:2px;margin-left:auto}
+.nav-link{display:inline-flex;align-items:center;gap:5px;padding:8px 10px;border-radius:999px;font-size:13px;font-weight:600;color:var(--ink-2);text-decoration:none;white-space:nowrap;transition:background .2s,color .2s}
+.nav-num{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.02em;opacity:.52}
+.nav-link:hover{background:rgba(23,32,51,.07);color:var(--ink)}
+.nav-link.is-active{background:var(--ink);color:var(--cream);box-shadow:2px 3px 0 var(--gold)}
+.nav-link.is-active .nav-num{color:var(--gold);opacity:1}
+.header-tag{flex:0 0 auto;padding:6px 11px;border:1px solid var(--line-2);border-radius:999px;background:rgba(255,253,247,.5);font-size:11.5px;font-weight:600;color:var(--ink-2);white-space:nowrap;letter-spacing:.02em}
+
+/* ---------- 通用按钮与标签 ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:11px 22px;border:1.5px solid transparent;border-radius:999px;font-size:14.5px;font-weight:700;line-height:1.5;text-decoration:none;cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s var(--ease),background .2s,border-color .2s,color .2s}
+.btn-primary{background:var(--ink);border-color:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--gold)}
+.btn-primary .ico{color:var(--gold);width:15px;height:15px}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--gold)}
+.btn-primary:active{transform:translate(1px,2px);box-shadow:2px 3px 0 var(--gold)}
+.btn-ghost{padding-inline:19px;color:var(--ink);border-color:var(--line-2);background:rgba(255,253,247,.5)}
+.btn-ghost:hover{border-color:var(--ink);background:var(--white)}
+.btn-ghost .btn-arrow{font-family:var(--font-mono);font-size:13px;color:var(--flame-deep)}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border:1px solid var(--pc-line,var(--line-2));border-radius:999px;background:var(--pcs,#fff);color:var(--pcd,var(--ink));font-size:12px;font-weight:700;line-height:1.55;white-space:nowrap}
+.badge .pdot{width:7px;height:7px;border-radius:50%;background:var(--pc,var(--ink));flex:0 0 auto}
+.pdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pc,var(--ink));flex:0 0 auto}
+.perm-public{--pc:var(--pub);--pcs:var(--pub-soft);--pcd:var(--pub-deep);--pc-line:var(--pub-line)}
+.perm-protected{--pc:var(--pro);--pcs:var(--pro-soft);--pcd:var(--pro-deep);--pc-line:var(--pro-line)}
+.perm-private{--pc:var(--pri);--pcs:var(--pri-soft);--pcd:var(--pri-deep);--pc-line:var(--pri-line)}
+.perm-hidden{--pc:var(--hid);--pcs:var(--hid);--pcd:#fff6e2;--pc-line:#06060a}
+.badge.perm-hidden .pdot{background:var(--gold)}
+
+/* ---------- 滚动出现（渐进增强） ---------- */
+.js .reveal{opacity:0}
+.js .reveal.is-in{animation:revealIn .7s var(--ease) both}
+.js .reveal[data-delay="1"].is-in{animation-delay:.08s}
+.js .reveal[data-delay="2"].is-in{animation-delay:.16s}
+.js .reveal[data-delay="3"].is-in{animation-delay:.24s}
+@keyframes revealIn{from{opacity:0;translate:0 20px}to{opacity:1;translate:0 0}}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+  .js .reveal{opacity:1}
+  .js .reveal.is-in{animation:none}
+}
+
+/* ---------- Hero ---------- */
+.hero{position:relative;overflow:clip;padding:clamp(38px,5vw,72px) 0 clamp(44px,6vw,78px);background:radial-gradient(ellipse 48% 62% at 86% 16%, rgba(242,189,77,.34), transparent 70%),radial-gradient(ellipse 34% 46% at 4% 94%, rgba(13,122,92,.09), transparent 70%)}
+.hero::after{content:"INHERIT";position:absolute;left:-1.4vw;bottom:-3.4vw;z-index:0;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:700;font-size:clamp(104px,21vw,300px);line-height:1;letter-spacing:-.045em;color:transparent;-webkit-text-stroke:1px rgba(23,32,51,.08);pointer-events:none;user-select:none}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(22px,4.2vw,58px);align-items:center}
+.hero-copy{min-width:0}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0;padding:5px 12px 5px 6px;border:1px solid var(--line-2);border-radius:999px;background:rgba(251,248,239,.72);font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--ink-2)}
+.hk-tag{padding:1px 8px;border-radius:999px;background:var(--ink);color:var(--cream);font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.02em}
+.hero-h1{margin-top:22px;font-family:var(--font-display);font-weight:900;font-size:clamp(42px,6.6vw,80px);line-height:1.2;letter-spacing:.005em;color:var(--ink)}
+.hero-line{display:block}
+.hero-key{color:var(--flame-deep)}
+.hl{position:relative;z-index:0;display:inline-block;white-space:nowrap;isolation:isolate}
+.hl::after{content:"";position:absolute;z-index:-1;left:-.04em;right:-.04em;bottom:.075em;height:.34em;background:var(--gold);border-radius:2px 3px 3px 2px;transform:rotate(-.8deg)}
+.hero-lead{margin-top:22px;max-width:33em;font-size:clamp(15px,1.3vw,17px);line-height:1.95;color:var(--ink-2)}
+.hero-lead strong{font-weight:700;color:var(--ink)}
+.hero-lead code,.hero .inline-code{display:inline-block;padding:1px 7px;border-radius:6px;background:rgba(23,32,51,.075);font-family:var(--font-mono);font-size:.86em;font-weight:700;line-height:1.6;white-space:nowrap;color:var(--ink)}
+.hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;margin-top:26px}
+.hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 0;margin:24px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--muted)}
+.hero-meta li{display:inline-flex;align-items:baseline;gap:6px;padding-right:18px}
+.hero-meta li + li{position:relative;padding-left:18px}
+.hero-meta li + li::before{content:"";position:absolute;left:0;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:var(--gold-deep)}
+.hero-meta b{font-family:var(--font-display);font-size:19px;font-weight:800;line-height:1;color:var(--ink)}
+
+.hero-art{position:relative;width:100%;max-width:490px;aspect-ratio:1/1.1;margin-left:auto;min-width:0}
+.hero-arch{position:absolute;right:5%;top:3%;width:57%;height:84%;border-radius:999px 999px 20px 20px;border:2px solid #091226;background:radial-gradient(ellipse at 50% 108%, rgba(242,189,77,.42), transparent 55%),linear-gradient(168deg,#243f78 0%,#14264b 52%,#0c1730 100%);box-shadow:8px 10px 0 rgba(23,32,51,.18),inset 0 0 0 1px rgba(251,248,238,.08)}
+.hero-arch::before{content:"";position:absolute;inset:13px;border:1px solid rgba(242,189,77,.46);border-radius:999px 999px 14px 14px}
+.hero-arch::after{content:"";position:absolute;left:50%;top:42%;bottom:9%;width:1px;background:linear-gradient(to bottom, rgba(242,189,77,.5), rgba(242,189,77,.04))}
+.arch-label{position:absolute;left:50%;top:15%;z-index:2;transform:translateX(-50%);writing-mode:vertical-rl;text-orientation:upright;font-family:var(--font-display);font-weight:700;font-size:15px;letter-spacing:.3em;line-height:1.2;color:var(--gold);white-space:nowrap;text-shadow:0 1px 12px rgba(0,0,0,.4)}
+.arch-knob{position:absolute;left:50%;bottom:13%;z-index:2;width:26px;height:26px;transform:translateX(-50%);border-radius:50%;border:1.5px solid rgba(242,189,77,.72);background:radial-gradient(circle at 38% 32%, #ffe7a8, #e0a532);box-shadow:0 0 26px rgba(242,189,77,.65)}
+.arch-knob::after{content:"";position:absolute;left:50%;top:50%;width:3px;height:8px;transform:translate(-50%,-50%);border-radius:2px;background:#6d4a10;box-shadow:0 -4px 0 -1px #6d4a10}
+.deed{position:absolute;left:0;top:15.5%;z-index:3;width:80%;padding:clamp(14px,2vw,24px) clamp(13px,1.9vw,22px) clamp(12px,1.7vw,18px);border:1.5px solid var(--ink);border-radius:16px;background:linear-gradient(180deg,var(--white),var(--cream));box-shadow:9px 10px 0 var(--ink);transform:rotate(-2.2deg)}
+.deed-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--font-mono);font-size:clamp(7.5px,.8vw,9.5px);font-weight:700;letter-spacing:.07em;color:var(--muted)}
+.deed-no{color:var(--flame-deep)}
+.deed-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px;margin-top:6px;font-family:var(--font-display);font-size:clamp(17px,2vw,23px);font-weight:800;line-height:1.35;color:var(--ink)}
+.deed-title span{font-family:var(--font-body);font-size:clamp(9.5px,.95vw,11px);font-weight:600;letter-spacing:0;color:var(--muted)}
+.deed-rule{height:1px;margin:9px 0 6px;background:repeating-linear-gradient(90deg, rgba(23,32,51,.34) 0 4px, transparent 4px 8px)}
+.deed-row{display:grid;grid-template-columns:minmax(0,1.1fr) auto minmax(0,1fr);align-items:center;gap:5px;padding:5px 0}
+.deed-row + .deed-row{border-top:1px dashed rgba(23,32,51,.12)}
+.deed-from{display:inline-flex;align-items:center;gap:5px;min-width:0;font-family:var(--font-mono);font-size:clamp(9.5px,1.05vw,11.5px);font-weight:700;line-height:1.5;white-space:nowrap;color:var(--ink)}
+.deed-row.is-hidden .deed-from{color:rgba(23,32,51,.62)}
+.deed-arrow{font-family:var(--font-mono);font-size:11px;line-height:1;color:rgba(23,32,51,.42)}
+.deed-to{margin-left:auto;gap:4px;padding:3px 7px;font-size:clamp(9.5px,1.05vw,11.5px)}
+.deed-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1.5px solid var(--ink);font-size:clamp(9px,.95vw,10.5px);font-weight:600;color:var(--muted)}
+.deed-mode{font-family:var(--font-mono);font-size:clamp(10px,1.15vw,12px);font-weight:800;color:var(--ink)}
+.hero-seal{position:absolute;right:1.5%;bottom:9%;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:clamp(78px,16%,104px);aspect-ratio:1;border:2px solid var(--flame);border-radius:50%;background:rgba(251,248,239,.95);color:var(--flame-deep);box-shadow:0 0 0 4px rgba(251,248,239,.72),0 0 0 6px rgba(228,88,46,.32);transform:rotate(8deg)}
+.hero-seal::before{content:"";position:absolute;inset:5px;border:1px dashed rgba(228,88,46,.58);border-radius:50%}
+.hero-seal b{position:relative;z-index:1;font-family:var(--font-display);font-size:clamp(14px,1.8vw,19px);font-weight:800;line-height:1.2;letter-spacing:.06em}
+.hero-seal small{position:relative;z-index:1;font-family:var(--font-mono);font-size:clamp(6.5px,.72vw,8px);font-weight:700;letter-spacing:.07em;opacity:.88}
+.hero-tag{position:absolute;left:2%;bottom:1.5%;z-index:5;display:inline-flex;align-items:center;min-height:32px;padding:6px 11px;border-radius:10px;background:var(--ink);color:var(--cream);font-family:var(--font-mono);font-size:clamp(9.5px,1vw,11px);font-weight:700;line-height:1.5;letter-spacing:.01em;white-space:nowrap;box-shadow:3px 3px 0 var(--gold);transform:rotate(-1.4deg)}
+.hero-spark{position:absolute;z-index:4;width:11px;height:11px;background:var(--gold);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:.9}
+.hero-spark-a{left:4%;top:7%}
+.hero-spark-b{right:2%;top:33%;width:8px;height:8px;background:var(--flame)}
+@media (prefers-reduced-motion: no-preference){
+  .deed{animation:deedFloat 8s ease-in-out infinite}
+  .hero-seal{animation:sealSway 9s ease-in-out infinite}
+  @keyframes deedFloat{0%,100%{translate:0 0}50%{translate:0 -7px}}
+  @keyframes sealSway{0%,100%{rotate:0deg}50%{rotate:-3deg}}
+}
+
+/* ---------- 章节标题与通用布局 ---------- */
+.section{position:relative;padding:clamp(58px,7vw,94px) 0;scroll-margin-top:78px}
+.section-head{max-width:840px;margin-bottom:clamp(26px,3.6vw,42px)}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;margin:0;font-family:var(--font-mono);font-size:11.5px;font-weight:700;letter-spacing:.11em;color:var(--flame-deep)}
+.eyebrow-no{display:inline-flex;align-items:center;justify-content:center;min-width:29px;padding:3px 7px;border-radius:6px;background:var(--ink);color:var(--gold);font-family:var(--font-mono);font-size:10.5px;font-weight:700;line-height:1.5;letter-spacing:.04em}
+.section-title{margin-top:15px;font-family:var(--font-display);font-weight:900;font-size:clamp(29px,3.6vw,46px);line-height:1.32;letter-spacing:-.005em;color:var(--ink);text-wrap:balance}
+.section-lede{max-width:47em;margin-top:15px;font-size:clamp(14.5px,1.15vw,16px);line-height:1.95;color:var(--muted)}
+.section-lede strong{font-weight:700;color:var(--ink)}
+.section-lede code{display:inline-block;padding:1px 6px;border-radius:6px;background:rgba(23,32,51,.075);font-family:var(--font-mono);font-size:.86em;font-weight:700;line-height:1.6;white-space:nowrap;color:var(--ink)}
+/* ---------- 01 认门：语法拆解 + 三种继承 ---------- */
+.syntax-card{position:relative;overflow:hidden;padding:clamp(18px,3vw,30px) clamp(16px,2.6vw,30px) clamp(18px,2.6vw,26px) clamp(24px,3.4vw,38px);border:1.5px solid var(--ink);border-radius:24px;background:var(--cream);box-shadow:var(--shadow)}
+.syntax-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:9px;background:repeating-linear-gradient(180deg,var(--gold) 0 17px,var(--ink) 17px 34px)}
+.syntax-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px 16px}
+.st-label{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.11em;color:var(--flame-deep)}
+.st-label::before{content:"";width:16px;height:2px;background:var(--flame)}
+.st-note{font-size:11.5px;font-weight:600;line-height:1.6;color:var(--muted)}
+.syntax-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:.06em .26em;margin-top:18px;padding:2px 0 4px;font-family:var(--font-mono);font-weight:800;font-size:clamp(21px,3.5vw,40px);line-height:1.6;letter-spacing:-.025em;color:var(--ink)}
+.syn-kw{color:var(--flame-deep)}
+.syn-cls,.syn-parent{color:var(--ink);border-bottom:2px dashed rgba(23,32,51,.28);padding-bottom:.02em}
+.syn-colon{color:var(--muted);font-weight:600}
+.syn-mode{display:inline-flex;align-items:center;padding:0 .28em;border-radius:.16em;background:var(--pub-soft);color:var(--pub-deep);box-shadow:inset 0 0 0 1.5px var(--pub-line)}
+.syn-anno{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:1.6em;height:1.6em;margin-left:.04em;padding:0 .18em;border-radius:50%;background:var(--ink);color:var(--gold);font-family:var(--font-mono);font-size:.33em;font-weight:700;letter-spacing:0;line-height:1;align-self:flex-start;margin-top:.22em}
+.syntax-notes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 18px;margin-top:18px;padding-top:17px;border-top:1px dashed var(--line-2)}
+.syn-note{display:flex;align-items:flex-start;gap:9px;min-width:0}
+.sn-no{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:21px;height:21px;margin-top:2px;border-radius:50%;background:var(--ink);color:var(--gold);font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1}
+.syn-note strong{display:block;font-size:13.5px;font-weight:700;line-height:1.65;color:var(--ink)}
+.syn-note p{margin-top:1px;font-size:12px;line-height:1.75;color:var(--muted)}
+.syn-note code{display:inline-block;padding:0 5px;border-radius:5px;background:rgba(23,32,51,.07);font-family:var(--font-mono);font-size:.9em;font-weight:700;line-height:1.6;color:var(--ink)}
+.syntax-foot{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 10px;margin-top:18px;padding:11px 14px 11px 14px;border:1px solid rgba(201,150,43,.32);border-radius:13px;background:var(--gold-soft);font-size:12.5px;line-height:1.8;color:var(--ink-2)}
+.sf-mark{flex:0 0 auto;padding:1px 8px;border-radius:6px;background:var(--ink);color:var(--gold);font-size:10.5px;font-weight:700;line-height:1.7;letter-spacing:.03em}
+.syntax-foot p{flex:1 1 240px;min-width:0}
+.syntax-foot code{display:inline-block;padding:0 5px;border-radius:5px;background:rgba(23,32,51,.08);font-family:var(--font-mono);font-size:.9em;font-weight:700;line-height:1.6;white-space:nowrap;color:var(--ink)}
+
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
+.mode-card{--mc:var(--pub);--mcs:var(--pub-soft);--mcd:var(--pub-deep);--mcline:var(--pub-line);position:relative;display:flex;flex-direction:column;min-width:0;padding:26px 23px 21px;overflow:hidden;border:1.5px solid var(--ink);border-radius:20px;background:var(--cream);box-shadow:var(--shadow);transition:transform .22s var(--ease),box-shadow .22s var(--ease)}
+.mode-card[data-mode="protected"]{--mc:var(--pro);--mcs:var(--pro-soft);--mcd:var(--pro-deep);--mcline:var(--pro-line)}
+.mode-card[data-mode="private"]{--mc:var(--pri);--mcs:var(--pri-soft);--mcd:var(--pri-deep);--mcline:var(--pri-line)}
+.mode-card::before{content:"";position:absolute;inset:0 0 auto 0;height:7px;background:var(--mc)}
+.mode-card::after{content:"";position:absolute;right:-56px;top:-52px;width:158px;height:158px;border-radius:50%;background:var(--mcs);opacity:.8;pointer-events:none}
+.mode-card > *{position:relative;z-index:1}
+.mode-card:hover{transform:translate(-3px,-3px);box-shadow:8px 9px 0 var(--ink)}
+.mode-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px 8px}
+.mode-keyword{font-family:var(--font-mono);font-size:clamp(22px,2.15vw,28px);font-weight:800;line-height:1.25;letter-spacing:-.035em;color:var(--mcd)}
+.mode-cn{padding:3px 9px;border:1px solid var(--mcline);border-radius:999px;background:var(--mcs);font-size:11.5px;font-weight:700;line-height:1.6;color:var(--mcd);white-space:nowrap}
+.mode-title{margin-top:11px;font-family:var(--font-display);font-size:clamp(20px,1.9vw,24px);font-weight:800;line-height:1.42;color:var(--ink)}
+.mode-desc{margin-top:7px;font-size:13.5px;line-height:1.9;color:var(--ink-2)}
+.mode-desc strong{font-weight:700;color:var(--ink)}
+.mode-rows{display:grid;gap:7px;margin-top:15px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,253,247,.78)}
+.mode-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;line-height:1.6;color:var(--muted)}
+.mode-row b{font-family:var(--font-mono);font-size:11.5px;font-weight:600;color:var(--ink-2)}
+.mode-row .badge{padding:2px 8px;font-size:11px}
+.mode-try{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px;padding-top:13px;border-top:1px dashed var(--line-2);border-radius:4px;font-size:12.5px;font-weight:700;line-height:1.6;color:var(--ink);text-decoration:none}
+.mode-try .ico{width:15px;height:15px;color:var(--flame-deep);transition:transform .2s var(--ease)}
+.mode-try:hover{color:var(--flame-deep)}
+.mode-try:hover .ico{transform:translateX(4px)}
+.modes-footnote{display:flex;align-items:flex-start;gap:10px;margin-top:16px;padding:12px 16px;border:1.5px dashed rgba(23,32,51,.34);border-radius:14px;background:rgba(251,248,239,.58);font-size:13px;line-height:1.85;color:var(--ink-2)}
+.mf-lock{display:grid;place-items:center;flex:0 0 auto;width:27px;height:27px;margin-top:2px;border-radius:9px;background:var(--ink);color:var(--gold)}
+.mf-lock .ico{width:14px;height:14px}
+.modes-footnote strong{font-weight:700;color:var(--ink)}
+.modes-footnote code{display:inline-block;padding:0 5px;border-radius:5px;background:rgba(23,32,51,.08);font-family:var(--font-mono);font-size:.88em;font-weight:700;line-height:1.6;color:var(--ink)}
+
+/* ---------- 02 权限表：矩阵 + 公式 ---------- */
+.matrix-band{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background-color:var(--paper-deep);background-image:radial-gradient(rgba(23,32,51,.055) 1px, transparent 1.2px);background-size:22px 22px}
+.matrix-layout{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,.78fr);gap:20px;align-items:start}
+.table-card{min-width:0;padding:clamp(16px,2.3vw,26px);border:1.5px solid var(--ink);border-radius:22px;background:var(--cream);box-shadow:var(--shadow)}
+.table-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:12px}
+.table-title{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-display);font-size:clamp(17px,1.7vw,21px);font-weight:800;line-height:1.4;color:var(--ink)}
+.table-title .tt-mark{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:var(--ink);color:var(--gold)}
+.table-title .tt-mark .ico{width:14px;height:14px}
+.table-legend{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;line-height:1.6;color:var(--muted);white-space:nowrap}
+.table-legend .ico{width:12px;height:12px;color:var(--flame-deep)}
+.table-scroll{overflow-x:auto;margin:0 -4px;padding:0 4px 8px;border-radius:12px;scrollbar-color:var(--line-2) transparent}
+.perm-table{width:100%;min-width:600px;border-collapse:separate;border-spacing:8px;table-layout:fixed}
+.perm-table thead th{padding:4px 8px 4px;text-align:left;vertical-align:bottom;font-weight:700}
+.perm-table thead th:first-child{padding-left:4px}
+.th-mode{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.th-key{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:14.5px;font-weight:800;letter-spacing:-.02em;line-height:1.45;color:var(--ink)}
+.th-key::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--pc,var(--ink));transform:rotate(45deg)}
+.th-mode small{font-size:11px;font-weight:600;line-height:1.5;color:var(--muted)}
+.th-corner{font-size:11.5px;font-weight:600;line-height:1.6;color:var(--muted);white-space:nowrap}
+.perm-table tbody th{padding:6px 4px;text-align:left;vertical-align:middle}
+.row-head{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.row-head .badge{padding:3px 9px;font-size:11.5px}
+.row-member{font-family:var(--font-mono);font-size:10.5px;font-weight:600;line-height:1.4;color:var(--muted)}
+.perm-table td{padding:0;vertical-align:stretch}
+.cell{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;width:100%;min-height:70px;padding:10px 10px;border:1.5px solid var(--line-2);border-radius:13px;background:var(--white);cursor:pointer;text-align:left;transition:transform .16s var(--ease),box-shadow .16s var(--ease),border-color .16s,background .16s}
+.cell:hover,.cell:focus-visible{border-color:var(--ink);background:var(--cream);transform:translate(-2px,-2px);box-shadow:3px 4px 0 var(--ink)}
+.cell:focus-visible{outline:3px solid #2453b8;outline-offset:3px}
+.cell.is-col-hot{background:#faf3df}
+.cell.is-picked{background:var(--gold-soft);border-color:var(--ink);box-shadow:3px 4px 0 var(--ink)}
+.cell .badge{gap:4px;padding:3px 8px;font-size:11.5px}
+.cell small{font-size:10.5px;font-weight:600;line-height:1.5;color:var(--muted)}
+.table-hint{display:flex;flex-wrap:wrap;align-items:center;gap:7px 9px;margin:9px 4px 0;font-size:11.5px;line-height:1.7;color:var(--muted)}
+.table-hint .hint-mark{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid rgba(201,150,43,.55);border-radius:999px;background:var(--gold-soft);font-weight:700;line-height:1.6;color:var(--ink-2);white-space:nowrap}
+.table-hint .hint-mark .ico{width:11px;height:11px;color:var(--gold-deep)}
+.aside-stack{display:flex;flex-direction:column;gap:18px;min-width:0}
+.formula-card{position:relative;overflow:hidden;padding:clamp(19px,2.1vw,25px);border:1.5px solid var(--ink);border-radius:22px;background:radial-gradient(ellipse at 100% 0%, rgba(242,189,77,.2), transparent 46%),var(--night);color:var(--cream);box-shadow:5px 6px 0 var(--gold)}
+.formula-card::after{content:"";position:absolute;right:-48px;bottom:-62px;width:172px;height:172px;border:1px solid rgba(242,189,77,.18);border-radius:50%;pointer-events:none}
+.formula-card > *{position:relative;z-index:1}
+.formula-label{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.14em;line-height:1.6;color:var(--gold)}
+.formula-main{display:flex;flex-wrap:wrap;align-items:center;gap:5px 4px;margin-top:13px;font-family:var(--font-mono);font-size:clamp(15px,1.55vw,19px);font-weight:700;line-height:1.8;color:var(--cream)}
+.fm-res{color:var(--gold)}
+.fm-fn{color:#8fd3ff}
+.fm-op{color:rgba(251,248,239,.55);padding:0 1px}
+.fm-chip{display:inline-flex;align-items:center;min-height:31px;padding:2px 8px;border:1px solid rgba(251,248,239,.26);border-radius:8px;background:rgba(251,248,239,.08);font-family:var(--font-body);font-size:.8em;font-weight:700;line-height:1.5;white-space:nowrap}
+.formula-explain{margin-top:11px;font-size:13px;line-height:1.9;color:rgba(251,248,239,.8)}
+.formula-explain strong{color:var(--cream);font-weight:700}
+.scale{display:grid;gap:8px;margin-top:14px;padding-top:13px;border-top:1px dashed rgba(251,248,239,.2)}
+.scale-head{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;font-weight:600;line-height:1.5;color:rgba(251,248,239,.55)}
+.scale-row{display:grid;grid-template-columns:76px minmax(0,1fr) 48px;align-items:center;gap:8px}
+.scale-name{font-family:var(--font-mono);font-size:11.5px;font-weight:700;line-height:1.5;color:var(--cream)}
+.scale-track{height:8px;overflow:hidden;border-radius:999px;background:rgba(251,248,239,.13)}
+.scale-fill{display:block;height:100%;border-radius:999px;background:var(--pc)}
+.scale-row.s1 .scale-fill{width:36%}
+.scale-row.s2 .scale-fill{width:66%}
+.scale-row.s3 .scale-fill{width:96%}
+.scale-cn{font-size:10.5px;line-height:1.5;text-align:right;white-space:nowrap;color:rgba(251,248,239,.66)}
+.formula-foot{margin-top:11px;font-size:12px;line-height:1.8;color:rgba(251,248,239,.76)}
+.formula-foot b{font-weight:700;color:var(--gold)}
+.truth-card{padding:clamp(18px,2.2vw,23px);border:1.5px solid var(--ink);border-radius:22px;background:var(--cream);box-shadow:var(--shadow)}
+.truth-head{display:flex;align-items:center;gap:9px;font-family:var(--font-display);font-size:17px;font-weight:800;line-height:1.4;color:var(--ink)}
+.th-ico{display:grid;place-items:center;flex:0 0 auto;width:27px;height:27px;border-radius:8px;background:var(--flame);color:var(--cream)}
+.th-ico .ico{width:15px;height:15px}
+.truth-list{display:grid;gap:10px;margin-top:12px;list-style:none}
+.truth-list li{position:relative;padding-left:16px;font-size:12.5px;line-height:1.9;color:var(--ink-2)}
+.truth-list li::before{content:"";position:absolute;left:1px;top:.74em;width:5px;height:5px;border-radius:50%;background:var(--flame)}
+.truth-list strong{font-weight:700;color:var(--ink)}
+.truth-list code{display:inline-block;padding:0 5px;border-radius:5px;background:rgba(23,32,51,.07);font-family:var(--font-mono);font-size:.88em;font-weight:700;line-height:1.6;white-space:nowrap;color:var(--ink)}
+.truth-tip{display:flex;align-items:flex-start;gap:7px;margin-top:12px;padding:9px 11px;border-radius:10px;background:var(--gold-soft);font-size:11.5px;line-height:1.8;color:var(--ink-2)}
+.truth-tip .ico{width:13px;height:13px;margin-top:4px;color:var(--gold-deep)}
+
+/* ---------- 03 三个生活比喻 ---------- */
+.analogy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.analogy-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1.5px solid var(--ink);border-radius:22px;background:var(--cream);box-shadow:var(--shadow);transition:transform .22s var(--ease),box-shadow .22s var(--ease)}
+.analogy-card:hover{transform:translate(-3px,-3px);box-shadow:8px 9px 0 var(--ink)}
+.analogy-art{position:relative;display:flex;align-items:center;justify-content:center;height:172px;padding:14px;overflow:hidden;border-bottom:1.5px dashed var(--line-2);background:linear-gradient(150deg,#fdf2d2,#f7e3b0)}
+.analogy-art::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(23,32,51,.13) 1px, transparent 1.2px);background-size:14px 14px;opacity:.55;pointer-events:none}
+.analogy-art > *{position:relative;z-index:1}
+.analogy-card[data-art="stamps"] .analogy-art{background:linear-gradient(150deg,#f9e9c7,#f1d7a1)}
+.analogy-card[data-art="chain"] .analogy-art{background:linear-gradient(150deg,#f7e1e6,#edc9d4)}
+.door-trio{display:flex;align-items:flex-end;gap:13px}
+.mini-door{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:64px;height:96px;border:1.5px solid var(--ink);border-radius:999px 999px 8px 8px;background:var(--pcs);color:var(--pcd);box-shadow:3px 4px 0 var(--ink);font-size:11.5px;font-weight:700;line-height:1.3}
+.mini-door:nth-child(2){height:106px}
+.mini-door:nth-child(3){height:114px}
+.mini-door .ico{width:16px;height:16px}
+.mini-door small{display:block;font-family:var(--font-mono);font-size:8px;font-weight:700;line-height:1.2;letter-spacing:0;opacity:.82}
+.stamp-demo{display:flex;flex-direction:column;align-items:center;gap:7px;width:100%}
+.sd-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
+.sd-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1.5px solid var(--pc-line);border-radius:9px;background:var(--white);color:var(--pcd);font-family:var(--font-mono);font-size:11px;font-weight:700;line-height:1.5;white-space:nowrap;box-shadow:2px 2px 0 rgba(23,32,51,.18)}
+.sd-x{font-family:var(--font-mono);font-size:14px;font-weight:700;line-height:1;color:var(--muted)}
+.sd-gate{display:inline-flex;align-items:center;padding:5px 10px;border:1.5px dashed var(--pro);border-radius:999px;background:var(--gold);color:var(--ink);font-size:11.5px;font-weight:800;line-height:1.5;white-space:nowrap;box-shadow:2px 2px 0 var(--ink);transform:rotate(-3deg)}
+.sd-eq{font-size:10px;font-weight:600;line-height:1.5;color:var(--muted);white-space:nowrap}
+.sd-result{display:inline-flex;align-items:center;gap:5px;padding:5px 13px;border:1.5px solid var(--ink);border-radius:999px;background:var(--pro-soft);color:var(--pro-deep);font-size:12.5px;font-weight:800;line-height:1.5;box-shadow:2px 2px 0 var(--ink);white-space:nowrap}
+.sd-result .ico{width:13px;height:13px}
+.chain-demo{display:flex;align-items:center;justify-content:center;gap:4px;width:100%}
+.chain-node{display:flex;flex-direction:column;align-items:center;gap:1px;flex:0 0 auto;min-width:clamp(54px,17vw,66px);padding:7px 6px;border:1.5px solid var(--ink);border-radius:11px;background:var(--white);box-shadow:2px 3px 0 rgba(23,32,51,.2);line-height:1.4;text-align:center}
+.chain-node small{font-family:var(--font-mono);font-size:8px;font-weight:700;letter-spacing:-.02em;line-height:1.4;color:var(--muted)}
+.chain-node b{font-family:var(--font-display);font-size:12px;font-weight:800;line-height:1.45;color:var(--ink);white-space:nowrap}
+.chain-node .ico{width:13px;height:13px;margin-top:2px;color:var(--pri)}
+.chain-node.is-locked{background:var(--pri-soft)}
+.chain-node.is-denied{border-color:#060b17;background:var(--night);box-shadow:2px 3px 0 var(--pri)}
+.chain-node.is-denied small{color:rgba(251,248,239,.62)}
+.chain-node.is-denied b{color:var(--cream)}
+.chain-node.is-denied .ico{color:var(--gold)}
+.chain-link{display:flex;flex-direction:column;align-items:center;gap:1px;flex:0 0 auto;min-width:clamp(30px,9.5vw,40px);font-family:var(--font-mono);font-size:8px;font-weight:700;line-height:1.35;text-align:center;color:var(--ink-2)}
+.chain-link .cl-arrow{font-size:14px;line-height:1;color:var(--flame-deep)}
+.analogy-body{display:flex;flex-direction:column;flex:1;padding:20px 22px 21px}
+.analogy-tag{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.08em;line-height:1.6;color:var(--flame-deep)}
+.analogy-title{margin-top:6px;font-family:var(--font-display);font-size:clamp(20px,1.75vw,23px);font-weight:800;line-height:1.45;color:var(--ink)}
+.analogy-title small{display:inline-block;margin-left:5px;font-family:var(--font-body);font-size:11px;font-weight:600;letter-spacing:0;color:var(--muted)}
+.analogy-text{margin-top:9px;margin-bottom:16px;font-size:13.5px;line-height:1.92;color:var(--ink-2)}
+.analogy-text strong{font-weight:700;color:var(--ink);background:linear-gradient(to top, rgba(242,189,77,.56) 0 38%, transparent 38%);padding:0 1px}
+.analogy-text code{display:inline-block;padding:0 5px;border-radius:5px;background:rgba(23,32,51,.07);font-family:var(--font-mono);font-size:.88em;font-weight:700;line-height:1.6;white-space:nowrap;color:var(--ink)}
+.analogy-rule{display:flex;align-items:flex-start;gap:7px;margin-top:auto;padding-top:12px;border-top:1px dashed var(--line-2);font-size:11.5px;line-height:1.8;color:var(--muted)}
+.analogy-rule .ico{width:14px;height:14px;margin-top:3px;color:var(--flame-deep)}
+.analogy-rule b{font-weight:700;color:var(--ink-2)}
+/* ---------- 04 权限穿越关卡（深色实验室） ---------- */
+.lab-section{position:relative;overflow:clip;padding:clamp(58px,7vw,92px) 0;scroll-margin-top:78px;border-top:1.5px solid #060d1c;border-bottom:1.5px solid #060d1c;color:var(--cream);background:radial-gradient(ellipse 46% 40% at 88% 4%, rgba(242,189,77,.16), transparent 70%),radial-gradient(ellipse 36% 44% at 4% 94%, rgba(228,88,46,.14), transparent 70%),linear-gradient(158deg,#0c152b 0%,#12203e 58%,#0d1830 100%)}
+.lab-section::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(251,248,239,.045) 1px, transparent 1px),linear-gradient(90deg, rgba(251,248,239,.045) 1px, transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse 82% 72% at 50% 36%, #000 8%, transparent 78%);mask-image:radial-gradient(ellipse 82% 72% at 50% 36%, #000 8%, transparent 78%);pointer-events:none}
+.lab-section .wrap{position:relative;z-index:1}
+.lab-section .eyebrow{color:var(--gold)}
+.lab-section .eyebrow-no{background:var(--gold);color:var(--night)}
+.lab-section .section-title{color:var(--cream)}
+.lab-section .section-title .hl{color:#fff8e8}
+.lab-section .section-title .hl::after{background:var(--flame);opacity:.94}
+.lab-section .section-lede{color:rgba(251,248,239,.77)}
+.lab-section .section-lede strong{color:var(--cream)}
+.lab-section .section-lede code{background:rgba(251,248,239,.12);color:var(--gold)}
+.lab-section :focus-visible{outline-color:var(--gold)}
+
+.trial-shell{overflow:hidden;border:2px solid #060d1c;border-radius:26px;background:var(--cream);color:var(--ink);box-shadow:10px 11px 0 var(--gold),0 28px 70px rgba(3,8,20,.4)}
+.trial-chrome{display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;min-height:46px;padding:8px 18px;border-bottom:2px solid #060d1c;background:#0a1326;color:rgba(251,248,239,.78);font-family:var(--font-mono);font-size:11px;font-weight:600;line-height:1.5}
+.window-dots{display:inline-flex;gap:6px;flex:0 0 auto}
+.window-dots i{width:9px;height:9px;border-radius:50%;background:#f2bd4d}
+.window-dots i:nth-child(2){background:#e4582e}
+.window-dots i:nth-child(3){background:#63b593}
+.trial-file{display:inline-flex;align-items:center;gap:7px;min-width:0;letter-spacing:.02em}
+.tf-badge{padding:1px 6px;border-radius:4px;background:var(--gold);color:var(--night);font-size:9px;font-weight:800;letter-spacing:.08em}
+.lab-status{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-family:var(--font-body);font-size:11.5px;font-weight:600;line-height:1.6;color:rgba(251,248,239,.72);white-space:nowrap}
+.lab-status > i{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:#7a8aa6}
+.lab-status[data-state="running"] > i{background:var(--gold);animation:statusPulse 1s infinite}
+.lab-status[data-state="done"] > i{background:#7fd2a8}
+@keyframes statusPulse{0%,100%{opacity:.45;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+.trial-body{display:flex;flex-direction:column;gap:17px;padding:clamp(15px,2.4vw,26px)}
+
+.pickers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 20px}
+.picker{min-width:0}
+.picker-legend{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;margin-bottom:8px;line-height:1.6}
+.step-no{padding:2px 6px;border-radius:5px;background:var(--ink);color:var(--gold);font-family:var(--font-mono);font-size:9px;font-weight:700;line-height:1.6;letter-spacing:.05em}
+.lg-title{font-size:13px;font-weight:700;color:var(--ink)}
+.picker-legend small{font-size:11px;font-weight:500;color:var(--muted)}
+.opts{display:grid;gap:8px}
+.mode-opts,.member-opts{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opt{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0;border:1.5px solid var(--line-2);border-radius:13px;background:var(--white);cursor:pointer;transition:transform .16s var(--ease),box-shadow .16s var(--ease),border-color .16s,background .16s,color .16s;user-select:none;-webkit-tap-highlight-color:transparent}
+.opt-mode{min-height:58px;padding:9px 11px 8px;gap:1px}
+.opt-mode-main{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 5px;line-height:1.35}
+.opt-mode-main b{font-family:var(--font-mono);font-size:15px;font-weight:800;line-height:1.35;letter-spacing:-.025em;color:var(--ink)}
+.opt-mode-main small{font-size:11px;font-weight:600;line-height:1.4;color:var(--muted)}
+.opt-sub{font-size:10.5px;font-weight:500;line-height:1.5;color:var(--muted)}
+.opt-member{min-height:58px;padding:8px 11px 9px;gap:1px}
+.opt-member-top{display:flex;align-items:baseline;gap:5px;line-height:1.35}
+.opt-member-top b{font-family:var(--font-mono);font-size:16.5px;font-weight:800;line-height:1.35;letter-spacing:-.02em;color:var(--ink)}
+.opt-perm{display:inline-flex;flex-wrap:wrap;align-items:center;gap:1px 4px;font-size:11.5px;font-weight:800;line-height:1.55;color:var(--pcd);white-space:nowrap}
+.opt-perm .ico{width:13px;height:13px}
+.opt-perm em{font-family:var(--font-mono);font-style:normal;font-size:10px;font-weight:600;opacity:.8}
+input:not(:checked) + .opt:hover{border-color:var(--ink);transform:translateY(-1px);box-shadow:2px 3px 0 rgba(23,32,51,.16)}
+input:focus-visible + .opt{outline:3px solid #2453b8;outline-offset:2px}
+input:checked + .opt-mode{border-color:var(--ink);background:var(--ink);color:var(--cream);box-shadow:3px 3px 0 var(--gold)}
+input:checked + .opt-mode .opt-mode-main b{color:var(--gold)}
+input:checked + .opt-mode .opt-mode-main small{color:rgba(251,248,239,.82)}
+input:checked + .opt-mode .opt-sub{color:rgba(251,248,239,.64)}
+input:checked + .opt-member{border-color:var(--pc);background:var(--pcs);box-shadow:inset 0 0 0 1.5px var(--pc),3px 3px 0 var(--ink)}
+
+.crossing-stage{position:relative;overflow:hidden;padding:clamp(12px,2vw,22px);border:1.5px solid var(--ink);border-radius:20px;background-color:#f6f0e1;background-image:radial-gradient(rgba(23,32,51,.1) 1px, transparent 1.2px);background-size:16px 16px}
+.crossing-stage::before{content:"";position:absolute;inset:7px;border:1px dashed rgba(23,32,51,.15);border-radius:15px;pointer-events:none}
+.stage-grid{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 132px minmax(0,1fr);gap:clamp(6px,1.5vw,18px);align-items:center}
+.bay{display:flex;flex-direction:column;gap:7px;min-width:0}
+.bay-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 2px;font-size:11.5px;font-weight:700;line-height:1.6;color:var(--ink-2)}
+.bay-cap{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.bay-cap::before{content:"";flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--ink)}
+.bay-tag{padding:1px 7px;border:1px solid var(--line-2);border-radius:999px;background:rgba(255,253,247,.66);font-size:9.5px;font-weight:600;line-height:1.6;letter-spacing:.02em;color:var(--muted);white-space:nowrap}
+.slot{position:relative;display:flex;align-items:center;justify-content:center;min-height:146px;padding:11px;border:1.5px dashed var(--line-2);border-radius:16px;background:rgba(255,253,247,.64);transition:background .25s,border-color .25s}
+.result-slot.is-black{border-style:solid;border-color:rgba(23,32,51,.3);background:rgba(23,22,29,.055)}
+.bay-note{min-height:2.9em;margin:0;padding:0 2px;font-size:11px;line-height:1.75;color:var(--muted)}
+.member-card{position:relative;width:min(248px,100%);overflow:hidden;padding:11px 13px 10px 16px;border:1.5px solid var(--ink);border-radius:14px;background:var(--white);box-shadow:4px 4px 0 var(--ink);transition:opacity .3s ease,transform .3s ease,filter .3s ease,box-shadow .3s ease}
+.member-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--pc)}
+.member-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;line-height:1.35}
+.member-name{font-family:var(--font-mono);font-size:20px;font-weight:800;line-height:1.35;letter-spacing:-.02em;color:var(--ink)}
+.member-origin{font-family:var(--font-mono);font-size:9.5px;font-weight:600;line-height:1.5;color:var(--muted);white-space:nowrap}
+.member-pill{display:inline-flex;align-items:center;gap:5px;margin-top:7px;padding:3px 9px;border:1px solid var(--pc-line);border-radius:8px;background:var(--pcs);color:var(--pcd);font-size:12.5px;font-weight:800;line-height:1.55}
+.member-pill .ico{width:13px;height:13px}
+.member-pill small{font-family:var(--font-mono);font-size:10px;font-weight:600;opacity:.82;letter-spacing:0}
+.member-foot{margin-top:6px;font-size:10.5px;font-weight:500;line-height:1.6;color:var(--muted)}
+.member-route{font-family:var(--font-mono);font-size:9.5px;font-weight:600;line-height:1.5;color:var(--muted);white-space:nowrap}
+.origin-slot.is-sent .member-card{opacity:.28;filter:grayscale(.45);transform:scale(.97);box-shadow:2px 2px 0 rgba(23,32,51,.2)}
+.origin-slot.is-sent::after{content:"已出发";position:absolute;top:8px;right:9px;z-index:2;padding:2px 8px;border-radius:999px;background:var(--ink);color:var(--gold);font-size:9.5px;font-weight:700;line-height:1.6;letter-spacing:.03em;animation:fadeIn .25s .1s both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.result-card{animation:resultPop .46s var(--ease) both}
+@keyframes resultPop{0%{opacity:0;transform:translateY(10px) scale(.92) rotate(-1.5deg)}100%{opacity:1;transform:none}}
+.result-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:10px 8px;font-size:11.5px;line-height:1.65;text-align:center;color:var(--muted)}
+.re-ico{display:grid;place-items:center;width:34px;height:34px;border:1.5px dashed var(--line-2);border-radius:50%;color:var(--muted)}
+.re-ico .ico{width:15px;height:15px}
+.blackroom{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:min(248px,100%);min-height:122px;padding:14px 12px 12px;overflow:hidden;border:1.5px solid #06060a;border-radius:14px;background:radial-gradient(ellipse at 50% 0%, rgba(242,189,77,.13), transparent 55%),linear-gradient(160deg,#211f2a,#0d0c12);color:#fff6e2;box-shadow:4px 5px 0 rgba(13,12,18,.42);animation:blackIn .52s var(--ease) both}
+.blackroom::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg, transparent 0 32px, rgba(246,239,223,.055) 32px 34px);pointer-events:none}
+.br-cell{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:118px;padding:6px 16px;overflow:hidden;border:1px solid rgba(246,239,223,.4);border-radius:7px;background:rgba(246,239,223,.06);font-family:var(--font-mono);font-size:19px;font-weight:800;line-height:1.55;letter-spacing:.02em;color:#fff6e2}
+.br-cell::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg, rgba(246,239,223,.36) 0 2px, transparent 2px 15px);box-shadow:inset 0 0 0 1px rgba(246,239,223,.22);pointer-events:none}
+.br-title{position:relative;z-index:1;font-family:var(--font-display);font-size:16px;font-weight:800;line-height:1.4;letter-spacing:.04em;color:#fff6e2}
+.br-sub{position:relative;z-index:1;font-size:10.5px;font-weight:600;line-height:1.6;letter-spacing:.02em;color:rgba(246,239,223,.68)}
+@keyframes blackIn{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}
+
+.gate-col{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+.gate{position:relative;width:118px;height:168px}
+.gate-arch{position:relative;width:100%;height:100%;overflow:hidden;border:2px solid #070e1f;border-radius:999px 999px 14px 14px;background:radial-gradient(ellipse at 50% 106%, rgba(242,189,77,.42), transparent 58%),linear-gradient(180deg,#243f78 0%,#13254a 55%,#0d1932 100%);box-shadow:5px 6px 0 rgba(23,32,51,.26),inset 0 0 0 1px rgba(251,248,238,.08);transition:transform .3s var(--ease),box-shadow .3s ease}
+.gate-arch::before{content:"";position:absolute;inset:10px 10px 8px;border:1px solid rgba(242,189,77,.5);border-radius:999px 999px 8px 8px;pointer-events:none}
+.gate-arch::after{content:"";position:absolute;left:50%;top:43%;bottom:8px;width:1px;background:rgba(251,248,238,.16);pointer-events:none}
+.gate-lintel{position:absolute;left:50%;top:14%;z-index:2;transform:translateX(-50%);writing-mode:vertical-rl;text-orientation:upright;font-family:var(--font-display);font-weight:700;font-size:14px;line-height:1.2;letter-spacing:.26em;color:var(--gold);white-space:nowrap;text-shadow:0 1px 12px rgba(0,0,0,.4)}
+.gate-flash{position:absolute;left:50%;top:50%;z-index:1;width:112%;height:76%;transform:translate(-50%,-50%) scale(.68);background:radial-gradient(ellipse at center, rgba(242,189,77,.74), transparent 65%);opacity:0;transition:opacity .25s ease,transform .4s ease;pointer-events:none}
+.gate.is-open .gate-arch{transform:scale(1.035);box-shadow:0 0 0 6px rgba(242,189,77,.22),0 0 44px rgba(242,189,77,.52),5px 6px 0 rgba(23,32,51,.28)}
+.gate.is-open .gate-flash{opacity:1;transform:translate(-50%,-50%) scale(1.16)}
+.gate-plaque{position:relative;z-index:3;display:inline-flex;align-items:baseline;gap:4px;margin-top:-11px;padding:3px 11px;border:1.5px solid var(--ink);border-radius:8px;background:var(--gold);color:var(--ink);font-family:var(--font-mono);font-size:11.5px;font-weight:800;line-height:1.55;white-space:nowrap;box-shadow:2px 2px 0 var(--ink);transform:rotate(-2deg)}
+.gate-plaque small{font-family:var(--font-body);font-size:9.5px;font-weight:700}
+.gate-code{margin-top:9px;max-width:154px;font-family:var(--font-mono);font-size:9.5px;font-weight:600;line-height:1.65;text-align:center;color:var(--muted);word-break:break-word}
+.gate-code b{font-weight:800;color:var(--flame-deep)}
+
+.travel-layer{position:absolute;inset:0;z-index:8;overflow:visible;pointer-events:none}
+.traveler{position:absolute;left:0;top:0;z-index:9;width:152px;padding:9px 12px 9px 16px;overflow:hidden;border:1.5px solid var(--pc);border-radius:13px;background:var(--pcs);color:var(--pcd);box-shadow:5px 6px 0 rgba(23,32,51,.38);opacity:0;visibility:hidden;pointer-events:none;will-change:transform;transition:transform .54s cubic-bezier(.45,0,.2,1),opacity .2s ease,background-color .42s ease,border-color .42s ease,color .42s ease}
+.traveler::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--pc);transition:background-color .42s ease}
+.traveler.is-visible{opacity:1;visibility:visible}
+.traveler.is-at-gate{box-shadow:0 0 0 5px rgba(242,189,77,.28),0 0 34px rgba(242,189,77,.4),5px 6px 0 rgba(23,32,51,.36)}
+.traveler.perm-hidden{border-color:#06060a;background:linear-gradient(160deg,#26232f,#141219);color:#fff6e2}
+.traveler.perm-hidden::before{background:var(--gold)}
+.trav-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px;line-height:1.35}
+.trav-name{font-family:var(--font-mono);font-size:18px;font-weight:800;line-height:1.35;letter-spacing:-.02em;color:var(--ink)}
+.traveler.perm-hidden .trav-name{color:#fff6e2}
+.trav-origin{font-family:var(--font-mono);font-size:9.5px;font-weight:600;line-height:1.5;opacity:.7}
+.trav-badge{display:flex;align-items:center;gap:4px;margin-top:2px;font-size:12px;font-weight:800;line-height:1.5}
+.trav-badge .ico{width:13px;height:13px}
+
+.trial-actions{display:flex;flex-wrap:wrap;align-items:center;gap:9px 12px}
+.btn-run{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:11px 24px;border:1.5px solid var(--ink);border-radius:999px;background:var(--ink);color:var(--cream);font-size:15px;font-weight:700;line-height:1.5;cursor:pointer;box-shadow:4px 5px 0 var(--gold);transition:transform .2s var(--ease),box-shadow .2s var(--ease),background .2s,opacity .2s}
+.btn-run .ico{width:15px;height:15px;color:var(--gold)}
+.btn-run:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--gold)}
+.btn-run:active:not(:disabled){transform:translate(1px,2px);box-shadow:2px 3px 0 var(--gold)}
+.btn-run:disabled{opacity:.6;cursor:progress;transform:none}
+.btn-clear{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:10px 17px;border:1.5px solid var(--line-2);border-radius:999px;background:transparent;color:var(--ink-2);font-size:13px;font-weight:700;line-height:1.5;cursor:pointer;transition:border-color .2s,background .2s,color .2s}
+.btn-clear .ico{width:14px;height:14px}
+.btn-clear:hover{border-color:var(--ink);background:rgba(23,32,51,.055);color:var(--ink)}
+.run-hint{flex:1 1 220px;margin:0 0 0 auto;font-size:11.5px;line-height:1.7;text-align:right;color:var(--muted)}
+
+.verdict{position:relative;overflow:hidden;padding:clamp(15px,2.2vw,21px) clamp(15px,2.2vw,22px) clamp(15px,2.2vw,21px) clamp(20px,2.5vw,26px);border:1.5px solid var(--ink);border-radius:18px;background:var(--white)}
+.verdict::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--gold)}
+.verdict.is-idle::before{background:var(--gold)}
+.verdict.is-done::before{background:var(--pc,var(--flame))}
+.verdict-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}
+.verdict-kicker{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1.6;letter-spacing:.1em;color:var(--flame-deep)}
+.verdict-kicker::before{content:"";width:7px;height:7px;background:var(--flame);transform:rotate(45deg)}
+.verdict-eq{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-family:var(--font-mono);font-size:10.5px;font-weight:700;line-height:1.5;color:var(--muted)}
+.eq-chip{display:inline-flex;align-items:center;gap:4px;min-height:26px;padding:2px 8px;border:1px solid var(--pc-line,var(--line-2));border-radius:8px;background:var(--pcs,var(--cream));color:var(--pcd,var(--ink));font-family:var(--font-mono);font-size:10.5px;font-weight:800;line-height:1.5;white-space:nowrap}
+.eq-chip .pdot{width:6px;height:6px}
+.eq-mode{border:1px dashed var(--line-2);background:var(--cream);color:var(--ink-2);font-family:var(--font-body);font-weight:700;font-size:11px}
+.eq-arrow{font-family:var(--font-mono);font-size:12px;line-height:1;color:var(--flame-deep)}
+.verdict-title{margin-top:10px;font-family:var(--font-display);font-size:clamp(19px,2vw,25px);font-weight:800;line-height:1.45;color:var(--ink);text-wrap:balance}
+.verdict-title mark{padding:0 2px;background:linear-gradient(to top, rgba(242,189,77,.58) 0 42%, transparent 42%);color:inherit}
+.verdict-desc{margin-top:7px;font-size:13.5px;line-height:1.9;color:var(--ink-2)}
+.verdict-desc strong{font-weight:700;color:var(--ink)}
+.verdict-desc code{display:inline-block;padding:0 5px;border-radius:5px;background:rgba(23,32,51,.07);font-family:var(--font-mono);font-size:.88em;font-weight:700;line-height:1.6;white-space:nowrap;color:var(--ink)}
+.access-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:12px}
+.access{display:flex;align-items:flex-start;gap:9px;min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:var(--cream)}
+.access .a-ico{display:grid;place-items:center;flex:0 0 auto;width:22px;height:22px;margin-top:1px;border-radius:50%;font-family:var(--font-mono);font-size:12px;font-weight:800;line-height:1}
+.access .a-ico .ico{width:13px;height:13px}
+.a-text{display:flex;flex-direction:column;min-width:0}
+.access small{font-size:10.5px;font-weight:600;line-height:1.55;color:var(--muted)}
+.access strong{font-size:12.5px;font-weight:700;line-height:1.6;color:var(--ink)}
+.access.is-yes .a-ico{background:var(--pub);color:#fffdf7}
+.access.is-no .a-ico{background:#ad381c;color:#fffdf7}
+.access.is-info{background:var(--gold-soft);border-color:rgba(201,150,43,.36)}
+.access.is-info .a-ico{background:var(--gold);color:var(--ink)}
+.verdict-rule{display:flex;align-items:flex-start;gap:6px;margin-top:10px;padding-top:9px;border-top:1px dashed var(--line-2);font-size:11.5px;line-height:1.8;color:var(--muted)}
+.verdict-rule .ico{width:12px;height:12px;margin-top:4px;color:var(--gold-deep)}
+.verdict-rule code{font-family:var(--font-mono);font-size:.9em;font-weight:700;color:var(--ink-2)}
+.verdict-idle{display:flex;align-items:flex-start;gap:12px}
+.vi-mark{display:grid;place-items:center;flex:0 0 auto;width:36px;height:36px;margin-top:2px;border:1.5px dashed var(--gold-deep);border-radius:11px;background:var(--gold-soft);font-family:var(--font-display);font-size:20px;font-weight:800;line-height:1;color:var(--ink)}
+.vi-copy strong{display:block;font-family:var(--font-display);font-size:17px;font-weight:800;line-height:1.5;color:var(--ink)}
+.vi-copy p{margin-top:2px;font-size:12.5px;line-height:1.85;color:var(--ink-2)}
+.vi-copy b{font-weight:700;color:var(--ink)}
+.vi-copy code{display:inline-block;padding:0 5px;border-radius:5px;background:rgba(23,32,51,.07);font-family:var(--font-mono);font-size:.88em;font-weight:700;line-height:1.6;color:var(--ink)}
+.verdict-loading{display:flex;align-items:center;gap:11px;font-size:13px;font-weight:600;line-height:1.75;color:var(--ink-2)}
+.verdict-loading b{font-weight:700;color:var(--ink)}
+.vl-dots{display:inline-flex;gap:4px;flex:0 0 auto}
+.vl-dots i{width:7px;height:7px;border-radius:50%;background:var(--flame);animation:dotPulse 1s infinite ease-in-out}
+.vl-dots i:nth-child(2){animation-delay:.15s}
+.vl-dots i:nth-child(3){animation-delay:.3s}
+@keyframes dotPulse{0%,100%{opacity:.28;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
+.lab-footnote{display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;margin-top:18px;font-size:12px;line-height:1.8;color:rgba(251,248,239,.64)}
+.lab-footnote code{padding:1px 6px;border-radius:5px;background:rgba(251,248,239,.1);font-family:var(--font-mono);font-size:.9em;color:var(--gold);white-space:nowrap}
+.lab-footnote .lf-key{flex:0 0 auto;padding:1px 8px;border:1px solid rgba(242,189,77,.36);border-radius:999px;color:var(--gold);font-size:10.5px;font-weight:700;line-height:1.7;white-space:nowrap}
+/* ---------- 05 代码验票 ---------- */
+.code-intro-note{display:inline-flex;align-items:center;gap:7px;margin:0;font-size:11.5px;font-weight:600;line-height:1.7;color:var(--muted)}
+.code-intro-note .ico{width:13px;height:13px;color:var(--gold-deep)}
+.code-frame{overflow:hidden;border:2px solid var(--ink);border-radius:24px;background:#0b1526;box-shadow:5px 6px 0 var(--ink),0 24px 52px rgba(23,32,51,.14)}
+.code-chrome{display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;min-height:44px;padding:8px 18px;border-bottom:1px solid rgba(251,248,239,.09);background:#081120;color:rgba(251,248,239,.76);font-family:var(--font-mono);font-size:11.5px;line-height:1.5}
+.code-chrome .window-dots i{width:8px;height:8px}
+.code-chrome-title{display:inline-flex;align-items:center;gap:7px;min-width:0;letter-spacing:.01em}
+.cc-badge{padding:1px 6px;border:1px solid rgba(251,248,239,.22);border-radius:4px;color:var(--gold);font-size:9px;font-weight:700;letter-spacing:.07em}
+.code-chrome-meta{margin-left:auto;font-size:10px;font-weight:600;letter-spacing:.03em;color:rgba(251,248,239,.44);white-space:nowrap}
+.code-tabs{display:flex;gap:4px;padding:9px 11px 0;overflow-x:auto;background:#0e1a2e;scrollbar-width:none}
+.code-tabs::-webkit-scrollbar{display:none}
+.code-tab{position:relative;display:flex;align-items:center;gap:8px;flex:1 1 0;min-width:0;padding:10px 13px 11px;border:0;border-radius:13px 13px 0 0;background:transparent;color:rgba(251,248,239,.6);cursor:pointer;text-align:left;transition:background .18s,color .18s}
+.code-tab:hover{background:rgba(251,248,239,.07);color:var(--cream)}
+.code-tab[aria-selected="true"]{background:var(--cream);color:var(--ink)}
+.ct-no{flex:0 0 auto;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.03em;opacity:.55}
+.code-tab[aria-selected="true"] .ct-no{color:var(--flame-deep);opacity:1}
+.ct-main{display:flex;flex-direction:column;gap:1px;min-width:0;line-height:1.35}
+.ct-main b{font-family:var(--font-mono);font-size:13.5px;font-weight:800;line-height:1.35;letter-spacing:-.02em;white-space:nowrap}
+.ct-main small{font-size:10.5px;font-weight:600;line-height:1.4;letter-spacing:.01em;white-space:nowrap;opacity:.7}
+.code-tab[aria-selected="true"] .ct-main small{color:var(--muted);opacity:1}
+.code-panel{display:grid;grid-template-columns:minmax(0,1.46fr) minmax(0,.74fr);background:var(--cream)}
+.code-panel:focus-visible{outline:3px solid #2453b8;outline-offset:-4px}
+.code-main{display:flex;flex-direction:column;min-width:0;border-right:1.5px solid var(--ink);background:#0b1526;color:#e9eef8}
+.code-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;padding:10px 16px 8px;border-bottom:1px solid rgba(251,248,239,.08);background:rgba(7,15,29,.55)}
+.code-file{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:10.5px;font-weight:600;line-height:1.6;letter-spacing:.02em;color:rgba(233,238,248,.72)}
+.code-file::before{content:"";flex:0 0 auto;width:7px;height:7px;border-radius:2px;background:var(--gold)}
+.cf-flag{margin-left:3px;padding:1px 6px;border:1px solid rgba(242,189,77,.34);border-radius:4px;color:var(--gold);font-size:8.5px;font-weight:700;letter-spacing:.05em;white-space:nowrap}
+.code-copy{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:3px 10px;border:1px solid rgba(251,248,239,.22);border-radius:999px;background:rgba(251,248,239,.06);color:rgba(251,248,239,.82);font-family:var(--font-body);font-size:11px;font-weight:600;line-height:1.5;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.code-copy .ico{width:12px;height:12px}
+.code-copy:hover{background:rgba(251,248,239,.13);border-color:rgba(242,189,77,.55);color:var(--gold)}
+.code-copy.is-copied{border-color:rgba(127,210,168,.6);color:#9fe4c2}
+.code-pre{margin:0;padding:12px 0 16px;overflow-x:auto;font-family:var(--font-mono);font-size:12.5px;line-height:1.85;tab-size:4;color:#e9eef8;scrollbar-color:rgba(251,248,239,.28) transparent}
+.code-pre code{display:block;min-width:max-content}
+.cl{display:flex;align-items:baseline;width:max-content;min-width:100%;padding-right:20px}
+.ln{flex:0 0 42px;padding-right:12px;text-align:right;font-size:11px;line-height:inherit;color:rgba(233,238,248,.3);user-select:none;-webkit-user-select:none}
+.lc{white-space:pre;line-height:inherit}
+.tok-kw{color:#ff9b7b;font-weight:600}
+.tok-type,.tok-builtin{color:#8fd3ff}
+.tok-fn{color:#ffd479}
+.tok-field{color:#d3c4ff}
+.tok-num{color:#ffb86b}
+.tok-pre{color:#e8c27a}
+.tok-com{color:#94a7c4}
+.tok-op{color:#c7d2e8}
+.tok-str{color:#b9de94}
+.code-panel[hidden]{display:none!important}
+.code-notes{display:flex;flex-direction:column;gap:11px;min-width:0;padding:18px 18px 20px;background:var(--cream)}
+.notes-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+.nh-label{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;line-height:1.6;color:var(--ink)}
+.nh-label::before{content:"";flex:0 0 auto;width:6px;height:6px;border-radius:2px;background:var(--flame);transform:rotate(45deg)}
+.nh-en{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.07em;line-height:1.5;color:var(--muted);white-space:nowrap}
+.notes-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 7px;font-family:var(--font-display);font-size:19px;font-weight:800;line-height:1.45;color:var(--ink)}
+.notes-title code{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:-.02em;color:var(--flame-deep)}
+.notes-lede{margin-top:-6px;font-size:11.5px;line-height:1.8;color:var(--muted)}
+.notes-lede code{font-family:var(--font-mono);font-size:.92em;font-weight:700;color:var(--ink-2)}
+.note-group{display:flex;flex-direction:column;gap:6px}
+.note-group-head{display:flex;flex-wrap:wrap;align-items:center;gap:5px 7px;line-height:1.6}
+.ng-tag{padding:1px 6px;border-radius:5px;background:var(--ink);color:var(--gold);font-size:9.5px;font-weight:700;line-height:1.6;white-space:nowrap}
+.note-group-head code{font-family:var(--font-mono);font-size:10.5px;font-weight:700;line-height:1.6;color:var(--ink-2);white-space:nowrap}
+.ng-hint{font-size:10px;font-weight:500;line-height:1.6;color:var(--muted)}
+.note-list{display:grid;gap:3px;margin:0;padding:0;list-style:none}
+.note-list li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;padding:4px 7px;border-radius:7px;background:rgba(23,32,51,.035);font-size:11px;line-height:1.7}
+.nl-mark{flex:0 0 auto;font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1.6}
+.nl-code{font-family:var(--font-mono);font-size:10.5px;font-weight:700;line-height:1.7;color:var(--ink);white-space:nowrap}
+.nl-note{font-size:10.5px;font-weight:600;line-height:1.7;color:var(--muted)}
+.note-list li.is-ok .nl-mark{color:var(--pub)}
+.note-list li.is-bad{background:rgba(228,88,46,.075)}
+.note-list li.is-bad .nl-mark{color:var(--flame-deep)}
+.note-list li.is-bad .nl-note{color:#8a3a1e}
+.note-verdict{margin-top:2px;padding:10px 11px;border:1px solid rgba(201,150,43,.36);border-radius:11px;background:var(--gold-soft);font-size:11.5px;line-height:1.85;color:var(--ink-2)}
+.note-verdict b{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--ink)}
+.note-verdict b .ico{width:12px;height:12px;color:var(--flame-deep)}
+.note-verdict code{font-family:var(--font-mono);font-size:.9em;font-weight:700;color:var(--ink)}
+.code-footnote{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 9px;margin-top:16px;font-size:12px;line-height:1.85;color:var(--muted)}
+.cfn-mark{flex:0 0 auto;padding:1px 8px;border-radius:6px;background:var(--ink);color:var(--gold);font-size:10px;font-weight:700;line-height:1.7;white-space:nowrap}
+.code-footnote p{flex:1 1 260px;min-width:0}
+.code-footnote code{font-family:var(--font-mono);font-size:.9em;font-weight:700;color:var(--ink-2)}
+
+/* ---------- 06 三个坑 ---------- */
+.traps-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.trap-card{position:relative;display:flex;flex-direction:column;gap:8px;min-width:0;padding:23px 21px 20px;border:1.5px solid var(--ink);border-radius:20px;background:var(--white);box-shadow:var(--shadow)}
+.trap-no{align-self:flex-start;padding:2px 9px;border-radius:6px;background:var(--flame);color:var(--cream);font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1.7;letter-spacing:.05em;transform:rotate(-1.4deg)}
+.trap-title{margin-top:2px;font-family:var(--font-display);font-size:clamp(18px,1.65vw,21px);font-weight:800;line-height:1.5;color:var(--ink);text-wrap:balance}
+.trap-text{font-size:13px;line-height:1.9;color:var(--ink-2)}
+.trap-text strong{font-weight:700;color:var(--ink)}
+.trap-text code{display:inline-block;padding:0 5px;border-radius:5px;background:rgba(23,32,51,.07);font-family:var(--font-mono);font-size:.88em;font-weight:700;line-height:1.6;white-space:nowrap;color:var(--ink)}
+.trap-fix{display:flex;align-items:flex-start;gap:7px;margin-top:auto;padding-top:11px;border-top:1px dashed var(--line-2);font-size:11.5px;line-height:1.85;color:var(--ink-2)}
+.trap-text + .trap-fix{margin-top:auto}
+.tf-ico{display:grid;place-items:center;flex:0 0 auto;width:19px;height:19px;margin-top:3px;border-radius:50%;background:var(--pub);color:#fffdf7}
+.tf-ico .ico{width:11px;height:11px}
+.trap-fix b{font-weight:700;color:var(--ink)}
+.trap-fix code{display:inline-block;padding:0 5px;border-radius:5px;background:rgba(23,32,51,.07);font-family:var(--font-mono);font-size:.9em;font-weight:700;line-height:1.6;white-space:nowrap;color:var(--ink)}
+.trap-strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:20px;padding:14px 18px;border-radius:16px;background:var(--ink);color:rgba(251,248,239,.86);box-shadow:4px 5px 0 var(--gold)}
+.ts-mark{flex:0 0 auto;padding:2px 9px;border:1px solid rgba(242,189,77,.5);border-radius:999px;color:var(--gold);font-size:10.5px;font-weight:700;line-height:1.7;letter-spacing:.04em;white-space:nowrap}
+.trap-strip p{flex:1 1 300px;min-width:0;font-size:12.5px;line-height:1.85}
+.trap-strip b{font-weight:700;color:var(--gold)}
+/* ---------- 07 随堂测验 ---------- */
+.quiz-layout{display:grid;grid-template-columns:minmax(0,1fr) 258px;gap:22px;align-items:start}
+.quiz-main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.quiz-list{display:flex;flex-direction:column;gap:16px}
+.quiz-card{position:relative;min-width:0;padding:clamp(17px,2.3vw,25px);border:1.5px solid var(--ink);border-radius:20px;background:var(--cream);box-shadow:var(--shadow)}
+.quiz-head{display:flex;flex-wrap:wrap;align-items:center;gap:7px 8px;margin-bottom:9px}
+.quiz-no{display:inline-flex;align-items:center;justify-content:center;min-width:38px;padding:3px 8px;border-radius:8px;background:var(--ink);color:var(--gold);font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1.6;letter-spacing:.03em}
+.quiz-tag{padding:2px 9px;border:1px solid var(--line-2);border-radius:999px;font-size:10.5px;font-weight:600;line-height:1.7;color:var(--muted);white-space:nowrap}
+.quiz-q{font-size:clamp(15px,1.35vw,17px);font-weight:700;line-height:1.85;letter-spacing:.005em;color:var(--ink)}
+.quiz-q code,.quiz-opt code{display:inline-block;padding:0 5px;border-radius:5px;background:rgba(23,32,51,.075);font-family:var(--font-mono);font-size:.86em;font-weight:700;line-height:1.65;white-space:nowrap;color:var(--ink)}
+.quiz-code{display:block;margin:10px 0 0;padding:10px 13px;overflow-x:auto;border-radius:11px;background:#0b1526;color:#e9eef8;font-family:var(--font-mono);font-size:12px;line-height:1.8;white-space:pre;scrollbar-color:rgba(251,248,239,.28) transparent}
+.quiz-code .tok-kw{color:#ff9b7b}
+.quiz-options{display:flex;flex-direction:column;gap:7px;margin-top:13px}
+.quiz-opt{display:flex;align-items:flex-start;gap:10px;width:100%;padding:10px 12px;border:1.5px solid var(--line-2);border-radius:12px;background:var(--white);color:var(--ink);cursor:pointer;text-align:left;font-size:13.5px;line-height:1.75;transition:border-color .16s,background .16s,transform .16s var(--ease),box-shadow .16s var(--ease),color .16s,opacity .16s}
+.quiz-opt:hover:not(:disabled){border-color:var(--ink);background:var(--cream);transform:translateX(3px);box-shadow:2px 3px 0 rgba(23,32,51,.15)}
+.quiz-opt:disabled{cursor:default}
+.opt-letter{display:grid;place-items:center;flex:0 0 auto;width:24px;height:24px;margin-top:1px;border:1.5px solid var(--line-2);border-radius:50%;background:var(--cream);font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1;color:var(--ink-2);transition:background .16s,border-color .16s,color .16s}
+.opt-body{flex:1 1 auto;min-width:0;padding-top:1px}
+.opt-flag{display:none;align-items:center;justify-content:center;flex:0 0 auto;width:20px;height:20px;margin-top:2px;border-radius:50%}
+.opt-flag .ico{width:12px;height:12px}
+.quiz-opt.is-correct .opt-flag .if-no,.quiz-opt.is-wrong .opt-flag .if-ok{display:none}
+.quiz-opt.is-correct{border-color:var(--pub);background:var(--pub-soft);color:var(--pub-deep);box-shadow:none}
+.quiz-opt.is-correct .opt-letter{background:var(--pub);border-color:var(--pub);color:#fffdf7}
+.quiz-opt.is-correct .opt-flag{display:flex;background:var(--pub);color:#fffdf7}
+.quiz-opt.is-wrong{border-color:#b23b1f;background:#fbe8e1;color:#6e2410}
+.quiz-opt.is-wrong .opt-letter{background:#ad381c;border-color:#ad381c;color:#fffdf7}
+.quiz-opt.is-wrong .opt-flag{display:flex;background:#ad381c;color:#fffdf7}
+.quiz-opt.is-dimmed{opacity:.56}
+.quiz-feedback{margin-top:11px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--white);font-size:12.5px;line-height:1.85;color:var(--ink-2);animation:fbIn .3s var(--ease) both}
+@keyframes fbIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+.quiz-feedback.is-correct{border-color:rgba(13,122,92,.36);background:#eef7f2}
+.quiz-feedback.is-wrong{border-color:rgba(178,59,31,.32);background:#fdf3ee}
+.fb-head{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;margin-bottom:4px}
+.fb-chip{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;font-size:10.5px;font-weight:800;line-height:1.7;letter-spacing:.02em;white-space:nowrap}
+.fb-chip .ico{width:11px;height:11px}
+.fb-chip.is-ok{background:var(--pub);color:#fffdf7}
+.fb-chip.is-err{background:#ad381c;color:#fffdf7}
+.fb-head strong{font-size:13px;font-weight:700;line-height:1.7;color:var(--ink)}
+.quiz-feedback p{font-size:12.5px;line-height:1.9;color:var(--ink-2)}
+.quiz-feedback p + p{margin-top:5px}
+.quiz-feedback p b{font-weight:700;color:var(--ink)}
+.quiz-feedback code{display:inline-block;padding:0 5px;border-radius:5px;background:rgba(23,32,51,.075);font-family:var(--font-mono);font-size:.88em;font-weight:700;line-height:1.6;white-space:nowrap;color:var(--ink)}
+.fb-miss{padding-top:5px;border-top:1px dashed var(--line-2)}
+.fb-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:9px}
+.fb-retry{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:4px 12px;border:1px solid var(--ink);border-radius:999px;background:var(--ink);color:var(--cream);font-size:11.5px;font-weight:700;line-height:1.5;cursor:pointer;transition:transform .16s var(--ease),background .16s}
+.fb-retry:hover{transform:translateY(-1px);background:#24304a}
+.fb-link{margin-left:auto;font-size:11.5px;font-weight:700;line-height:1.7;color:var(--flame-deep);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.fb-link:hover{color:var(--ink)}
+.quiz-side{position:sticky;top:88px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.quiz-meter{padding:20px 19px 18px;border:1.5px solid var(--ink);border-radius:20px;background:var(--night);color:var(--cream);box-shadow:5px 6px 0 var(--gold)}
+.qm-kicker{font-family:var(--font-mono);font-size:9.5px;font-weight:700;line-height:1.6;letter-spacing:.13em;color:var(--gold)}
+.qm-title{margin-top:4px;font-family:var(--font-display);font-size:21px;font-weight:800;line-height:1.4;color:var(--cream)}
+.qm-dots{display:flex;gap:6px;margin-top:13px}
+.qm-dots i{display:grid;place-items:center;flex:1 1 0;height:29px;border:1px solid rgba(251,248,239,.22);border-radius:8px;background:rgba(251,248,239,.055);font-family:var(--font-mono);font-size:10.5px;font-style:normal;font-weight:700;line-height:1;color:rgba(251,248,239,.5);transition:background .2s,border-color .2s,color .2s}
+.qm-dots i.is-correct{border-color:#7fd2a8;background:#1f6b54;color:#fff8e8}
+.qm-dots i.is-wrong{border-color:#e48c6d;background:#8a321c;color:#fff8e8}
+.qm-counts{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:13px;font-size:12px;line-height:1.7;color:rgba(251,248,239,.68)}
+.qm-counts b{font-family:var(--font-display);font-size:23px;font-weight:800;line-height:1;color:var(--gold)}
+.qm-counts small{font-size:11px;opacity:.72}
+.qm-sep{align-self:center;width:1px;height:12px;background:rgba(251,248,239,.2)}
+.qm-note{margin-top:9px;font-size:11px;line-height:1.8;color:rgba(251,248,239,.62)}
+.qm-reset{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:40px;margin-top:13px;padding:6px 12px;border:1px solid rgba(251,248,239,.26);border-radius:999px;background:transparent;color:var(--cream);font-size:12px;font-weight:700;line-height:1.5;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.qm-reset .ico{width:13px;height:13px}
+.qm-reset:hover{background:rgba(251,248,239,.1);border-color:var(--gold);color:var(--gold)}
+.quiz-tip{padding:14px 16px;border:1.5px dashed rgba(23,32,51,.28);border-radius:16px;background:rgba(251,248,239,.55)}
+.qt-label{display:inline-block;padding:1px 7px;border:1px solid rgba(201,150,43,.36);border-radius:5px;background:var(--gold-soft);font-size:9.5px;font-weight:700;line-height:1.7;letter-spacing:.03em;color:var(--ink-2)}
+.quiz-tip p{margin-top:6px;font-size:11.5px;line-height:1.85;color:var(--muted)}
+.quiz-summary{position:relative;overflow:hidden;padding:clamp(18px,2.4vw,26px);border:1.5px solid var(--ink);border-radius:20px;background:radial-gradient(ellipse at 100% 0%, rgba(242,189,77,.34), transparent 48%),var(--cream);box-shadow:var(--shadow);animation:fbIn .35s var(--ease) both}
+.qs-kicker{font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1.6;letter-spacing:.11em;color:var(--flame-deep)}
+.qs-title{margin-top:6px;font-family:var(--font-display);font-size:clamp(21px,2.2vw,27px);font-weight:800;line-height:1.45;color:var(--ink)}
+.qs-title b{font-weight:900;color:var(--flame-deep)}
+.qs-text{margin-top:6px;font-size:13px;line-height:1.9;color:var(--ink-2)}
+.qs-text strong{font-weight:700;color:var(--ink)}
+.qs-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:13px}
+.qs-again{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 15px;border:1.5px solid var(--ink);border-radius:999px;background:var(--ink);color:var(--cream);font-size:12px;font-weight:700;line-height:1.5;cursor:pointer}
+.qs-again .ico{width:13px;height:13px;color:var(--gold)}
+.qs-again:hover{background:#26324b}
+.qs-link{font-size:12px;font-weight:700;line-height:1.7;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.qs-link:hover{color:var(--flame-deep)}
+
+/* ---------- 页脚 ---------- */
+.site-footer{position:relative;overflow:hidden;padding:clamp(44px,5.6vw,68px) 0 24px;scroll-margin-top:78px;color:var(--cream);background:radial-gradient(ellipse 44% 60% at 92% 6%, rgba(242,189,77,.14), transparent 65%),linear-gradient(160deg,#0b1428,#111e37 60%,#0c162c);border-top:1.5px solid #060d1c}
+.site-footer::after{content:"46";position:absolute;right:-.06em;bottom:-.24em;font-family:var(--font-display);font-weight:900;font-size:clamp(180px,30vw,420px);line-height:1;color:transparent;-webkit-text-stroke:1px rgba(251,248,239,.07);pointer-events:none;user-select:none}
+.site-footer .wrap{position:relative;z-index:1}
+.footer-top{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:clamp(24px,5vw,64px);align-items:start}
+.footer-kicker{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1.6;letter-spacing:.13em;color:var(--gold)}
+.footer-kicker::before{content:"";width:16px;height:2px;background:var(--gold)}
+.footer-title{margin-top:11px;font-family:var(--font-display);font-size:clamp(28px,3.1vw,40px);font-weight:900;line-height:1.42;color:var(--cream)}
+.footer-title .hl{color:var(--cream)}
+.footer-title .hl::after{background:var(--flame);opacity:.9}
+.footer-sub{max-width:28em;margin-top:12px;font-size:12.5px;line-height:1.9;color:rgba(251,248,239,.62)}
+.takeaways{display:flex;flex-direction:column;gap:11px;margin:0;padding:0;list-style:none}
+.takeaways li{display:flex;align-items:flex-start;gap:11px;padding:12px 14px;border:1px solid rgba(251,248,239,.14);border-radius:14px;background:rgba(251,248,239,.045)}
+.tk-no{flex:0 0 auto;padding-top:3px;font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1.7;letter-spacing:.05em;color:var(--gold)}
+.takeaways p{flex:1 1 auto;min-width:0;font-size:12.5px;line-height:1.85;color:rgba(251,248,239,.82)}
+.takeaways strong{font-weight:700;color:var(--cream)}
+.takeaways code{display:inline-block;padding:0 5px;border-radius:5px;background:rgba(251,248,239,.1);font-family:var(--font-mono);font-size:.9em;font-weight:600;line-height:1.6;color:var(--gold);white-space:nowrap}
+.footer-bottom{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px 24px;margin-top:32px;padding-top:17px;border-top:1px solid rgba(251,248,239,.13)}
+.footer-bottom p{flex:1 1 340px;min-width:0;font-size:11px;line-height:1.9;color:rgba(251,248,239,.5)}
+.back-top{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:6px 14px;border:1px solid rgba(251,248,239,.24);border-radius:999px;color:rgba(251,248,239,.82);font-size:11.5px;font-weight:600;line-height:1.7;text-decoration:none;white-space:nowrap;transition:border-color .2s,color .2s,background .2s}
+.back-top:hover{border-color:var(--gold);color:var(--gold);background:rgba(251,248,239,.05)}
+.site-footer :focus-visible{outline-color:var(--gold)}
+.noscript-note{margin-top:16px;padding:10px 15px;border:1px solid rgba(242,189,77,.36);border-radius:12px;background:rgba(13,23,48,.92);color:var(--gold);font-size:12px;line-height:1.8;text-align:center}
+.table-swipe{display:none;align-items:center;justify-content:center;gap:6px;margin:0 0 6px;font-size:11px;font-weight:600;line-height:1.6;color:var(--muted);text-align:center}
+
+/* ============================================================
+   响应式
+   ============================================================ */
+@media (max-width:1180px){
+  .header-tag{display:none}
+  .nav-link{padding:8px 9px;font-size:12.5px}
+  .nav-shell{gap:10px}
+}
+@media (max-width:980px){
+  .hero-grid{grid-template-columns:1fr;gap:26px}
+  .hero-copy{max-width:680px}
+  .hero-art{max-width:450px;margin:2px auto 0}
+  .matrix-layout{grid-template-columns:1fr}
+  .aside-stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+  .quiz-layout{grid-template-columns:1fr}
+  .quiz-side{position:static;order:-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:14px}
+  .quiz-tip{height:100%}
+  .code-panel{grid-template-columns:1fr}
+  .code-main{border-right:0;border-bottom:1.5px solid var(--ink)}
+  .code-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 22px;align-items:start}
+  .notes-head,.notes-title,.notes-lede,.note-verdict{grid-column:1/-1}
+  .footer-top{grid-template-columns:1fr;gap:22px}
+}
+@media (max-width:900px){
+  .modes{grid-template-columns:1fr;max-width:660px;margin-inline:auto}
+  .analogy-grid{grid-template-columns:1fr;max-width:590px;margin-inline:auto}
+  .analogy-art{height:164px}
+  .traps-grid{grid-template-columns:1fr;max-width:660px;margin-inline:auto}
+  .syntax-notes{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
+}
+@media (max-width:860px){
+  .nav-shell{flex-wrap:wrap;min-height:0;padding:10px 0 7px;gap:7px 12px}
+  .brand-mark{width:34px;height:34px;border-radius:10px}
+  .brand-text strong{font-size:15px}
+  .chapter-nav{order:3;flex:0 0 100%;width:100%;margin:0;padding:0 1px 2px;justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+  .chapter-nav::-webkit-scrollbar{display:none}
+  .nav-link{padding:6px 9px;font-size:12px}
+  .section,.lab-section,.site-footer{scroll-margin-top:102px}
+  .hero{padding-top:30px}
+  .stage-grid{grid-template-columns:1fr;gap:0;max-width:430px;margin-inline:auto}
+  .gate-col{padding:10px 0 12px}
+  .gate{width:100px;height:142px}
+  .gate-lintel{font-size:12.5px;top:14%}
+  .gate-plaque{margin-top:-9px;font-size:11px}
+  .gate-code{max-width:230px}
+  .slot{min-height:138px;padding:10px}
+  .pickers{grid-template-columns:1fr;gap:13px}
+  .trial-actions .run-hint{flex-basis:100%;margin-left:0;text-align:left}
+  .quiz-side{display:block}
+  .quiz-tip{display:none}
+  .hero-lead{max-width:38em}
+  .syntax-foot p{flex-basis:200px}
+}
+@media (max-width:760px){
+  .wrap{width:calc(100% - 32px)}
+  .section{padding:50px 0}
+  .lab-section{padding:52px 0}
+  .section-title{font-size:clamp(26px,5.6vw,38px)}
+  .section-lede{font-size:14px}
+  .aside-stack{grid-template-columns:1fr}
+  .table-swipe{display:flex}
+  .trial-shell{border-radius:22px;box-shadow:7px 8px 0 var(--gold),0 20px 50px rgba(3,8,20,.36)}
+  .trial-body{padding:15px}
+  .crossing-stage{padding:13px}
+  .code-chrome{padding:8px 14px}
+  .code-bar{padding:9px 13px 8px}
+  .code-tab{padding:9px 11px 10px}
+  .quiz-meter{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 14px;padding:14px 16px}
+  .qm-kicker,.qm-title{grid-column:1;margin:0}
+  .qm-kicker{grid-row:1;align-self:end}
+  .qm-title{grid-row:2;align-self:start;font-size:18px}
+  .qm-dots{grid-column:2;grid-row:1/3;align-self:center;margin:0;min-width:150px}
+  .qm-counts{grid-column:3;grid-row:1;justify-content:flex-end;margin:0;align-self:end}
+  .qm-note{display:none}
+  .qm-reset{grid-column:3;grid-row:2;width:auto;margin:0;min-height:34px;padding:4px 12px;align-self:start;justify-self:end}
+  .footer-bottom{margin-top:24px}
+}
+@media (max-width:640px){
+  .code-notes{display:flex;flex-direction:column}
+  .code-pre{font-size:12px}
+  .code-chrome-meta{display:none}
+  .deed-title span{flex-basis:100%}
+  .quiz-meter{grid-template-columns:1fr auto;gap:8px 10px}
+  .qm-kicker,.qm-title{grid-column:1}
+  .qm-dots{grid-column:2;grid-row:1/3;min-width:140px}
+  .qm-counts{grid-column:1;grid-row:3;justify-content:flex-start}
+  .qm-reset{grid-column:2;grid-row:3;justify-self:end}
+}
+@media (max-width:600px){
+  .hero{padding:26px 0 38px}
+  .hero-art{max-width:390px}
+  .hero-actions{margin-top:22px}
+  .hero-meta{margin-top:19px;font-size:12px}
+  .section{padding:44px 0}
+  .section-head{margin-bottom:24px}
+  .section-title{margin-top:12px}
+  .section-lede{margin-top:12px}
+  .trial-chrome{padding:8px 13px}
+  .verdict-title{font-size:20px}
+  .ct-main b{font-size:12.5px}
+  .ct-main small{font-size:10px}
+  .trap-strip{padding:13px 14px}
+  .footer-title{font-size:clamp(26px,7vw,34px)}
+  .takeaways li{padding:11px 12px}
+}
+@media (max-width:480px){
+  .syntax-notes{grid-template-columns:1fr;gap:11px}
+  .aside-stack{gap:14px}
+  .formula-card,.truth-card{padding:18px 16px}
+  .formula-main{font-size:15.5px}
+  .scale-row{grid-template-columns:68px minmax(0,1fr) 42px;gap:6px}
+  .analogy-body{padding:18px 18px 19px}
+  .quiz-summary{padding:17px 16px}
+  .footer-title br{display:none}
+}
+@media (max-width:420px){
+  .hero-h1{font-size:clamp(38px,11.4vw,47px);line-height:1.22}
+  .hero-kicker{padding:4px 10px 4px 5px;font-size:11px}
+  .hero-lead{font-size:15px;line-height:1.9}
+  .btn{padding:10px 18px;font-size:13.5px;min-height:46px}
+  .hero-art{max-width:360px}
+  .deed{width:82%;padding:12px 10px 10px;top:15%}
+  .deed-row{gap:3px}
+  .deed-from{gap:3px;font-size:9px}
+  .deed-to{padding:2px 6px;gap:3px;font-size:9px}
+  .deed-arrow{font-size:9px}
+  .deed .pdot{width:5px;height:5px}
+  .deed-top{font-size:7.5px}
+  .deed-title{font-size:17px}
+  .deed-title span{font-size:9.5px}
+  .deed-foot{margin-top:6px;padding-top:6px;font-size:9px}
+  .deed-mode{font-size:10px}
+  .hero-tag{min-height:28px;padding:4px 8px;font-size:9px}
+  .hero-seal{width:74px}
+  .hero-seal b{font-size:14px}
+  .trial-chrome{padding:8px 12px;font-size:10.5px;gap:6px 8px}
+  .trial-file{font-size:10px}
+  .lab-status{font-size:10.5px}
+  .trial-body{padding:13px;gap:14px}
+  .crossing-stage{padding:11px}
+  .opts{gap:6px}
+  .opt-mode{padding:8px 9px 7px;min-height:56px}
+  .opt-mode-main b{font-size:14px}
+  .opt-mode-main small{font-size:10px}
+  .opt-sub{font-size:10px}
+  .opt-member{padding:8px 9px;min-height:56px}
+  .opt-member-top b{font-size:15px}
+  .opt-perm{gap:1px 3px;font-size:10.5px}
+  .opt-perm .ico{width:12px;height:12px}
+  .opt-perm em{display:none}
+  .slot{padding:9px}
+  .member-name{font-size:18px}
+  .member-pill{font-size:12px}
+  .gate{width:94px;height:136px}
+  .gate-code{font-size:9px}
+  .btn-run{padding:10px 19px;font-size:14px;min-height:46px}
+  .btn-clear{padding:9px 14px;font-size:12px;min-height:44px}
+  .verdict{padding:14px 13px 14px 18px}
+  .verdict-title{font-size:19px}
+  .verdict-desc{font-size:13px}
+  .vi-copy strong{font-size:16px}
+  .code-tabs{padding:8px 8px 0}
+  .code-tab{gap:6px;padding:9px 9px 10px}
+  .ct-no{display:none}
+  .code-pre{font-size:11.5px}
+  .ln{flex-basis:34px;padding-right:9px}
+  .code-notes{padding:16px 14px 18px}
+  .quiz-card{padding:15px 14px}
+  .quiz-q{font-size:14.5px}
+  .quiz-opt{padding:9px 10px;gap:8px;font-size:13px}
+  .quiz-feedback{padding:11px 11px}
+  .quiz-meter{grid-template-columns:1fr auto;padding:13px 14px}
+  .quiz-tag{font-size:10px}
+  .takeaways li{gap:8px;padding:10px 11px}
+  .footer-bottom p{flex-basis:100%}
+}
+@media (max-width:350px){
+  .hero-h1{font-size:37px}
+  .branch{padding:9px 9px;min-height:54px}
+  .chain-node b{font-size:11px}
+  .chain-link{font-size:7px}
+}
+
+</style>
+</head>
+<body id="top">
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="scroll-progress" aria-hidden="true"><i id="progressBar"></i></div>
+
+<!-- 图标精灵：全部内联，无外部请求 -->
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.6 12 5.6 21.5 12 21.5 12 18 18.4 12 18.4 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.7" fill="currentColor"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 20 6v6c0 5-3.4 7.8-8 9-4.6-1.2-8-4-8-9V6l8-3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m8.4 12 2.5 2.5 4.7-4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="15.4" r="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-bars" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 4v16M15 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m5.5 5.5 13 13M18.5 5.5l-13 13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 8.5V6.8a2.3 2.3 0 0 0-2.3-2.3H6.8a2.3 2.3 0 0 0-2.3 2.3v6.4a2.3 2.3 0 0 0 2.3 2.3h1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4.5v4h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.8 14 9l6.2 2-6.2 2-2 6.2-2-6.2L3.8 11l6.2-2 2-6.2Z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<header class="site-header" id="siteHeader">
+  <div class="nav-shell">
+    <a class="brand" href="#top" aria-label="继承方式互动课，回到页面顶部">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M5 19V11a7 7 0 0 1 14 0v8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="13.4" r="1.5" fill="currentColor"/><path d="M12 14.8v3.1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </span>
+      <span class="brand-text"><strong>继承方式</strong><small>C++ · LESSON 46</small></span>
+    </a>
+    <nav class="chapter-nav" aria-label="本课章节">
+      <a class="nav-link" href="index.html">全部目录</a>
+      
+      <a class="nav-link" href="#basics" data-nav="basics"><span class="nav-num">01</span>认门</a>
+      <a class="nav-link" href="#matrix" data-nav="matrix"><span class="nav-num">02</span>权限表</a>
+      <a class="nav-link" href="#analogies" data-nav="analogies"><span class="nav-num">03</span>打比方</a>
+      <a class="nav-link" href="#lab" data-nav="lab"><span class="nav-num">04</span>穿越关卡</a>
+      <a class="nav-link" href="#code" data-nav="code"><span class="nav-num">05</span>代码验票</a>
+      <a class="nav-link" href="#traps" data-nav="traps"><span class="nav-num">06</span>避坑</a>
+      <a class="nav-link" href="#quiz" data-nav="quiz"><span class="nav-num">07</span>随堂测</a>
+    </nav>
+    <span class="header-tag">零基础 · 互动课件</span>
+  </div>
+</header>
+
+<main id="main">
+<!-- ============ HERO ============ -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="hero-kicker"><span class="hk-tag">C++ 第 46 课</span><span>继承方式 · 零基础互动课件</span></p>
+      <h1 class="hero-h1" id="hero-title">
+        <span class="hero-line">三道<span class="hero-key">继承</span>门，</span>
+        <span class="hero-line">给权限<span class="hl">换块牌</span>。</span>
+      </h1>
+      <p class="hero-lead">同一个父类，用 <code>public</code>、<code>protected</code>、<code>private</code> 三种方式继承，子类拿到的权限牌却不一样。今天不背术语——<strong>选一扇门，把成员送过去，亲眼看它换牌。</strong></p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#lab"><span>直接去闯关</span><svg class="ico" aria-hidden="true"><use href="#i-play"></use></svg></a>
+        <a class="btn btn-ghost" href="#basics"><span>先认门</span><span class="btn-arrow" aria-hidden="true">↓</span></a>
+      </div>
+      <ul class="hero-meta" aria-label="本课信息">
+        <li><b>3</b><span>种继承方式</span></li>
+        <li><b>9</b><span>种权限组合</span></li>
+        <li><b>约 15</b><span>分钟</span></li>
+      </ul>
+    </div>
+
+    <div class="hero-art" role="img" aria-label="插画：一封家业交接单，上面写着父类成员 m_A、m_B、m_C 在 public 继承后，分别变为 public、protected 和黑屋不可见；交接单背后是一道金色描边的继承门。">
+      <div class="hero-arch" aria-hidden="true">
+        <span class="arch-label">继承门</span>
+        <span class="arch-knob"></span>
+      </div>
+      <div class="deed" aria-hidden="true">
+        <div class="deed-top"><span class="deed-no">NO. 046</span><span class="deed-en">DEED OF INHERITANCE</span></div>
+        <div class="deed-title">家业交接单 <span>父类 A → 子类 B</span></div>
+        <div class="deed-rule"></div>
+        <div class="deed-row">
+          <span class="deed-from perm-public"><i class="pdot"></i>m_A · public</span>
+          <span class="deed-arrow">→</span>
+          <span class="deed-to badge perm-public"><i class="pdot"></i>public</span>
+        </div>
+        <div class="deed-row">
+          <span class="deed-from perm-protected"><i class="pdot"></i>m_B · protected</span>
+          <span class="deed-arrow">→</span>
+          <span class="deed-to badge perm-protected"><i class="pdot"></i>protected</span>
+        </div>
+        <div class="deed-row is-hidden">
+          <span class="deed-from perm-private"><i class="pdot"></i>m_C · private</span>
+          <span class="deed-arrow">→</span>
+          <span class="deed-to badge perm-hidden"><i class="pdot"></i>黑屋 · 不可见</span>
+        </div>
+        <div class="deed-foot"><span>本单所示继承方式</span><span class="deed-mode">public 继承</span></div>
+      </div>
+      <span class="hero-tag" aria-hidden="true">最高权限 = min(原权限, 继承方式)</span>
+      <span class="hero-seal" aria-hidden="true"><b>已过门</b><small>PASSED · 046</small></span>
+      <span class="hero-spark hero-spark-a" aria-hidden="true"></span>
+      <span class="hero-spark hero-spark-b" aria-hidden="true"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 01 认门 ============ -->
+<section class="section basics" id="basics" aria-labelledby="basics-title">
+  <div class="wrap">
+    <header class="section-head reveal">
+      <p class="eyebrow"><span class="eyebrow-no">01</span>KNOW THE DOORS · 先认门</p>
+      <h2 class="section-title" id="basics-title">三种继承方式，<span class="hl">写在冒号后面</span></h2>
+      <p class="section-lede">老师开场先复习：继承让子类拿到父类的成员。但“拿到”之后，这些成员在子类里是什么权限？答案就藏在 <code>class 子类 : 继承方式 父类</code> 的那一个词里。</p>
+    </header>
+
+    <div class="syntax-card reveal">
+      <div class="syntax-top">
+        <span class="st-label">语法拆解 · SYNTAX</span>
+        <span class="st-note">先看一个最基本的写法 ↓</span>
+      </div>
+      <div class="syntax-line" aria-label="class Son : public Father。Son 以 public 方式继承 Father。">
+        <span class="syn-kw">class</span><span class="syn-cls">Son</span><sup class="syn-anno" aria-hidden="true">1</sup>
+        <span class="syn-colon">:</span><sup class="syn-anno" aria-hidden="true">2</sup>
+        <span class="syn-mode">public</span><sup class="syn-anno" aria-hidden="true">3</sup>
+        <span class="syn-parent">Father</span><sup class="syn-anno" aria-hidden="true">4</sup>
+      </div>
+      <div class="syntax-notes">
+        <div class="syn-note"><span class="sn-no" aria-hidden="true">1</span><div><strong>子类 Son</strong><p>新生的那个“儿子”，要继承家业的一方。</p></div></div>
+        <div class="syn-note"><span class="sn-no" aria-hidden="true">2</span><div><strong>冒号 <code>:</code></strong><p>表示继承关系：Son 继承自后面的 Father。继承方式就写在冒号后。</p></div></div>
+        <div class="syn-note"><span class="sn-no" aria-hidden="true">3</span><div><strong>public</strong><p>本节课的主角——继承方式，三选一：public / protected / private。</p></div></div>
+        <div class="syn-note"><span class="sn-no" aria-hidden="true">4</span><div><strong>父类 Father</strong><p>被继承的类。本课三组示例里依次是 Base1、Base2、Base3。</p></div></div>
+      </div>
+      <div class="syntax-foot">
+        <span class="sf-mark">记法</span>
+        <p>冒号后的 <code>public</code> 是<strong>继承方式</strong>；父类里 <code>public:</code> 后面的才是<strong>成员自己的访问权限</strong>。两处 public，位置不同，意思完全不同。</p>
+      </div>
+    </div>
+
+    <div class="modes">
+      <article class="mode-card reveal" data-mode="public" aria-labelledby="mode-public-title">
+        <div class="mode-top">
+          <span class="mode-keyword">public</span>
+          <span class="mode-cn">公共继承</span>
+        </div>
+        <h3 class="mode-title" id="mode-public-title">最宽松：几乎原样交给你</h3>
+        <p class="mode-desc">父类的 public 成员到子类里还是 public，protected 成员还是 protected。权限牌基本不动，是<strong>实际开发中最常用</strong>的继承方式。</p>
+        <div class="mode-rows" aria-label="public 继承的权限变化">
+          <div class="mode-row"><span>父类 <b>public</b> 成员</span><span class="badge perm-public"><i class="pdot"></i>public</span></div>
+          <div class="mode-row"><span>父类 <b>protected</b> 成员</span><span class="badge perm-protected"><i class="pdot"></i>protected</span></div>
+        </div>
+        <a class="mode-try" href="#lab" data-try-mode="public">用 public 门试一试<svg class="ico" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+      </article>
+
+      <article class="mode-card reveal" data-mode="protected" data-delay="1" aria-labelledby="mode-protected-title">
+        <div class="mode-top">
+          <span class="mode-keyword">protected</span>
+          <span class="mode-cn">保护继承</span>
+        </div>
+        <h3 class="mode-title" id="mode-protected-title">收一收：公开的也变“家内可见”</h3>
+        <p class="mode-desc">父类的 public 和 protected 成员，到子类里<strong>都变成 protected</strong>：子类自己能用，类外想通过子类对象访问就不行了。</p>
+        <div class="mode-rows" aria-label="protected 继承的权限变化">
+          <div class="mode-row"><span>父类 <b>public</b> 成员</span><span class="badge perm-protected"><i class="pdot"></i>protected</span></div>
+          <div class="mode-row"><span>父类 <b>protected</b> 成员</span><span class="badge perm-protected"><i class="pdot"></i>protected</span></div>
+        </div>
+        <a class="mode-try" href="#lab" data-try-mode="protected">用 protected 门试一试<svg class="ico" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+      </article>
+
+      <article class="mode-card reveal" data-mode="private" data-delay="2" aria-labelledby="mode-private-title">
+        <div class="mode-top">
+          <span class="mode-keyword">private</span>
+          <span class="mode-cn">私有继承</span>
+        </div>
+        <h3 class="mode-title" id="mode-private-title">锁起来：只留在子类自己的内室</h3>
+        <p class="mode-desc">父类的 public 和 protected 成员，到子类里<strong>都降为 private</strong>：子类自己能用，类外访问不到，连孙子类也直接拿不到。</p>
+        <div class="mode-rows" aria-label="private 继承的权限变化">
+          <div class="mode-row"><span>父类 <b>public</b> 成员</span><span class="badge perm-private"><i class="pdot"></i>private</span></div>
+          <div class="mode-row"><span>父类 <b>protected</b> 成员</span><span class="badge perm-private"><i class="pdot"></i>private</span></div>
+        </div>
+        <a class="mode-try" href="#lab" data-try-mode="private">用 private 门试一试<svg class="ico" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+      </article>
+    </div>
+
+    <p class="modes-footnote reveal">
+      <span class="mf-lock" aria-hidden="true"><svg class="ico"><use href="#i-lock"></use></svg></span>
+      <span><strong>三种门都要记住的例外：</strong>父类的 <code>private</code> 成员，不管走哪一道门都“继承了，但不可访问”——被编译器藏进黑屋。下一节表格里，它们没有权限牌可换。</span>
+    </p>
+  </div>
+</section>
+
+<!-- ============ 02 权限表 ============ -->
+<section class="section matrix-band" id="matrix" aria-labelledby="matrix-title">
+  <div class="wrap">
+    <header class="section-head reveal">
+      <p class="eyebrow"><span class="eyebrow-no">02</span>PERMISSION MATRIX · 权限对照</p>
+      <h2 class="section-title" id="matrix-title">一张表，看懂<span class="hl">权限降级</span></h2>
+      <p class="section-lede">这是本课的核心。横着看是三种继承方式，竖着看是父类成员原本的权限。先记一句口诀：<strong>最高权限 = min(父类权限, 继承方式)</strong>，取“更严”的那张牌。</p>
+    </header>
+
+    <div class="matrix-layout">
+      <div class="table-card reveal">
+        <div class="table-top">
+          <h3 class="table-title"><span class="tt-mark" aria-hidden="true"><svg class="ico"><use href="#i-spark"></use></svg></span>父类成员 × 继承方式</h3>
+          <span class="table-legend"><svg class="ico" aria-hidden="true"><use href="#i-play"></use></svg>点格子 → 实验室演示</span>
+        </div>
+        <p class="table-swipe" aria-hidden="true">← 左右滑动，看完整权限表 →</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="权限对照表，可横向滚动">
+          <table class="perm-table">
+            <caption class="sr-only">父类成员在 public、protected、private 三种继承方式下，于子类中的最高访问权限对照表。点击任意单元格，可把该组合送进权限穿越关卡演示。</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="th-corner">父类 Father 的成员</th>
+                <th scope="col" class="perm-public"><span class="th-mode"><span class="th-key">public</span><small>公共继承</small></span></th>
+                <th scope="col" class="perm-protected"><span class="th-mode"><span class="th-key">protected</span><small>保护继承</small></span></th>
+                <th scope="col" class="perm-private"><span class="th-mode"><span class="th-key">private</span><small>私有继承</small></span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><span class="row-head"><span class="badge perm-public"><i class="pdot"></i>public 公开</span><span class="row-member">m_A</span></span></th>
+                <td><button type="button" class="cell perm-public" data-mode="public" data-member="public" data-result="public" aria-label="m_A，父类 public 成员，走 public 继承，在子类里仍是 public。点击让实验室演示"><span class="badge perm-public"><i class="pdot"></i>public</span><small>公开 · 类内外可访问</small></button></td>
+                <td><button type="button" class="cell perm-protected" data-mode="protected" data-member="public" data-result="protected" aria-label="m_A，父类 public 成员，走 protected 继承，在子类里降为 protected。点击让实验室演示"><span class="badge perm-protected"><i class="pdot"></i>protected</span><small>保护 · 仅类内可用</small></button></td>
+                <td><button type="button" class="cell perm-private" data-mode="private" data-member="public" data-result="private" aria-label="m_A，父类 public 成员，走 private 继承，在子类里降为 private。点击让实验室演示"><span class="badge perm-private"><i class="pdot"></i>private</span><small>私有 · 仅类内可用</small></button></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="row-head"><span class="badge perm-protected"><i class="pdot"></i>protected 保护</span><span class="row-member">m_B</span></span></th>
+                <td><button type="button" class="cell perm-protected" data-mode="public" data-member="protected" data-result="protected" aria-label="m_B，父类 protected 成员，走 public 继承，在子类里仍是 protected。点击让实验室演示"><span class="badge perm-protected"><i class="pdot"></i>protected</span><small>保护 · 仅类内可用</small></button></td>
+                <td><button type="button" class="cell perm-protected" data-mode="protected" data-member="protected" data-result="protected" aria-label="m_B，父类 protected 成员，走 protected 继承，在子类里仍是 protected。点击让实验室演示"><span class="badge perm-protected"><i class="pdot"></i>protected</span><small>保护 · 仅类内可用</small></button></td>
+                <td><button type="button" class="cell perm-private" data-mode="private" data-member="protected" data-result="private" aria-label="m_B，父类 protected 成员，走 private 继承，在子类里降为 private。点击让实验室演示"><span class="badge perm-private"><i class="pdot"></i>private</span><small>私有 · 仅类内可用</small></button></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="row-head"><span class="badge perm-private"><i class="pdot"></i>private 私有</span><span class="row-member">m_C</span></span></th>
+                <td><button type="button" class="cell perm-hidden is-hidden-cell" data-mode="public" data-member="private" data-result="hidden" aria-label="m_C，父类 private 成员，走 public 继承，在子类里不可访问，被编译器隐藏。点击让实验室演示"><span class="badge perm-hidden"><i class="pdot"></i>不可访问</span><small>继承了 · 被藏进黑屋</small></button></td>
+                <td><button type="button" class="cell perm-hidden is-hidden-cell" data-mode="protected" data-member="private" data-result="hidden" aria-label="m_C，父类 private 成员，走 protected 继承，在子类里不可访问，被编译器隐藏。点击让实验室演示"><span class="badge perm-hidden"><i class="pdot"></i>不可访问</span><small>继承了 · 被藏进黑屋</small></button></td>
+                <td><button type="button" class="cell perm-hidden is-hidden-cell" data-mode="private" data-member="private" data-result="hidden" aria-label="m_C，父类 private 成员，走 private 继承，在子类里不可访问，被编译器隐藏。点击让实验室演示"><span class="badge perm-hidden"><i class="pdot"></i>不可访问</span><small>继承了 · 被藏进黑屋</small></button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-hint"><span class="hint-mark"><svg class="ico" aria-hidden="true"><use href="#i-spark"></use></svg>小提示</span><span>点任意一个格子，下方实验室会自动选好组合并开始穿门。也可以先自己推一遍，再对照结果。</span></p>
+      </div>
+
+      <div class="aside-stack">
+        <div class="formula-card reveal" data-delay="1">
+          <p class="formula-label">THE FORMULA · 一句话口诀</p>
+          <div class="formula-main">
+            <span class="fm-res">最高权限</span>
+            <span class="fm-op">=</span>
+            <span class="fm-fn">min</span>
+            <span class="fm-op">(</span>
+            <span class="fm-chip">父类原权限</span>
+            <span class="fm-op">,</span>
+            <span class="fm-chip">继承方式</span>
+            <span class="fm-op">)</span>
+          </div>
+          <p class="formula-explain">这里的 <strong>min</strong> 不是比数字大小，而是<strong>“取更严的那张牌”</strong>：public 最宽松，protected 居中，private 最严格。谁会让权限往下掉，一眼就能看出来。</p>
+          <div class="scale" aria-label="权限严宽刻度：public 最宽松，protected 居中，private 最严格">
+            <div class="scale-head"><span>宽松 · 用的人多</span><span>严格 · 锁得越死</span></div>
+            <div class="scale-row s1 perm-public"><span class="scale-name">public</span><span class="scale-track"><i class="scale-fill"></i></span><span class="scale-cn">最宽松</span></div>
+            <div class="scale-row s2 perm-protected"><span class="scale-name">protected</span><span class="scale-track"><i class="scale-fill"></i></span><span class="scale-cn">居中</span></div>
+            <div class="scale-row s3 perm-private"><span class="scale-name">private</span><span class="scale-track"><i class="scale-fill"></i></span><span class="scale-cn">最严格</span></div>
+          </div>
+          <p class="formula-foot"><b>举个例子：</b>父类 public 成员走 protected 继承门 → min(public, protected) → protected。</p>
+        </div>
+
+        <div class="truth-card reveal" data-delay="2" id="truth">
+          <h3 class="truth-head"><span class="th-ico" aria-hidden="true"><svg class="ico"><use href="#i-lock"></use></svg></span>两条补充，考试也爱考</h3>
+          <ul class="truth-list">
+            <li><strong>父类 private 成员不进公式。</strong>无论 public、protected 还是 private 继承，子类都<strong>不能直接访问</strong>——它确实被继承了，只是被编译器隐藏。</li>
+            <li><strong>实际开发最常用 public 继承。</strong>它表达“is-a”（是一个）的关系，例如 <code>Student : public Person</code>、<code>Circle : public Shape</code>。protected / private 继承先掌握规则，别为了“把成员藏起来”随手用。</li>
+          </ul>
+          <p class="truth-tip"><svg class="ico" aria-hidden="true"><use href="#i-spark"></use></svg><span><strong>记忆钩子：</strong>public 继承是“原样过户”，protected 继承是“只准家人看”，private 继承是“锁进自己屋”。</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 打比方 ============ -->
+<section class="section analogies" id="analogies" aria-labelledby="analogies-title">
+  <div class="wrap">
+    <header class="section-head reveal">
+      <p class="eyebrow"><span class="eyebrow-no">03</span>ANALOGIES · 打个比方</p>
+      <h2 class="section-title" id="analogies-title">三个生活比喻，把规则<span class="hl">说人话</span></h2>
+      <p class="section-lede">公式记不住没关系，先记住三个画面。等会儿回到代码，只要在脑子里把钥匙、过户窗口和柜子摆出来，权限该是什么就不会乱。</p>
+    </header>
+
+    <div class="analogy-grid">
+      <article class="analogy-card reveal" data-art="keys">
+        <div class="analogy-art" aria-hidden="true">
+          <div class="door-trio">
+            <div class="mini-door perm-public"><svg class="ico"><use href="#i-eye"></use></svg><span>公开</span><small>public</small></div>
+            <div class="mini-door perm-protected"><svg class="ico"><use href="#i-shield"></use></svg><span>保护</span><small>protected</small></div>
+            <div class="mini-door perm-private"><svg class="ico"><use href="#i-lock"></use></svg><span>私有</span><small>private</small></div>
+          </div>
+        </div>
+        <div class="analogy-body">
+          <span class="analogy-tag">比方 01 / 三把钥匙</span>
+          <h3 class="analogy-title">钥匙的适用范围<small>先看权限有多宽</small></h3>
+          <p class="analogy-text">爸爸有三把钥匙：<code>public</code> 是<strong>大门钥匙</strong>，谁都能拿去开门；<code>protected</code> 是<strong>家门钥匙</strong>，只有家里人能用；<code>private</code> 是爸爸卧室里<strong>保险箱的钥匙</strong>，连儿子也不给碰。继承门，就是决定儿子拿到钥匙后，哪几把还能继续用。</p>
+          <p class="analogy-rule"><svg class="ico" aria-hidden="true"><use href="#i-spark"></use></svg><span><b>对应规则：</b>public / protected / private 是三档越来越严的权限，越靠后越严。</span></p>
+        </div>
+      </article>
+
+      <article class="analogy-card reveal" data-art="stamps" data-delay="1">
+        <div class="analogy-art" aria-hidden="true">
+          <div class="stamp-demo">
+            <div class="sd-row">
+              <span class="sd-chip perm-public"><i class="pdot"></i>m_A · public</span>
+              <span class="sd-x">×</span>
+              <span class="sd-gate">继承门 · protected</span>
+            </div>
+            <span class="sd-eq">两枚章叠在一起，只认更严的那枚</span>
+            <span class="sd-result"><svg class="ico"><use href="#i-shield"></use></svg>protected 保护</span>
+          </div>
+        </div>
+        <div class="analogy-body">
+          <span class="analogy-tag">比方 02 / 过户窗口</span>
+          <h3 class="analogy-title">过户盖章，只认更严的<small>理解 min 规则</small></h3>
+          <p class="analogy-text">把成员交到子类手里，像去窗口办过户：成员原来盖的是 <code>public</code> 章，可这次走的 <code>protected</code> 窗口偏偏要再盖一道“只限家内”的章。两枚章叠在一起，<strong>只认更严的那一枚</strong>——于是它变成了 <code>protected</code>。</p>
+          <p class="analogy-rule"><svg class="ico" aria-hidden="true"><use href="#i-spark"></use></svg><span><b>对应规则：</b>min(原权限, 继承方式)，谁更严就听谁的。</span></p>
+        </div>
+      </article>
+
+      <article class="analogy-card reveal" data-art="chain" data-delay="2">
+        <div class="analogy-art" aria-hidden="true">
+          <div class="chain-demo">
+            <div class="chain-node"><small>Base3</small><b>公开账本</b></div>
+            <div class="chain-link"><span>private</span><span class="cl-arrow">→</span></div>
+            <div class="chain-node is-locked"><small>Son3</small><b>上锁内柜</b><svg class="ico"><use href="#i-lock"></use></svg></div>
+            <div class="chain-link"><span>public</span><span class="cl-arrow">→</span></div>
+            <div class="chain-node is-denied"><small>GrandSon3</small><b>打不开</b><svg class="ico"><use href="#i-x"></use></svg></div>
+          </div>
+        </div>
+        <div class="analogy-body">
+          <span class="analogy-tag">比方 03 / 上锁的内柜</span>
+          <h3 class="analogy-title">锁进自己屋，孙子也打不开<small>private 成员与 private 继承</small></h3>
+          <p class="analogy-text">爸爸把公开账本交给儿子，儿子却把它锁进了<strong>自己卧室的内柜</strong>（private 继承）。儿子自己还能翻账本；可孙子再从儿子那里继承时，柜子已经是儿子的私人物品——<strong>孙子拿不到钥匙</strong>。父类原本的 <code>private</code> 保险箱也一样：儿子连柜门都摸不到，只是它仍随家业一起搬进了儿子家。</p>
+          <p class="analogy-rule"><svg class="ico" aria-hidden="true"><use href="#i-spark"></use></svg><span><b>对应规则：</b>降到 private 的成员，下一层子类也不能直接访问；父类 private 成员始终不可访问。</span></p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 权限穿越关卡 ============ -->
+<section class="section lab-section" id="lab" aria-labelledby="lab-title">
+  <div class="wrap">
+    <header class="section-head reveal">
+      <p class="eyebrow"><span class="eyebrow-no">04</span>INHERITANCE GATE · 亲手试一次</p>
+      <h2 class="section-title" id="lab-title" tabindex="-1">权限穿越关卡：<span class="hl">送它过门</span>看看</h2>
+      <p class="section-lede">左边选一位父类成员，再挑一道继承门，按下按钮——看它穿过门洞的那一瞬间，<strong>权限牌变成什么颜色</strong>。如果它是父类的 <code>private</code> 成员，你会看到它被直接关进<strong>编译器黑屋</strong>。</p>
+    </header>
+
+    <div class="trial-shell reveal" id="trialShell">
+      <div class="trial-chrome">
+        <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="trial-file"><span class="tf-badge">LAB</span>权限穿越关卡 · 单成员试验</span>
+        <span class="lab-status" id="labStatus" data-state="idle"><i aria-hidden="true"></i><span id="labStatusText">就绪 · 等你发车</span></span>
+      </div>
+
+      <div class="trial-body">
+        <div class="pickers">
+          <div class="picker" role="radiogroup" aria-labelledby="modeLegend" aria-describedby="modeHint">
+            <div class="picker-legend" id="modeLegend">
+              <span class="step-no">STEP 1</span><span class="lg-title">选继承方式</span><small id="modeHint">写在冒号后面的那道门</small>
+            </div>
+            <div class="opts mode-opts">
+              <input class="sr-only" type="radio" name="inheritMode" id="mode-public" value="public" checked>
+              <label class="opt opt-mode" for="mode-public"><span class="opt-mode-main"><b>public</b><small>公共继承</small></span><span class="opt-sub">原样过户</span></label>
+              <input class="sr-only" type="radio" name="inheritMode" id="mode-protected" value="protected">
+              <label class="opt opt-mode" for="mode-protected"><span class="opt-mode-main"><b>protected</b><small>保护继承</small></span><span class="opt-sub">收成家内可见</span></label>
+              <input class="sr-only" type="radio" name="inheritMode" id="mode-private" value="private">
+              <label class="opt opt-mode" for="mode-private"><span class="opt-mode-main"><b>private</b><small>私有继承</small></span><span class="opt-sub">锁进 Son 内室</span></label>
+            </div>
+          </div>
+
+          <div class="picker" role="radiogroup" aria-labelledby="memberLegend" aria-describedby="memberHint">
+            <div class="picker-legend" id="memberLegend">
+              <span class="step-no">STEP 2</span><span class="lg-title">选父类成员</span><small id="memberHint">它在父类里的原权限</small>
+            </div>
+            <div class="opts member-opts">
+              <input class="sr-only" type="radio" name="fatherMember" id="member-public" value="public" checked>
+              <label class="opt opt-member perm-public" for="member-public"><span class="opt-member-top"><b>m_A</b></span><span class="opt-perm"><svg class="ico" aria-hidden="true"><use href="#i-eye"></use></svg>公开 <em>public</em></span></label>
+              <input class="sr-only" type="radio" name="fatherMember" id="member-protected" value="protected">
+              <label class="opt opt-member perm-protected" for="member-protected"><span class="opt-member-top"><b>m_B</b></span><span class="opt-perm"><svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg>保护 <em>protected</em></span></label>
+              <input class="sr-only" type="radio" name="fatherMember" id="member-private" value="private">
+              <label class="opt opt-member perm-private" for="member-private"><span class="opt-member-top"><b>m_C</b></span><span class="opt-perm"><svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg>私有 <em>private</em></span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="crossing-stage" id="crossingStage" role="group" aria-label="权限穿越演示舞台：父类成员从左侧出发，穿过中间的继承门，到达右侧子类">
+          <div class="stage-grid">
+            <div class="bay bay-origin">
+              <div class="bay-head"><span class="bay-cap">父类 Father</span><span class="bay-tag">出发区</span></div>
+              <div class="slot origin-slot" id="originSlot" role="group" aria-label="出发区：父类成员">
+                <div class="member-card perm-public" id="originCard">
+                  <div class="member-top"><span class="member-name">m_A</span><span class="member-origin">父类里的原权限</span></div>
+                  <span class="member-pill"><svg class="ico" aria-hidden="true"><use href="#i-eye"></use></svg>公开 <small>public</small></span>
+                  <p class="member-foot">在父类里，谁都能访问。</p>
+                </div>
+              </div>
+              <p class="bay-note" id="originNote">在父类里，m_A 是 public 公开：类内、类外都能访问。</p>
+            </div>
+
+            <div class="gate-col">
+              <div class="gate" id="gate" aria-hidden="true">
+                <div class="gate-arch">
+                  <span class="gate-lintel">继承门</span>
+                  <span class="gate-flash"></span>
+                </div>
+              </div>
+              <div class="gate-plaque"><span id="gateMode">public</span><small>继承门</small></div>
+              <p class="gate-code">class Son : <b id="gateModeCode">public</b> Father</p>
+            </div>
+
+            <div class="bay bay-result">
+              <div class="bay-head"><span class="bay-cap">子类 Son</span><span class="bay-tag">到达区</span></div>
+              <div class="slot result-slot" id="resultSlot" role="group" aria-label="到达区：成员过门后的权限牌">
+                <div class="result-empty">
+                  <span class="re-ico" aria-hidden="true"><svg class="ico"><use href="#i-arrow"></use></svg></span>
+                  <span>结果会出现在这里<br>按『让它穿门』开始</span>
+                </div>
+              </div>
+              <p class="bay-note" id="resultNote">等它过门，看看在 Son 里拿到什么权限牌。</p>
+            </div>
+          </div>
+
+          <div class="travel-layer" id="travelLayer" aria-hidden="true">
+            <div class="traveler perm-public" id="traveler">
+              <div class="trav-top"><span class="trav-name" id="travName">m_A</span><span class="trav-origin" id="travOrigin">public</span></div>
+              <div class="trav-badge"><svg class="ico" id="travIcon" aria-hidden="true"><use id="travIconUse" href="#i-eye"></use></svg><span id="travPerm">公开</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="trial-actions">
+          <button type="button" class="btn-run" id="runBtn" aria-describedby="runHint"><svg class="ico" aria-hidden="true"><use href="#i-play"></use></svg><span id="runBtnText">让它穿门</span></button>
+          <button type="button" class="btn-clear" id="clearBtn"><svg class="ico" aria-hidden="true"><use href="#i-reset"></use></svg>重新准备</button>
+          <p class="run-hint" id="runHint">按 Enter / 空格也可以；换选项会自动清空上一轮结果。</p>
+        </div>
+
+        <div class="verdict" id="verdict" role="status" aria-live="polite" aria-atomic="true">
+          <div class="verdict-idle">
+            <span class="vi-mark" aria-hidden="true">?</span>
+            <div class="vi-copy">
+              <strong>结果会在这里揭晓</strong>
+              <p>已选中 <b>m_A</b>（<b>public 公开</b>）和 <b>public 继承</b>门。按下「让它穿门」，看看它到 Son 里拿到什么权限牌。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="lab-footnote reveal"><span class="lf-key">小提示</span><span>这是一个“单成员”演示。真实代码里，父类每个成员都各自按 <code>min(原权限, 继承方式)</code> 换牌；父类 private 成员则一律进黑屋。想亲手验证，接着往下看代码验票。</span></p>
+  </div>
+</section>
+
+<!-- ============ 05 代码验票 ============ -->
+<section class="section code-section" id="code" aria-labelledby="code-title">
+  <div class="wrap">
+    <header class="section-head reveal">
+      <p class="eyebrow"><span class="eyebrow-no">05</span>CODE CHECK · 代码验票</p>
+      <h2 class="section-title" id="code-title">打开编译器，<span class="hl">逐行验票</span></h2>
+      <p class="section-lede">光看表还不够。老师让三个儿子 <code>Son1</code>、<code>Son2</code>、<code>Son3</code> 分别用 public、protected、private 方式继承 <code>Base1</code>、<code>Base2</code>、<code>Base3</code>，再一点点去试：哪些成员子类里能用？哪些类外能点？哪些干脆报错？右边是每组代码的验票记录。</p>
+    </header>
+
+    <div class="code-frame reveal">
+      <div class="code-chrome">
+        <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="code-chrome-title"><span class="cc-badge">G++</span>三组继承 · 现场编译</span>
+        <span class="code-chrome-meta">本课示例整理 · 错字已修正</span>
+      </div>
+
+      <div class="code-tabs" role="tablist" aria-label="选择要查看的继承方式示例">
+        <button type="button" class="code-tab" id="tab-public" role="tab" aria-selected="true" aria-controls="panel-public" tabindex="0" data-code-tab="public"><span class="ct-no" aria-hidden="true">01</span><span class="ct-main"><b>public</b><small>公共继承</small></span></button>
+        <button type="button" class="code-tab" id="tab-protected" role="tab" aria-selected="false" aria-controls="panel-protected" tabindex="-1" data-code-tab="protected"><span class="ct-no" aria-hidden="true">02</span><span class="ct-main"><b>protected</b><small>保护继承</small></span></button>
+        <button type="button" class="code-tab" id="tab-private" role="tab" aria-selected="false" aria-controls="panel-private" tabindex="-1" data-code-tab="private"><span class="ct-no" aria-hidden="true">03</span><span class="ct-main"><b>private</b><small>私有继承</small></span></button>
+      </div>
+
+      <!-- public -->
+      <div class="code-panel" id="panel-public" role="tabpanel" aria-labelledby="tab-public" tabindex="0" data-code-panel="public">
+        <div class="code-main">
+          <div class="code-bar">
+            <span class="code-file">inheritance_public.cpp<span class="cf-flag">PUBLIC</span></span>
+            <button type="button" class="code-copy" data-copy="public" aria-label="复制 public 公共继承示例代码"><svg class="ico" aria-hidden="true"><use href="#i-copy"></use></svg><span>复制代码</span></button>
+          </div>
+          <pre class="code-pre" tabindex="0" aria-label="public 公共继承示例代码"><code id="code-public"></code></pre>
+        </div>
+        <aside class="code-notes" aria-label="public 继承的验票记录">
+          <div class="notes-head"><span class="nh-label">验票记录</span><span class="nh-en">TEST LOG · 01</span></div>
+          <h3 class="notes-title">公共继承 <code>public</code></h3>
+          <p class="notes-lede"><code>func()</code> 在子类里，<code>test01()</code> 在类外。跟着代码逐行看勾叉。</p>
+          <div class="note-group">
+            <div class="note-group-head"><span class="ng-tag">① 类内</span><code>Son1::func()</code><span class="ng-hint">子类成员函数里</span></div>
+            <ul class="note-list">
+              <li class="is-ok"><span class="nl-mark" aria-hidden="true">✓</span><code class="nl-code">m_A = 10;</code><span class="nl-note">通过 · 子类里仍是 public</span></li>
+              <li class="is-ok"><span class="nl-mark" aria-hidden="true">✓</span><code class="nl-code">m_B = 10;</code><span class="nl-note">通过 · 子类里仍是 protected</span></li>
+              <li class="is-bad"><span class="nl-mark" aria-hidden="true">✗</span><code class="nl-code">m_C = 10;</code><span class="nl-note">报错 · 父类 private 不可访问</span></li>
+            </ul>
+          </div>
+          <div class="note-group">
+            <div class="note-group-head"><span class="ng-tag">② 类外</span><code>main() → test01()</code><span class="ng-hint">用 Son1 对象访问</span></div>
+            <ul class="note-list">
+              <li class="is-ok"><span class="nl-mark" aria-hidden="true">✓</span><code class="nl-code">s.m_A = 10;</code><span class="nl-note">通过 · public 类外可访问</span></li>
+              <li class="is-bad"><span class="nl-mark" aria-hidden="true">✗</span><code class="nl-code">s.m_B = 10;</code><span class="nl-note">报错 · protected 类外不可访问</span></li>
+              <li class="is-bad"><span class="nl-mark" aria-hidden="true">✗</span><code class="nl-code">s.m_C = 10;</code><span class="nl-note">报错 · private 类外不可访问</span></li>
+            </ul>
+          </div>
+          <div class="note-verdict"><b><svg class="ico" aria-hidden="true"><use href="#i-spark"></use></svg>口诀落地</b>　公共继承像“原样过户”：public 仍 public，protected 仍 protected。类外只能碰 public；父类 private 始终在黑屋。</div>
+        </aside>
+      </div>
+
+      <!-- protected -->
+      <div class="code-panel" id="panel-protected" role="tabpanel" aria-labelledby="tab-protected" tabindex="0" data-code-panel="protected" hidden>
+        <div class="code-main">
+          <div class="code-bar">
+            <span class="code-file">inheritance_protected.cpp<span class="cf-flag">PROTECTED</span></span>
+            <button type="button" class="code-copy" data-copy="protected" aria-label="复制 protected 保护继承示例代码"><svg class="ico" aria-hidden="true"><use href="#i-copy"></use></svg><span>复制代码</span></button>
+          </div>
+          <pre class="code-pre" tabindex="0" aria-label="protected 保护继承示例代码"><code id="code-protected"></code></pre>
+        </div>
+        <aside class="code-notes" aria-label="protected 继承的验票记录">
+          <div class="notes-head"><span class="nh-label">验票记录</span><span class="nh-en">TEST LOG · 02</span></div>
+          <h3 class="notes-title">保护继承 <code>protected</code></h3>
+          <p class="notes-lede"><code>func()</code> 在子类里，<code>test02()</code> 在类外。看看哪些勾变成了叉。</p>
+          <div class="note-group">
+            <div class="note-group-head"><span class="ng-tag">① 类内</span><code>Son2::func()</code><span class="ng-hint">子类成员函数里</span></div>
+            <ul class="note-list">
+              <li class="is-ok"><span class="nl-mark" aria-hidden="true">✓</span><code class="nl-code">m_A = 10;</code><span class="nl-note">通过 · 已降为 protected</span></li>
+              <li class="is-ok"><span class="nl-mark" aria-hidden="true">✓</span><code class="nl-code">m_B = 10;</code><span class="nl-note">通过 · 仍是 protected</span></li>
+              <li class="is-bad"><span class="nl-mark" aria-hidden="true">✗</span><code class="nl-code">m_C = 10;</code><span class="nl-note">报错 · 父类 private 不可访问</span></li>
+            </ul>
+          </div>
+          <div class="note-group">
+            <div class="note-group-head"><span class="ng-tag">② 类外</span><code>main() → test02()</code><span class="ng-hint">用 Son2 对象访问</span></div>
+            <ul class="note-list">
+              <li class="is-bad"><span class="nl-mark" aria-hidden="true">✗</span><code class="nl-code">s.m_A = 10;</code><span class="nl-note">报错 · protected 类外不可访问</span></li>
+              <li class="is-bad"><span class="nl-mark" aria-hidden="true">✗</span><code class="nl-code">s.m_B = 10;</code><span class="nl-note">报错 · protected 类外不可访问</span></li>
+              <li class="is-bad"><span class="nl-mark" aria-hidden="true">✗</span><code class="nl-code">s.m_C = 10;</code><span class="nl-note">报错 · private 类外不可访问</span></li>
+            </ul>
+          </div>
+          <div class="note-verdict"><b><svg class="ico" aria-hidden="true"><use href="#i-spark"></use></svg>口诀落地</b>　保护继承把 public 和 protected 都“收成”protected：子类里都能用，类外一个都点不到；private 仍然是黑屋。</div>
+        </aside>
+      </div>
+
+      <!-- private -->
+      <div class="code-panel" id="panel-private" role="tabpanel" aria-labelledby="tab-private" tabindex="0" data-code-panel="private" hidden>
+        <div class="code-main">
+          <div class="code-bar">
+            <span class="code-file">inheritance_private.cpp<span class="cf-flag">PRIVATE</span></span>
+            <button type="button" class="code-copy" data-copy="private" aria-label="复制 private 私有继承示例代码"><svg class="ico" aria-hidden="true"><use href="#i-copy"></use></svg><span>复制代码</span></button>
+          </div>
+          <pre class="code-pre" tabindex="0" aria-label="private 私有继承示例代码"><code id="code-private"></code></pre>
+        </div>
+        <aside class="code-notes" aria-label="private 继承的验票记录">
+          <div class="notes-head"><span class="nh-label">验票记录</span><span class="nh-en">TEST LOG · 03</span></div>
+          <h3 class="notes-title">私有继承 <code>private</code></h3>
+          <p class="notes-lede"><code>func()</code> 在 Son3 里，<code>test03()</code> 在类外，<code>GrandSon3::func()</code> 在孙子类里——三层都验一遍。</p>
+          <div class="note-group">
+            <div class="note-group-head"><span class="ng-tag">① 类内</span><code>Son3::func()</code><span class="ng-hint">子类成员函数里</span></div>
+            <ul class="note-list">
+              <li class="is-ok"><span class="nl-mark" aria-hidden="true">✓</span><code class="nl-code">m_A = 10;</code><span class="nl-note">通过 · 已降为 private</span></li>
+              <li class="is-ok"><span class="nl-mark" aria-hidden="true">✓</span><code class="nl-code">m_B = 10;</code><span class="nl-note">通过 · 已降为 private</span></li>
+              <li class="is-bad"><span class="nl-mark" aria-hidden="true">✗</span><code class="nl-code">m_C = 10;</code><span class="nl-note">报错 · 父类 private 不可访问</span></li>
+            </ul>
+          </div>
+          <div class="note-group">
+            <div class="note-group-head"><span class="ng-tag">② 类外</span><code>main() → test03()</code><span class="ng-hint">用 Son3 对象访问</span></div>
+            <ul class="note-list">
+              <li class="is-bad"><span class="nl-mark" aria-hidden="true">✗</span><code class="nl-code">s.m_A = 10;</code><span class="nl-note">报错 · private 类外不可访问</span></li>
+              <li class="is-bad"><span class="nl-mark" aria-hidden="true">✗</span><code class="nl-code">s.m_B = 10;</code><span class="nl-note">报错 · private 类外不可访问</span></li>
+              <li class="is-bad"><span class="nl-mark" aria-hidden="true">✗</span><code class="nl-code">s.m_C = 10;</code><span class="nl-note">报错 · private 类外不可访问</span></li>
+            </ul>
+          </div>
+          <div class="note-group">
+            <div class="note-group-head"><span class="ng-tag">③ 孙子类</span><code>GrandSon3::func()</code><span class="ng-hint">GrandSon3 以 public 继承 Son3</span></div>
+            <ul class="note-list">
+              <li class="is-bad"><span class="nl-mark" aria-hidden="true">✗</span><code class="nl-code">m_A = 10;</code><span class="nl-note">报错 · m_A 已是 Son3 的 private</span></li>
+              <li class="is-bad"><span class="nl-mark" aria-hidden="true">✗</span><code class="nl-code">m_B = 10;</code><span class="nl-note">报错 · m_B 已是 Son3 的 private</span></li>
+              <li class="is-bad"><span class="nl-mark" aria-hidden="true">✗</span><code class="nl-code">m_C = 10;</code><span class="nl-note">报错 · 父类 private 不可访问</span></li>
+            </ul>
+          </div>
+          <div class="note-verdict"><b><svg class="ico" aria-hidden="true"><use href="#i-spark"></use></svg>口诀落地</b>　私有继承把 public 和 protected 都降为 private：Son3 里能用，类外点不到；孙子类 GrandSon3 也不能直接访问。父类 private 成员从始至终都在黑屋。</div>
+        </aside>
+      </div>
+    </div>
+
+    <div class="code-footnote reveal"><span class="cfn-mark">验票说明</span><p>示例按课堂三组代码整理，只修正了转写错字；会报错的语句用 <code>//</code> 注释保留，方便逐行对照。去掉注释后，编译器会在编译期拦下越权访问——课堂里用 VS 现场验证过，本页也把三组代码各去掉注释、用 g++ 实际编译确认了报错。</p></div>
+  </div>
+</section>
+
+<!-- ============ 06 避坑 ============ -->
+<section class="section traps" id="traps" aria-labelledby="traps-title">
+  <div class="wrap">
+    <header class="section-head reveal">
+      <p class="eyebrow"><span class="eyebrow-no">06</span>PITFALLS · 避坑指南</p>
+      <h2 class="section-title" id="traps-title">三个最容易踩的坑，<span class="hl">提前绕开</span></h2>
+      <p class="section-lede">规则本身不难，难的是做题时脑子一快就“想当然”。下面三个误会，是初学者看完这节课最容易留下的；提前认出来，考试和写代码都少挨一刀。</p>
+    </header>
+
+    <div class="traps-grid">
+      <article class="trap-card reveal">
+        <span class="trap-no">坑 01</span>
+        <h3 class="trap-title">把 public 继承当成“万能钥匙”</h3>
+        <p class="trap-text">看到 public 继承，就以为父类的所有成员都能在子类里随便用。可父类的 <code>private</code> 成员进了子类，还是被编译器藏起来：子类成员函数里直接写 <code>m_C</code> 会报错，类外也一样碰不到。</p>
+        <p class="trap-fix"><span class="tf-ico" aria-hidden="true"><svg class="ico"><use href="#i-check"></use></svg></span><span><b>绕开它：</b>public 继承只是让 public、protected 成员大致原样保留，<strong>解不开父类 private 的锁</strong>。</span></p>
+      </article>
+
+      <article class="trap-card reveal" data-delay="1">
+        <span class="trap-no">坑 02</span>
+        <h3 class="trap-title">以为 protected / private 继承只差个名字</h3>
+        <p class="trap-text">两种方式在类外都访问不到子类对象里的父类成员，看起来很像。但它们在子类内部把权限降到了不同级别：protected 继承降到 protected，private 继承降到 private。降到 private 的成员，<strong>孙子类也不能直接访问</strong>。</p>
+        <p class="trap-fix"><span class="tf-ico" aria-hidden="true"><svg class="ico"><use href="#i-check"></use></svg></span><span><b>绕开它：</b>别只看“类外行不行”，还要看降到了哪一级——protected 和 private 差一层，孙子辈能不能用就分出来了。</span></p>
+      </article>
+
+      <article class="trap-card reveal" data-delay="2">
+        <span class="trap-no">坑 03</span>
+        <h3 class="trap-title">把“不可访问”理解成“没继承”</h3>
+        <p class="trap-text">父类 private 成员 <code>m_C</code>：继承到了，但 Son 的代码访问不到。它在 Son 对象里仍占着一个基类子对象的位置，只是编译器把这个名字藏了起来；只要 Son 里直接写 <code>m_C = 10</code>，编译就不通过。</p>
+        <p class="trap-fix"><span class="tf-ico" aria-hidden="true"><svg class="ico"><use href="#i-check"></use></svg></span><span><b>绕开它：</b>记住八个字——<strong>继承了，但被隐藏</strong>。对于父类 private 成员，“继承到”不等于“能碰”。</span></p>
+      </article>
+    </div>
+
+    <div class="trap-strip reveal">
+      <span class="ts-mark">一句话带走</span>
+      <p>protected 继承和 private 继承在类外都访问不了；差别在子类里被降到哪一级——<b>以及孙子辈还能不能直接用</b>。实际开发先记牢：<b>最常用的是 public 继承</b>。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 随堂测 ============ -->
+<section class="section quiz-section" id="quiz" aria-labelledby="quiz-title">
+  <div class="wrap">
+    <header class="section-head reveal">
+      <p class="eyebrow"><span class="eyebrow-no">07</span>QUIZ · 随堂测</p>
+      <h2 class="section-title" id="quiz-title">五道题，验收你的<span class="hl">权限直觉</span></h2>
+      <p class="section-lede">不考背诵，只考你会不会用 <strong>min(原权限, 继承方式)</strong> 和“private 黑屋”两条规则。选错选对都会解释原因；答完五题，下面会给出总评和回看建议。</p>
+    </header>
+
+    <div class="quiz-layout">
+      <div class="quiz-main">
+        <div class="quiz-list" id="quizList">
+          <!-- Q1 -->
+          <article class="quiz-card reveal" data-quiz="q1" data-answer="1">
+            <div class="quiz-head"><span class="quiz-no">Q1</span><span class="quiz-tag">protected 继承</span></div>
+            <h3 class="quiz-q">父类 <code>Father</code> 的 <code>m_A</code> 是 <code>public</code>。下面这样继承后，在 <code>Son</code> 的成员函数里，<code>m_A</code> 是什么权限？</h3>
+            <pre class="quiz-code" tabindex="0" aria-label="代码：class Son 以 protected 方式继承 Father"><code><span class="tok-kw">class</span> Son : <span class="tok-kw">protected</span> Father { ... };</code></pre>
+            <div class="quiz-options" role="group" aria-label="第 1 题选项">
+              <button type="button" class="quiz-opt" data-index="0"><span class="opt-letter" aria-hidden="true">A</span><span class="opt-body">public 公开</span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+              <button type="button" class="quiz-opt" data-index="1"><span class="opt-letter" aria-hidden="true">B</span><span class="opt-body">protected 保护</span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+              <button type="button" class="quiz-opt" data-index="2"><span class="opt-letter" aria-hidden="true">C</span><span class="opt-body">private 私有</span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+              <button type="button" class="quiz-opt" data-index="3"><span class="opt-letter" aria-hidden="true">D</span><span class="opt-body">不可访问（被编译器隐藏）</span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+            </div>
+            <div class="quiz-feedback" hidden></div>
+          </article>
+
+          <!-- Q2 -->
+          <article class="quiz-card reveal" data-quiz="q2" data-answer="3">
+            <div class="quiz-head"><span class="quiz-no">Q2</span><span class="quiz-tag">private 继承</span></div>
+            <h3 class="quiz-q"><code>Father</code> 中有 <code>public</code> 的 <code>m_A</code> 和 <code>protected</code> 的 <code>m_B</code>。<code>Son</code> 用 private 继承 <code>Father</code> 后，下列哪项正确？</h3>
+            <pre class="quiz-code" tabindex="0" aria-label="代码：Father 有 public 的 m_A 与 protected 的 m_B，Son 以 private 方式继承 Father"><code><span class="tok-kw">class</span> Father { <span class="tok-kw">public</span>: <span class="tok-kw">int</span> m_A; <span class="tok-kw">protected</span>: <span class="tok-kw">int</span> m_B; };
+<span class="tok-kw">class</span> Son : <span class="tok-kw">private</span> Father { ... };</code></pre>
+            <div class="quiz-options" role="group" aria-label="第 2 题选项">
+              <button type="button" class="quiz-opt" data-index="0"><span class="opt-letter" aria-hidden="true">A</span><span class="opt-body">m_A 还是 public，m_B 还是 protected</span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+              <button type="button" class="quiz-opt" data-index="1"><span class="opt-letter" aria-hidden="true">B</span><span class="opt-body">m_A 变成 private，m_B 保持 protected</span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+              <button type="button" class="quiz-opt" data-index="2"><span class="opt-letter" aria-hidden="true">C</span><span class="opt-body">m_A 保持 public，m_B 变成 private</span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+              <button type="button" class="quiz-opt" data-index="3"><span class="opt-letter" aria-hidden="true">D</span><span class="opt-body">m_A 和 m_B 都变成 private，在 Son 的成员函数里都能访问</span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+            </div>
+            <div class="quiz-feedback" hidden></div>
+          </article>
+
+          <!-- Q3 -->
+          <article class="quiz-card reveal" data-quiz="q3" data-answer="2">
+            <div class="quiz-head"><span class="quiz-no">Q3</span><span class="quiz-tag">private 成员</span></div>
+            <h3 class="quiz-q">父类 <code>Father</code> 里有一个 <code>private int m_C;</code>，接着写 <code>class Son : public Father { ... };</code>。下面哪句话正确？</h3>
+            <pre class="quiz-code" tabindex="0" aria-label="代码：Father 有 private 的 m_C，Son 以 public 方式继承 Father"><code><span class="tok-kw">class</span> Father { <span class="tok-kw">private</span>: <span class="tok-kw">int</span> m_C; };
+<span class="tok-kw">class</span> Son : <span class="tok-kw">public</span> Father { ... };</code></pre>
+            <div class="quiz-options" role="group" aria-label="第 3 题选项">
+              <button type="button" class="quiz-opt" data-index="0"><span class="opt-letter" aria-hidden="true">A</span><span class="opt-body">在 Son 的成员函数里，可以直接写 <code>m_C = 10;</code></span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+              <button type="button" class="quiz-opt" data-index="1"><span class="opt-letter" aria-hidden="true">B</span><span class="opt-body">m_C 在 Son 里变成 public，类外也能访问</span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+              <button type="button" class="quiz-opt" data-index="2"><span class="opt-letter" aria-hidden="true">C</span><span class="opt-body">m_C 被 Son 继承了，但被编译器隐藏，Son 的代码不能直接访问它</span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+              <button type="button" class="quiz-opt" data-index="3"><span class="opt-letter" aria-hidden="true">D</span><span class="opt-body">m_C 根本没有进入 Son，所以 Son 的对象里没有它</span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+            </div>
+            <div class="quiz-feedback" hidden></div>
+          </article>
+
+          <!-- Q4 -->
+          <article class="quiz-card reveal" data-quiz="q4" data-answer="2">
+            <div class="quiz-head"><span class="quiz-no">Q4</span><span class="quiz-tag">孙子类</span></div>
+            <h3 class="quiz-q"><code>class Son3 : private Base3</code> 之后，又写了 <code>class GrandSon3 : public Son3</code>。<code>Base3</code> 的 <code>m_A</code> 原本是 public，在 Son3 里已经变成 private。<code>GrandSon3</code> 的成员函数里能直接访问 <code>m_A</code> 吗？</h3>
+            <pre class="quiz-code" tabindex="0" aria-label="代码：Son3 以 private 方式继承 Base3，GrandSon3 以 public 方式继承 Son3"><code><span class="tok-kw">class</span> Son3 : <span class="tok-kw">private</span> Base3 { ... };
+<span class="tok-kw">class</span> GrandSon3 : <span class="tok-kw">public</span> Son3 { ... };</code></pre>
+            <div class="quiz-options" role="group" aria-label="第 4 题选项">
+              <button type="button" class="quiz-opt" data-index="0"><span class="opt-letter" aria-hidden="true">A</span><span class="opt-body">能，GrandSon3 用的是 public 继承，会把 m_A 变回 public</span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+              <button type="button" class="quiz-opt" data-index="1"><span class="opt-letter" aria-hidden="true">B</span><span class="opt-body">能，m_A 会变成 protected，所以子类内可用</span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+              <button type="button" class="quiz-opt" data-index="2"><span class="opt-letter" aria-hidden="true">C</span><span class="opt-body">不能，Son3 的 private 成员，GrandSon3 也不能直接访问</span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+              <button type="button" class="quiz-opt" data-index="3"><span class="opt-letter" aria-hidden="true">D</span><span class="opt-body">不能，因为 m_A 没有被继续继承到 GrandSon3 里</span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+            </div>
+            <div class="quiz-feedback" hidden></div>
+          </article>
+
+          <!-- Q5 -->
+          <article class="quiz-card reveal" data-quiz="q5" data-answer="0">
+            <div class="quiz-head"><span class="quiz-no">Q5</span><span class="quiz-tag">public 继承 &amp; 实战</span></div>
+            <h3 class="quiz-q">想让 <code>Son</code> 的对象在类外也能访问从 <code>Father</code> 继承来的 public 成员 <code>m_A</code>，应该用哪种继承？</h3>
+            <pre class="quiz-code" tabindex="0" aria-label="代码：class Son 以问号处的继承方式继承 Father"><code><span class="tok-kw">class</span> Son : ______ Father { ... };</code></pre>
+            <div class="quiz-options" role="group" aria-label="第 5 题选项">
+              <button type="button" class="quiz-opt" data-index="0"><span class="opt-letter" aria-hidden="true">A</span><span class="opt-body"><code>class Son : public Father</code></span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+              <button type="button" class="quiz-opt" data-index="1"><span class="opt-letter" aria-hidden="true">B</span><span class="opt-body"><code>class Son : protected Father</code></span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+              <button type="button" class="quiz-opt" data-index="2"><span class="opt-letter" aria-hidden="true">C</span><span class="opt-body"><code>class Son : private Father</code></span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+              <button type="button" class="quiz-opt" data-index="3"><span class="opt-letter" aria-hidden="true">D</span><span class="opt-body">三种都可以，public 成员到哪都是 public</span><span class="opt-flag" aria-hidden="true"><svg class="ico if-ok"><use href="#i-check"></use></svg><svg class="ico if-no"><use href="#i-x"></use></svg></span></button>
+            </div>
+            <div class="quiz-feedback" hidden></div>
+          </article>
+        </div>
+
+        <div class="quiz-summary" id="quizSummary" hidden aria-live="polite"></div>
+      </div>
+
+      <aside class="quiz-side" aria-label="答题进度与提示">
+        <div class="quiz-meter" id="quizMeter">
+          <p class="qm-kicker">QUIZ STATUS</p>
+          <div class="qm-title">答题进度</div>
+          <div class="qm-dots" aria-hidden="true"><i data-dot="q1">1</i><i data-dot="q2">2</i><i data-dot="q3">3</i><i data-dot="q4">4</i><i data-dot="q5">5</i></div>
+          <div class="qm-counts"><span>已答 <b id="quizDone">0</b><small> / 5</small></span><span class="qm-sep" aria-hidden="true"></span><span>答对 <b id="quizScore">0</b><small> 道</small></span></div>
+          <p class="qm-note" id="quizMeterNote">选一个选项就会立刻判定，并告诉你为什么。</p>
+          <button type="button" class="qm-reset" id="quizReset"><svg class="ico" aria-hidden="true"><use href="#i-reset"></use></svg>全部重做</button>
+        </div>
+        <div class="quiz-tip">
+          <span class="qt-label">答题小建议</span>
+          <p>先自己推一遍“原权限 × 继承方式”，再看解析。答错不扣分，弄懂才算过关。</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<noscript>
+  <div class="wrap"><p class="noscript-note">提示：权限穿越动画、代码高亮、复制与随堂测验需要启用 JavaScript；其余图文内容仍可正常阅读。</p></div>
+</noscript>
+
+<!-- ============ 页脚 ============ -->
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div>
+        <span class="footer-kicker">08 / 下课前 · TAKEAWAYS</span>
+        <h2 class="footer-title">带走三句话，<br><span class="hl">今天就过关</span>。</h2>
+        <p class="footer-sub">如果只能记住三点，就记这三个。剩下的，交给上面的关卡和代码去巩固——关掉页面之前，不妨再自己讲一遍“为什么父类 private 成员看不见”。</p>
+      </div>
+      <ol class="takeaways" aria-label="本课三句话总结">
+        <li><span class="tk-no" aria-hidden="true">01</span><p><strong>位置：</strong>继承方式写在 <code>class 子类 : 继承方式 父类</code> 的冒号后面，三选一——public、protected、private。</p></li>
+        <li><span class="tk-no" aria-hidden="true">02</span><p><strong>降级：</strong>父类 public、protected 成员过门后，取“原权限”和“继承方式”里更严的那个，也就是 <code>min(原权限, 继承方式)</code>；实际开发最常用 <code>public</code> 继承。</p></li>
+        <li><span class="tk-no" aria-hidden="true">03</span><p><strong>例外：</strong>父类 private 成员继承了也访问不到，被编译器隐藏；被降到 private 的成员，孙子类也不能直接访问。</p></li>
+      </ol>
+    </div>
+    <div class="footer-bottom">
+      <p>本页为个人学习整理。知识点与示例代码依据《黑马程序员匠心之作：C++ 教程从 0 到 1 入门编程》第 46 课「继承方式」转写稿整理，错字已按上下文修正；交互、插画与讲解为独立创作，仅供学习交流。</p>
+      <a class="back-top" href="#top">回到顶部 ↑</a>
+    </div>
+  </div>
+</footer>
+<script>
+(function () {
+  'use strict';
+
+  var docEl = document.documentElement;
+
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function escapeHtml(value) {
+    return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+  var raf = typeof window.requestAnimationFrame === 'function'
+    ? function (fn) { return window.requestAnimationFrame(fn); }
+    : function (fn) { return setTimeout(fn, 16); };
+  var prefersReduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  function scrollToEl(el) {
+    if (!el) return;
+    try {
+      el.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
+    } catch (err) {
+      try { el.scrollIntoView(); } catch (err2) {}
+    }
+  }
+
+  /* ============================================================
+     1. 随滚动出现的版块
+     ============================================================ */
+  function initReveal() {
+    var items = $$('.reveal');
+    if (!items.length) return;
+    if (prefersReduced || !('IntersectionObserver' in window)) {
+      items.forEach(function (el) { el.classList.add('is-in'); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries, observer) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-in');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+    items.forEach(function (el) { io.observe(el); });
+  }
+
+  /* ============================================================
+     2. 顶部阅读进度 + 章节目录高亮
+     ============================================================ */
+  function initScrollUI() {
+    var bar = $('#progressBar');
+    var navLinks = $$('.nav-link');
+    var sections = navLinks.map(function (a) { return document.getElementById(a.getAttribute('data-nav')); }).filter(Boolean);
+    var ticking = false;
+
+    function update() {
+      ticking = false;
+      var scrollTop = window.pageYOffset || docEl.scrollTop || 0;
+      var docHeight = Math.max(docEl.scrollHeight, document.body ? document.body.scrollHeight : 0);
+      var winHeight = window.innerHeight || docEl.clientHeight || 0;
+      var max = docHeight - winHeight;
+      var ratio = max > 0 ? Math.min(1, Math.max(0, scrollTop / max)) : 0;
+      if (bar) bar.style.width = (ratio * 100).toFixed(2) + '%';
+
+      var line = scrollTop + (winHeight < 800 ? 150 : 130);
+      var current = '';
+      sections.forEach(function (section) {
+        if (section.offsetTop <= line) current = section.id;
+      });
+      if (scrollTop < 180) current = '';
+      navLinks.forEach(function (a) {
+        var on = a.getAttribute('data-nav') === current;
+        a.classList.toggle('is-active', on);
+        if (on) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
+    }
+    function requestUpdate() {
+      if (ticking) return;
+      ticking = true;
+      raf(update);
+    }
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate);
+    update();
+  }
+
+  /* ============================================================
+     3. 代码区：手写高亮 + 标签切换 + 复制
+     ============================================================ */
+  var CODE = {
+    'public': [
+      '#include <iostream>',
+      'using namespace std;',
+      '',
+      '// 父类 Base1：三种权限各放一个成员',
+      'class Base1',
+      '{',
+      'public:',
+      '    int m_A;            // public 公开：类内类外都能访问',
+      'protected:',
+      '    int m_B;            // protected 保护：类内能用，类外不行',
+      'private:',
+      '    int m_C;            // private 私有：只有 Base1 自己能访问',
+      '};',
+      '',
+      '// public 公共继承：父类成员在子类里的权限基本原样保留',
+      'class Son1 : public Base1',
+      '{',
+      'public:',
+      '    void func()',
+      '    {',
+      '        m_A = 100;          // 通过：public 仍是 public',
+      '        m_B = 200;          // 通过：protected 仍是 protected',
+      '        // m_C = 300;       // 报错：父类 private 成员不可访问',
+      '    }',
+      '};',
+      '',
+      'void test01()',
+      '{',
+      '    Son1 s;',
+      '    s.m_A = 1000;           // 通过：public 类外可访问',
+      '    // s.m_B = 2000;        // 报错：protected 类外不可访问',
+      '    // s.m_C = 3000;        // 报错：父类 private 成员，类外不可访问',
+      '}',
+      '',
+      'int main()',
+      '{',
+      '    Son1 s;',
+      '    s.func();',
+      '    test01();',
+      '    cout << "public 继承：编译通过" << endl;',
+      '    return 0;',
+      '}'
+    ].join('\n'),
+
+    'protected': [
+      '#include <iostream>',
+      'using namespace std;',
+      '',
+      '// 父类 Base2：与 Base1 结构相同',
+      'class Base2',
+      '{',
+      'public:',
+      '    int m_A;',
+      'protected:',
+      '    int m_B;',
+      'private:',
+      '    int m_C;',
+      '};',
+      '',
+      '// protected 保护继承：public 和 protected 都收成 protected',
+      'class Son2 : protected Base2',
+      '{',
+      'public:',
+      '    void func()',
+      '    {',
+      '        m_A = 100;          // 通过：public 被降为 protected，类内仍可用',
+      '        m_B = 200;          // 通过：protected 仍是 protected',
+      '        // m_C = 300;       // 报错：父类 private 成员不可访问',
+      '    }',
+      '};',
+      '',
+      'void test02()',
+      '{',
+      '    Son2 s;',
+      '    // s.m_A = 1000;        // 报错：protected 类外不可访问',
+      '    // s.m_B = 2000;        // 报错：protected 类外不可访问',
+      '    // s.m_C = 3000;        // 报错：父类 private 成员不可访问',
+      '}',
+      '',
+      'int main()',
+      '{',
+      '    Son2 s;',
+      '    s.func();',
+      '    test02();',
+      '    cout << "protected 继承：编译通过" << endl;',
+      '    return 0;',
+      '}'
+    ].join('\n'),
+
+    'private': [
+      '#include <iostream>',
+      'using namespace std;',
+      '',
+      '// 父类 Base3：与 Base1 结构相同',
+      'class Base3',
+      '{',
+      'public:',
+      '    int m_A;',
+      'protected:',
+      '    int m_B;',
+      'private:',
+      '    int m_C;',
+      '};',
+      '',
+      '// private 私有继承：public 和 protected 都降为 private',
+      'class Son3 : private Base3',
+      '{',
+      'public:',
+      '    void func()',
+      '    {',
+      '        m_A = 100;          // 通过：public 被降为 private，类内仍可用',
+      '        m_B = 200;          // 通过：protected 被降为 private，类内仍可用',
+      '        // m_C = 300;       // 报错：父类 private 成员不可访问',
+      '    }',
+      '};',
+      '',
+      'void test03()',
+      '{',
+      '    Son3 s;',
+      '    // s.m_A = 1000;        // 报错：private 类外不可访问',
+      '    // s.m_B = 2000;        // 报错：private 类外不可访问',
+      '    // s.m_C = 3000;        // 报错：父类 private 成员不可访问',
+      '}',
+      '',
+      '// 孙子类：用 public 继承 Son3，也打不开 Son3 里已经变成 private 的 m_A、m_B',
+      'class GrandSon3 : public Son3',
+      '{',
+      'public:',
+      '    void func()',
+      '    {',
+      '        // m_A = 1000;       // 报错：m_A 已经是 Son3 的 private 成员',
+      '        // m_B = 2000;       // 报错：m_B 已经是 Son3 的 private 成员',
+      '        // m_C = 3000;       // 报错：父类 private 成员不可访问',
+      '    }',
+      '};',
+      '',
+      'int main()',
+      '{',
+      '    Son3 s;',
+      '    s.func();',
+      '    test03();',
+      '    GrandSon3 g;',
+      '    g.func();',
+      '    cout << "private 继承：编译通过" << endl;',
+      '    return 0;',
+      '}'
+    ].join('\n')
+  };
+
+  var TOKEN_RE = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[A-Za-z_]\w*|\d+|[ \t]+|[{}()\[\];:,=<>+\-*&.]+|\S)/g;
+  var KEYWORDS = { 'class': 1, 'public': 1, 'protected': 1, 'private': 1, 'void': 1, 'int': 1, 'return': 1, 'using': 1, 'namespace': 1, 'true': 1, 'false': 1, 'const': 1 };
+  var TYPES = { 'Base1': 1, 'Base2': 1, 'Base3': 1, 'Son1': 1, 'Son2': 1, 'Son3': 1, 'GrandSon3': 1, 'std': 1 };
+  var FNS = { 'func': 1, 'test01': 1, 'test02': 1, 'test03': 1, 'main': 1 };
+  var BUILTINS = { 'cout': 1, 'endl': 1 };
+  var FIELDS = { 'm_A': 1, 'm_B': 1, 'm_C': 1 };
+
+  function highlightLineSafely(line) {
+    var commentAt = line.indexOf('//');
+    var codePart = commentAt >= 0 ? line.slice(0, commentAt) : line;
+    var commentPart = commentAt >= 0 ? line.slice(commentAt) : '';
+    var out = '';
+    if (/^\s*#/.test(codePart)) {
+      out = '<span class="tok-pre">' + escapeHtml(codePart) + '</span>';
+    } else {
+      var re = new RegExp(TOKEN_RE.source, 'g');
+      var match;
+      while ((match = re.exec(codePart)) !== null) {
+        var token = match[0];
+        var cls = '';
+        if (/^["']/.test(token)) cls = 'tok-str';
+        else if (/^[A-Za-z_]\w*$/.test(token)) {
+          if (KEYWORDS[token]) cls = 'tok-kw';
+          else if (TYPES[token]) cls = 'tok-type';
+          else if (FNS[token]) cls = 'tok-fn';
+          else if (BUILTINS[token]) cls = 'tok-builtin';
+          else if (FIELDS[token]) cls = 'tok-field';
+          else cls = 'tok-id';
+        } else if (/^\d+$/.test(token)) cls = 'tok-num';
+        else if (/^[{}()\[\];:,=<>+\-*&.]$/.test(token)) cls = 'tok-op';
+        out += cls ? '<span class="' + cls + '">' + escapeHtml(token) + '</span>' : escapeHtml(token);
+      }
+    }
+    if (commentPart) out += '<span class="tok-com">' + escapeHtml(commentPart) + '</span>';
+    return out;
+  }
+
+  /* 自绘语法高亮：返回若干行 <span class="cl">…</span>；任何意外都回退为纯文本，保证代码可读。 */
+  function highlightCode(source) {
+    var lines = String(source).replace(/\r\n?/g, '\n').split('\n');
+    var html = [];
+    for (var i = 0; i < lines.length; i++) {
+      var inner;
+      try {
+        inner = highlightLineSafely(lines[i]);
+      } catch (err) {
+        inner = escapeHtml(lines[i]);
+      }
+      html.push(
+        '<span class="cl"><span class="ln" aria-hidden="true">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
+        '<span class="lc">' + inner + '</span></span>'
+      );
+    }
+    return html.join('');
+  }
+
+  function renderCode() {
+    var keys = ['public', 'protected', 'private'];
+    keys.forEach(function (key) {
+      var target = document.getElementById('code-' + key);
+      if (!target) return;
+      try {
+        target.innerHTML = highlightCode(CODE[key]);
+      } catch (err) {
+        target.textContent = CODE[key];
+      }
+    });
+  }
+
+  function copyText(text) {
+    return new Promise(function (resolve) {
+      function fallback() {
+        var ok = false;
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.setAttribute('aria-hidden', 'true');
+          ta.style.position = 'fixed';
+          ta.style.top = '-2000px';
+          ta.style.left = '-2000px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          try { ta.setSelectionRange(0, text.length); } catch (err) {}
+          ok = !!(document.execCommand && document.execCommand('copy'));
+          document.body.removeChild(ta);
+        } catch (err) { ok = false; }
+        resolve(ok);
+      }
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(function () { resolve(true); }, fallback);
+        } else {
+          fallback();
+        }
+      } catch (err) { fallback(); }
+    });
+  }
+
+  function initCode() {
+    renderCode();
+
+    var tabs = $$('[data-code-tab]');
+    var panels = $$('[data-code-panel]');
+    function activateTab(key, focusTab) {
+      tabs.forEach(function (tab) {
+        var on = tab.getAttribute('data-code-tab') === key;
+        tab.setAttribute('aria-selected', on ? 'true' : 'false');
+        tab.setAttribute('tabindex', on ? '0' : '-1');
+        if (on && focusTab) { try { tab.focus(); } catch (err) {} }
+      });
+      panels.forEach(function (panel) {
+        panel.hidden = panel.getAttribute('data-code-panel') !== key;
+      });
+    }
+    tabs.forEach(function (tab, idx) {
+      tab.addEventListener('click', function () { activateTab(tab.getAttribute('data-code-tab'), false); });
+      tab.addEventListener('keydown', function (ev) {
+        var next = -1;
+        if (ev.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+        else if (ev.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+        else if (ev.key === 'Home') next = 0;
+        else if (ev.key === 'End') next = tabs.length - 1;
+        if (next >= 0) {
+          ev.preventDefault();
+          activateTab(tabs[next].getAttribute('data-code-tab'), true);
+        }
+      });
+    });
+
+    $$('.code-copy').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var key = btn.getAttribute('data-copy');
+        var label = btn.querySelector('span');
+        if (!CODE[key] || btn.disabled) return;
+        btn.disabled = true;
+        copyText(CODE[key]).then(function (ok) {
+          btn.disabled = false;
+          if (label) label.textContent = ok ? '已复制 ✓' : '请手动复制';
+          btn.classList.toggle('is-copied', ok);
+          if (btn._copyTimer) clearTimeout(btn._copyTimer);
+          btn._copyTimer = setTimeout(function () {
+            if (label) label.textContent = '复制代码';
+            btn.classList.remove('is-copied');
+          }, 1900);
+        });
+      });
+    });
+  }
+
+    /* ============================================================
+     4. 权限穿越关卡
+     ============================================================ */
+  var PERM = {
+    'public': { cn: '公开', icon: '#i-eye' },
+    'protected': { cn: '保护', icon: '#i-shield' },
+    'private': { cn: '私有', icon: '#i-lock' },
+    'hidden': { cn: '不可访问', icon: '#i-bars' }
+  };
+  var MODES = {
+    'public': { cn: '公共继承', action: '原样过户' },
+    'protected': { cn: '保护继承', action: '收成家内可见' },
+    'private': { cn: '私有继承', action: '锁进 Son 内室' }
+  };
+  var MEMBER_NAMES = { 'public': 'm_A', 'protected': 'm_B', 'private': 'm_C' };
+  var RANK = { 'public': 1, 'protected': 2, 'private': 3 };
+
+  function classFor(perm) { return 'perm-' + perm; }
+  function computeResult(mode, member) {
+    if (member === 'private') return 'hidden';
+    return RANK[member] >= RANK[mode] ? member : mode;
+  }
+  function setPermClass(el, perm) {
+    if (!el) return;
+    el.classList.remove('perm-public', 'perm-protected', 'perm-private', 'perm-hidden');
+    el.classList.add(classFor(perm));
+  }
+  function iconMarkup(perm) {
+    return '<svg class="ico" aria-hidden="true"><use href="' + PERM[perm].icon + '"></use></svg>';
+  }
+  window.__inheritLesson = { computeResult: computeResult };
+
+  function initLab() {
+    var els = {
+      trialShell: $('#trialShell'),
+      modeInputs: $$('input[name="inheritMode"]'),
+      memberInputs: $$('input[name="fatherMember"]'),
+      originSlot: $('#originSlot'),
+      originCard: $('#originCard'),
+      originNote: $('#originNote'),
+      resultSlot: $('#resultSlot'),
+      resultNote: $('#resultNote'),
+      gate: $('#gate'),
+      gateMode: $('#gateMode'),
+      gateModeCode: $('#gateModeCode'),
+      traveler: $('#traveler'),
+      travName: $('#travName'),
+      travOrigin: $('#travOrigin'),
+      travIconUse: $('#travIconUse'),
+      travPerm: $('#travPerm'),
+      travelLayer: $('#travelLayer'),
+      verdict: $('#verdict'),
+      runBtn: $('#runBtn'),
+      runBtnText: $('#runBtnText'),
+      clearBtn: $('#clearBtn'),
+      labStatus: $('#labStatus'),
+      labStatusText: $('#labStatusText'),
+      labTitle: $('#labTitle'),
+      labSection: $('#lab')
+    };
+    if (!els.trialShell || !els.runBtn || !els.modeInputs.length || !els.memberInputs.length) return;
+
+    var state = { phase: 'idle', runId: 0, autoTimer: null, pendingAuto: false };
+
+    var ORIGIN_FOOT = {
+      'public': '在父类里，谁都能访问。',
+      'protected': '在父类里，类内和子类可用。',
+      'private': '在父类里，只有 Father 自己能访问。'
+    };
+    var ORIGIN_NOTE = {
+      'public': '在父类里，m_A 是 public 公开：类内、类外都能访问。',
+      'protected': '在父类里，m_B 是 protected 保护：类内和子类可用，类外不行。',
+      'private': '在父类里，m_C 是 private 私有：只有 Father 自己的成员能访问。'
+    };
+    var RESULT_FOOT = {
+      'public': '过门后，在 Son 里：类内、类外都能访问。',
+      'protected': '过门后，在 Son 里：类内可用，类外访问不到。',
+      'private': '过门后，在 Son 里：类内可用；类外和孙子类都不能直接访问。'
+    };
+
+    function getSelection() {
+      var mode = 'public';
+      var member = 'public';
+      els.modeInputs.forEach(function (input) { if (input.checked) mode = input.value; });
+      els.memberInputs.forEach(function (input) { if (input.checked) member = input.value; });
+      return { mode: mode, member: member, result: computeResult(mode, member) };
+    }
+
+    function setStatus(text, stateName) {
+      if (els.labStatus) els.labStatus.setAttribute('data-state', stateName);
+      if (els.labStatusText) els.labStatusText.textContent = text;
+    }
+
+    function renderGate(sel) {
+      if (els.gateMode) els.gateMode.textContent = sel.mode;
+      if (els.gateModeCode) els.gateModeCode.textContent = sel.mode;
+    }
+
+    function renderOrigin(sel) {
+      if (els.originCard) {
+        els.originCard.className = 'member-card ' + classFor(sel.member);
+        els.originCard.innerHTML =
+          '<div class="member-top"><span class="member-name">' + MEMBER_NAMES[sel.member] + '</span>' +
+          '<span class="member-origin">父类里的原权限</span></div>' +
+          '<span class="member-pill">' + iconMarkup(sel.member) + PERM[sel.member].cn + ' <small>' + sel.member + '</small></span>' +
+          '<p class="member-foot">' + ORIGIN_FOOT[sel.member] + '</p>';
+      }
+      if (els.originNote) els.originNote.textContent = ORIGIN_NOTE[sel.member];
+    }
+
+    function renderTraveler(sel, asResult) {
+      if (!els.traveler) return;
+      var perm = asResult ? sel.result : sel.member;
+      setPermClass(els.traveler, perm);
+      if (els.travName) els.travName.textContent = MEMBER_NAMES[sel.member];
+      if (els.travOrigin) els.travOrigin.textContent = asResult ? '过门之后' : '原权限';
+      if (els.travIconUse) els.travIconUse.setAttribute('href', PERM[perm].icon);
+      if (els.travPerm) els.travPerm.textContent = perm === 'hidden' ? '黑屋 · 不可访问' : (PERM[perm].cn + ' ' + perm);
+    }
+
+    function idleHint(sel) {
+      return '已选中 <b>' + MEMBER_NAMES[sel.member] + '</b>（<b>' + sel.member + ' ' + PERM[sel.member].cn + '</b>）和 <b>' +
+        sel.mode + ' 继承</b>门。按下「让它穿门」，看看它在 Son 里拿到什么权限牌。';
+    }
+    function renderIdle(sel, note) {
+      if (!els.verdict) return;
+      var hint = note ? note : idleHint(sel);
+      els.verdict.className = 'verdict is-idle';
+      els.verdict.innerHTML =
+        '<div class="verdict-idle"><span class="vi-mark" aria-hidden="true">?</span>' +
+        '<div class="vi-copy"><strong>结果会在这里揭晓</strong><p>' + hint + '</p></div></div>';
+      els.verdict.setAttribute('aria-busy', 'false');
+    }
+    function renderLoading(sel) {
+      if (!els.verdict) return;
+      els.verdict.className = 'verdict is-loading';
+      els.verdict.innerHTML =
+        '<div class="verdict-loading"><span class="vl-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
+        '<span>正在把 <b>' + MEMBER_NAMES[sel.member] + '</b> 送过 <b>' + sel.mode + ' 继承门</b>，看看权限牌会变成什么颜色…</span></div>';
+      els.verdict.setAttribute('aria-busy', 'true');
+    }
+
+    function resultEmptyMarkup(line1, line2) {
+      return '<div class="result-empty"><span class="re-ico" aria-hidden="true"><svg class="ico"><use href="#i-arrow"></use></svg></span>' +
+        '<span>' + line1 + '<br>' + line2 + '</span></div>';
+    }
+
+    function resultCardMarkup(sel) {
+      var res = sel.result;
+      var route = sel.member === res ? (sel.member + ' 保持') : (sel.member + ' → ' + res);
+      return '<div class="member-card result-card ' + classFor(res) + '">' +
+        '<div class="member-top"><span class="member-name">' + MEMBER_NAMES[sel.member] + '</span>' +
+        '<span class="member-route">' + route + '</span></div>' +
+        '<span class="member-pill">' + iconMarkup(res) + PERM[res].cn + ' <small>' + res + '</small></span>' +
+        '<p class="member-foot">' + RESULT_FOOT[res] + '</p></div>';
+    }
+
+    function blackroomMarkup(sel) {
+      return '<div class="blackroom"><div class="br-cell" aria-hidden="true">' + MEMBER_NAMES[sel.member] + '</div>' +
+        '<strong class="br-title">编译器黑屋</strong><span class="br-sub">继承了 · 但不可访问</span></div>';
+    }
+
+    function accessHTML(kind, label, value) {
+      var icon = kind === 'yes' ? '#i-check' : (kind === 'no' ? '#i-x' : '#i-spark');
+      return '<div class="access is-' + kind + '">' +
+        '<span class="a-ico" aria-hidden="true"><svg class="ico"><use href="' + icon + '"></use></svg></span>' +
+        '<div class="a-text"><small>' + label + '</small><strong>' + value + '</strong></div></div>';
+    }
+
+    function renderDone(sel) {
+      if (!els.verdict) return;
+      var name = MEMBER_NAMES[sel.member];
+      var res = sel.result;
+      var hidden = res === 'hidden';
+      var title = '';
+      var desc = '';
+      var items = '';
+      var rule = '';
+
+      if (hidden) {
+        title = '它到了 Son 里，却被关进<mark>编译器黑屋</mark>。';
+        desc = name + ' 在父类里是 <strong>private</strong>。不管选 <strong>public、protected 还是 private 继承</strong>，子类代码都<strong>不能直接访问</strong>它。它确实被继承了——但编译器把它藏了起来：在 Son 里写 <code>' +
+          name + ' = 10</code> 会直接报错，public 继承也解不开这把锁。';
+        items = accessHTML('no', 'Son 的成员函数里访问', '不可以（编译器报错）') +
+          accessHTML('no', '类外通过 Son 对象访问', '不可以') +
+          accessHTML('info', '是否被继承', '继承了 · 被编译器隐藏');
+        rule = '父类 private 成员不参与 min 公式：三种继承方式下都不可访问。';
+      } else if (res === 'public') {
+        title = '还是 <mark>public</mark>，原样通过。';
+        desc = '<strong>public 继承门</strong>是最宽松的一道：' + name +
+          ' 原本是 public，到了 Son 里仍然是 public。类内可以访问，类外通过 Son 对象也可以访问。';
+        items = accessHTML('yes', 'Son 的成员函数里访问', '可以访问') +
+          accessHTML('yes', '类外通过 Son 对象访问', '可以访问');
+        rule = 'min(public, public) = public，权限牌没有降级。';
+      } else if (res === 'protected') {
+        if (sel.member === 'public') {
+          title = '权限牌换成 <mark>protected</mark>，收进“家内可见”。';
+          desc = name + ' 原来在父类里是 <strong>public</strong>，走的是 <strong>protected 继承门</strong>，于是被降为 protected。在 Son 的成员函数里可以访问它；但类外通过 Son 对象访问，编译器会拦下。';
+        } else {
+          title = '权限牌停在 <mark>protected</mark>，没再往下掉。';
+          desc = name + ' 在父类里本来就是 <strong>protected</strong>，走的是 <strong>' + sel.mode + ' 继承门</strong>：' +
+            (sel.mode === 'public' ? 'public 继承按原样交接，' : 'protected 继承把它继续留在 protected，') +
+            '所以它还是 protected。Son 的成员函数里可以访问；类外通过 Son 对象访问不到。';
+        }
+        items = accessHTML('yes', 'Son 的成员函数里访问', '可以访问') +
+          accessHTML('no', '类外通过 Son 对象访问', '不可以（编译器报错）');
+        rule = 'min(' + sel.member + ', ' + sel.mode + ') = protected。取更严的那张牌。';
+      } else {
+        title = '权限牌换成 <mark>private</mark>，锁进 Son 自己的内室。';
+        desc = name + ' 原本是 <strong>' + sel.member + '</strong>，走的是 <strong>private 继承门</strong>，于是被降为 private。在 Son 的成员函数里可以访问它；但类外通过 Son 对象访问不到。还要注意：Son 的子类（比如 GrandSon3）也直接访问不到它——它已经是 Son 的私有成员了。';
+        items = accessHTML('yes', 'Son 的成员函数里访问', '可以访问') +
+          accessHTML('no', '类外通过 Son 对象访问', '不可以（编译器报错）') +
+          accessHTML('info', 'Son 的子类（如 GrandSon3）', '不能直接访问');
+        rule = 'min(' + sel.member + ', private) = private。降到 private 后，孙子类也不能直接访问。';
+      }
+
+      var eq = '<span class="eq-chip ' + classFor(sel.member) + '"><i class="pdot"></i>' + name + ' · ' + sel.member + '</span>' +
+        '<span class="eq-arrow" aria-hidden="true">×</span>' +
+        '<span class="eq-chip eq-mode">' + sel.mode + ' 继承</span>' +
+        '<span class="eq-arrow" aria-hidden="true">→</span>' +
+        '<span class="eq-chip ' + classFor(res) + '"><i class="pdot"></i>' + (hidden ? '黑屋 · 不可访问' : res) + '</span>';
+
+      els.verdict.className = 'verdict is-done ' + classFor(res);
+      els.verdict.innerHTML =
+        '<div class="verdict-top"><span class="verdict-kicker">穿门判定</span><div class="verdict-eq">' + eq + '</div></div>' +
+        '<h3 class="verdict-title">' + title + '</h3>' +
+        '<p class="verdict-desc">' + desc + '</p>' +
+        '<div class="access-grid">' + items + '</div>' +
+        '<p class="verdict-rule"><svg class="ico" aria-hidden="true"><use href="#i-spark"></use></svg><span>' + rule + '</span></p>';
+      els.verdict.setAttribute('aria-busy', 'false');
+    }
+
+    function completeRun(sel, myRun) {
+      if (myRun !== state.runId) return;
+      state.phase = 'done';
+      var hidden = sel.result === 'hidden';
+      els.gate.classList.remove('is-open');
+      els.originSlot.classList.add('is-sent');
+      els.traveler.classList.remove('is-visible', 'is-at-gate');
+      els.resultSlot.className = 'slot result-slot' + (hidden ? ' is-black' : '');
+      els.resultSlot.innerHTML = hidden ? blackroomMarkup(sel) : resultCardMarkup(sel);
+      els.resultNote.textContent = hidden
+        ? '黑屋已上锁：' + MEMBER_NAMES[sel.member] + ' 被继承了，但 Son 的代码访问不到它。'
+        : '到达！' + MEMBER_NAMES[sel.member] + ' 在 Son 里拿到 ' + sel.result + ' ' + PERM[sel.result].cn + ' 权限牌。';
+      renderDone(sel);
+      els.runBtn.disabled = false;
+      els.runBtnText.textContent = '再穿一次';
+      setStatus('已到达 · 判定完成', 'done');
+    }
+
+    function resetLab(opts) {
+      opts = opts || {};
+      state.runId += 1;
+      state.phase = 'idle';
+      state.pendingAuto = false;
+      if (state.autoTimer) {
+        clearTimeout(state.autoTimer);
+        state.autoTimer = null;
+      }
+      var sel = getSelection();
+      els.gate.classList.remove('is-open');
+      els.originSlot.classList.remove('is-sent');
+      els.resultSlot.className = 'slot result-slot';
+      els.resultSlot.innerHTML = resultEmptyMarkup('结果会出现在这里', '按「让它穿门」开始');
+      els.resultNote.textContent = '等它过门，看看在 Son 里拿到什么权限牌。';
+      els.traveler.classList.remove('is-visible', 'is-at-gate');
+      els.traveler.style.transform = '';
+      els.traveler.style.transition = '';
+      renderTraveler(sel, false);
+      renderOrigin(sel);
+      renderGate(sel);
+      renderIdle(sel, opts.note || '');
+      els.runBtn.disabled = false;
+      els.runBtnText.textContent = '让它穿门';
+      setStatus('就绪 · 等你发车', 'idle');
+    }
+
+    function scheduleAutoRun(delay) {
+      if (state.autoTimer) clearTimeout(state.autoTimer);
+      state.autoTimer = setTimeout(function () {
+        state.autoTimer = null;
+        if (state.phase === 'idle') startRun();
+      }, typeof delay === 'number' ? delay : 480);
+    }
+
+    async function runAnimation(sel, myRun) {
+      try {
+        var layerRect = els.travelLayer.getBoundingClientRect();
+        function centerOf(el) {
+          var r = el.getBoundingClientRect();
+          return { x: r.left - layerRect.left + r.width / 2, y: r.top - layerRect.top + r.height / 2 };
+        }
+        var tw = els.traveler.offsetWidth || 152;
+        var th = els.traveler.offsetHeight || 64;
+        function place(point, scale) {
+          els.traveler.style.transform = 'translate3d(' + (point.x - tw / 2).toFixed(1) + 'px,' + (point.y - th / 2).toFixed(1) + 'px,0) scale(' + scale + ')';
+        }
+        var originPoint = centerOf(els.originCard);
+        var gatePoint = centerOf(els.gate);
+        var resultPoint = centerOf(els.resultSlot);
+
+        /* 先把成员卡“瞬移”到出发区，再恢复过渡，避免从屏幕左上角飞进来。 */
+        els.traveler.style.transition = 'none';
+        place(originPoint, 1);
+        void els.traveler.offsetWidth;
+        els.traveler.style.transition = '';
+        els.traveler.classList.add('is-visible');
+        els.originSlot.classList.add('is-sent');
+        await sleep(300);
+        if (myRun !== state.runId) return;
+
+        place(gatePoint, 1.06);
+        els.traveler.classList.add('is-at-gate');
+        await sleep(560);
+        if (myRun !== state.runId) return;
+
+        els.gate.classList.add('is-open');
+        setStatus('权限牌校验中…', 'running');
+        await sleep(240);
+        if (myRun !== state.runId) return;
+
+        renderTraveler(sel, true);
+        await sleep(520);
+        if (myRun !== state.runId) return;
+
+        els.traveler.classList.remove('is-at-gate');
+        place(resultPoint, 0.94);
+        await sleep(560);
+        if (myRun !== state.runId) return;
+
+        els.traveler.classList.remove('is-visible');
+        els.gate.classList.remove('is-open');
+        completeRun(sel, myRun);
+      } catch (err) {
+        if (myRun === state.runId) {
+          els.traveler.classList.remove('is-visible', 'is-at-gate');
+          els.gate.classList.remove('is-open');
+          completeRun(sel, myRun);
+        }
+      }
+    }
+
+    function startRun() {
+      if (state.phase === 'running') return;
+      state.pendingAuto = false;
+      if (state.autoTimer) {
+        clearTimeout(state.autoTimer);
+        state.autoTimer = null;
+      }
+      var myRun = ++state.runId;
+      state.phase = 'running';
+      var sel = getSelection();
+
+      els.gate.classList.remove('is-open');
+      els.originSlot.classList.remove('is-sent');
+      els.traveler.classList.remove('is-visible', 'is-at-gate');
+      renderOrigin(sel);
+      renderGate(sel);
+      renderTraveler(sel, false);
+      els.resultSlot.className = 'slot result-slot';
+      els.resultSlot.innerHTML = resultEmptyMarkup('正在出发…', '留意它的权限牌颜色');
+      els.resultNote.textContent = '正在过门，看看它到 Son 里拿到什么权限牌。';
+      els.runBtn.disabled = true;
+      els.runBtnText.textContent = '过门中…';
+      setStatus('过门中…', 'running');
+      renderLoading(sel);
+
+      var canAnimate = !prefersReduced && els.trialShell.getBoundingClientRect().width > 0;
+      if (!canAnimate) {
+        completeRun(sel, myRun);
+        return Promise.resolve();
+      }
+      return runAnimation(sel, myRun);
+    }
+
+    function presetLab(mode, member) {
+      state.pendingAuto = false;
+      if (state.autoTimer) {
+        clearTimeout(state.autoTimer);
+        state.autoTimer = null;
+      }
+      els.modeInputs.forEach(function (input) { input.checked = (input.value === mode); });
+      els.memberInputs.forEach(function (input) { input.checked = (input.value === member); });
+      var name = MEMBER_NAMES[member] || member;
+      resetLab({ note: '已从权限表选好：' + name + ' × ' + mode + ' 继承门，马上为你演示。' });
+      if (els.labTitle) {
+        try { els.labTitle.focus({ preventScroll: true }); } catch (err) { try { els.labTitle.focus(); } catch (err2) {} }
+      }
+      scrollToEl(els.labSection);
+
+      if ('IntersectionObserver' in window) {
+        state.pendingAuto = true;
+        raf(function () {
+          if (!state.pendingAuto) return;
+          var rect = els.trialShell.getBoundingClientRect();
+          var vh = window.innerHeight || docEl.clientHeight || 800;
+          if (rect.top < vh * 0.8 && rect.bottom > 0) {
+            state.pendingAuto = false;
+            scheduleAutoRun(460);
+          }
+        });
+      } else {
+        scheduleAutoRun(600);
+      }
+    }
+
+    function onChoiceChange() {
+      state.pendingAuto = false;
+      if (state.autoTimer) {
+        clearTimeout(state.autoTimer);
+        state.autoTimer = null;
+      }
+      resetLab({ note: '选项换了，上一轮结果已清空。按「让它穿门」，验证这个新组合。' });
+    }
+
+    var allCells = $$('.cell[data-mode][data-member]');
+    function highlightColumn(mode) {
+      allCells.forEach(function (c) {
+        c.classList.toggle('is-col-hot', mode !== null && c.getAttribute('data-mode') === mode);
+      });
+    }
+
+    els.modeInputs.forEach(function (input) { input.addEventListener('change', onChoiceChange); });
+    els.memberInputs.forEach(function (input) { input.addEventListener('change', onChoiceChange); });
+
+    els.runBtn.addEventListener('click', function () { startRun(); });
+    els.clearBtn.addEventListener('click', function () {
+      resetLab({ note: '已重新准备，当前选择不变。再按一次「让它穿门」就好。' });
+    });
+
+    allCells.forEach(function (cell) {
+      cell.addEventListener('click', function () {
+        allCells.forEach(function (c) { c.classList.remove('is-picked'); });
+        cell.classList.add('is-picked');
+        presetLab(cell.getAttribute('data-mode'), cell.getAttribute('data-member'));
+      });
+      cell.addEventListener('pointerenter', function () { highlightColumn(cell.getAttribute('data-mode')); });
+      cell.addEventListener('pointerleave', function () { highlightColumn(null); });
+      cell.addEventListener('focus', function () { highlightColumn(cell.getAttribute('data-mode')); });
+      cell.addEventListener('blur', function () { highlightColumn(null); });
+    });
+
+    $$('.mode-try[data-try-mode]').forEach(function (link) {
+      link.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        var mode = link.getAttribute('data-try-mode');
+        allCells.forEach(function (c) { c.classList.remove('is-picked'); });
+        allCells.forEach(function (c) {
+          if (c.getAttribute('data-mode') === mode && c.getAttribute('data-member') === 'public') c.classList.add('is-picked');
+        });
+        presetLab(mode, 'public');
+        try { if (window.history && history.replaceState) history.replaceState(null, '', '#lab'); } catch (err) {}
+      });
+    });
+
+    if ('IntersectionObserver' in window) {
+      var labObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting && state.pendingAuto && state.phase === 'idle') {
+            state.pendingAuto = false;
+            scheduleAutoRun(300);
+          }
+        });
+      }, { threshold: 0.34 });
+      labObserver.observe(els.trialShell);
+    }
+
+    window.__inheritLesson.getLabState = function () {
+      return { phase: state.phase, runId: state.runId, selection: getSelection() };
+    };
+
+    resetLab();
+  }
+
+    /* ============================================================
+     5. 随堂测验
+     ============================================================ */
+  var QUIZ = {
+    q1: {
+      answer: 1,
+      ok: 'protected 继承会把父类 public 成员降为 protected。套公式：min(public, protected) = protected。它仍能在 Son 的成员函数里访问，只是类外通过 Son 对象访问不到了。',
+      wrong: [
+        'public 继承才会保留 public。这里用的是 protected 继承门，public 成员会被降成 protected。',
+        '',
+        '降为 private 是 private 继承的结果；protected 继承只降到 protected，不会降得这么低。',
+        '不可访问只发生在父类 private 成员身上。m_A 原本是 public，protected 继承后它在 Son 的成员函数里仍可用。'
+      ],
+      href: '#matrix',
+      linkText: '回看权限表与 min 公式'
+    },
+    q2: {
+      answer: 3,
+      ok: 'private 继承会把父类的 public 和 protected 成员统统降为 private。m_A、m_B 在 Son 的成员函数里仍能访问，但类外不能通过 Son 对象访问。',
+      wrong: [
+        '权限不变只会发生在 public 继承；而且 private 继承不会保留 public 成员。',
+        'private 继承不只收 public：m_B 这个 protected 成员也会被一起降为 private。',
+        'private 继承不会保留 public：m_A 和 m_B 都会被降为 private。',
+        ''
+      ],
+      href: '#matrix',
+      linkText: '回看三种继承的降级表'
+    },
+    q3: {
+      answer: 2,
+      ok: '父类 private 成员对子类始终不可直接访问，public、protected、private 三种继承方式都一样。它确实被继承了，只是被编译器隐藏——这就是“继承了，但被隐藏”。',
+      wrong: [
+        '父类 private 成员连子类也不能直接访问，public 继承也解不开这把锁。',
+        '继承方式不会把父类 private 成员“升级”为 public；它始终保持不可直接访问。',
+        '',
+        '“访问不到”不等于“没继承”。m_C 仍随基类子对象存在于 Son 对象中，只是名字对 Son 的代码隐藏了。'
+      ],
+      href: '#lab',
+      linkText: '回看黑屋演示'
+    },
+    q4: {
+      answer: 2,
+      ok: 'm_A 在 Son3 里已经成了 private 成员。private 成员对子类不可直接访问——哪怕 GrandSon3 用 public 继承 Son3，也拿不到这把钥匙。',
+      wrong: [
+        'public 继承只能按原权限交接：Son3 里的 private 成员到 GrandSon3 里仍不可访问，不会被“升”回 public。',
+        '不会变成 protected；Son3 里已经是 private 的成员，不会因为下一层是 public 继承而放宽。',
+        '',
+        'm_A 仍随继承链存在于对象中，只是对 GrandSon3 不可直接访问——不是“没继承”。'
+      ],
+      href: '#code',
+      linkText: '回看 Son3 → GrandSon3 的验票记录'
+    },
+    q5: {
+      answer: 0,
+      ok: '只有 public 继承会保留 m_A 的 public 权限；protected / private 继承都会把它降级，类外就不能通过 Son 对象访问了。public 继承也是实际开发中最常用的方式（例如 Student : public Person）。',
+      wrong: [
+        '',
+        'protected 继承会把 m_A 降为 protected：类外通过 Son 对象访问不到。',
+        'private 继承会把 m_A 降为 private：类外更访问不到。',
+        'protected 继承和 private 继承都会降级，只有 public 继承能让 m_A 在类外仍可访问。'
+      ],
+      href: '#matrix',
+      linkText: '回看权限表与 min 公式'
+    }
+  };
+
+  function initQuiz() {
+    var quizCards = $$('.quiz-card[data-quiz]');
+    if (!quizCards.length) return;
+    var states = {};
+    var summary = $('#quizSummary');
+    var quizSection = $('#quiz');
+    var meterNote = $('#quizMeterNote');
+    var doneEl = $('#quizDone');
+    var scoreEl = $('#quizScore');
+    var resetAllBtn = $('#quizReset');
+    var LETTERS = ['A', 'B', 'C', 'D'];
+
+    quizCards.forEach(function (card) {
+      states[card.getAttribute('data-quiz')] = { answered: false, chosen: null, correct: false };
+    });
+
+    function optionsOf(card) { return Array.prototype.slice.call(card.querySelectorAll('.quiz-opt')); }
+
+    function optionText(card, idx) {
+      var opt = optionsOf(card)[idx];
+      if (!opt) return '';
+      var body = opt.querySelector('.opt-body');
+      return (body ? body.textContent : opt.textContent).replace(/\s+/g, ' ').trim();
+    }
+
+    function currentTally() {
+      var done = 0;
+      var correct = 0;
+      quizCards.forEach(function (card) {
+        var st = states[card.getAttribute('data-quiz')];
+        if (st.answered) {
+          done += 1;
+          if (st.correct) correct += 1;
+        }
+      });
+      return { done: done, correct: correct, total: quizCards.length };
+    }
+
+    function updateMeter() {
+      var tally = currentTally();
+      if (doneEl) doneEl.textContent = String(tally.done);
+      if (scoreEl) scoreEl.textContent = String(tally.correct);
+      quizCards.forEach(function (card, idx) {
+        var q = card.getAttribute('data-quiz');
+        var st = states[q];
+        var dot = document.querySelector('.qm-dots i[data-dot="' + q + '"]');
+        if (!dot) return;
+        dot.classList.remove('is-correct', 'is-wrong');
+        if (st.answered) {
+          dot.classList.add(st.correct ? 'is-correct' : 'is-wrong');
+          dot.textContent = st.correct ? '✓' : '×';
+        } else {
+          dot.textContent = String(idx + 1);
+        }
+      });
+      if (meterNote) {
+        if (tally.done === tally.total) meterNote.textContent = '五题都答完了，看看下面的总评与回看建议。';
+        else if (tally.done > 0) meterNote.textContent = '已经答了 ' + tally.done + ' 题，剩下的继续加油；答错可以点「再试一次」。';
+        else meterNote.textContent = '选一个选项就会立刻判定，并告诉你为什么。';
+      }
+    }
+
+    function summaryMarkup(tally) {
+      var title;
+      var text;
+      if (tally.correct === 5) {
+        title = '<b>5 / 5</b>，满分通关！';
+        text = '权限表、降级方向和黑屋例外，你都已经拿下了。最后再带走一条实战习惯：日常开发里最常用的是 <strong>public 继承</strong>。';
+      } else if (tally.correct === 4) {
+        title = '<b>4 / 5</b>，只差一点就满分。';
+        text = '错的那道题就是最值得回看的地方。对照解析再走一遍权限表，把 min(原权限, 继承方式) 推一遍，你会更稳。';
+      } else if (tally.correct === 3) {
+        title = '<b>3 / 5</b>，基础已经过关。';
+        text = '降级规则基本掌握，个别组合还会打结——建议回看权限表和穿越关卡，把“取更严的那张牌”再推两遍。';
+      } else if (tally.correct === 2) {
+        title = '<b>2 / 5</b>，还需要再巩固一轮。';
+        text = '别急，这节的关键只有两条：min 降级规则，和父类 private 黑屋。回看一遍表格和实验室，再来挑战。';
+      } else {
+        title = '<b>' + tally.correct + ' / 5</b>，建议从头再来一遍。';
+        text = '先回看「02 权限表」和「04 穿越关卡」，亲手把 9 种组合各推一遍；再去「05 代码验票」看看报错是怎么来的。';
+      }
+      return '<p class="qs-kicker">RESULT · 本轮总评</p>' +
+        '<h3 class="qs-title">' + title + '</h3>' +
+        '<p class="qs-text">' + text + '</p>' +
+        '<div class="qs-actions"><button type="button" class="qs-again" data-quiz-again><svg class="ico" aria-hidden="true"><use href="#i-reset"></use></svg>再来一轮</button>' +
+        '<a class="qs-link" href="#matrix">回看权限表 →</a>' +
+        '<a class="qs-link" href="#lab">回看穿越关卡 →</a></div>';
+    }
+
+    function refreshSummary() {
+      if (!summary) return;
+      var tally = currentTally();
+      if (tally.total > 0 && tally.done === tally.total) {
+        summary.innerHTML = summaryMarkup(tally);
+        summary.hidden = false;
+      } else {
+        summary.hidden = true;
+        summary.innerHTML = '';
+      }
+    }
+
+    function showFeedback(card, index) {
+      var q = card.getAttribute('data-quiz');
+      var data = QUIZ[q];
+      if (!data) return;
+      var st = states[q];
+      var answer = Number(card.getAttribute('data-answer'));
+      var fb = card.querySelector('.quiz-feedback');
+      if (!fb) return;
+      var chosenLetter = LETTERS[index];
+      var answerLetter = LETTERS[answer];
+      var html;
+      if (st.correct) {
+        html = '<div class="fb-head"><span class="fb-chip is-ok"><svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg>答对了</span>' +
+          '<strong>选 ' + chosenLetter + '，正确！</strong></div>' +
+          '<p>' + data.ok + '</p>' +
+          '<div class="fb-foot"><a class="fb-link" href="' + data.href + '">' + data.linkText + ' →</a></div>';
+      } else {
+        html = '<div class="fb-head"><span class="fb-chip is-err"><svg class="ico" aria-hidden="true"><use href="#i-x"></use></svg>再想想</span>' +
+          '<strong>正确答案是 ' + answerLetter + '：' + optionText(card, answer) + '</strong></div>' +
+          '<p>' + data.ok + '</p>' +
+          '<p class="fb-miss"><b>你选的 ' + chosenLetter + ' 为什么不对：</b>' + data.wrong[index] + '</p>' +
+          '<div class="fb-foot"><button type="button" class="fb-retry" data-retry>再试一次</button>' +
+          '<a class="fb-link" href="' + data.href + '">' + data.linkText + ' →</a></div>';
+      }
+      fb.className = 'quiz-feedback ' + (st.correct ? 'is-correct' : 'is-wrong');
+      fb.innerHTML = html;
+      fb.hidden = false;
+    }
+
+    function recordAnswer(card, index) {
+      var q = card.getAttribute('data-quiz');
+      var st = states[q];
+      if (!st || st.answered) return;
+      var answer = Number(card.getAttribute('data-answer'));
+      st.answered = true;
+      st.chosen = index;
+      st.correct = (index === answer);
+
+      optionsOf(card).forEach(function (opt, i) {
+        opt.disabled = true;
+        opt.classList.remove('is-correct', 'is-wrong', 'is-dimmed');
+        if (i === answer) opt.classList.add('is-correct');
+        else if (i === index) opt.classList.add('is-wrong');
+        else opt.classList.add('is-dimmed');
+      });
+
+      showFeedback(card, index);
+      updateMeter();
+      refreshSummary();
+    }
+
+    function resetQuestion(card) {
+      var q = card.getAttribute('data-quiz');
+      states[q] = { answered: false, chosen: null, correct: false };
+      optionsOf(card).forEach(function (opt) {
+        opt.disabled = false;
+        opt.classList.remove('is-correct', 'is-wrong', 'is-dimmed');
+      });
+      var fb = card.querySelector('.quiz-feedback');
+      if (fb) {
+        fb.hidden = true;
+        fb.className = 'quiz-feedback';
+        fb.innerHTML = '';
+      }
+      updateMeter();
+      refreshSummary();
+    }
+
+    function resetQuiz(opts) {
+      quizCards.forEach(function (card) { resetQuestion(card); });
+      if (opts && opts.scroll) scrollToEl(quizSection);
+    }
+
+    quizCards.forEach(function (card) {
+      optionsOf(card).forEach(function (opt, idx) {
+        opt.addEventListener('click', function () { recordAnswer(card, idx); });
+      });
+      card.addEventListener('click', function (ev) {
+        var target = ev.target;
+        if (target && target.closest && target.closest('[data-retry]')) {
+          resetQuestion(card);
+          var first = card.querySelector('.quiz-opt');
+          if (first) {
+            try { first.focus({ preventScroll: true }); } catch (err) { try { first.focus(); } catch (err2) {} }
+          }
+        }
+      });
+    });
+
+    if (summary) {
+      summary.addEventListener('click', function (ev) {
+        var target = ev.target;
+        if (target && target.closest && target.closest('[data-quiz-again]')) resetQuiz({ scroll: true });
+      });
+    }
+    if (resetAllBtn) {
+      resetAllBtn.addEventListener('click', function () { resetQuiz({ scroll: true }); });
+    }
+
+    window.__inheritLesson.getQuizState = function () {
+      var out = {};
+      quizCards.forEach(function (card) {
+        var q = card.getAttribute('data-quiz');
+        out[q] = {
+          answered: states[q].answered,
+          chosen: states[q].chosen,
+          correct: states[q].correct,
+          answer: Number(card.getAttribute('data-answer')),
+          summaryVisible: !!(summary && !summary.hidden)
+        };
+      });
+      return out;
+    };
+
+    updateMeter();
+  }
+
+  /* ============================================================
+     启动
+     ============================================================ */
+  try {
+    initReveal();
+  } catch (err) {
+    docEl.classList.remove('js');
+    $$('.reveal').forEach(function (el) { el.classList.add('is-in'); });
+    if (window.console && console.error) console.error('[inherit-lesson] reveal', err);
+  }
+  [initScrollUI, initCode, initLab, initQuiz].forEach(function (fn) {
+    try {
+      fn();
+    } catch (err) {
+      if (window.console && console.error) console.error('[inherit-lesson]', err);
+    }
+  });
+  docEl.setAttribute('data-ready', '1');
+
+
+})();
+</script>
+</body>
+</html>

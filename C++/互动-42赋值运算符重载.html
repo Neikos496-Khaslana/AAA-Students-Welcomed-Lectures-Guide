@@ -1,0 +1,2645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>别把同一把钥匙交给两个对象 · 互动-42 赋值运算符重载</title>
+<meta name="description" content="零基础也能跟上的 C++ 互动课件：用寄存柜和手牌看懂赋值运算符重载，亲手推一遍 p3 = p2 = p1 的深拷贝传送带。">
+<style>
+/* ============================================================
+   互动-42 · 赋值运算符重载
+   设计语言：暖纸 / 墨绿 / 珊瑚 / 黄油 · 寄存柜与手牌
+   全部样式内联，无任何外部资源
+   ============================================================ */
+:root{
+  --paper:#f3edde;
+  --paper-2:#ece4d1;
+  --cream:#fbf7ec;
+  --white:#fffdf8;
+  --ink:#17251f;
+  --ink-2:#2b3b33;
+  --muted:#5c6b61;
+  --line:rgba(23,37,31,.16);
+  --line-2:rgba(23,37,31,.28);
+  --teal:#0e6c5e;
+  --teal-deep:#0c3d36;
+  --mint:#dce9df;
+  --mint-2:#e6f0e9;
+  --coral:#e75a3d;
+  --coral-deep:#a83925;
+  --blush:#f7dfd4;
+  --yellow:#f1c64d;
+  --butter:#f8e9bd;
+  --font-body:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC","Hiragino Sans GB",system-ui,sans-serif;
+  --font-mono:"Cascadia Code","JetBrains Mono","Cascadia Mono","SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  --header-h:64px;
+  --shadow-s:2px 3px 0 rgba(23,37,31,.16);
+  --shadow-m:4px 5px 0 rgba(23,37,31,.14);
+  --shadow-pop:5px 6px 0 var(--ink);
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 20px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{
+  margin:0;
+  font-family:var(--font-body);
+  font-size:16px;
+  line-height:1.8;
+  color:var(--ink);
+  background:
+    radial-gradient(1100px 520px at 88% -80px, rgba(241,198,77,.24), transparent 70%),
+    radial-gradient(900px 620px at -12% 32%, rgba(14,108,94,.09), transparent 68%),
+    var(--paper);
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+h1,h2,h3,h4,p,ul,ol,figure,blockquote,pre{margin:0}
+h1,h2,h3,h4{text-wrap:balance;line-height:1.3}
+p{text-wrap:pretty}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+img,svg{display:block;max-width:100%}
+[hidden]{display:none!important}
+::selection{background:var(--coral);color:var(--cream)}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:8px}
+.wrap{width:min(1140px,calc(100% - 48px));margin-inline:auto}
+code{font-family:var(--font-mono);font-size:.9em;letter-spacing:-.01em}
+p code,li code,dd code,span code{background:rgba(14,108,94,.1);color:#0a4339;padding:.08em .36em;border-radius:5px;white-space:nowrap}
+.sec-title code{background:var(--ink);color:var(--yellow);padding:.05em .3em;border-radius:10px;font-size:.76em;letter-spacing:-.035em;white-space:nowrap;vertical-align:.04em;box-shadow:2px 2px 0 rgba(23,37,31,.16)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:fixed;left:14px;top:-70px;z-index:900;padding:10px 16px;background:var(--ink);color:var(--cream);border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;transition:top .2s}
+.skip:focus{top:12px}
+
+/* ---------- 阅读进度与顶栏 ---------- */
+.readbar{position:fixed;inset:0 0 auto 0;height:3px;z-index:600;pointer-events:none}
+.readbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--coral),var(--yellow));border-radius:0 3px 3px 0;transition:width .1s linear}
+.topbar{position:sticky;top:0;z-index:400;background:rgba(243,237,222,.9);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid var(--line)}
+.topbar-in{width:min(1220px,calc(100% - 36px));min-height:var(--header-h);margin:0 auto;display:flex;align-items:center;gap:18px}
+.brand{display:inline-flex;align-items:center;gap:11px;text-decoration:none;flex:0 0 auto}
+.brand-badge{width:38px;height:38px;border-radius:11px;background:var(--ink);box-shadow:2.5px 3px 0 var(--yellow);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transform:rotate(-3deg)}
+.brand-badge i{display:block;width:15px;height:3px;border-radius:2px;background:var(--yellow)}
+.brand-text{display:flex;flex-direction:column;line-height:1.2}
+.brand-text strong{font-size:15px;font-weight:850;letter-spacing:.03em}
+.brand-text small{font-family:var(--font-mono);font-size:8.5px;letter-spacing:.16em;color:var(--muted);font-weight:600;margin-top:3px}
+.nav{margin-left:auto;display:flex;align-items:center;gap:2px}
+.nav a{display:inline-flex;align-items:baseline;gap:6px;text-decoration:none;padding:8px 11px;border-radius:999px;font-size:13px;font-weight:650;color:var(--ink-2);white-space:nowrap;transition:background .2s,color .2s}
+.nav a span{font-family:var(--font-mono);font-size:9.5px;font-weight:700;opacity:.55;letter-spacing:.02em}
+.nav a:hover{background:rgba(23,37,31,.07)}
+.nav a.is-active{background:var(--ink);color:var(--cream)}
+.nav a.is-active span{color:var(--yellow);opacity:1}
+.top-cta{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:7px 14px;border:1.5px solid var(--ink);border-radius:999px;text-decoration:none;font-size:12.5px;font-weight:750;background:var(--butter);box-shadow:2.5px 3px 0 var(--ink);white-space:nowrap;transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
+.top-cta:hover{transform:translate(-1px,-1px);box-shadow:4px 5px 0 var(--ink)}
+@media (max-width:1100px){
+  .nav a{padding:8px 8px;font-size:12.5px;gap:4px}
+  .topbar-in{gap:12px}
+}
+@media (max-width:980px){
+  .nav{display:none}
+  .top-cta{margin-left:auto}
+}
+
+/* ---------- 通用按钮 ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:11px 21px;border:1.5px solid var(--ink);border-radius:999px;font-size:14.5px;font-weight:750;text-decoration:none;cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s var(--ease),background .2s,color .2s;white-space:nowrap}
+.btn-primary{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--coral)}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral)}
+.btn-primary .arr{display:inline-block;transition:transform .2s var(--ease)}
+.btn-primary:hover .arr{transform:translateX(3px)}
+.btn-quiet{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 2px;border-bottom:1.5px solid var(--ink);text-decoration:none;font-size:14px;font-weight:750;color:var(--ink);transition:color .2s,border-color .2s}
+.btn-quiet:hover{color:var(--coral-deep);border-color:var(--coral)}
+
+/* ---------- 首屏 ---------- */
+.hero{position:relative;padding:clamp(36px,5vw,66px) 0 clamp(40px,5.4vw,68px);overflow:clip}
+.hero::before{content:"";position:absolute;right:-220px;top:-280px;width:680px;height:680px;border-radius:50%;background:radial-gradient(circle,rgba(241,198,77,.4),rgba(241,198,77,0) 66%);pointer-events:none}
+.hero::after{content:"operator=";position:absolute;left:-10px;bottom:-52px;font-family:var(--font-mono);font-size:clamp(86px,15.5vw,220px);font-weight:800;line-height:1;letter-spacing:-.08em;color:transparent;-webkit-text-stroke:1px rgba(23,37,31,.075);white-space:nowrap;pointer-events:none;user-select:none;z-index:0}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(330px,.96fr);gap:clamp(20px,4.2vw,54px);align-items:center}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:7px;padding:6px 13px 6px 11px;border:1px solid var(--line-2);border-radius:999px;background:rgba(251,247,236,.78);font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--teal-deep)}
+.hero-kicker i{display:block;width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(231,90,61,.14)}
+.hero-kicker em{font-style:normal;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.04em;color:var(--teal);font-weight:750;background:var(--mint-2);padding:2px 7px;border-radius:999px}
+.hero-kicker .k-sep{color:var(--muted);opacity:.5;font-family:var(--font-mono)}
+.hero h1{margin-top:19px;font-size:clamp(36px,5.9vw,78px);font-weight:900;line-height:1.14;letter-spacing:-.038em}
+.hero h1 .row{display:block;white-space:nowrap}
+.hero h1 .mark{position:relative;display:inline-block;z-index:0}
+.hero h1 .mark::after{content:"";position:absolute;left:-5px;right:-5px;bottom:.08em;height:.32em;background:var(--yellow);z-index:-1;border-radius:3px;transform:rotate(-1.2deg)}
+.hero h1 .coral{color:var(--coral-deep)}
+.hero-lead{margin-top:21px;max-width:570px;font-size:clamp(15px,1.3vw,17px);line-height:1.92;color:var(--ink-2);font-weight:500}
+.hero-lead strong{color:var(--ink);font-weight:800;background:linear-gradient(transparent 62%,rgba(241,198,77,.65) 62%);padding:0 2px}
+.hero-actions{margin-top:25px;display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px}
+.hero-meta{margin-top:23px;display:flex;flex-wrap:wrap;gap:6px 8px;list-style:none;padding:0}
+.hero-meta li{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--muted);padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:rgba(251,247,236,.55)}
+.hero-meta li b{color:var(--ink);font-family:var(--font-mono);font-size:11.5px;font-weight:800}
+.hero-art{position:relative;min-width:0;width:100%;max-width:545px;justify-self:end}
+.hero-svg{width:100%;height:auto;overflow:visible;filter:drop-shadow(0 20px 26px rgba(10,34,28,.14));font-family:var(--font-body)}
+.hero-tag{position:absolute;right:-2px;top:0;transform:rotate(4deg);background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:11.5px;font-weight:750;letter-spacing:.02em;padding:7px 12px;border-radius:8px;box-shadow:3px 4px 0 rgba(23,37,31,.2);white-space:nowrap}
+.hero-sticker{position:absolute;left:-12px;bottom:36px;width:86px;height:86px;border-radius:50%;background:var(--coral);border:2px solid var(--ink);color:var(--cream);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:850;font-size:13px;line-height:1.2;text-align:center;transform:rotate(-10deg);box-shadow:3px 4px 0 var(--ink);letter-spacing:.04em}
+.hero-sticker b{font-family:var(--font-mono);font-size:21px;line-height:1.05;color:var(--yellow)}
+@media (max-width:960px){
+  .hero-grid{grid-template-columns:1fr;gap:34px}
+  .hero-art{justify-self:center;max-width:500px}
+  .hero-lead{max-width:660px}
+  .hero::after{bottom:-30px}
+}
+@media (max-width:520px){
+  .wrap{width:calc(100% - 34px)}
+  .topbar-in{width:calc(100% - 28px)}
+  .brand-text small{display:none}
+  .top-cta{font-size:11.5px;padding:6px 11px;min-height:34px}
+  .hero{padding-top:28px}
+  .hero-art{max-width:400px}
+  .hero-sticker{width:72px;height:72px;font-size:11px;left:-2px;bottom:24px}
+  .hero-sticker b{font-size:17px}
+  .hero-tag{font-size:10px;right:0}
+  .hero-actions{gap:12px 16px}
+  .btn{padding:11px 18px;font-size:14px;min-height:46px}
+}
+
+/* ---------- 章节骨架 ---------- */
+.section{position:relative;padding:clamp(56px,7vw,92px) 0}
+.sec-head{max-width:800px;margin-bottom:clamp(24px,3.2vw,38px)}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:750;letter-spacing:.1em;color:var(--teal)}
+.eyebrow .no{display:inline-flex;align-items:center;justify-content:center;min-width:30px;padding:3px 7px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.05em;line-height:1.5}
+.sec-title{margin-top:15px;font-size:clamp(28px,3.7vw,46px);font-weight:850;line-height:1.3;letter-spacing:-.022em}
+.sec-title .hl{position:relative;display:inline-block;z-index:0}
+.sec-title .hl::after{content:"";position:absolute;z-index:-1;left:-3px;right:-4px;bottom:.08em;height:.34em;border-radius:2px;background:var(--yellow);transform:rotate(-1deg)}
+.sec-title .hl-coral::after{background:var(--blush)}
+.sec-title .hl-teal{color:var(--teal)}
+.sec-lede{margin-top:15px;max-width:730px;font-size:clamp(15px,1.22vw,16.5px);line-height:1.9;color:var(--muted)}
+.sec-lede strong{color:var(--ink);font-weight:750}
+.sec-lede + .sec-lede{margin-top:8px}
+.fine-note{margin-top:12px;font-size:12px;line-height:1.8;color:var(--muted);padding-left:12px;border-left:2px solid var(--line-2);max-width:800px}
+
+/* ---------- 01 · 为什么默认的不够 ---------- */
+.four-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.fn-card{position:relative;display:flex;flex-direction:column;min-height:172px;padding:16px 15px 15px;background:var(--white);border:1.5px solid var(--ink);border-radius:16px;box-shadow:3px 4px 0 rgba(23,37,31,.16);transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
+.fn-card:hover{transform:translateY(-2px);box-shadow:4px 6px 0 rgba(23,37,31,.2)}
+.fn-no{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.06em;color:var(--muted)}
+.fn-card h3{margin-top:8px;font-size:16.5px;font-weight:800;line-height:1.4;letter-spacing:.005em}
+.fn-card p{margin-top:6px;font-size:12.5px;line-height:1.72;color:var(--muted);padding-bottom:14px}
+.fn-tag{align-self:flex-start;margin-top:auto;padding:3px 9px;border-radius:999px;font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.01em;background:var(--mint-2);color:var(--teal-deep);border:1px solid rgba(14,108,94,.22)}
+.fn-card.is-hero{background:var(--teal-deep);color:var(--cream);box-shadow:5px 6px 0 var(--yellow);border-color:var(--ink)}
+.fn-card.is-hero::after{content:"TODAY";position:absolute;right:12px;top:14px;font-family:var(--font-mono);font-size:8px;font-weight:700;letter-spacing:.16em;color:rgba(251,247,236,.42);transform:rotate(3deg)}
+.fn-card.is-hero .fn-no{color:var(--yellow)}
+.fn-card.is-hero p{color:rgba(251,247,236,.78)}
+.fn-card.is-hero .fn-tag{background:var(--yellow);color:var(--ink);border-color:var(--ink);font-weight:800}
+@media (max-width:900px){
+  .four-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fn-card{min-height:158px}
+}
+@media (max-width:440px){
+  .four-grid{gap:9px}
+  .fn-card{padding:13px 12px;min-height:150px;border-radius:14px}
+  .fn-card h3{font-size:15px}
+  .fn-card p{font-size:12px}
+}
+.paper-card{position:relative;background:var(--white);border:1.5px solid var(--ink);border-radius:20px;box-shadow:var(--shadow-m);overflow:hidden}
+.problem-grid{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);gap:16px;align-items:stretch;margin-top:22px}
+.why-main{padding:clamp(18px,2.4vw,28px)}
+.mini-label{display:flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.05em;color:var(--teal);margin-bottom:9px}
+.mini-label .dot-coral{width:7px;height:7px;border-radius:50%;background:var(--coral)}
+.mini-code{margin-top:0;margin-bottom:14px;background:#0e1b17;color:#ebe5d4;border-radius:13px;border:1.5px solid var(--ink);padding:12px 14px;font-family:var(--font-mono);font-size:12.5px;line-height:1.82;overflow-x:auto;white-space:pre;tab-size:4}
+.mini-code .code-line{display:block;padding:0 2px;border-radius:4px}
+.mini-code .code-line[data-ln]{padding-left:0}
+.why-main > p{margin-top:11px;font-size:14px;line-height:1.86;color:var(--ink-2)}
+.why-main > p strong{color:var(--ink);font-weight:750}
+.symptom-flow{margin-top:15px;display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;font-size:11.5px;line-height:1.55}
+.symptom-flow span{flex:1 1 128px;display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid var(--line-2);border-radius:10px;background:var(--paper);color:var(--ink-2)}
+.symptom-flow span b{font-size:10px;font-family:var(--font-mono);letter-spacing:.05em;color:var(--teal);font-weight:750}
+.symptom-flow span.danger{background:var(--blush);border-color:rgba(168,57,37,.45);color:var(--coral-deep)}
+.symptom-flow span.danger b{color:var(--coral-deep)}
+.symptom-flow > i{align-self:center;font-style:normal;color:var(--muted);font-weight:700;font-size:13px;flex:0 0 auto}
+.go-lab{margin-top:16px!important;font-size:13.5px!important}
+.go-lab a{display:inline-flex;align-items:center;gap:6px;font-weight:750;color:var(--teal);text-decoration:none;border-bottom:1.5px dashed rgba(14,108,94,.5);padding-bottom:1px}
+.go-lab a:hover{color:var(--coral-deep);border-color:var(--coral)}
+.go-lab a span{display:inline-block;transition:transform .2s}
+.go-lab a:hover span{transform:translateY(3px)}
+.case-card{display:flex;flex-direction:column;background:var(--butter);padding:clamp(16px,2.2vw,24px)}
+.case-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 10px;margin-bottom:11px}
+.case-head span{font-family:var(--font-mono);font-size:9.5px;font-weight:800;letter-spacing:.12em;background:var(--ink);color:var(--yellow);padding:3px 8px;border-radius:5px}
+.case-head b{font-size:12.5px;font-weight:700;color:var(--ink-2);letter-spacing:.02em}
+.case-card .mini-code{margin-bottom:13px;font-size:12px;line-height:1.74}
+.case-note{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border-radius:12px;background:rgba(251,247,236,.72);border:1px dashed rgba(23,37,31,.3)}
+.case-note .pin{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--coral);color:var(--cream);display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-weight:800;font-size:13px;margin-top:2px}
+.case-note p{font-size:12.5px;line-height:1.75;color:var(--ink-2)}
+.case-note b{font-weight:800;color:var(--ink)}
+.case-sign{margin-top:auto;padding-top:12px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.01em;color:var(--coral-deep);font-weight:700;display:flex;align-items:center;gap:6px}
+.case-sign::before{content:"";width:18px;height:2px;background:var(--coral-deep);display:block}
+@media (max-width:900px){
+  .problem-grid{grid-template-columns:1fr}
+}
+.verdict-strip{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;padding:16px 20px;background:var(--ink);color:var(--cream);border-radius:18px;box-shadow:4px 5px 0 rgba(23,37,31,.14)}
+.vs-lead{flex:0 0 auto;display:flex;flex-direction:column;gap:2px}
+.vs-lead span{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.12em;color:var(--yellow);font-weight:700}
+.vs-lead b{font-size:16px;font-weight:800;letter-spacing:.01em}
+.vs-items{flex:1 1 420px;display:flex;flex-wrap:wrap;gap:8px}
+.vs{flex:1 1 220px;display:flex;align-items:flex-start;gap:8px;font-size:12.5px;line-height:1.65;color:rgba(251,247,236,.86);margin:0}
+.vs code{background:rgba(251,247,236,.12);color:var(--yellow);white-space:nowrap}
+.vs-mark{flex:0 0 auto;font-size:10px;font-weight:800;padding:2px 7px;border-radius:5px;margin-top:2px;font-family:var(--font-mono);letter-spacing:.02em}
+.vs.yes .vs-mark{background:var(--yellow);color:var(--ink)}
+.vs.no .vs-mark{background:transparent;border:1px solid rgba(251,247,236,.4);color:var(--cream)}
+@media (max-width:560px){
+  .verdict-strip{padding:15px 15px;gap:11px}
+  .vs-items{flex-basis:100%}
+  .vs{flex-basis:100%}
+}
+
+/* ---------- 代码高亮通用样式（自绘 span） ---------- */
+.raw-code{font-family:var(--font-mono);white-space:pre;tab-size:4;-webkit-font-smoothing:auto}
+.raw-code .code-line{display:block;padding:0 2px;border-radius:4px}
+.raw-code .code-line .ln{display:inline-block;width:2.2em;padding-right:.85em;text-align:right;color:rgba(233,227,210,.32);font-weight:500;user-select:none;-webkit-user-select:none}
+.raw-code .code-line .src{white-space:pre}
+.tok-com{color:#7f9b8c;font-style:italic}
+.tok-str{color:#f2c66d}
+.tok-kw{color:#f08e73;font-weight:650}
+.tok-type{color:#f3d67f;font-weight:600}
+.tok-num{color:#f3b36e}
+.tok-fn{color:#8fd9c4}
+.tok-op{color:#d7c9f0}
+.tok-punc{color:#a8b7ac}
+.tok-pre{color:#e7a67b}
+.tok-mem{color:#f3a094}
+.tok-id{color:#e9e3d2}
+
+/* ---------- 02 · 实验室（深墨绿环境） ---------- */
+.lab{background:radial-gradient(900px 500px at 86% 0%,rgba(241,198,77,.13),transparent 64%),linear-gradient(180deg,#0b3a33 0%,#0c3d36 46%,#0a322c 100%);color:var(--cream);overflow:clip;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+.lab::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,247,236,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,247,236,.045) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 18%,#000 82%,transparent)}
+.lab > .wrap{position:relative;z-index:1}
+.lab .eyebrow{color:var(--yellow)}
+.lab .eyebrow .no{background:var(--yellow);color:var(--ink)}
+.lab .sec-title{color:var(--cream)}
+.lab .sec-title .hl{color:var(--ink)}
+.lab .sec-title .hl::after{background:var(--yellow);height:.52em;bottom:.04em;transform:rotate(-1.2deg)}
+.lab .sec-lede{color:rgba(251,247,236,.78)}
+.lab .sec-lede strong{color:var(--cream)}
+.lab .sec-lede code{background:rgba(251,247,236,.12);color:var(--yellow);white-space:nowrap}
+.lab-shell{position:relative;background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);border-radius:26px;box-shadow:8px 10px 0 rgba(0,0,0,.3),0 0 0 1px rgba(251,247,236,.1);overflow:hidden}
+.lab-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 18px;padding:14px 20px;border-bottom:1.5px solid var(--ink);background:var(--paper-2)}
+.mode-switch{display:inline-flex;gap:4px;padding:4px;background:rgba(23,37,31,.07);border:1px solid var(--line);border-radius:14px}
+.mode-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;border-radius:10px;padding:7px 12px;font-size:13px;font-weight:750;color:var(--ink-2);transition:background .2s,color .2s,box-shadow .2s;white-space:nowrap;line-height:1.4}
+.mode-btn i{font-style:normal;font-family:var(--font-mono);font-weight:800;font-size:11px;width:17px;height:17px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(23,37,31,.12);flex:0 0 auto}
+.mode-btn span{font-size:9.5px;font-weight:650;opacity:.62;margin-left:1px}
+.mode-btn:hover{color:var(--ink)}
+.mode-btn[aria-pressed="true"]{background:var(--ink);color:var(--cream);box-shadow:2px 2px 0 rgba(23,37,31,.22)}
+.mode-btn[aria-pressed="true"] i{background:var(--yellow);color:var(--ink)}
+.mode-btn[aria-pressed="true"] span{color:var(--yellow);opacity:.95}
+.mode-btn[data-mode="shallow"][aria-pressed="true"]{background:var(--coral-deep);box-shadow:2px 2px 0 rgba(23,37,31,.25)}
+.mode-btn[data-mode="shallow"][aria-pressed="true"] i{background:var(--cream);color:var(--coral-deep)}
+.mode-btn[data-mode="shallow"][aria-pressed="true"] span{color:var(--cream);opacity:.82}
+.expr-pill{display:inline-flex;align-items:center;gap:8px;font-size:10.5px;font-weight:650;color:var(--muted);letter-spacing:.02em}
+.expr-pill code{background:var(--ink);color:var(--yellow);padding:5px 11px;border-radius:8px;font-size:12.5px;font-weight:700;white-space:nowrap;letter-spacing:-.01em}
+.lab-body{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);min-height:520px}
+.stage{position:relative;padding:20px 20px 18px;border-right:1.5px solid var(--ink);background:radial-gradient(400px 200px at 50% 0%,rgba(241,198,77,.13),transparent 72%),var(--cream);min-width:0;overflow:hidden;outline:none}
+.stage:focus-visible{outline:3px solid var(--coral);outline-offset:-5px;border-radius:0}
+.conveyor{position:relative;height:100px;margin:0 0 8px}
+.ring-tag{position:absolute;top:2px;display:flex;flex-direction:column;gap:1px;min-width:112px;padding:6px 10px 7px;border-radius:11px;border:1.5px solid var(--line-2);background:rgba(255,253,248,.8);transition:background .25s var(--ease),border-color .25s var(--ease),box-shadow .25s var(--ease),transform .25s var(--ease);z-index:2}
+.ring-tag-2{left:2%}
+.ring-tag-1{right:2%}
+.ring-tag span{font-family:var(--font-mono);font-size:8.5px;letter-spacing:.08em;color:var(--muted);font-weight:700;line-height:1.5}
+.ring-tag b{font-family:var(--font-mono);font-size:12.5px;font-weight:750;color:var(--ink-2);white-space:nowrap;line-height:1.5}
+.ring-tag.is-on{border-color:var(--ink);background:var(--yellow);box-shadow:2.5px 3px 0 var(--ink);transform:translateY(-2px) rotate(-1deg)}
+.ring-tag.is-on span{color:var(--ink);opacity:.72}
+.ring-tag.is-on b{color:var(--ink)}
+.ring-tag.is-done{border-color:var(--teal);background:var(--mint-2)}
+.ring-tag.is-done span{color:var(--teal)}
+.ring-tag.is-done b::after{content:" ✓";color:var(--teal);font-weight:800}
+.lab-shell[data-mode="shallow"] .ring-tag.is-on{background:var(--coral);box-shadow:2.5px 3px 0 var(--ink)}
+.lab-shell[data-mode="shallow"] .ring-tag.is-on span,.lab-shell[data-mode="shallow"] .ring-tag.is-on b{color:var(--cream)}
+.lab-shell[data-mode="shallow"] .ring-tag.is-done{background:#f6e3dd;border-color:var(--coral-deep)}
+.lab-shell[data-mode="shallow"] .ring-tag.is-done span,.lab-shell[data-mode="shallow"] .ring-tag.is-done b::after{color:var(--coral-deep)}
+.belt{position:absolute;left:3%;right:3%;top:68px;height:24px;display:flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.04em;color:var(--muted);white-space:nowrap;z-index:1}
+.belt::before,.belt::after{content:"";flex:1 1 12px;height:2px;background:repeating-linear-gradient(90deg,var(--ink) 0 7px,transparent 7px 13px);opacity:.24;min-width:8px}
+.belt-label{padding:2px 8px;background:var(--cream);border-radius:999px;overflow:hidden;text-overflow:ellipsis;max-width:78%}
+.belt-dir{font-family:var(--font-body);font-size:14px;font-weight:800;color:var(--teal);line-height:1;letter-spacing:-.15em;flex:0 0 auto}
+.lab-shell[data-mode="shallow"] .belt-dir{color:var(--coral-deep)}
+.stage-note{display:flex;align-items:flex-start;gap:9px;margin-bottom:13px;min-height:50px}
+.note-num{flex:0 0 auto;font-family:var(--font-mono);font-size:8.5px;font-weight:750;letter-spacing:.05em;background:var(--ink);color:var(--yellow);padding:3px 7px;border-radius:5px;margin-top:3px;white-space:nowrap;line-height:1.6}
+.stage-note p{font-size:13px;line-height:1.68;font-weight:600;color:var(--ink-2);min-width:0}
+.stage-note p b{font-weight:800;color:var(--ink);background:linear-gradient(transparent 62%,rgba(241,198,77,.66) 62%);padding:0 1px}
+.stage-note p code{background:rgba(23,37,31,.07);color:var(--ink);white-space:nowrap;font-size:.9em;padding:.06em .3em;border-radius:5px}
+.stage-note[data-tone="danger"] .note-num{background:var(--coral-deep);color:var(--cream)}
+.stage-note[data-tone="danger"] p b{background:rgba(231,90,61,.25)}
+.stage-note[data-tone="ok"] .note-num{background:var(--teal);color:var(--cream)}
+.tone-teal{--tone:#0e6c5e;--tone-soft:#dcebe3;--tone-solid:#c7e0d5;--tone-ink:#0a4e43}
+.tone-blue{--tone:#2d6a86;--tone-soft:#dbe8ef;--tone-solid:#c4dae6;--tone-ink:#1f5168}
+.tone-gold{--tone:#996b12;--tone-soft:#f8ebc8;--tone-solid:#f3dc9f;--tone-ink:#7a5308}
+.tone-violet{--tone:#6b4b9e;--tone-soft:#e8e0f3;--tone-solid:#d8c9ed;--tone-ink:#53387d}
+.tone-rose{--tone:#a84369;--tone-soft:#f5dfe6;--tone-solid:#edc9d6;--tone-ink:#873253}
+.object-row{position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.obj{position:relative;display:flex;flex-direction:column;gap:6px;min-height:104px;padding:9px 11px 8px;background:var(--white);border:1.5px solid var(--ink);border-radius:14px;box-shadow:2px 3px 0 rgba(23,37,31,.18);transition:box-shadow .25s var(--ease),border-color .25s var(--ease),transform .25s var(--ease),background .25s,opacity .25s;min-width:0}
+.obj-head{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.obj-name{font-family:var(--font-mono);font-weight:800;font-size:18px;line-height:1.25;letter-spacing:-.02em}
+.obj-role{font-size:8.5px;font-weight:750;line-height:1.6;padding:1px 6px;border-radius:999px;background:rgba(23,37,31,.07);color:var(--ink-2);white-space:nowrap;letter-spacing:.01em}
+.obj-ticket{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 8px;border-radius:8px;border:1.5px solid var(--tone);background:var(--tone-soft);color:var(--tone-ink);font-family:var(--font-mono);font-size:10.5px;font-weight:750;line-height:1.6;min-width:0;position:relative}
+.obj-ticket::before{content:"";position:absolute;left:-5px;top:50%;width:8px;height:8px;border-radius:50%;background:var(--white);border:1.5px solid var(--tone);transform:translateY(-50%)}
+.obj-ticket .tk-label{font-size:8px;opacity:.68;font-weight:700;letter-spacing:.01em;white-space:nowrap}
+.obj-ticket .tk-addr{white-space:nowrap;letter-spacing:-.01em}
+.obj-foot{font-family:var(--font-mono);font-size:10px;line-height:1.5;color:var(--muted);margin-top:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.obj.is-this{border-color:var(--ink);box-shadow:0 0 0 3px var(--yellow),4px 6px 0 3px rgba(23,37,31,.75);transform:translateY(-2px);z-index:3}
+.obj.is-this .obj-role{background:var(--yellow);color:var(--ink);font-weight:800}
+.obj.is-param{border-color:var(--ink);box-shadow:0 0 0 3px var(--coral),4px 6px 0 3px rgba(23,37,31,.55);transform:translateY(-2px);z-index:3}
+.obj.is-param .obj-role{background:var(--coral);color:var(--cream);font-weight:800}
+.obj.is-param .obj-ticket{border-style:dashed}
+.obj.is-gone{background:transparent;border-style:dashed;border-color:var(--muted);box-shadow:none;opacity:.68;transform:rotate(-1.4deg)}
+.obj.is-gone .obj-ticket{background:transparent;border-style:dashed;border-color:var(--muted);color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px}
+.obj.is-gone .obj-ticket::before{border-color:var(--muted);background:var(--cream)}
+.obj.is-gone .obj-foot{color:var(--muted)}
+.obj.is-gone .obj-role{background:rgba(23,37,31,.07);color:var(--muted)}
+.obj.is-dangling .obj-ticket{border-color:var(--coral-deep);color:var(--coral-deep);background:#fbe9e3;border-style:dashed}
+.obj.is-dangling .obj-ticket::before{border-color:var(--coral-deep);background:var(--cream)}
+.obj.is-dangling .obj-foot{color:var(--coral-deep);font-weight:700}
+.obj.is-relay{animation:objRelay .55s var(--ease)}
+@keyframes objRelay{0%{transform:translateY(-2px) scale(1)}45%{transform:translateY(-7px) scale(1.04)}100%{transform:translateY(-2px) scale(1)}}
+.heap-title{position:relative;z-index:3;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 9px;width:fit-content;max-width:100%;margin:18px auto 16px;padding:3px 12px;background:var(--cream);border:1px solid var(--line-2);border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.03em;color:var(--ink-2);line-height:1.6}
+.heap-title > span:first-child{font-weight:800;color:var(--ink)}
+.heap-title .heap-legend{color:var(--muted);font-weight:600;font-size:9.5px}
+.heap-title .heap-legend::before{content:"·";margin-right:6px;opacity:.5}
+.heap-row{position:relative;z-index:2;display:flex;align-items:stretch;justify-content:center;gap:9px}
+.locker{position:relative;flex:1 1 0;min-width:0;max-width:122px;display:flex;flex-direction:column;min-height:118px;background:var(--white);border:1.5px solid var(--ink);border-radius:12px;box-shadow:2px 3px 0 rgba(23,37,31,.2);text-align:center;transition:background .25s,border-color .25s,box-shadow .25s,opacity .25s}
+.locker-top{display:flex;align-items:center;justify-content:space-between;gap:3px;padding:4px 7px;border-bottom:1.5px solid var(--ink);border-radius:10px 10px 0 0;background:var(--tone-solid);color:var(--ink);font-family:var(--font-mono);font-size:10px;font-weight:750;line-height:1.55;white-space:nowrap;overflow:hidden}
+.locker-top .l-name{font-family:var(--font-body);letter-spacing:.02em}
+.locker-top .l-addr{font-size:8.5px;opacity:.78;letter-spacing:-.02em}
+.locker-val{font-family:var(--font-mono);font-size:28px;font-weight:900;line-height:1.25;letter-spacing:-.04em;margin-top:4px;color:var(--ink)}
+.locker-meta{display:flex;flex-direction:column;gap:1px;margin-top:auto;padding:0 4px 6px;font-size:8.5px;line-height:1.45;color:var(--muted);letter-spacing:.01em}
+.locker-state{font-size:9px;font-weight:750;color:var(--tone-ink);line-height:1.5}
+.locker-own{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.locker-flag{position:absolute;left:50%;top:-11px;transform:translateX(-50%);z-index:4;display:inline-flex;align-items:center;font-family:var(--font-mono);font-size:8px;font-weight:800;letter-spacing:.02em;padding:1px 6px;border-radius:999px;background:var(--ink);color:var(--yellow);border:1px solid var(--ink);white-space:nowrap;line-height:1.7;box-shadow:0 1px 0 rgba(23,37,31,.15)}
+.locker.is-shared .locker-flag{background:var(--ink);color:var(--yellow)}
+.locker.is-new .locker-flag{background:var(--teal);color:var(--cream);border-color:var(--ink);animation:flagPop .45s var(--ease)}
+.locker.is-fresh .locker-flag{background:var(--coral-deep);color:var(--cream);border-color:var(--ink)}
+.locker.is-leak .locker-flag{background:var(--yellow);color:var(--ink);border-color:var(--ink)}
+.locker.is-crash .locker-flag{background:var(--coral);color:var(--cream);border-color:var(--ink);font-size:9px}
+.locker.is-freed{background:repeating-linear-gradient(-45deg,#fbf1ec 0 6px,#f6e4dc 6px 12px);border-style:dashed;border-color:rgba(168,57,37,.58);box-shadow:none}
+.locker.is-freed .locker-top{background:var(--blush);border-bottom-style:dashed;border-bottom-color:rgba(168,57,37,.45);color:var(--coral-deep)}
+.locker.is-freed .locker-top .l-addr{opacity:.65}
+.locker.is-freed .locker-val{color:rgba(168,57,37,.5);text-decoration:line-through;text-decoration-thickness:3px;font-size:24px}
+.locker.is-freed .locker-state{color:var(--coral-deep)}
+.locker.is-fresh{box-shadow:0 0 0 3px var(--coral);animation:lockPop .5s var(--ease)}
+.locker.is-fresh .locker-flag{z-index:5}
+.locker.is-leak{border-color:var(--ink);box-shadow:2px 3px 0 rgba(23,37,31,.16)}
+.locker.is-leak .locker-top{background:var(--butter)}
+.locker.is-leak .locker-val{opacity:.4;text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--ink)}
+.locker.is-leak .locker-state{color:#8a5a00}
+.locker.is-new .locker-top{background:var(--tone-solid)}
+.locker.is-new{animation:lockNew .48s var(--ease)}
+.locker.is-crash{background:var(--coral);border-color:var(--ink);box-shadow:0 0 0 3px var(--ink),4px 5px 0 rgba(23,37,31,.32);animation:lockCrash .55s var(--ease)}
+.locker.is-crash .locker-top{background:var(--coral-deep);color:var(--cream);border-bottom-color:var(--ink)}
+.locker.is-crash .locker-top .l-addr{opacity:.8}
+.locker.is-crash .locker-val{color:var(--cream);text-decoration:line-through;text-decoration-color:var(--yellow);text-decoration-thickness:3px}
+.locker.is-crash .locker-meta{color:rgba(251,247,236,.86);position:relative;z-index:1}
+.locker.is-crash .locker-state{color:var(--yellow);font-weight:800}
+@keyframes lockPop{0%{transform:scale(.94)}52%{transform:scale(1.045)}100%{transform:scale(1)}}
+@keyframes lockNew{0%{transform:translateY(10px) scale(.88);opacity:.25}62%{transform:translateY(-3px) scale(1.035);opacity:1}100%{transform:none;opacity:1}}
+@keyframes lockCrash{0%,100%{transform:translate(0,0) rotate(0)}15%{transform:translate(-5px,1px) rotate(-1.5deg)}32%{transform:translate(5px,-1px) rotate(1.5deg)}48%{transform:translate(-4px,0) rotate(-1deg)}64%{transform:translate(4px,0) rotate(.8deg)}80%{transform:translate(-2px,0) rotate(-.4deg)}}
+@keyframes flagPop{0%{transform:translateX(-50%) translateY(4px) scale(.85);opacity:0}100%{transform:translateX(-50%) translateY(0) scale(1);opacity:1}}
+.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}
+.wire{fill:none;stroke-width:2.4;stroke-linecap:round;stroke:var(--tone);opacity:.78}
+.wire.is-shared{stroke-width:3}
+.wire.is-dangling{stroke:var(--coral-deep);stroke-dasharray:4 5;opacity:.9}
+.relay{position:absolute;left:0;top:0;z-index:7;display:none;pointer-events:none;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;background:var(--yellow);border:1.5px solid var(--ink);color:var(--ink);font-family:var(--font-mono);font-size:10.5px;font-weight:800;white-space:nowrap;letter-spacing:-.01em;box-shadow:3px 4px 0 var(--ink);line-height:1.5}
+
+/* 右侧代码窗 */
+.lab-side{display:flex;flex-direction:column;min-width:0;background:#0e1b17;color:#e9e3d2}
+.side-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 15px;border-bottom:1px solid rgba(233,227,210,.12);flex-wrap:wrap}
+.side-kicker{font-family:var(--font-mono);font-size:9px;letter-spacing:.14em;color:rgba(233,227,210,.5);font-weight:700}
+.side-state{font-family:var(--font-mono);font-size:9.5px;font-weight:750;color:var(--yellow);background:rgba(241,198,77,.1);border:1px solid rgba(241,198,77,.28);padding:2px 8px;border-radius:999px;white-space:nowrap;line-height:1.6}
+.lab-code-scroller{flex:1 1 auto;overflow:auto;max-height:478px;padding:11px 0 12px;scrollbar-color:#2e463c #0e1b17;scrollbar-width:thin;outline:none;overscroll-behavior:contain;position:relative}
+.lab-code-scroller:focus-visible{outline:2px solid var(--yellow);outline-offset:-3px}
+.lab-pre{margin:0;padding:0;font-family:var(--font-mono);font-size:12.2px;line-height:1.78;white-space:pre;tab-size:4;background:transparent;color:#e9e3d2;width:max-content;min-width:100%}
+.lab-pre .code-line{display:flex;align-items:flex-start;width:100%;min-width:max-content;padding:0 14px 0 0;border-left:3px solid transparent;border-radius:0;transition:background .2s,border-color .2s;position:relative}
+.lab-pre .code-line .ln{flex:0 0 3.1em;display:inline-block;padding-right:.95em;text-align:right;color:rgba(233,227,210,.3);font-weight:500;user-select:none;-webkit-user-select:none}
+.lab-pre .code-line .src{white-space:pre}
+.lab-pre .code-line.is-hl{background:rgba(241,198,77,.11);border-left-color:var(--yellow)}
+.lab-pre .code-line.is-hl .ln{color:var(--yellow)}
+.lab-pre .code-line.is-hl .tok-com{color:#9aae9f}
+.side-foot{display:flex;align-items:center;gap:7px;padding:9px 15px;border-top:1px solid rgba(233,227,210,.1);font-size:10.5px;color:rgba(233,227,210,.52);line-height:1.6}
+.dot-live{width:6px;height:6px;border-radius:50%;background:#7fd1b9;display:inline-block;flex:0 0 auto;box-shadow:0 0 0 3px rgba(127,209,185,.14)}
+
+/* 控制台 */
+.lab-console{background:#0a1411;border-top:1.5px solid var(--ink);padding:10px 20px 12px;color:#e8e2d2}
+.console-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:5px;font-family:var(--font-mono);font-size:9px;letter-spacing:.12em;color:rgba(232,226,210,.42);font-weight:700}
+.console-id{color:rgba(232,226,210,.36);letter-spacing:.04em;text-transform:none}
+.console-body{font-family:var(--font-mono);font-size:12px;line-height:1.8;max-height:148px;overflow:auto;scrollbar-width:thin;scrollbar-color:#2e463c #0a1411}
+.console-line{display:flex;gap:8px;align-items:flex-start}
+.console-line .c-mark{flex:0 0 auto;width:11px;text-align:center;opacity:.75;user-select:none}
+.console-line .c-text{min-width:0;white-space:pre-wrap;word-break:break-word}
+.console-line.is-out .c-text{color:#e8e2d2}
+.console-line.is-free .c-text{color:#f0b77a}
+.console-line.is-crash .c-text{color:#ff927b;font-weight:700}
+.console-line.is-ok .c-text{color:#9fdcc9}
+.console-line.is-sys .c-text{color:rgba(232,226,210,.48)}
+.console-line.is-empty .c-text{color:rgba(232,226,210,.3);font-style:italic}
+.console-line.is-new .c-text{animation:consoleIn .28s var(--ease)}
+@keyframes consoleIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* 控制条 */
+.lab-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px;padding:13px 20px 10px;background:var(--paper);border-top:1.5px solid var(--ink)}
+.transport{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.tr-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:7px 13px;border-radius:10px;border:1.5px solid var(--ink);background:var(--white);color:var(--ink);font-size:12.5px;font-weight:750;line-height:1.3;transition:transform .15s var(--ease),box-shadow .15s var(--ease),background .2s,color .2s,opacity .2s;white-space:nowrap}
+.tr-btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:2px 3px 0 rgba(23,37,31,.24)}
+.tr-btn:active:not(:disabled){transform:translateY(1px);box-shadow:none}
+.tr-btn:disabled{opacity:.36;cursor:not-allowed}
+.tr-btn.tr-main{background:var(--ink);color:var(--cream);box-shadow:2px 3px 0 rgba(23,37,31,.22)}
+.tr-btn.tr-play{background:var(--yellow);color:var(--ink);min-width:112px;box-shadow:2px 3px 0 rgba(23,37,31,.22)}
+.tr-btn.tr-play.is-playing{background:var(--coral);color:var(--cream)}
+.tr-btn.tr-play.is-playing #playIcon{font-size:9px;letter-spacing:-.05em}
+#btnReset{border-style:dashed;background:transparent}
+.progress-dots{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.pdot{width:23px;height:23px;border-radius:7px;border:1.5px solid var(--line-2);background:transparent;font-family:var(--font-mono);font-size:9px;font-weight:750;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;padding:0;transition:background .2s,border-color .2s,color .2s,transform .2s;line-height:1}
+.pdot:hover{border-color:var(--ink);color:var(--ink);transform:translateY(-1px)}
+.pdot.is-current{background:var(--ink);color:var(--yellow);border-color:var(--ink);transform:translateY(-1px)}
+.pdot.is-done{background:var(--mint-2);border-color:var(--teal);color:var(--teal-deep)}
+.pdot.is-done.is-current{background:var(--ink);color:var(--yellow);border-color:var(--ink)}
+.pdot.is-crash{background:var(--coral);color:var(--cream);border-color:var(--ink)}
+.pdot.is-crash.is-current{background:var(--coral-deep);color:var(--cream)}
+.lab-hint{margin-top:11px;font-size:11.5px;line-height:1.75;color:rgba(251,247,236,.62);text-align:center}
+.after-lab{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.01em;color:rgba(251,247,236,.62);line-height:1.7}
+.after-lab span{display:inline-flex;align-items:center;gap:6px}
+.after-lab i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--yellow);flex:0 0 auto}
+.after-lab .al-x i{background:var(--coral)}
+.after-lab .al-v i{background:#8fd9c4}
+@media (max-width:960px){
+  .lab-body{grid-template-columns:1fr;min-height:0}
+  .stage{border-right:0;border-bottom:1.5px solid var(--ink)}
+  .lab-code-scroller{max-height:325px}
+  .lab-pre{font-size:11.8px}
+  .lab-shell{box-shadow:5px 7px 0 rgba(0,0,0,.3)}
+}
+@media (max-width:600px){
+  .lab-bar{padding:11px 12px;gap:9px}
+  .mode-btn{padding:7px 9px;font-size:12px;gap:5px}
+  .mode-btn span{display:none}
+  .expr-pill{width:100%;justify-content:space-between}
+  .expr-pill code{font-size:11.5px}
+  .stage{padding:14px 10px 15px}
+  .conveyor{height:95px}
+  .ring-tag{min-width:98px;padding:5px 7px}
+  .ring-tag b{font-size:11.5px}
+  .belt{top:65px;font-size:8.5px;gap:4px}
+  .stage-note{min-height:58px;margin-bottom:10px}
+  .stage-note p{font-size:12px}
+  .object-row{gap:5px}
+  .obj{padding:7px 7px 6px;gap:5px;border-radius:11px;min-height:96px}
+  .obj-name{font-size:15px}
+  .obj-role{font-size:7.5px;padding:1px 5px}
+  .obj-ticket{padding:3px 6px;font-size:9.5px;border-radius:7px;gap:2px}
+  .obj-ticket .tk-label{display:none}
+  .obj-ticket::before{width:6px;height:6px;left:-4px}
+  .obj-foot{font-size:8px}
+  .heap-title{margin:17px auto 14px;font-size:9px;padding:2px 9px;gap:2px 6px}
+  .heap-title .heap-legend{font-size:8.5px;flex-basis:100%;text-align:center}
+  .heap-title .heap-legend::before{display:none}
+  .heap-row{gap:4px}
+  .locker{min-height:118px;border-radius:10px}
+  .locker-top{flex-direction:column;align-items:flex-start;gap:0;padding:3px 5px;font-size:9px;line-height:1.4;border-radius:8px 8px 0 0}
+  .locker-top .l-addr{font-size:7.5px}
+  .locker-val{font-size:22px;margin-top:4px}
+  .locker-meta{padding:0 2px 5px;font-size:7.5px;line-height:1.4}
+  .locker-state{font-size:8px}
+  .locker-own{font-size:7.5px}
+  .locker-flag{font-size:7px;padding:0 4px;top:-10px}
+  .locker.is-crash .locker-flag{font-size:7.5px}
+  .lab-controls{padding:11px 11px 9px;gap:9px}
+  .tr-btn{padding:7px 8px;font-size:11.5px;min-height:37px;border-radius:9px}
+  .tr-btn.tr-play{min-width:96px}
+  .progress-dots{width:100%;justify-content:flex-start;gap:4px}
+  .pdot{width:22px;height:22px;font-size:8.5px}
+  .lab-console{padding:9px 12px 10px}
+  .console-body{font-size:10.5px;max-height:138px}
+  .after-lab{font-size:9.5px;gap:6px 11px}
+}
+
+/* ---------- 03 · 自己写 ---------- */
+.build{background:linear-gradient(180deg,var(--paper) 0%,#f6f0e3 100%)}
+.sig-grid{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,.84fr);gap:16px;align-items:stretch}
+.sig-card{padding:clamp(18px,2.4vw,28px);display:flex;flex-direction:column}
+.sig-cap{font-family:var(--font-mono);font-size:10px;font-weight:750;letter-spacing:.07em;color:var(--teal);margin-bottom:11px;display:flex;align-items:center;gap:6px}
+.sig-cap::before{content:"▸";font-size:11px}
+.sig-code{display:flex;flex-wrap:wrap;align-items:baseline;background:#0e1b17;color:#e9e3d2;border:1.5px solid var(--ink);border-radius:14px;padding:14px 17px;font-family:var(--font-mono);font-size:clamp(15px,2vw,23px);font-weight:700;letter-spacing:-.025em;line-height:1.55;overflow-x:auto;white-space:nowrap}
+.sg-ret{color:#8fd9c4}
+.sg-name{color:#f2c66d}
+.sg-args{color:#f3a094}
+.sg-punc{color:#a8b7ac}
+.sig-legend{display:flex;flex-direction:column;gap:9px;margin-top:15px}
+.sig-item{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.sig-chip{font-family:var(--font-mono);font-size:9px;font-weight:750;padding:2px 7px;border-radius:5px;white-space:nowrap;line-height:1.6}
+.chip-ret{background:var(--mint);color:var(--teal-deep)}
+.chip-name{background:var(--butter);color:#7a5308}
+.chip-args{background:var(--blush);color:var(--coral-deep)}
+.sig-item b{font-family:var(--font-mono);font-size:12px;font-weight:750;color:var(--ink);white-space:nowrap}
+.sig-item p{flex-basis:100%;padding-left:2px;font-size:12.5px;line-height:1.72;color:var(--muted)}
+.sig-item p strong{color:var(--ink);font-weight:750}
+.call-card{padding:clamp(18px,2.4vw,26px);background:var(--ink);color:var(--cream);border-color:var(--ink);box-shadow:5px 6px 0 var(--yellow);display:flex;flex-direction:column}
+.call-cap{font-family:var(--font-mono);font-size:9.5px;font-weight:750;letter-spacing:.1em;color:var(--yellow)}
+.call-eq{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-family:var(--font-mono);font-size:13px;font-weight:700;line-height:1.5}
+.call-eq code{display:block;background:rgba(251,247,236,.1);padding:7px 10px;border-radius:8px;color:var(--cream);white-space:nowrap;overflow-x:auto;border:1px solid rgba(251,247,236,.08);font-size:12.5px}
+.call-eq code:last-child{color:var(--yellow)}
+.call-eq > span{align-self:center;font-size:13px;color:rgba(251,247,236,.45);line-height:1.2}
+.who-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:13px}
+.who{display:flex;flex-direction:column;gap:1px;min-width:0;padding:9px 11px;border:1px solid rgba(251,247,236,.18);border-radius:11px;background:rgba(251,247,236,.06)}
+.who span{font-family:var(--font-mono);font-size:8.5px;font-weight:750;letter-spacing:.05em;color:var(--yellow);line-height:1.6}
+.who b{font-family:var(--font-mono);font-size:21px;line-height:1.3;color:var(--cream)}
+.who small{font-size:10.5px;line-height:1.65;color:rgba(251,247,236,.66);margin-top:2px}
+.who-param span{color:#ffb29f}
+.who-param b{color:#ffd0c2}
+.call-note{margin-top:auto;padding-top:14px;font-size:12.5px;line-height:1.82;color:rgba(251,247,236,.72)}
+.call-note b{color:var(--yellow);font-weight:800}
+.call-note code{background:rgba(251,247,236,.11);color:var(--yellow);white-space:nowrap;padding:.04em .3em;border-radius:4px}
+.sub-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 12px;margin:32px 0 12px;font-size:clamp(20px,2.2vw,27px);font-weight:850;letter-spacing:-.012em;line-height:1.4}
+.sub-title em{font-style:normal;font-family:var(--font-mono);font-size:9.5px;font-weight:650;letter-spacing:.04em;color:var(--muted)}
+.steps-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.step-card{display:flex;flex-direction:column;min-height:242px;background:var(--white);border:1.5px solid var(--ink);border-radius:16px;padding:14px 14px 13px;box-shadow:3px 4px 0 rgba(23,37,31,.14);min-width:0}
+.step-head{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.step-no{flex:0 0 auto;width:25px;height:25px;border-radius:8px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.step-when{font-size:11px;font-weight:750;letter-spacing:.03em;color:var(--teal);line-height:1.5}
+.step-card h4{font-family:var(--font-mono);font-size:12px;font-weight:750;line-height:1.68;color:var(--ink);word-break:break-word;overflow-wrap:anywhere}
+.step-card p{margin-top:6px;font-size:12.5px;line-height:1.84;color:var(--ink-2)}
+.step-card p strong{font-weight:800;color:var(--ink);background:linear-gradient(transparent 62%,rgba(241,198,77,.55) 62%);padding:0 1px}
+.step-card p code{font-size:.9em;white-space:normal;overflow-wrap:anywhere}
+.step-mem{margin-top:auto;padding-top:11px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.01em;line-height:1.7;color:var(--coral-deep);display:flex;align-items:flex-start;gap:6px}
+.step-mem::before{content:"✕";flex:0 0 auto;display:inline-flex;width:15px;height:15px;border-radius:50%;border:1px solid currentColor;align-items:center;justify-content:center;font-size:8px;margin-top:1px}
+.step-card.step-guard .step-mem{color:var(--teal)}
+.step-card.step-guard .step-mem::before{content:"✓"}
+.step-card.step-relay .step-mem{color:#7a5308}
+.step-card.step-relay .step-mem::before{content:"→";font-size:10px}
+@media (max-width:1000px){
+  .sig-grid{grid-template-columns:1fr}
+  .steps-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .step-card{min-height:214px}
+}
+@media (max-width:520px){
+  .steps-grid{grid-template-columns:1fr;gap:9px}
+  .step-card{min-height:0;padding:13px 13px 12px}
+  .step-mem{padding-top:12px}
+  .who-row{grid-template-columns:1fr 1fr}
+  .who b{font-size:19px}
+  .sig-code{padding:12px 13px;font-size:15px}
+}
+.mirror-demo{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:13px 24px;padding:15px 19px;background:var(--cream);border:1.5px solid var(--ink);border-radius:18px;box-shadow:var(--shadow-s)}
+.mirror-copy{flex:1 1 290px;min-width:0}
+.mirror-kicker{display:inline-block;font-family:var(--font-mono);font-size:9px;font-weight:750;letter-spacing:.08em;color:var(--teal);margin-bottom:2px}
+.mirror-copy h4{font-size:16.5px;font-weight:800;line-height:1.55}
+.mirror-copy p{margin-top:3px;font-size:12.5px;line-height:1.75;color:var(--muted)}
+.mirror-control{flex:1 1 350px;min-width:0;display:flex;flex-direction:column;gap:7px}
+.mirror-switch{display:inline-flex;gap:3px;padding:4px;background:rgba(23,37,31,.07);border:1px solid var(--line);border-radius:12px;align-self:flex-start;flex-wrap:wrap}
+.mirror-btn{border:0;background:transparent;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:750;color:var(--ink-2);white-space:nowrap;transition:background .2s,color .2s;line-height:1.4}
+.mirror-btn:hover{color:var(--ink)}
+.mirror-btn[aria-pressed="true"]{background:var(--ink);color:var(--yellow)}
+.mirror-btn[data-mirror="unsafe"][aria-pressed="true"]{background:var(--coral-deep);color:var(--cream)}
+.mirror-result{font-size:12.5px;line-height:1.8;color:var(--ink-2);min-height:46px;padding:9px 11px;border-radius:10px;background:var(--paper);border:1px solid var(--line)}
+.mirror-result .mr-verdict{display:inline-block;font-weight:800;margin-right:4px}
+.mirror-result .mr-verdict.ok{color:var(--teal)}
+.mirror-result .mr-verdict.bad{color:var(--coral-deep)}
+.mirror-result code{background:rgba(23,37,31,.07);white-space:nowrap;padding:.02em .3em;border-radius:4px}
+.ret-lab{margin-top:16px;padding:clamp(16px,2.3vw,24px);background:var(--white)}
+.ret-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:flex-start}
+.ret-head h4{font-size:clamp(17px,1.8vw,21px);font-weight:850;line-height:1.5;letter-spacing:-.01em}
+.ret-head p{margin-top:4px;font-size:12.5px;line-height:1.8;color:var(--muted);max-width:690px}
+.ret-badge{flex:0 0 auto;font-family:var(--font-mono);font-size:9px;font-weight:750;letter-spacing:.04em;padding:4px 9px;border-radius:999px;background:var(--mint-2);color:var(--teal-deep);border:1px solid rgba(14,108,94,.25);white-space:nowrap;margin-top:3px;line-height:1.5}
+.ret-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.ret-tab{min-height:38px;padding:7px 14px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;font-family:var(--font-mono);font-size:12px;font-weight:750;transition:background .2s,color .2s,box-shadow .2s;white-space:nowrap;line-height:1.4}
+.ret-tab:hover{background:var(--paper)}
+.ret-tab[aria-pressed="true"]{background:var(--ink);color:var(--yellow);box-shadow:2px 3px 0 var(--coral)}
+.ret-tab[data-ret="void"][aria-pressed="true"],.ret-tab[data-ret="value"][aria-pressed="true"]{background:var(--coral-deep);color:var(--cream);box-shadow:2px 3px 0 var(--ink)}
+.ret-panel{margin-top:12px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:12px;align-items:start}
+.ret-code{margin:0;background:#0e1b17;color:#e9e3d2;border-radius:13px;border:1.5px solid var(--ink);padding:12px 13px;font-family:var(--font-mono);font-size:11.5px;line-height:1.8;overflow-x:auto;white-space:pre;tab-size:4}
+.ret-result{padding:12px 13px;border-radius:13px;border:1.5px solid var(--line-2);background:var(--paper);min-width:0}
+.ret-result.is-ok{background:#edf4ee;border-color:rgba(14,108,94,.5)}
+.ret-result.is-no{background:#fbf0ec;border-color:rgba(168,57,37,.45)}
+.ret-status{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px}
+.ret-dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--muted);flex:0 0 auto}
+.ret-result.is-ok .ret-dot{background:var(--teal)}
+.ret-result.is-no .ret-dot{background:var(--coral)}
+.ret-status b{font-size:15px;font-weight:850;line-height:1.4}
+.ret-result.is-ok .ret-status b{color:var(--teal)}
+.ret-result.is-no .ret-status b{color:var(--coral-deep)}
+.ret-exit{font-family:var(--font-mono);font-size:9.5px;font-weight:650;color:var(--muted);border:1px solid var(--line-2);padding:1px 7px;border-radius:999px;white-space:nowrap;line-height:1.6}
+.ret-why{margin-top:8px;font-size:13px;line-height:1.86;color:var(--ink-2)}
+.ret-why strong{font-weight:800;color:var(--ink)}
+.ret-why code{background:rgba(23,37,31,.07);padding:.03em .3em;border-radius:5px;white-space:nowrap}
+.ret-evidence{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+.ret-evidence li{position:relative;padding-left:13px;font-size:12px;line-height:1.7;color:var(--ink-2)}
+.ret-evidence li::before{content:"·";position:absolute;left:3px;top:0;font-weight:800}
+.ret-err{margin:9px 0 0;padding:8px 10px;border-radius:9px;background:#0e1b17;color:#ffb39e;font-family:var(--font-mono);font-size:10.5px;line-height:1.7;white-space:pre-wrap;overflow-x:auto;word-break:break-word}
+@media (max-width:820px){.ret-panel{grid-template-columns:1fr}}
+.code-lab{margin-top:16px;background:#0e1b17;color:#e9e3d2;border:1.5px solid var(--ink);box-shadow:6px 7px 0 rgba(23,37,31,.18);border-radius:20px;overflow:hidden}
+.code-top{display:flex;align-items:center;flex-wrap:wrap;gap:7px 10px;padding:10px 15px;border-bottom:1px solid rgba(233,227,210,.13);background:#0b1613}
+.code-dots{display:flex;gap:5px;flex:0 0 auto}
+.code-dots i{width:9px;height:9px;border-radius:50%;background:#e6785f;display:block;flex:0 0 auto}
+.code-dots i:nth-child(2){background:#e7bd55}
+.code-dots i:nth-child(3){background:#68b394}
+.code-file{font-family:var(--font-mono);font-size:11.5px;font-weight:700;color:#e9e3d2;letter-spacing:.01em;line-height:1.6}
+.code-tag{font-size:10px;color:rgba(233,227,210,.5);font-family:var(--font-mono);letter-spacing:.01em;line-height:1.6}
+.copy-btn{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:4px 11px;border-radius:8px;border:1px solid rgba(233,227,210,.3);background:rgba(233,227,210,.07);color:#e9e3d2;font-family:var(--font-mono);font-size:10px;font-weight:700;transition:background .2s,border-color .2s,color .2s;line-height:1.5}
+.copy-btn:hover{background:rgba(241,198,77,.16);border-color:var(--yellow);color:var(--yellow)}
+.copy-btn.is-done{background:var(--yellow);color:var(--ink);border-color:var(--yellow)}
+.full-code{margin:0;padding:13px 15px;overflow:auto;max-height:560px;font-family:var(--font-mono);font-size:12.3px;line-height:1.72;white-space:pre;tab-size:4;scrollbar-color:#334d41 #0e1b17;scrollbar-width:thin;outline:none}
+.full-code:focus-visible{outline:2px solid var(--yellow);outline-offset:-3px}
+.full-code .code-line{display:flex;padding:0 3px 0 0;border-left:3px solid transparent;border-radius:0 4px 4px 0;width:max-content;min-width:100%}
+.full-code .code-line .ln{flex:0 0 2.9em;display:inline-block;padding-right:1em;text-align:right;color:rgba(233,227,210,.28);user-select:none;-webkit-user-select:none;font-weight:500}
+.full-code .code-line .src{white-space:pre}
+.code-out{border-top:1px solid rgba(233,227,210,.13);background:#0b1613;padding:11px 15px 13px}
+.out-head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;font-family:var(--font-mono);font-size:9px;letter-spacing:.1em;color:rgba(233,227,210,.45);font-weight:700;margin-bottom:5px}
+.out-head span:last-child{letter-spacing:.02em;font-weight:600;color:rgba(143,217,196,.76)}
+.out-pre{font-family:var(--font-mono);font-size:12.2px;line-height:1.8;color:#e9e3d2;white-space:pre-wrap;overflow-x:auto;margin:0;background:transparent;padding:0}
+.build-notes{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch}
+.confuse-note{display:flex;gap:10px;align-items:flex-start;padding:13px 15px;background:var(--blush);border:1.5px dashed rgba(168,57,37,.45);border-radius:14px}
+.cn-tag{flex:0 0 auto;font-family:var(--font-mono);font-size:9px;font-weight:800;background:var(--coral-deep);color:var(--cream);padding:2px 7px;border-radius:5px;margin-top:2px;letter-spacing:.03em;line-height:1.7}
+.confuse-note p{font-size:12.5px;line-height:1.82;color:var(--ink-2)}
+.confuse-note strong{font-weight:800;color:var(--ink)}
+.mnemonic{display:flex;gap:11px;align-items:flex-start;padding:13px 15px;background:var(--ink);color:var(--cream);border-radius:14px}
+.mnemonic > span{flex:0 0 auto;font-family:var(--font-mono);font-size:9px;font-weight:800;letter-spacing:.05em;color:var(--ink);background:var(--yellow);padding:2px 7px;border-radius:5px;margin-top:2px;white-space:nowrap;line-height:1.7}
+.mnemonic ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:12.5px;line-height:1.8}
+.mnemonic li b{font-weight:800;color:var(--yellow)}
+.mnemonic code{background:rgba(251,247,236,.12);color:var(--yellow);white-space:nowrap;padding:.02em .3em;border-radius:4px}
+@media (max-width:800px){.build-notes{grid-template-columns:1fr}}
+@media (max-width:520px){
+  .ret-tab{padding:7px 11px;font-size:11.5px}
+  .full-code{font-size:11px;max-height:480px;padding:11px 10px}
+  .code-top{padding:9px 11px}
+  .code-tag{flex-basis:100%;order:5}
+  .copy-btn{min-height:30px}
+}
+
+/* ---------- 04 · 打个比方 ---------- */
+.analogies{background:linear-gradient(180deg,var(--cream) 0%,#f5eedf 100%);border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+.ana-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.ana-card{position:relative;display:flex;flex-direction:column;min-width:0;min-height:236px;padding:18px 21px 18px;border:1.5px solid var(--ink);border-radius:20px;background:var(--white);box-shadow:var(--shadow-m);overflow:hidden}
+.ana-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.ana-icon{display:inline-flex;align-items:center;justify-content:center;width:82px;height:58px;flex:0 0 auto}
+.ana-icon svg{width:100%;height:100%;overflow:visible}
+.ana-no{font-family:var(--font-mono);font-size:9.5px;font-weight:750;letter-spacing:.06em;color:var(--teal);padding:3px 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap;line-height:1.6}
+.ana-card h3{font-size:clamp(19px,1.8vw,23px);font-weight:850;line-height:1.42;letter-spacing:-.012em}
+.ana-card p{margin-top:8px;font-size:14px;line-height:1.86;color:var(--ink-2)}
+.ana-card p strong{font-weight:800;color:var(--ink);background:linear-gradient(transparent 62%,rgba(241,198,77,.62) 62%);padding:0 1px}
+.ana-map{margin-top:auto;padding-top:14px;display:flex;flex-wrap:wrap;gap:6px}
+.ana-map span{display:inline-block;font-family:var(--font-mono);font-size:10px;font-weight:650;padding:4px 9px;border-radius:7px;background:rgba(23,37,31,.055);color:var(--ink-2);border:1px solid var(--line);white-space:nowrap;line-height:1.6}
+.ana-card.ana-dark{background:radial-gradient(420px 240px at 92% 0%,rgba(241,198,77,.16),transparent 70%),var(--teal-deep);color:var(--cream);box-shadow:5px 6px 0 var(--yellow)}
+.ana-card.ana-dark .ana-no{color:var(--yellow)}
+.ana-card.ana-dark p{color:rgba(251,247,236,.86)}
+.ana-card.ana-dark p strong{color:var(--ink);background:var(--yellow);padding:0 3px;border-radius:3px}
+.ana-card.ana-dark p code{background:rgba(251,247,236,.13);color:var(--yellow)}
+.ana-card.ana-dark .ana-map span{background:rgba(251,247,236,.08);border-color:rgba(251,247,236,.2);color:rgba(251,247,236,.9)}
+.ana-card.ana-butter{background:var(--butter)}
+.ana-card.ana-blush{background:#f9ebe5}
+@media (max-width:840px){.ana-grid{grid-template-columns:1fr}.ana-card{min-height:0}.ana-map{padding-top:13px}}
+@media (max-width:440px){
+  .ana-card{padding:15px 15px 15px;border-radius:16px}
+  .ana-card p{font-size:13.5px}
+  .ana-no{font-size:9px}
+}
+
+/* ---------- 05 · 小测验（深色） ---------- */
+.quiz{background:radial-gradient(900px 500px at 6% 0%,rgba(14,108,94,.55),transparent 64%),radial-gradient(820px 520px at 100% 100%,rgba(241,198,77,.1),transparent 66%),var(--ink);color:var(--cream);overflow:clip;border-top:1.5px solid var(--ink)}
+.quiz::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(251,247,236,.13) 1px,transparent 1px);background-size:26px 26px;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 25%,#000 80%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 25%,#000 80%,transparent);opacity:.45}
+.quiz > .wrap{position:relative;z-index:1}
+.quiz .eyebrow{color:var(--yellow)}
+.quiz .eyebrow .no{background:var(--yellow);color:var(--ink)}
+.quiz .sec-title{color:var(--cream)}
+.quiz .sec-title .hl{color:var(--ink)}
+.quiz .sec-title .hl::after{background:var(--yellow);height:.52em;bottom:.04em;transform:rotate(-1.2deg)}
+.quiz .sec-lede{color:rgba(251,247,236,.72)}
+.quiz .sec-lede strong{color:var(--cream)}
+.quiz .sec-lede code{background:rgba(251,247,236,.12);color:var(--yellow)}
+.quiz-bar{display:flex;align-items:center;gap:10px;margin-bottom:13px;flex-wrap:wrap}
+.q-progress{flex:1 1 160px;height:8px;border-radius:999px;background:rgba(251,247,236,.14);overflow:hidden}
+.q-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--yellow),var(--coral));border-radius:999px;transition:width .35s var(--ease)}
+.q-count{font-family:var(--font-mono);font-size:10.5px;color:rgba(251,247,236,.65);font-weight:650;white-space:nowrap}
+.q-score{font-family:var(--font-mono);font-size:12px;font-weight:800;color:var(--yellow);background:rgba(241,198,77,.1);border:1px solid rgba(241,198,77,.3);border-radius:999px;padding:3px 10px;min-width:78px;text-align:center;white-space:nowrap;line-height:1.6}
+.q-card{background:var(--cream);color:var(--ink);border:1.5px solid rgba(23,37,31,.9);border-radius:20px;padding:clamp(15px,2.2vw,23px);box-shadow:5px 6px 0 rgba(0,0,0,.24)}
+.q-card + .q-card{margin-top:14px}
+.q-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 7px;margin-bottom:8px}
+.q-no{font-family:var(--font-mono);font-size:10px;font-weight:800;letter-spacing:.04em;background:var(--ink);color:var(--yellow);padding:2px 8px;border-radius:6px;line-height:1.7}
+.q-topic{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.02em;color:var(--muted);padding:2px 8px;border:1px solid var(--line);border-radius:999px;line-height:1.6}
+.q-badge{margin-left:auto;font-family:var(--font-mono);font-size:9.5px;font-weight:750;letter-spacing:.02em;color:var(--muted);white-space:nowrap;line-height:1.6}
+.q-badge.is-ok{color:var(--teal)}
+.q-badge.is-no{color:var(--coral-deep)}
+.q-title{font-size:clamp(16px,1.45vw,19px);font-weight:800;line-height:1.65;letter-spacing:-.005em}
+.q-title code,.opt-text code,.qfed-why code,.qfed-row code,.qfed-take code,.quiz-summary code{background:rgba(14,108,94,.1);color:#0a4339;padding:.04em .3em;border-radius:5px;white-space:nowrap;font-size:.9em}
+.q-options{display:grid;grid-template-columns:1fr;gap:6px;margin-top:12px}
+.q-opt{display:flex;align-items:flex-start;gap:9px;width:100%;text-align:left;padding:9px 11px;border-radius:11px;border:1.5px solid var(--line-2);background:var(--white);font-size:13.5px;line-height:1.7;font-weight:550;transition:border-color .15s,background .15s,transform .15s,opacity .2s;color:var(--ink)}
+.q-opt:not([disabled]):hover{border-color:var(--ink);transform:translateX(2px);background:#fff}
+.opt-key{flex:0 0 auto;width:24px;height:24px;border-radius:7px;background:var(--paper-2);display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:10.5px;font-weight:800;margin-top:2px;color:var(--ink);transition:background .2s,color .2s}
+.opt-text{flex:1 1 auto;min-width:0}
+.opt-mark{flex:0 0 auto;font-family:var(--font-mono);font-weight:800;font-size:14px;min-width:15px;text-align:center;margin-top:3px;line-height:1.4}
+.q-opt.is-correct{border-color:var(--teal);background:#e8f2ed;font-weight:650}
+.q-opt.is-correct .opt-key{background:var(--teal);color:var(--cream)}
+.q-opt.is-correct .opt-mark{color:var(--teal)}
+.q-opt.is-wrong{border-color:var(--coral-deep);background:var(--blush)}
+.q-opt.is-wrong .opt-key{background:var(--coral-deep);color:var(--cream)}
+.q-opt.is-wrong .opt-mark{color:var(--coral-deep)}
+.q-opt[disabled]{cursor:default;opacity:1}
+.q-opt.is-dim{opacity:.56}
+.q-feedback{margin-top:12px;border-top:1px dashed var(--line-2);padding-top:11px}
+.qfed-verdict{display:flex;align-items:flex-start;gap:8px;font-weight:800;font-size:14px;line-height:1.65}
+.vico{flex:0 0 auto;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:11px;margin-top:1px;line-height:1}
+.q-feedback.is-ok .qfed-verdict{color:var(--teal)}
+.q-feedback.is-ok .vico{background:var(--teal);color:var(--cream)}
+.q-feedback.is-no .qfed-verdict{color:var(--coral-deep)}
+.q-feedback.is-no .vico{background:var(--coral-deep);color:var(--cream)}
+.qfed-why{margin:7px 0 0;font-size:13px;line-height:1.88;color:var(--ink-2)}
+.qfed-why strong{font-weight:800;color:var(--ink)}
+.qfed-all{margin-top:9px;display:grid;gap:4px;background:rgba(23,37,31,.035);border:1px solid var(--line);border-radius:11px;padding:8px 11px}
+.qfed-row{display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.75;color:var(--ink-2)}
+.qfed-row .rk{flex:0 0 auto;width:19px;height:19px;border-radius:5px;font-family:var(--font-mono);font-size:9.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;background:var(--paper-2);margin-top:2px;line-height:1}
+.qfed-row.is-ok .rk{background:var(--mint);color:var(--teal-deep)}
+.qfed-row.is-no .rk{background:var(--blush);color:var(--coral-deep)}
+.qfed-row b{font-weight:750}
+.qfed-take{margin-top:9px;display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:11px;background:var(--butter);font-size:12.5px;line-height:1.8;color:var(--ink-2)}
+.qfed-take b{flex:0 0 auto;font-family:var(--font-mono);font-size:8.5px;letter-spacing:.05em;background:var(--ink);color:var(--yellow);padding:2px 6px;border-radius:5px;margin-top:2px;white-space:nowrap;line-height:1.7}
+.quiz-summary{margin-top:14px;padding:13px 17px;border-radius:16px;border:1.5px dashed rgba(241,198,77,.6);background:rgba(241,198,77,.1);color:var(--cream);font-size:13.5px;line-height:1.8;display:flex;gap:8px 13px;align-items:center;flex-wrap:wrap}
+.quiz-summary.is-perfect{background:rgba(127,209,185,.13);border-color:#7fd1b9;border-style:solid}
+.quiz-summary .qs-num{font-family:var(--font-mono);font-size:22px;font-weight:800;color:var(--yellow);line-height:1.3;white-space:nowrap}
+.quiz-summary.is-perfect .qs-num{color:#9fe3d0}
+.quiz-summary .qs-text{flex:1 1 220px;min-width:0}
+.quiz-summary b{font-weight:800;color:var(--yellow)}
+.quiz-summary.is-perfect b{color:#9fe3d0}
+.quiz-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px 16px;margin-top:15px}
+.qz-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:7px 15px;border-radius:999px;border:1.5px solid rgba(251,247,236,.5);background:transparent;color:var(--cream);font-size:12.5px;font-weight:750;transition:background .2s,border-color .2s,color .2s;white-space:nowrap}
+.qz-btn:hover{background:var(--cream);color:var(--ink);border-color:var(--cream)}
+.quiz-actions > span{font-size:11.5px;line-height:1.7;color:rgba(251,247,236,.55)}
+@media (max-width:520px){
+  .q-card{padding:13px 12px;border-radius:16px;box-shadow:3px 4px 0 rgba(0,0,0,.24)}
+  .q-opt{padding:8px 9px;font-size:12.5px;gap:7px}
+  .qfed-row{font-size:11.5px}
+  .qfed-take{font-size:12px}
+  .quiz-summary{padding:12px 13px}
+  .quiz-actions{gap:8px 12px}
+  .q-badge{margin-left:0;flex-basis:100%}
+}
+
+/* ---------- 页脚 ---------- */
+.footer{background:#0a2b26;color:var(--cream);padding:clamp(32px,4.4vw,50px) 0 24px;border-top:1.5px solid var(--ink)}
+.footer-top{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:22px 40px;align-items:start}
+.footer-kicker{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.13em;font-weight:700;color:var(--yellow)}
+.footer h2{margin-top:8px;font-size:clamp(22px,2.4vw,30px);font-weight:850;letter-spacing:-.012em;line-height:1.42}
+.footer h2 .ft-this{font-family:var(--font-mono);font-size:.86em;color:var(--yellow);letter-spacing:-.03em}
+.footer-copy p{margin-top:9px;font-size:12.5px;line-height:1.9;color:rgba(251,247,236,.64);max-width:580px}
+.footer-copy code{background:rgba(251,247,236,.1);color:var(--yellow);padding:.04em .3em;border-radius:4px;white-space:nowrap}
+.footer-recap{display:flex;flex-direction:column;gap:7px}
+.footer-recap span{display:flex;gap:9px;align-items:baseline;font-size:13px;line-height:1.75;color:rgba(251,247,236,.86)}
+.footer-recap b{font-family:var(--font-mono);font-size:9.5px;color:var(--yellow);letter-spacing:.05em;flex:0 0 auto}
+.footer-bottom{margin-top:24px;padding-top:14px;border-top:1px solid rgba(251,247,236,.14);display:flex;flex-wrap:wrap;justify-content:space-between;gap:7px 20px;font-size:11.5px;line-height:1.8;color:rgba(251,247,236,.48)}
+.footer-bottom a{color:var(--yellow);text-decoration:none;font-weight:700;white-space:nowrap}
+.footer-bottom a:hover{text-decoration:underline}
+@media (max-width:800px){.footer-top{grid-template-columns:1fr;gap:18px}}
+
+/* ---------- 全局动效偏好 / 小屏 / 打印 ---------- */
+@media (max-width:520px){
+  .wrap{width:calc(100% - 30px)}
+  .section{padding:46px 0}
+  .sec-title{letter-spacing:-.018em}
+  .fine-note{font-size:11px}
+  .problem-grid{margin-top:16px}
+  .verdict-strip{padding:13px 13px}
+  .vs-lead b{font-size:15px}
+  .case-head b{font-size:11.5px}
+  .mirror-demo{padding:13px 13px;border-radius:15px}
+  .ret-lab{padding:13px 11px}
+  .lab-shell{border-radius:20px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
+@media print{
+  body{background:#fff}
+  .topbar,.readbar,.skip,.hero-actions,.lab-controls,.lab-hint,.copy-btn,.quiz-actions,.hero-sticker,.hero-tag,.relay{display:none!important}
+  .lab,.quiz,.footer{background:#fff!important;color:#000!important}
+  .lab-shell,.paper-card,.q-card,.code-lab,.ana-card{box-shadow:none!important;break-inside:avoid}
+  .section{padding:18px 0}
+  .raw-code{white-space:pre-wrap}
+}
+/* 空手牌 / 置 NULL 的对象用中性灰，避免误读成某格柜的颜色 */
+.tone-gray{--tone:#7b877f;--tone-soft:#eef0eb;--tone-solid:#dce0d9;--tone-ink:#44524a}
+.quiz-summary a{color:var(--yellow);font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.quiz-summary.is-perfect a{color:#9fe3d0}
+</style>
+<style>
+.back-hub { white-space: nowrap; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div class="readbar" aria-hidden="true"><i id="readbar"></i></div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#top" aria-label="回到页面顶部">
+      <span class="brand-badge" aria-hidden="true"><i></i><i></i></span>
+      <span class="brand-text"><strong>赋值运算符重载</strong><small>CPP NOTES · LESSON 42</small></span>
+    </a>
+    <nav class="nav" aria-label="章节导航">
+        <a href="index.html" class="back-hub" aria-label="返回 63 讲总目录">全部目录</a>
+      
+      <a href="#why"><span>01</span>起因</a>
+      <a href="#lab"><span>02</span>实验室</a>
+      <a href="#build"><span>03</span>自己写</a>
+      <a href="#analogies"><span>04</span>打个比方</a>
+      <a href="#quiz"><span>05</span>小测验</a>
+    </nav>
+    <a class="top-cta" href="#lab">上机推一遍 <span aria-hidden="true">↓</span></a>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ================= HERO ================= -->
+  <section class="hero" id="top" aria-labelledby="heroTitle">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="hero-kicker"><i aria-hidden="true"></i><b>第 42 讲 · 运算符重载</b><span class="k-sep">/</span><em>operator=</em></p>
+        <h1 id="heroTitle">
+          <span class="row">别把<span class="mark">同一把钥匙</span></span>
+          <span class="row">交给<span class="coral">两个对象</span></span>
+        </h1>
+        <p class="hero-lead">你是不是也以为 <code>p2 = p1</code> 会把年龄 18 复制成两份？如果 <code>m_Age</code> 是个指向堆区的指针，编译器默认的 <code>operator=</code> 只会把<strong>地址</strong>抄过去。想让 <code>p3 = p2 = p1</code> 稳稳成立、析构时还不翻车，得自己写一份深拷贝赋值。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#lab">进实验室，推一遍 <span class="arr" aria-hidden="true">→</span></a>
+          <a class="btn-quiet" href="#why">先认识默认 operator=</a>
+        </div>
+        <ul class="hero-meta" aria-label="本课概览">
+          <li><b>2</b> 种结局对照</li>
+          <li><b>12</b> 步深拷贝接力</li>
+          <li><b>4</b> 个生活比喻</li>
+          <li><b>5</b> 道自测题</li>
+        </ul>
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+        <svg class="hero-svg" viewBox="0 0 540 468" role="img" aria-label="p1 和 p2 的手牌写着同一个地址 0x1001，都指向堆区里装着 18 的同一格寄存柜，最终会重复退柜。">
+          <defs>
+            <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="8" stroke="#fbf7ec" stroke-width="2" opacity=".25"/>
+            </pattern>
+          </defs>
+          <g transform="rotate(-2 270 232)">
+            <rect x="44" y="54" width="472" height="386" rx="30" fill="#17251f"/>
+            <rect x="34" y="40" width="472" height="386" rx="30" fill="#fbf7ec" stroke="#17251f" stroke-width="2.5"/>
+            <text x="62" y="80" font-size="17" font-weight="800" fill="#17251f">堆区寄存处</text>
+            <text x="62" y="98" font-family="monospace" font-size="9.5" letter-spacing="1.8" fill="#0e6c5e" font-weight="700">HEAP STORAGE · 一人一柜</text>
+            <text x="478" y="80" text-anchor="end" font-family="monospace" font-size="10.5" letter-spacing="1" fill="#5c6b61" font-weight="700">TICKET 0x1001</text>
+            <line x1="62" y1="112" x2="478" y2="112" stroke="#17251f" stroke-opacity=".2" stroke-width="1.5" stroke-dasharray="3 6"/>
+
+            <path d="M 146 186 C 190 202 230 196 258 218" fill="none" stroke="#0e6c5e" stroke-width="3" stroke-linecap="round"/>
+            <path d="M 398 186 C 354 202 314 196 288 218" fill="none" stroke="#a83925" stroke-width="3" stroke-linecap="round"/>
+
+            <g transform="rotate(-4 104 156)">
+              <rect x="56" y="124" width="112" height="64" rx="14" fill="#f1c64d" stroke="#17251f" stroke-width="2.4"/>
+              <circle cx="72" cy="146" r="4.6" fill="#fbf7ec" stroke="#17251f" stroke-width="1.8"/>
+              <text x="84" y="152" font-size="21" font-weight="900" fill="#17251f">p1</text>
+              <text x="68" y="174" font-family="monospace" font-size="15" font-weight="800" fill="#17251f">0x1001</text>
+            </g>
+            <g transform="rotate(4 438 156)">
+              <rect x="374" y="124" width="112" height="64" rx="14" fill="#f7dfd4" stroke="#17251f" stroke-width="2.4"/>
+              <circle cx="390" cy="146" r="4.6" fill="#fbf7ec" stroke="#17251f" stroke-width="1.8"/>
+              <text x="402" y="152" font-size="21" font-weight="900" fill="#17251f">p2</text>
+              <text x="386" y="174" font-family="monospace" font-size="15" font-weight="800" fill="#a83925">0x1001</text>
+            </g>
+
+            <rect x="160" y="206" width="238" height="154" rx="20" fill="#d8e8de" stroke="#17251f" stroke-width="2.6"/>
+            <path d="M 180 206 H 378 A 20 20 0 0 1 398 226 V 244 H 160 V 226 A 20 20 0 0 1 180 206 Z" fill="#0e6c5e"/>
+            <text x="178" y="231" font-family="monospace" font-size="12" font-weight="700" letter-spacing=".6" fill="#fbf7ec">柜 A · 0x1001</text>
+            <circle cx="380" cy="226" r="5" fill="#f1c64d" stroke="#17251f" stroke-width="1.5"/>
+            <text x="279" y="322" text-anchor="middle" font-size="84" font-weight="900" fill="#17251f" letter-spacing="-2">18</text>
+            <text x="279" y="345" text-anchor="middle" font-size="11.5" font-weight="750" fill="#a83925">两把钥匙，指同一格</text>
+
+            <g transform="rotate(-1.4 276 392)">
+              <rect x="100" y="372" width="352" height="36" rx="18" fill="#f7dfd4" stroke="#a83925" stroke-width="1.8" stroke-dasharray="5 4"/>
+              <text x="276" y="395" text-anchor="middle" font-size="14" font-weight="800" fill="#a83925">看起来全对 → 析构时重复释放</text>
+            </g>
+          </g>
+          <circle cx="506" cy="30" r="16" fill="none" stroke="#e75a3d" stroke-width="2" stroke-dasharray="4 5" opacity=".7"/>
+          <circle cx="20" cy="424" r="22" fill="none" stroke="#0e6c5e" stroke-width="2" stroke-dasharray="3 6" opacity=".5"/>
+        </svg>
+        <span class="hero-tag">默认 operator=</span>
+        <div class="hero-sticker"><span>退柜</span><b>×2</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 01 WHY ================= -->
+  <section class="section why" id="why" aria-labelledby="whyTitle">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><span class="no">01</span><span>先找病因</span></p>
+        <h2 class="sec-title" id="whyTitle">编译器悄悄送的<span class="hl">第四个函数</span></h2>
+        <p class="sec-lede">很多人只记得前三个：默认构造、默认析构、拷贝构造。其实编译器还会替你写 <code>operator=</code> —— 两个<strong>已经存在</strong>的对象之间用 <code>=</code> 赋值时，就是它出场。</p>
+      </header>
+
+      <div class="four-grid">
+        <article class="fn-card">
+          <span class="fn-no">01 · 已学</span>
+          <h3>默认构造函数</h3>
+          <p>不写时补一个空实现。若你已自己写了构造函数，就不再自动生成。</p>
+          <span class="fn-tag">Person p1;</span>
+        </article>
+        <article class="fn-card">
+          <span class="fn-no">02 · 已学</span>
+          <h3>默认析构函数</h3>
+          <p>空实现，对象离开作用域时调用。这课我们要亲手写它来 delete 堆内存。</p>
+          <span class="fn-tag">~Person()</span>
+        </article>
+        <article class="fn-card">
+          <span class="fn-no">03 · 已学</span>
+          <h3>拷贝构造函数</h3>
+          <p>用已有对象初始化新对象时调用；默认逐成员拷贝，也是浅拷贝。</p>
+          <span class="fn-tag">Person p2 = p1;</span>
+        </article>
+        <article class="fn-card is-hero">
+          <span class="fn-no">04 · 今天</span>
+          <h3>赋值运算符重载</h3>
+          <p>已存在的两个对象之间赋值时调用；默认同样逐成员拷贝。</p>
+          <span class="fn-tag">operator=</span>
+        </article>
+      </div>
+      <p class="fine-note">口径说明：默认构造函数、拷贝构造等只在“你没有自己声明同款”时才会由编译器生成；C++11 起还会多出移动构造、移动赋值。这里沿用小课里的经典“四件套”说法。</p>
+
+      <div class="problem-grid">
+        <article class="paper-card why-main">
+          <div class="mini-label"><span class="dot-coral" aria-hidden="true"></span>默认 operator= · 等价示意</div>
+          <pre class="raw-code mini-code" data-linenums="off"><code>// 编译器默认的 operator=（等价示意）
+Person&amp; operator=(const Person&amp; p)
+{
+    m_Age = p.m_Age;   // 只抄地址，不 new 新内存
+    return *this;      // 也返回自身引用，所以连等能编过
+}</code></pre>
+          <p><code>operator=</code> 其实也是一个函数名。写 <code>p2 = p1;</code>，编译器会把这句翻译成成员函数调用：<code>p2.operator=(p1);</code> —— <code>p2</code> 是调用者（<code>this</code>），<code>p1</code> 是传进去的参数。</p>
+          <p>我们故意把年龄写成指针成员 <code>int *m_Age;</code>，并在构造函数里 <code>new</code> 到堆区。默认的 <code>operator=</code> 只会把 <code>p1.m_Age</code> 里存的<strong>地址</strong>抄给 <code>p2.m_Age</code>，不会去 <code>new</code> 一块新内存。这就是<strong>浅拷贝</strong>。</p>
+          <p>赋值当下风平浪静，打印还都是 18。可等作用域结束，<code>~Person()</code> 里的 <code>delete</code> 会把同一格退两次 —— <strong>堆区内存重复释放</strong>，程序崩溃。</p>
+          <div class="symptom-flow" aria-label="浅拷贝翻车时间线">
+            <span><b>赋值时</b>能编过，输出也对</span>
+            <i aria-hidden="true">→</i>
+            <span><b>析构时</b>同一格被 delete 两次</span>
+            <i aria-hidden="true">→</i>
+            <span class="danger"><b>结局</b>堆损坏，程序崩溃</span>
+          </div>
+          <p class="go-lab"><a href="#lab">不信？去 02 实验室亲眼看它翻车 <span aria-hidden="true">↓</span></a></p>
+        </article>
+
+        <aside class="paper-card case-card" aria-label="病历卡：出问题的 Person 类">
+          <div class="case-head"><span>CASE FILE</span><b>Person.cpp · 病根在这里</b></div>
+          <pre class="raw-code mini-code" data-linenums="on"><code>class Person
+{
+public:
+    Person(int age)
+    {
+        m_Age = new int(age);   // 每人 new 一格堆内存
+    }
+
+    ~Person()
+    {
+        if (m_Age != NULL)
+        {
+            delete m_Age;       // 离开作用域时退柜
+            m_Age = NULL;
+        }
+    }
+
+    int *m_Age;                 // ← 病根：指针成员
+};</code></pre>
+          <div class="case-note">
+            <span class="pin" aria-hidden="true">!</span>
+            <p><b>并不是默认赋值一定“有毒”。</b>如果成员只是普通的 <code>int m_Age;</code>，默认逐成员赋值通常就够用。这课特意把它改成指向堆区的指针，才把浅拷贝的后果放大出来。</p>
+          </div>
+          <div class="case-sign">指针成员 + 析构里 delete → 要自己写深拷贝赋值</div>
+        </aside>
+      </div>
+
+      <div class="verdict-strip">
+        <div class="vs-lead"><span>WRITE OR NOT?</span><b>要不要自己写？先盯住“堆内存”</b></div>
+        <div class="vs-items">
+          <p class="vs yes"><span class="vs-mark">要写</span><span>成员用 <code>new</code> 管理堆内存，析构里会 <code>delete</code> 它。</span></p>
+          <p class="vs no"><span class="vs-mark">可不写</span><span>只有 <code>int</code>、<code>double</code> 这类普通值，或已经正确管理资源的成员。</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+    <!-- ================= 02 LAB ================= -->
+  <section class="section lab" id="lab" aria-labelledby="labTitle">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><span class="no">02</span><span>核心实验室</span></p>
+        <h2 class="sec-title" id="labTitle">连续赋值<span class="hl">传送带</span></h2>
+        <p class="sec-lede">一行 <code>p3 = p2 = p1;</code>，先从右边动。点「下一步」或按键盘 <strong>← →</strong>，看 p2 如何接住 p1、再把自己交给 p3；也可以切到「默认浅拷贝」，看省事版本怎么翻车。</p>
+      </header>
+
+      <div class="lab-shell" id="labShell" data-mode="deep">
+        <div class="lab-bar">
+          <div class="mode-switch" role="group" aria-label="选择要运行的版本">
+            <button type="button" class="mode-btn" data-mode="shallow" aria-pressed="false"><i aria-hidden="true">✕</i>默认浅拷贝<span>省事版</span></button>
+            <button type="button" class="mode-btn" data-mode="deep" aria-pressed="true"><i aria-hidden="true">✓</i>手写深拷贝<span>今天要学</span></button>
+          </div>
+          <div class="expr-pill"><span>运行语句</span><code>p3 = p2 = p1;</code></div>
+        </div>
+
+        <div class="lab-body">
+          <div class="stage" id="stage" tabindex="0" aria-label="赋值传送带动画舞台。用键盘左右方向键可以翻步。">
+            <div class="conveyor" aria-hidden="true">
+              <div class="ring-tag ring-tag-2" id="ringTag2"><span>第 2 环 · 等结果</span><b>p3 = 结果</b></div>
+              <div class="ring-tag ring-tag-1" id="ringTag1"><span>第 1 环 · 先动</span><b>p2 = p1</b></div>
+              <div class="belt"><span class="belt-dir">←</span><span class="belt-label" id="beltLabel">从右往左 · 先算最右边</span></div>
+            </div>
+            <div class="stage-note" id="stageNote" data-tone="info">
+              <span class="note-num" id="noteNum">STEP 01</span>
+              <p id="noteText">p1、p2、p3 各自 new 了一块堆内存，三把钥匙开三格不同的柜。现在执行 <b>p3 = p2 = p1;</b>，等号从右往左算。</p>
+            </div>
+            <div class="object-row" id="objectRow"></div>
+            <div class="heap-title"><span>堆区 · 寄存柜</span><span class="heap-legend" id="heapLegend">颜色相同 = 指向同一格</span></div>
+            <div class="heap-row" id="heapRow"></div>
+            <svg class="wires" id="wires" aria-hidden="true"></svg>
+            <div class="relay" id="relay" aria-hidden="true"></div>
+          </div>
+
+          <aside class="lab-side" aria-label="与当前步骤同步的代码">
+            <div class="side-head">
+              <span class="side-kicker">CODE WINDOW</span>
+              <span class="side-state" id="sideState">深拷贝 · 自己写</span>
+            </div>
+            <div class="lab-code-scroller" id="labCode" tabindex="0" aria-label="当前版本的代码，随步骤高亮">
+<pre class="raw-code lab-pre" id="shallowCode" hidden>// 编译器默认提供的 operator=（等价示意）
+Person& operator=(const Person& p)
+{
+    m_Age = p.m_Age;        // 只抄指针地址，不 new 新内存
+    return *this;
+}
+
+void test01()
+{
+    Person p1(18);
+    Person p2(20);
+    Person p3(30);
+
+    p3 = p2 = p1;           // 从右往左：先 p2 = p1，再 p3 = 结果
+
+    cout &lt;&lt; "p1的年龄为：" &lt;&lt; *p1.m_Age &lt;&lt; endl;
+    cout &lt;&lt; "p2的年龄为：" &lt;&lt; *p2.m_Age &lt;&lt; endl;
+    cout &lt;&lt; "p3的年龄为：" &lt;&lt; *p3.m_Age &lt;&lt; endl;
+}                           // 作用域结束：p3 → p2 → p1 依次析构</pre>
+<pre class="raw-code lab-pre" id="deepCode">// 自己写的深拷贝 operator=（本课核心）
+Person&amp; operator=(const Person &amp;p)
+{
+    if (this != &amp;p)                       // 0. 先确认不是给自己赋值
+    {
+        if (m_Age != NULL)                // 1. 先退旧柜：释放自己的旧内存
+        {
+            delete m_Age;
+            m_Age = NULL;
+        }
+        m_Age = new int(*p.m_Age);        // 2. 开新柜：new 一格，复制值
+    }
+    return *this;                         // 3. 接力：把“自己”的引用交回去
+}
+
+void test01()
+{
+    Person p1(18);
+    Person p2(20);
+    Person p3(30);
+
+    p3 = p2 = p1;                         // 连续赋值：最右边先动
+
+    cout &lt;&lt; "p1的年龄为：" &lt;&lt; *p1.m_Age &lt;&lt; endl;
+    cout &lt;&lt; "p2的年龄为：" &lt;&lt; *p2.m_Age &lt;&lt; endl;
+    cout &lt;&lt; "p3的年龄为：" &lt;&lt; *p3.m_Age &lt;&lt; endl;
+}                                           // 作用域结束：p3 → p2 → p1 析构</pre>
+            </div>
+            <div class="side-foot"><i class="dot-live" aria-hidden="true"></i><span>当前高亮的行 = 这一步正在执行的代码</span></div>
+          </aside>
+        </div>
+
+        <div class="lab-console">
+          <div class="console-head"><span>运行输出</span><span class="console-id" id="consoleId">deep_copy.exe · 模拟</span></div>
+          <div class="console-body" id="consoleBody" role="log" aria-live="polite" aria-label="模拟运行输出"></div>
+        </div>
+
+        <div class="lab-controls">
+          <div class="transport">
+            <button type="button" class="tr-btn" id="btnReset" title="回到第 1 步">↺ 重置</button>
+            <button type="button" class="tr-btn tr-main" id="btnPrev">← 上一步</button>
+            <button type="button" class="tr-btn tr-play" id="btnPlay" aria-pressed="false"><span id="playIcon" aria-hidden="true">▶</span><span id="playLabel">自动播放</span></button>
+            <button type="button" class="tr-btn tr-main" id="btnNext">下一步 →</button>
+          </div>
+          <div class="progress-dots" id="dots" role="group" aria-label="跳到某一步"></div>
+        </div>
+        <p class="lab-hint" id="labHint">点一下动画舞台后，可按键盘 ← / → 翻步；自动播放时手动操作会自动暂停。</p>
+        <noscript><p style="margin:0;padding:10px 18px 14px;font-size:12px;color:#a83925;background:#fbf7ec;text-align:center">传送带动画需要启用 JavaScript，请启用后刷新页面。</p></noscript>
+      </div>
+
+      <div class="after-lab" aria-label="两种版本的结果">
+        <span class="al-x"><i aria-hidden="true"></i>浅拷贝：同一格退两次 → 堆损坏崩溃</span>
+        <span class="al-v"><i aria-hidden="true"></i>深拷贝：各住各的 → 正常退出</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 03 BUILD ================= -->
+  <section class="section build" id="build" aria-labelledby="buildTitle">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><span class="no">03</span><span>把逻辑写成代码</span></p>
+        <h2 class="sec-title" id="buildTitle">自己写：先退旧柜，<span class="hl">再开新柜</span></h2>
+        <p class="sec-lede">目标只有一个：让每个对象手里的手牌，指向<strong>只属于它自己</strong>的那一格。先认清签名，再拆函数体，最后对照三种返回类型。</p>
+      </header>
+
+      <div class="sig-grid">
+        <article class="paper-card sig-card">
+          <div class="sig-cap">本课核心 · 函数签名</div>
+          <div class="sig-code" role="img" aria-label="Person& operator=(const Person &p)">
+            <span class="sg-ret">Person&amp;</span><span class="sg-punc">&nbsp;</span><span class="sg-name">operator=</span><span class="sg-punc">(</span><span class="sg-args">const Person &amp;p</span><span class="sg-punc">)</span>
+          </div>
+          <div class="sig-legend">
+            <div class="sig-item">
+              <span class="sig-chip chip-ret">① 返回类型</span><b>Person&amp;</b>
+              <p><strong>引用</strong>，不是副本 —— 把“自己”的本体交出去，下一环才接得住。</p>
+            </div>
+            <div class="sig-item">
+              <span class="sig-chip chip-name">② 函数名</span><b>operator=</b>
+              <p><code>operator</code> 加上 <code>=</code>：这是 C++ 规定的运算符重载写法。</p>
+            </div>
+            <div class="sig-item">
+              <span class="sig-chip chip-args">③ 参数列表</span><b>const Person &amp;p</b>
+              <p><code>&amp;</code> 用引用避免拷贝；<code>const</code> 保证右侧对象只读，不会被改。</p>
+            </div>
+          </div>
+        </article>
+
+        <aside class="paper-card call-card">
+          <div class="call-cap">先翻译一下</div>
+          <div class="call-eq"><code>p2 = p1;</code><span>⇔</span><code>p2.operator=(p1);</code></div>
+          <div class="who-row">
+            <div class="who who-this"><span>this · 调用者</span><b>p2</b><small>等号左边，要动手改自己</small></div>
+            <div class="who who-param"><span>参数 p · 只读</span><b>p1</b><small>等号右边，被参考的对象</small></div>
+          </div>
+          <p class="call-note">记住两个角色：后面所有“先退旧柜”，退的都是 <b>this</b> 自己的；所有“抄值”，抄的都是 <code>p</code> 的。</p>
+        </aside>
+      </div>
+
+      <h3 class="sub-title"><span>函数体四步</span><em>按顺序执行 · 一步都不能省</em></h3>
+      <div class="steps-grid">
+        <article class="step-card step-guard">
+          <div class="step-head"><span class="step-no">0</span><span class="step-when">先照镜子</span></div>
+          <h4>if (this != &amp;p)</h4>
+          <p>比较两个对象的地址：<code>this</code> 是自己的地址，<code>&amp;p</code> 是右边对象的地址。相等，说明是 <code>p2 = p2</code> 这种自赋值，直接跳过；否则先删了自己旧数据，后面就没得抄了。</p>
+          <div class="step-mem">挡住 p2 = p2，防止自赋值翻车</div>
+        </article>
+        <article class="step-card">
+          <div class="step-head"><span class="step-no">1</span><span class="step-when">先退旧柜</span></div>
+          <h4>if (m_Age != NULL) { delete m_Age; m_Age = NULL; }</h4>
+          <p>等号左边（this）本来已有一块堆内存。先 <code>delete</code> 释放它，再把指针置空。不先退旧柜，手牌一换，旧格就再也没人退 —— <strong>内存泄漏</strong>。</p>
+          <div class="step-mem">漏了 → 旧内存无人认领，泄漏</div>
+        </article>
+        <article class="step-card">
+          <div class="step-head"><span class="step-no">2</span><span class="step-when">开新柜 · 抄值</span></div>
+          <h4>m_Age = new int(*p.m_Age);</h4>
+          <p>给左边对象单独 <code>new</code> 一块新内存；<code>*p.m_Age</code> 取参数指向的<strong>值</strong>（不是地址），复制进新格。这就是<strong>深拷贝</strong>：各拿各的手牌，各住各的柜。</p>
+          <div class="step-mem">漏了 new → 只抄地址，又回到浅拷贝</div>
+        </article>
+        <article class="step-card step-relay">
+          <div class="step-head"><span class="step-no">3</span><span class="step-when">交回自己</span></div>
+          <h4>return *this;</h4>
+          <p><code>this</code> 是地址，<code>*this</code> 才是对象本身。返回类型是 <code>Person&amp;</code>，交回去的是左边这个对象本人 —— 下一棒 <code>p3 = p2</code> 才能接上，<strong>连续赋值</strong>才走得通。</p>
+          <div class="step-mem">返回 void（接空）或按值（影分身）都会出问题</div>
+        </article>
+      </div>
+
+      <div class="mirror-demo" id="mirrorDemo">
+        <div class="mirror-copy">
+          <span class="mirror-kicker">小测试 · 照镜子</span>
+          <h4>要是执行 <code>p2 = p2;</code> 会怎样？</h4>
+          <p>点一下，看 <code>if (this != &amp;p)</code> 这行守卫到底挡住了什么。</p>
+        </div>
+        <div class="mirror-control">
+          <div class="mirror-switch" role="group" aria-label="选择是否带自赋值检查">
+            <button type="button" class="mirror-btn" data-mirror="safe" aria-pressed="true">有 if 检查</button>
+            <button type="button" class="mirror-btn" data-mirror="unsafe" aria-pressed="false">去掉 if 检查</button>
+          </div>
+          <div class="mirror-result" id="mirrorResult" aria-live="polite"><span class="mr-verdict ok">✓ 值保住了</span> <code>this == &amp;p</code>，跳过整个 if 块。p2 的 0x1002 柜子没被退，<code>*m_Age</code> 仍是 <code>20</code>，最后原样返回自己。</div>
+        </div>
+      </div>
+
+      <div class="paper-card ret-lab" id="retLab">
+        <div class="ret-head">
+          <div>
+            <h4>把返回类型换掉，会发生什么？</h4>
+            <p>同一行 <code>p3 = p2 = p1;</code>，只看 <code>operator=</code> 的返回类型。点一下，看真实编译 / 运行结局。</p>
+          </div>
+          <span class="ret-badge">真实 g++ 实测</span>
+        </div>
+        <div class="ret-tabs" role="group" aria-label="选择 operator= 的返回类型">
+          <button type="button" class="ret-tab" data-ret="void" aria-pressed="false">void</button>
+          <button type="button" class="ret-tab" data-ret="value" aria-pressed="false">Person（按值）</button>
+          <button type="button" class="ret-tab" data-ret="ref" aria-pressed="true">Person&amp;（本课）</button>
+        </div>
+        <div class="ret-panel" id="retPanel" aria-live="polite"></div>
+      </div>
+
+      <div class="code-lab">
+        <div class="code-top">
+          <div class="code-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+          <span class="code-file">operator_overload.cpp</span>
+          <span class="code-tag">完整可运行 · 修正转写错字后原样保留</span>
+          <button type="button" class="copy-btn" id="copyBtn">复制代码</button>
+        </div>
+<pre class="raw-code full-code" id="fullCode" tabindex="0" aria-label="完整示例代码：Person 类的深拷贝赋值运算符与测试">#include &lt;iostream&gt;
+using namespace std;
+
+class Person
+{
+public:
+    Person(int age)
+    {
+        // 把年龄数据开辟到堆区
+        m_Age = new int(age);
+    }
+
+    // 重载赋值运算符
+    Person&amp; operator=(const Person &amp;p)
+    {
+        // 自己给自己赋值，直接跳过
+        if (this != &amp;p)
+        {
+            // 1. 先判断自身是否有堆区内存，有则先释放
+            if (m_Age != NULL)
+            {
+                delete m_Age;
+                m_Age = NULL;
+            }
+
+            // 2. 深拷贝：重新在堆区开辟内存，并复制值
+            m_Age = new int(*p.m_Age);
+        }
+
+        // 3. 返回自身，支持连等赋值
+        return *this;
+    }
+
+    ~Person()
+    {
+        if (m_Age != NULL)
+        {
+            delete m_Age;
+            m_Age = NULL;
+        }
+    }
+
+    int *m_Age;
+};
+
+void test01()
+{
+    Person p1(18);
+    Person p2(20);
+    Person p3(30);
+
+    p3 = p2 = p1; // 连续赋值
+
+    cout &lt;&lt; "p1的年龄为：" &lt;&lt; *p1.m_Age &lt;&lt; endl;
+    cout &lt;&lt; "p2的年龄为：" &lt;&lt; *p2.m_Age &lt;&lt; endl;
+    cout &lt;&lt; "p3的年龄为：" &lt;&lt; *p3.m_Age &lt;&lt; endl;
+}
+
+int main()
+{
+    test01();
+    return 0;
+}</pre>
+        <div class="code-out">
+          <div class="out-head"><span>运行输出</span><span>g++ 编译运行 · 退出码 0</span></div>
+          <pre class="out-pre">p1的年龄为：18
+p2的年龄为：18
+p3的年龄为：18</pre>
+        </div>
+      </div>
+
+      <div class="build-notes">
+        <div class="confuse-note">
+          <span class="cn-tag">易混</span>
+          <p><code>Person p2 = p1;</code> 是<strong>拷贝构造</strong>（用已有对象初始化新对象）；<code>p2 = p1;</code> 才是<strong>赋值运算符重载</strong>（两个对象都已经存在）。</p>
+        </div>
+        <div class="mnemonic">
+          <span>背下这三句</span>
+          <ol>
+            <li><b>先退旧柜</b> —— 先 delete 自己旧的堆内存，别泄漏</li>
+            <li><b>再开新柜</b> —— new 一块新内存，复制参数的值</li>
+            <li><b>交回自己</b> —— <code>return *this;</code>，让连等继续走</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+    <!-- ================= 04 ANALOGIES ================= -->
+  <section class="section analogies" id="analogies" aria-labelledby="anaTitle">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><span class="no">04</span><span>四个生活比喻</span></p>
+        <h2 class="sec-title" id="anaTitle">把堆内存想成<span class="hl">一格寄存柜</span></h2>
+        <p class="sec-lede">抽象的话记不住，就记住画面。四个比喻其实是同一件事的四个侧面，哪个顺手用哪个。</p>
+      </header>
+
+      <div class="ana-grid">
+        <article class="ana-card ana-dark">
+          <div class="ana-top">
+            <span class="ana-icon" aria-hidden="true">
+              <svg viewBox="0 0 96 64" fill="none">
+                <rect x="3" y="4" width="36" height="21" rx="6" fill="#f1c64d" stroke="#17251f" stroke-width="2"/>
+                <text x="21" y="18.5" text-anchor="middle" font-family="monospace" font-size="10.5" font-weight="800" fill="#17251f">0x1001</text>
+                <rect x="57" y="4" width="36" height="21" rx="6" fill="#f7dfd4" stroke="#17251f" stroke-width="2"/>
+                <text x="75" y="18.5" text-anchor="middle" font-family="monospace" font-size="10.5" font-weight="800" fill="#a83925">0x1001</text>
+                <path d="M 21 26 C 21 36 39 34 42 42" stroke="#f1c64d" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M 75 26 C 75 36 57 34 54 42" stroke="#ff9a82" stroke-width="2.2" stroke-linecap="round"/>
+                <rect x="31" y="40" width="34" height="22" rx="6" fill="#fbf7ec" stroke="#17251f" stroke-width="2"/>
+                <path d="M 31 46 H 65" stroke="#17251f" stroke-width="1.6"/>
+                <circle cx="60" cy="46" r="1.8" fill="#f1c64d"/>
+                <text x="48" y="57.5" text-anchor="middle" font-family="monospace" font-size="11" font-weight="800" fill="#17251f">18</text>
+              </svg>
+            </span>
+            <span class="ana-no">比喻 01 · 手牌</span>
+          </div>
+          <h3>两把钥匙，开同一格柜</h3>
+          <p>指针 <code>m_Age</code> 是你手里写着柜号的手牌；堆里 <code>new</code> 出来的那格，才真正住着数据。默认 <code>operator=</code> 只是把 p1 的手牌号抄了一份给 p2 —— 看起来“两人都有钥匙”，打开却是同一格。谁把柜子退了，另一个人的手牌就作废。</p>
+          <div class="ana-map"><span>手牌 = 指针（地址）</span><span>柜子 = 堆内存（数据）</span></div>
+        </article>
+
+        <article class="ana-card ana-butter">
+          <div class="ana-top">
+            <span class="ana-icon" aria-hidden="true">
+              <svg viewBox="0 0 96 64" fill="none">
+                <text x="18" y="13" text-anchor="middle" font-family="monospace" font-size="8.5" font-weight="800" fill="#7a5308">旧 B</text>
+                <rect x="2" y="19" width="32" height="34" rx="7" fill="#fbf7ec" stroke="#17251f" stroke-width="2"/>
+                <text x="18" y="41" text-anchor="middle" font-family="monospace" font-size="16" font-weight="800" fill="#17251f">20</text>
+                <path d="M 37 36 H 55" stroke="#a83925" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="4 4"/>
+                <path d="M 50 30 L 57 36 L 50 42" stroke="#a83925" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="47" y="24" text-anchor="middle" font-family="monospace" font-size="8" font-weight="800" fill="#a83925">delete</text>
+                <text x="78" y="13" text-anchor="middle" font-family="monospace" font-size="8.5" font-weight="800" fill="#0e6c5e">+ new</text>
+                <rect x="62" y="19" width="32" height="34" rx="7" fill="#dcebe3" stroke="#17251f" stroke-width="2"/>
+                <text x="78" y="41" text-anchor="middle" font-family="monospace" font-size="16" font-weight="800" fill="#17251f">18</text>
+                <path d="M 37 58 H 59" stroke="#17251f" stroke-width="1.5" stroke-dasharray="2 4" stroke-linecap="round" opacity=".45"/>
+                <text x="78" y="61" text-anchor="middle" font-family="monospace" font-size="7.5" font-weight="800" fill="#0a4e43">新 D</text>
+              </svg>
+            </span>
+            <span class="ana-no">比喻 02 · 换柜</span>
+          </div>
+          <h3>先退旧柜，再开新柜</h3>
+          <p>p2 本来租着 B 柜（住着 20），现在要换成 18。先把自己的 B 柜退掉（<code>delete</code> 旧格），再开 D 柜放 18（<code>new</code>）。顺序反了，或者忘了退，旧柜就永远占着、没人认领 —— 这就是<strong>内存泄漏</strong>。</p>
+          <div class="ana-map"><span>delete m_Age = 退旧柜</span><span>new int(*p.m_Age) = 开新柜抄值</span></div>
+        </article>
+
+        <article class="ana-card">
+          <div class="ana-top">
+            <span class="ana-icon" aria-hidden="true">
+              <svg viewBox="0 0 96 64" fill="none">
+                <circle cx="17" cy="32" r="13" fill="#f1c64d" stroke="#17251f" stroke-width="2"/>
+                <text x="17" y="36" text-anchor="middle" font-family="monospace" font-size="11" font-weight="800" fill="#17251f">p2</text>
+                <circle cx="79" cy="32" r="13" fill="#dcebe3" stroke="#17251f" stroke-width="2"/>
+                <text x="79" y="36" text-anchor="middle" font-family="monospace" font-size="11" font-weight="800" fill="#17251f">p3</text>
+                <rect x="31" y="26" width="36" height="10" rx="5" fill="#f1c64d" stroke="#17251f" stroke-width="2" transform="rotate(-9 49 31)"/>
+                <path d="M 67 22 L 75 27 L 67 31" stroke="#e75a3d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                <path d="M 32 15 C 40 6 52 6 62 13" stroke="#e75a3d" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 4" fill="none"/>
+                <rect x="29" y="47" width="40" height="13" rx="6.5" fill="#17251f"/>
+                <text x="49" y="56.5" text-anchor="middle" font-family="monospace" font-size="8" font-weight="800" fill="#f1c64d">*this</text>
+              </svg>
+            </span>
+            <span class="ana-no">比喻 03 · 接力棒</span>
+          </div>
+          <h3>交出去得是本人，不是影分身</h3>
+          <p><code>p2 = p1</code> 跑完，p2 不能只回一句“好了”，而是要把<strong>自己</strong>当作结果交出去，下一棒 <code>p3 = p2</code> 才接得上。返回 <code>void</code> 等于交了个空；按值返回 <code>Person</code>，会由默认拷贝构造造出一个临时“影分身”，它和 p2 共用同一格，路过析构时就把柜子退了。只有 <code>*this</code> 配 <code>Person&amp;</code>，才是本人继续接力。</p>
+          <div class="ana-map"><span>return *this; = 把本人交出去</span><span>Person&amp; = 引用，不是副本</span></div>
+        </article>
+
+        <article class="ana-card ana-blush">
+          <div class="ana-top">
+            <span class="ana-icon" aria-hidden="true">
+              <svg viewBox="0 0 96 64" fill="none">
+                <ellipse cx="25" cy="30" rx="15" ry="21" fill="#fbf7ec" stroke="#17251f" stroke-width="2.5"/>
+                <ellipse cx="25" cy="30" rx="9.5" ry="15" fill="#dcebe3" stroke="#17251f" stroke-width="1.3"/>
+                <text x="25" y="34" text-anchor="middle" font-family="monospace" font-size="10" font-weight="800" fill="#17251f">p2</text>
+                <path d="M 18 17 C 21 13 27 12 32 15" stroke="#fbf7ec" stroke-width="2" stroke-linecap="round" opacity=".9"/>
+                <path d="M 47 30 H 57" stroke="#17251f" stroke-width="2" stroke-linecap="round"/>
+                <text x="77" y="35" text-anchor="middle" font-family="monospace" font-size="15" font-weight="800" fill="#a83925">==?</text>
+                <text x="49" y="59" text-anchor="middle" font-size="8.5" font-weight="750" fill="#a83925">同一地址 → 跳过</text>
+              </svg>
+            </span>
+            <span class="ana-no">比喻 04 · 照镜子</span>
+          </div>
+          <h3>给自己搬家前，先照照镜子</h3>
+          <p><code>p2 = p2</code> 就像给自己搬家：不先确认“是不是同一个”，你会先把旧家的东西扔了，再回头从自己这儿搬 —— 还能搬出什么？所以先比地址：<code>this != &amp;p</code> 成立才干活；相等就跳过，原样返回自己。</p>
+          <div class="ana-map"><span>this = 自己的地址</span><span>&amp;p = 对方的地址</span><span>相等 → 跳过</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 05 QUIZ ================= -->
+  <section class="section quiz" id="quiz" aria-labelledby="quizTitle">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><span class="no">05</span><span>五道题 · 检验一下</span></p>
+        <h2 class="sec-title" id="quizTitle">最后一关：<span class="hl">五道选择题</span></h2>
+        <p class="sec-lede">别怕选错 —— 每个选项都写了“为什么”。选完会立刻告诉你：对在哪、错在哪、这一题要带走什么。满分 <strong>5 / 5</strong>。</p>
+      </header>
+      <div class="quiz-bar">
+        <div class="q-progress" aria-hidden="true"><i id="quizProgress"></i></div>
+        <span class="q-count" id="quizCount">0 / 5 已答</span>
+        <span class="q-score" id="quizScore">0 分</span>
+      </div>
+      <div id="quizList">
+        <noscript><div class="q-card"><p style="font-size:14px">小测验需要启用 JavaScript，请启用后刷新页面。</p></div></noscript>
+      </div>
+      <div class="quiz-summary" id="quizSummary" aria-live="polite" hidden></div>
+      <div class="quiz-actions">
+        <button type="button" class="qz-btn" id="quizReset">↺ 重新做一遍</button>
+        <span>选错不要紧，看懂“为什么”才是目的。</span>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div class="footer-copy">
+        <span class="footer-kicker">ONE LAST TIME · 把这句话带走</span>
+        <h2>先退旧柜，再开新柜，<br>最后 <span class="ft-this">return *this;</span></h2>
+        <p>这一讲只做了一件事：把编译器默认的“抄地址”，换成自己写的“开新格、抄份值”。指针成员一旦管理了堆内存，析构里又 delete 它，就得认真对待拷贝与赋值。</p>
+      </div>
+      <div class="footer-recap" aria-label="三句话回顾">
+        <span><b>01</b> 先退旧柜：delete 自己旧的堆内存，置 NULL，不泄漏</span>
+        <span><b>02</b> 再开新柜：new 一块新内存，复制 *p.m_Age 的值</span>
+        <span><b>03</b> 交回自己：return *this; 返回 Person&amp;，连等才成立</span>
+        <span><b>04</b> 别忘守卫：if (this != &amp;p)，先照镜子再动手</span>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>个人学习整理 · 取材于黑马程序员《C++教程从0到1入门编程》第 42 讲课堂转写稿，错字已按上下文修正。</span>
+      <span><a href="#top">回到顶部 ↑</a></span>
+    </div>
+    <p style="margin:10px 0 0;font-size:11px;color:rgba(251,247,236,.36);line-height:1.8">说明：页面中的内存地址（0x1001 等）是为讲解虚构的编号，真实程序由系统分配；实验台结果来自本机 g++ 实测。</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     小工具
+     ============================================================ */
+  const $ = function (sel, root) { return (root || document).querySelector(sel); };
+  const $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  const esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  const pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  const reduceMotion = function () { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+
+  /* ============================================================
+     自绘 C++ 语法高亮：逐字符扫描 → 生成 span
+     ============================================================ */
+  const KEYWORDS = new Set(['if', 'else', 'while', 'for', 'return', 'delete', 'new', 'this', 'using', 'namespace', 'class', 'public', 'private', 'protected', 'const', 'void', 'int', 'char', 'bool', 'float', 'double', 'struct', 'true', 'false', 'nullptr', 'operator', 'static', 'virtual', 'inline', 'break', 'continue', 'switch', 'case', 'default', 'do', 'sizeof', 'NULL', 'endl', 'cout', 'cin', 'std', 'string', 'unsigned', 'long', 'short']);
+
+  function tokenizeCpp(line) {
+    if (/^\s*#/.test(line)) return '<span class="tok-pre">' + esc(line) + '</span>';
+    const out = [];
+    let i = 0;
+    const n = line.length;
+    while (i < n) {
+      const ch = line[i];
+      if (/\s/.test(ch)) { out.push(esc(ch)); i += 1; continue; }
+      if (ch === '/' && line[i + 1] === '/') { out.push('<span class="tok-com">' + esc(line.slice(i)) + '</span>'); break; }
+      if (ch === '/' && line[i + 1] === '*') {
+        const end = line.indexOf('*/', i + 2);
+        const stop = end === -1 ? n : end + 2;
+        out.push('<span class="tok-com">' + esc(line.slice(i, stop)) + '</span>');
+        i = stop; continue;
+      }
+      if (ch === '"' || ch === "'") {
+        let j = i + 1;
+        while (j < n) {
+          if (line[j] === '\\') { j += 2; continue; }
+          if (line[j] === ch) { j += 1; break; }
+          j += 1;
+        }
+        out.push('<span class="tok-str">' + esc(line.slice(i, j)) + '</span>');
+        i = j; continue;
+      }
+      if (/[A-Za-z_]/.test(ch)) {
+        let j = i + 1;
+        while (j < n && /[A-Za-z0-9_]/.test(line[j])) j += 1;
+        const word = line.slice(i, j);
+        let k = j;
+        while (k < n && line[k] === ' ') k += 1;
+        let cls = 'tok-id';
+        if (KEYWORDS.has(word)) cls = 'tok-kw';
+        else if (word.slice(0, 2) === 'm_') cls = 'tok-mem';
+        else if (line[k] === '(') cls = 'tok-fn';
+        else if (/^[A-Z]/.test(word)) cls = 'tok-type';
+        out.push('<span class="' + cls + '">' + esc(word) + '</span>');
+        i = j; continue;
+      }
+      if (/[0-9]/.test(ch)) {
+        let j = i + 1;
+        while (j < n && /[0-9A-Za-z_.']/.test(line[j])) j += 1;
+        out.push('<span class="tok-num">' + esc(line.slice(i, j)) + '</span>');
+        i = j; continue;
+      }
+      const three = line.slice(i, i + 3);
+      const two = line.slice(i, i + 2);
+      if (three === '<<=' || three === '>>=' || three === '->*') {
+        out.push('<span class="tok-op">' + esc(three) + '</span>'); i += 3; continue;
+      }
+      if (['<<', '>>', '!=', '==', '<=', '>=', '&&', '||', '+=', '-=', '*=', '/=', '%=', '++', '--', '->', '::', '.*'].indexOf(two) !== -1) {
+        out.push('<span class="tok-op">' + esc(two) + '</span>'); i += 2; continue;
+      }
+      if ('{}()[];,.:?'.indexOf(ch) !== -1) { out.push('<span class="tok-punc">' + esc(ch) + '</span>'); i += 1; continue; }
+      if ('=+-*/%&|!<>^~'.indexOf(ch) !== -1) { out.push('<span class="tok-op">' + esc(ch) + '</span>'); i += 1; continue; }
+      out.push(esc(ch)); i += 1;
+    }
+    return out.join('');
+  }
+
+  function highlightBlock(el) {
+    if (!el || el.dataset.hlDone === '1') return;
+    const raw = el.textContent;
+    const src = String(raw).replace(/\r\n?/g, '\n').replace(/^\n+/, '').replace(/\n+$/, '');
+    el.dataset.rawSource = src;
+    el.dataset.hlDone = '1';
+    const showLn = el.dataset.linenums !== 'off';
+    el.innerHTML = src.split('\n').map(function (line, idx) {
+      const n = idx + 1;
+      const no = showLn ? '<span class="ln" aria-hidden="true">' + n + '</span>' : '';
+      let tok = tokenizeCpp(line);
+      if (!tok) tok = '\u200b';
+      return '<span class="code-line"' + (showLn ? ' data-ln="' + n + '"' : '') + '>' + no + '<span class="src">' + tok + '</span></span>';
+    }).join('');
+  }
+
+  /* ============================================================
+     顶栏：阅读进度 + 章节高亮
+     ============================================================ */
+  const readbarEl = document.getElementById('readbar');
+  const navAnchors = $$('.nav a');
+  function updateOnScroll() {
+    const doc = document.documentElement;
+    const scrollTop = window.pageYOffset || doc.scrollTop || 0;
+    const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+    if (readbarEl) readbarEl.style.width = Math.max(0, Math.min(100, (scrollTop / max) * 100)).toFixed(2) + '%';
+    const probe = (window.innerHeight || 800) * 0.34;
+    let cur = '';
+    navAnchors.forEach(function (a) {
+      const sec = document.getElementById(a.getAttribute('href').slice(1));
+      if (sec && sec.getBoundingClientRect().top <= probe) cur = a.getAttribute('href').slice(1);
+    });
+    navAnchors.forEach(function (a) { a.classList.toggle('is-active', a.getAttribute('href') === '#' + cur); });
+  }
+  window.addEventListener('scroll', updateOnScroll, { passive: true });
+  window.addEventListener('resize', updateOnScroll);
+  updateOnScroll();
+
+  /* ============================================================
+     完整代码：一键复制（带降级）
+     ============================================================ */
+  let copyTimer = null;
+  function fallbackCopy(text, done) {
+    let ok = false;
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ok = !!(document.execCommand && document.execCommand('copy'));
+      document.body.removeChild(ta);
+    } catch (e) { ok = false; }
+    done(ok);
+  }
+  function initCopy() {
+    const btn = document.getElementById('copyBtn');
+    const pre = document.getElementById('fullCode');
+    if (!btn || !pre) return;
+    btn.addEventListener('click', function () {
+      const text = pre.dataset.rawSource || pre.textContent;
+      const finish = function (ok) {
+        btn.textContent = ok ? '已复制 ✓' : '复制失败，请手动选择';
+        btn.classList.toggle('is-done', ok);
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(function () { btn.textContent = '复制代码'; btn.classList.remove('is-done'); }, 2000);
+      };
+      let usedClipboard = false;
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          usedClipboard = true;
+          navigator.clipboard.writeText(text).then(function () { finish(true); }).catch(function () { fallbackCopy(text, finish); });
+        }
+      } catch (e) { usedClipboard = false; }
+      if (!usedClipboard) fallbackCopy(text, finish);
+    });
+  }
+
+  /* ============================================================
+     02 · 连续赋值传送带：数据与状态机
+     ============================================================ */
+  const LOCKER_META = {
+    A: { addr: '0x1001', val: 18, tone: 'teal' },
+    B: { addr: '0x1002', val: 20, tone: 'blue' },
+    C: { addr: '0x1003', val: 30, tone: 'gold' },
+    D: { addr: '0x2002', val: 18, tone: 'violet' },
+    E: { addr: '0x2003', val: 18, tone: 'rose' }
+  };
+  const LOCKER_ORDER = ['A', 'B', 'C', 'D', 'E'];
+  const AUTO_MS = 3200;
+
+  const DEEP_STEPS = [
+    {
+      ptrs: { p1: 'A', p2: 'B', p3: 'C' }, gone: [],
+      lockers: { A: 'alive', B: 'alive', C: 'alive' },
+      ring1: 'off', ring2: 'off', thisObj: null, paramObj: null,
+      hl: [18, 19, 20],
+      belt: '从右往左 · 先算最右边',
+      note: 'p1、p2、p3 各自 new 了一格堆内存：三把钥匙，开三格不同的柜。现在执行 <b>p3 = p2 = p1;</b> —— 等号从右往左算，先跑第 1 环。',
+      trace: [{ t: 'sys', m: '›', text: '初始：p1 → A（18），p2 → B（20），p3 → C（30）' }]
+    },
+    {
+      ptrs: { p1: 'A', p2: 'B', p3: 'C' }, gone: [],
+      lockers: { A: 'alive', B: 'alive', C: 'alive' },
+      ring1: 'on', ring2: 'off', thisObj: 'p2', paramObj: 'p1',
+      hl: [2, 22],
+      belt: '第 1 环 · p2.operator=(p1)',
+      note: '第 1 环开始：<b>p2 = p1</b> 被翻译成 <code>p2.operator=(p1)</code>。左边 p2 是 <b>this</b>（要动手改自己），右边 p1 是参数 <b>p</b>（只读参考）。',
+      trace: [{ t: 'sys', m: '›', text: '第 1 环 p2 = p1 → 调用 p2.operator=(p1)' }]
+    },
+    {
+      ptrs: { p1: 'A', p2: 'B', p3: 'C' }, gone: [],
+      lockers: { A: 'alive', B: 'alive', C: 'alive' },
+      ring1: 'on', ring2: 'off', thisObj: 'p2', paramObj: 'p1',
+      hl: [4],
+      belt: '第 1 环 · 先检查：this != &p',
+      note: '先照镜子：<code>this != &amp;p</code>？p2 和 p1 的地址不同，条件为真，放心进 if 块。如果是 p2 = p2，这里就会跳过。',
+      trace: [{ t: 'sys', m: '›', text: '地址检查：this(p2) != &p(p1) 成立，继续' }]
+    },
+    {
+      ptrs: { p1: 'A', p2: null, p3: 'C' }, gone: [],
+      lockers: { A: 'alive', B: 'freed-fresh', C: 'alive' },
+      ring1: 'on', ring2: 'off', thisObj: 'p2', paramObj: 'p1',
+      hl: [6, 7, 8, 9],
+      belt: '第 1 环 · 先退旧柜 B',
+      note: '先退旧柜：p2 原本的 B 柜先被 <code>delete</code> 掉，再把指针置 NULL。注意看，B 柜已经空了，而 <b>A 柜里 p1 的 18 原封不动</b>。',
+      trace: [{ t: 'free', m: '↺', text: 'p2 释放旧内存：delete B（0x1002）' }]
+    },
+    {
+      ptrs: { p1: 'A', p2: 'D', p3: 'C' }, gone: [],
+      lockers: { A: 'alive', B: 'freed-fresh', C: 'alive', D: 'new' },
+      ring1: 'on', ring2: 'off', thisObj: 'p2', paramObj: 'p1',
+      hl: [11],
+      belt: '第 1 环 · 开新柜 D，复制值 18',
+      note: '开新柜、抄值：<code>new int(*p.m_Age)</code> 新开了 D 柜（0x2002），把 p1 柜里的值 18 复制进来。现在 p2 的手牌写着 D —— 和 p1 的 A 不是同一格。',
+      trace: [{ t: 'ok', m: '＋', text: 'p2 开新柜 D（0x2002），复制值 18' }]
+    },
+    {
+      ptrs: { p1: 'A', p2: 'D', p3: 'C' }, gone: [],
+      lockers: { A: 'alive', B: 'freed', C: 'alive', D: 'alive' },
+      ring1: 'done', ring2: 'on', thisObj: null, paramObj: 'p2', relay: true,
+      hl: [13],
+      belt: '接力 · return *this 把 p2 交给下一环',
+      note: '第 1 环干得漂亮：<code>return *this;</code> 把 <b>p2 本人的引用</b>交了出去（不是 void，也不是临时副本）。它马上变成下一环的右操作数：<b>p3 = p2</b>。',
+      trace: [{ t: 'ok', m: '✓', text: '第 1 环返回 *this（p2 的引用），接力给第 2 环' }]
+    },
+    {
+      ptrs: { p1: 'A', p2: 'D', p3: 'C' }, gone: [],
+      lockers: { A: 'alive', B: 'freed', C: 'alive', D: 'alive' },
+      ring1: 'done', ring2: 'on', thisObj: 'p3', paramObj: 'p2',
+      hl: [2, 22],
+      belt: '第 2 环 · p3.operator=(p2)',
+      note: '第 2 环开始：现在轮到 <b>p3 = p2</b>。p3 是 this（要改自己），p2 是参数。注意 p2 此时拿的是新 D 柜的手牌。',
+      trace: [{ t: 'sys', m: '›', text: '第 2 环 p3 = p2（p2 是上一环交回的自己）' }]
+    },
+    {
+      ptrs: { p1: 'A', p2: 'D', p3: 'C' }, gone: [],
+      lockers: { A: 'alive', B: 'freed', C: 'alive', D: 'alive' },
+      ring1: 'done', ring2: 'on', thisObj: 'p3', paramObj: 'p2',
+      hl: [4],
+      belt: '第 2 环 · 先检查：this != &p',
+      note: '再照一次镜子：this（p3）和 &amp;p（p2）地址不同，条件为真，进入 if 块。',
+      trace: [{ t: 'sys', m: '›', text: '地址检查：this(p3) != &p(p2) 成立，继续' }]
+    },
+    {
+      ptrs: { p1: 'A', p2: 'D', p3: null }, gone: [],
+      lockers: { A: 'alive', B: 'freed', C: 'freed-fresh', D: 'alive' },
+      ring1: 'done', ring2: 'on', thisObj: 'p3', paramObj: 'p2',
+      hl: [6, 7, 8, 9],
+      belt: '第 2 环 · 先退旧柜 C',
+      note: '先退旧柜：p3 原来住着 30 的 C 柜被释放并置 NULL。此时 p1 的 A、p2 的 D 都好好的 —— 每人只退自己的柜。',
+      trace: [{ t: 'free', m: '↺', text: 'p3 释放旧内存：delete C（0x1003）' }]
+    },
+    {
+      ptrs: { p1: 'A', p2: 'D', p3: 'E' }, gone: [],
+      lockers: { A: 'alive', B: 'freed', C: 'freed-fresh', D: 'alive', E: 'new' },
+      ring1: 'done', ring2: 'on', thisObj: 'p3', paramObj: 'p2',
+      hl: [11],
+      belt: '第 2 环 · 开新柜 E，复制值 18',
+      note: '开新柜、抄值：给 p3 新开 E 柜（0x2003），从 p2 的 D 柜复制值 18。现在 A、D、E 三格各归一人：p1 → A，p2 → D，p3 → E。',
+      trace: [{ t: 'ok', m: '＋', text: 'p3 开新柜 E（0x2003），复制值 18' }]
+    },
+    {
+      ptrs: { p1: 'A', p2: 'D', p3: 'E' }, gone: [],
+      lockers: { A: 'alive', B: 'freed', C: 'freed', D: 'alive', E: 'alive' },
+      ring1: 'done', ring2: 'done', thisObj: null, paramObj: null,
+      hl: [13, 24, 25, 26],
+      belt: '两环完成 · 打印结果',
+      note: '第 2 环也完成了：<code>return *this;</code> 交回 p3，整条链结束。三行打印都是 18 —— 但这次，是三把不同的手牌，开着三格不同的柜。',
+      trace: [
+        { t: 'ok', m: '✓', text: '第 2 环返回 *this（p3 的引用）；整条链执行完毕' },
+        { t: 'out', m: ' ', text: 'p1的年龄为：18' },
+        { t: 'out', m: ' ', text: 'p2的年龄为：18' },
+        { t: 'out', m: ' ', text: 'p3的年龄为：18' }
+      ]
+    },
+    {
+      ptrs: { p1: 'A', p2: 'D', p3: 'E' }, gone: ['p1', 'p2', 'p3'],
+      lockers: { A: 'freed-fresh', B: 'freed', C: 'freed', D: 'freed-fresh', E: 'freed-fresh' },
+      ring1: 'done', ring2: 'done', thisObj: null, paramObj: null,
+      hl: [27],
+      belt: '作用域结束 · p3 → p2 → p1 依次析构',
+      note: '离开作用域，析构按 <b>p3 → p2 → p1</b> 逆序执行：E、D、A 各退一次，清清爽爽。同一行 <code>p3 = p2 = p1;</code>，自己写对 <code>operator=</code> 就从“崩溃”变成了“正常退出”。',
+      trace: [
+        { t: 'free', m: '↺', text: 'p3 析构：退柜 E（0x2003）' },
+        { t: 'free', m: '↺', text: 'p2 析构：退柜 D（0x2002）' },
+        { t: 'free', m: '↺', text: 'p1 析构：退柜 A（0x1001）' },
+        { t: 'ok', m: '✓', text: '正常结束：三格各退一次，exit 0' }
+      ]
+    }
+  ];
+
+  const SHALLOW_STEPS = [
+    {
+      ptrs: { p1: 'A', p2: 'B', p3: 'C' }, gone: [],
+      lockers: { A: 'alive', B: 'alive', C: 'alive' },
+      ring1: 'off', ring2: 'off', thisObj: null, paramObj: null,
+      hl: [10, 11, 12],
+      belt: '从右往左 · 先算最右边',
+      note: '这个版本不写 <code>operator=</code>，用编译器默认生成的。p1、p2、p3 还是各 new 了一格堆内存；执行 <b>p3 = p2 = p1;</b>，看它怎么抄。',
+      trace: [{ t: 'sys', m: '›', text: '初始：p1 → A（18），p2 → B（20），p3 → C（30）；未定义 operator=' }]
+    },
+    {
+      ptrs: { p1: 'A', p2: 'A', p3: 'C' }, gone: [],
+      lockers: { A: 'alive', B: 'leak', C: 'alive' },
+      ring1: 'on', ring2: 'off', thisObj: 'p2', paramObj: 'p1',
+      hl: [2, 4, 14],
+      belt: '第 1 环 · 只抄地址：p2 改指 A',
+      note: '第 1 环 <b>p2 = p1</b>：默认 <code>operator=</code> 逐成员拷贝，等于执行 <code>p2.m_Age = p1.m_Age</code>。p2 的手牌被改成 A（0x1001）—— 它原来住的 B 柜既没被 delete，也没人再指向它：<b>泄漏</b>。',
+      trace: [
+        { t: 'sys', m: '›', text: '第 1 环 p2 = p1：默认 operator= 只做逐成员拷贝' },
+        { t: 'sys', m: '!', text: 'p2 改指 A（0x1001）；B 柜（0x1002，20）无人认领 → 泄漏' }
+      ]
+    },
+    {
+      ptrs: { p1: 'A', p2: 'A', p3: 'A' }, gone: [],
+      lockers: { A: 'alive', B: 'leak', C: 'leak' },
+      ring1: 'done', ring2: 'on', thisObj: 'p3', paramObj: 'p2',
+      hl: [4, 14],
+      belt: '第 2 环 · 只抄地址：p3 也改指 A',
+      note: '第 2 环 <b>p3 = 结果（p2）</b>：默认 <code>operator=</code> 照抄 <code>p2.m_Age</code>，而 p2 的手牌已经写着 A。于是 p3 也指向 A。现在三把钥匙开同一格柜，B、C 两格留在堆里没人管 —— <b>泄漏 ×2</b>。',
+      trace: [
+        { t: 'sys', m: '›', text: '第 2 环 p3 = p2：同样只抄地址；链式赋值编译通过' },
+        { t: 'sys', m: '!', text: 'p3 也改指 A（0x1001）；C 柜（0x1003，30）无人认领 → 泄漏' }
+      ]
+    },
+    {
+      ptrs: { p1: 'A', p2: 'A', p3: 'A' }, gone: [],
+      lockers: { A: 'alive', B: 'leak', C: 'leak' },
+      ring1: 'done', ring2: 'done', thisObj: null, paramObj: null,
+      hl: [16, 17, 18],
+      belt: '两环完成 · 此时打印仍然全对',
+      note: '打印：<code>*p1.m_Age</code>、<code>*p2.m_Age</code>、<code>*p3.m_Age</code> 读的都是 A 柜里的 18。输出 18、18、18，看起来一切正常 —— 但这是<b>三个指针读同一格</b>的结果。',
+      trace: [
+        { t: 'out', m: ' ', text: 'p1的年龄为：18' },
+        { t: 'out', m: ' ', text: 'p2的年龄为：18' },
+        { t: 'out', m: ' ', text: 'p3的年龄为：18' },
+        { t: 'sys', m: '!', text: '三个对象共用 A 柜（0x1001）；账要等析构时才算' }
+      ]
+    },
+    {
+      ptrs: { p1: 'A', p2: 'A', p3: 'A' }, gone: ['p3'],
+      lockers: { A: 'freed-fresh', B: 'leak', C: 'leak' },
+      ring1: 'done', ring2: 'done', thisObj: null, paramObj: null,
+      hl: [19],
+      belt: '析构开始 · p3 先退 A 柜',
+      note: '作用域结束，析构按 <b>p3 → p2 → p1</b> 逆序执行。p3 先退：<code>delete 0x1001</code> 把 A 柜退了。可 p1、p2 的手牌还写着 0x1001 —— 它们变成了<b>悬空指针</b>。',
+      trace: [
+        { t: 'free', m: '↺', text: 'p3 析构：delete A（0x1001）' },
+        { t: 'sys', m: '!', text: 'p1、p2 仍拿着 0x1001 —— 悬空指针' }
+      ]
+    },
+    {
+      ptrs: { p1: 'A', p2: 'A', p3: 'A' }, gone: ['p3'],
+      lockers: { A: 'crash', B: 'leak', C: 'leak' },
+      ring1: 'done', ring2: 'done', thisObj: null, paramObj: null,
+      hl: [19],
+      belt: '析构 · p2 再次 delete A → 崩',
+      note: '接着 p2 析构：它拿着和 p3 一样的 0x1001，又 <code>delete</code> 了一次。同一格堆内存被退两回 —— <b>重复释放</b>，堆损坏，程序当场崩。p1 的析构都没来得及走到。',
+      trace: [
+        { t: 'free', m: '↺', text: 'p2 析构：再次 delete A（0x1001）' },
+        { t: 'crash', m: '✖', text: 'double free：同一格堆内存被第二次释放' },
+        { t: 'crash', m: '✖', text: '堆损坏，进程异常终止（非 0 退出）' }
+      ]
+    }
+  ];
+
+  function buildLogs(steps) {
+    let acc = [];
+    return steps.map(function (s) {
+      acc = acc.concat((s.trace || []).map(function (x) { return { t: x.t, m: x.m, text: x.text }; }));
+      return acc;
+    });
+  }
+  const LAB_LOGS = { deep: buildLogs(DEEP_STEPS), shallow: buildLogs(SHALLOW_STEPS) };
+
+  const labEl = {
+    shell: document.getElementById('labShell'), stage: document.getElementById('stage'),
+    objectRow: document.getElementById('objectRow'), heapRow: document.getElementById('heapRow'),
+    wires: document.getElementById('wires'), relay: document.getElementById('relay'),
+    ring1: document.getElementById('ringTag1'), ring2: document.getElementById('ringTag2'),
+    belt: document.getElementById('beltLabel'), note: document.getElementById('stageNote'),
+    noteNum: document.getElementById('noteNum'), noteText: document.getElementById('noteText'),
+    shallowCode: document.getElementById('shallowCode'), deepCode: document.getElementById('deepCode'),
+    labCode: document.getElementById('labCode'), sideState: document.getElementById('sideState'),
+    consoleBody: document.getElementById('consoleBody'), consoleId: document.getElementById('consoleId'),
+    btnReset: document.getElementById('btnReset'), btnPrev: document.getElementById('btnPrev'),
+    btnNext: document.getElementById('btnNext'), btnPlay: document.getElementById('btnPlay'),
+    playIcon: document.getElementById('playIcon'), playLabel: document.getElementById('playLabel'),
+    dots: document.getElementById('dots'), modeBtns: $$('.mode-btn')
+  };
+
+  const labState = { mode: 'deep', step: 0, playing: false, timer: null, relayAnim: null, relayToken: 0 };
+
+  function getSteps() { return labState.mode === 'shallow' ? SHALLOW_STEPS : DEEP_STEPS; }
+  function currentStep() { return getSteps()[labState.step]; }
+
+  /* ---------- 舞台：对象卡片 ---------- */
+  function renderObjects(step) {
+    const html = ['p1', 'p2', 'p3'].map(function (name) {
+      const ptr = step.ptrs[name];
+      const gone = step.gone.indexOf(name) !== -1;
+      const meta = ptr ? LOCKER_META[ptr] : null;
+      const tone = meta ? meta.tone : 'gray';
+      const status = ptr ? step.lockers[ptr] : null;
+      const dangling = !gone && !!ptr && (status === 'freed' || status === 'freed-fresh' || status === 'crash');
+      let cls = 'obj tone-' + tone;
+      if (gone) cls += ' is-gone';
+      if (dangling) cls += ' is-dangling';
+      if (!gone && step.thisObj === name) cls += ' is-this';
+      if (!gone && step.paramObj === name) cls += ' is-param';
+      if (!gone && step.relay && name === 'p2') cls += ' is-relay';
+
+      let role = 'Person 对象';
+      if (gone) role = '已析构';
+      else if (step.thisObj === name) role = 'this · 调用者';
+      else if (step.paramObj === name) role = '参数 p';
+
+      let foot;
+      if (gone) foot = '已离开作用域';
+      else if (!ptr) foot = '指针已置 NULL';
+      else if (dangling) foot = '⚠ 还指着已退的柜';
+      else foot = '*m_Age = ' + (meta ? meta.val : '?');
+
+      const addrText = ptr ? (meta ? meta.addr : '?') : 'NULL';
+      const stateWord = gone ? '已析构' : (dangling ? '悬空指针' : '存活');
+      const aria = name + '，' + stateWord + '，手牌 ' + addrText + (status ? '，指向的柜：' + status : '');
+
+      return '<div class="' + cls + '" data-obj="' + name + '" data-ptr="' + (ptr || '') + '" role="group" aria-label="' + esc(aria) + '">' +
+        '<div class="obj-head"><span class="obj-name">' + name + '</span><span class="obj-role">' + esc(role) + '</span></div>' +
+        '<div class="obj-ticket"><span class="tk-label">m_Age</span><span class="tk-addr">' + esc(addrText) + '</span></div>' +
+        '<div class="obj-foot">' + esc(foot) + '</div>' +
+      '</div>';
+    }).join('');
+    labEl.objectRow.innerHTML = html;
+  }
+
+  /* ---------- 舞台：寄存柜 ---------- */
+  function renderLockers(step) {
+    const owners = { A: [], B: [], C: [], D: [], E: [] };
+    ['p1', 'p2', 'p3'].forEach(function (name) {
+      if (step.gone.indexOf(name) === -1 && step.ptrs[name]) owners[step.ptrs[name]].push(name);
+    });
+    const keys = LOCKER_ORDER.filter(function (k) { return Object.prototype.hasOwnProperty.call(step.lockers, k); });
+    const html = keys.map(function (key) {
+      const meta = LOCKER_META[key];
+      const status = step.lockers[key];
+      const own = owners[key] || [];
+      let cls = 'locker tone-' + meta.tone;
+      if (status === 'alive') cls += ' is-alive';
+      else if (status === 'new') cls += ' is-new';
+      else if (status === 'leak') cls += ' is-leak';
+      else if (status === 'crash') cls += ' is-crash';
+      else if (status === 'freed') cls += ' is-freed';
+      else if (status === 'freed-fresh') cls += ' is-freed is-fresh';
+      if (own.length > 1) cls += ' is-shared';
+
+      let flag = '';
+      let state = '';
+      let ownerText = '';
+      if (status === 'alive') {
+        state = '被占用';
+        ownerText = own.length ? (own.length > 1 ? own.join(' / ') + ' 共用' : own[0] + ' 的钥匙') : '无人持有';
+        if (own.length > 1) flag = own.length + ' 人共用！';
+      } else if (status === 'new') {
+        state = '刚入住'; flag = '新开柜';
+        ownerText = own.length ? own.join(' / ') + ' 的钥匙' : '无人持有';
+      } else if (status === 'freed') {
+        state = '已释放';
+        ownerText = own.length ? own.join(' / ') + ' 悬空' : '无人持有';
+      } else if (status === 'freed-fresh') {
+        state = '已释放'; flag = '刚退柜';
+        ownerText = own.length ? own.join(' / ') + ' 悬空' : '无人持有';
+      } else if (status === 'leak') {
+        state = '泄漏中'; flag = '无人认领 · 泄漏';
+        ownerText = '没人指向它';
+      } else if (status === 'crash') {
+        state = '堆已损坏'; flag = '重复释放！';
+        ownerText = own.length ? own.join(' / ') + ' 悬空' : '无人持有';
+      }
+      const aria = '柜 ' + key + '，地址 ' + meta.addr + '，值 ' + meta.val + '，' + state + (flag ? '，' + flag : '') + '，' + ownerText;
+      return '<div class="' + cls + '" data-locker="' + key + '" role="group" aria-label="' + esc(aria) + '">' +
+        (flag ? '<span class="locker-flag">' + esc(flag) + '</span>' : '') +
+        '<div class="locker-top"><span class="l-name">柜 ' + key + '</span><span class="l-addr">' + meta.addr + '</span></div>' +
+        '<div class="locker-val">' + meta.val + '</div>' +
+        '<div class="locker-meta"><span class="locker-state">' + esc(state) + '</span><span class="locker-own" title="' + esc(ownerText) + '">' + esc(ownerText) + '</span></div>' +
+      '</div>';
+    }).join('');
+    labEl.heapRow.innerHTML = html;
+  }
+
+  /* ---------- 运行输出 ---------- */
+  function renderConsole() {
+    const body = labEl.consoleBody;
+    if (!body) return;
+    const logs = LAB_LOGS[labState.mode][labState.step] || [];
+    if (!logs.length) {
+      body.innerHTML = '<div class="console-line is-empty"><span class="c-mark">…</span><span class="c-text">还没有输出，点「下一步」开始运行。</span></div>';
+      return;
+    }
+    body.innerHTML = logs.map(function (l) {
+      let cls = 'is-sys';
+      if (l.t === 'out') cls = 'is-out';
+      else if (l.t === 'free') cls = 'is-free';
+      else if (l.t === 'crash') cls = 'is-crash';
+      else if (l.t === 'ok') cls = 'is-ok';
+      return '<div class="console-line ' + cls + '"><span class="c-mark" aria-hidden="true">' + esc(l.m || ' ') + '</span><span class="c-text">' + esc(l.text) + '</span></div>';
+    }).join('');
+    body.scrollTop = body.scrollHeight;
+  }
+
+  /* ---------- 传送带上的小标签 ---------- */
+  function ringLabelText(which, step) {
+    const st = which === 1 ? step.ring1 : step.ring2;
+    if (which === 1) {
+      if (st === 'on') return '第 1 环 · 进行中';
+      if (st === 'done') return '第 1 环 · 已完成';
+      return '第 1 环 · 先动';
+    }
+    if (st === 'on') return (labState.mode === 'deep' && labState.step === 5) ? '第 2 环 · 准备接棒' : '第 2 环 · 进行中';
+    if (st === 'done') return '第 2 环 · 已完成';
+    return '第 2 环 · 等结果';
+  }
+
+  /* ---------- 代码行高亮 ---------- */
+  function highlightLines(pre, lineNums) {
+    const set = {};
+    (lineNums || []).forEach(function (n) { set[n] = true; });
+    let lastHl = null;
+    $$('.code-line', pre).forEach(function (el) {
+      const on = !!set[Number(el.dataset.ln)];
+      el.classList.toggle('is-hl', on);
+      if (on) lastHl = el;
+    });
+    const scroller = pre.closest ? pre.closest('.lab-code-scroller') : null;
+    if (scroller && lastHl && scroller.clientHeight > 0) {
+      scroller.scrollTop = Math.max(0, lastHl.offsetTop - scroller.clientHeight * 0.42);
+    }
+  }
+
+  /* ---------- 指针连线（用真实布局坐标画 SVG） ---------- */
+  function drawWires() {
+    const svg = labEl.wires;
+    const stage = labEl.stage;
+    if (!svg || !stage || !labEl.objectRow || !labEl.heapRow) return;
+    svg.innerHTML = '';
+    const sRect = stage.getBoundingClientRect();
+    if (!sRect.width || sRect.width < 600) return;
+    const counts = {};
+    $$('.obj', labEl.objectRow).forEach(function (o) {
+      if (!o.classList.contains('is-gone') && o.dataset.ptr) counts[o.dataset.ptr] = (counts[o.dataset.ptr] || 0) + 1;
+    });
+    const ns = 'http://www.w3.org/2000/svg';
+    $$('.obj', labEl.objectRow).forEach(function (obj) {
+      if (obj.classList.contains('is-gone')) return;
+      const ptr = obj.dataset.ptr;
+      if (!ptr) return;
+      const locker = labEl.heapRow.querySelector('[data-locker="' + ptr + '"]');
+      if (!locker) return;
+      const oRect = obj.getBoundingClientRect();
+      const lRect = locker.getBoundingClientRect();
+      if (!oRect.width || !lRect.width) return;
+      const x1 = oRect.left + oRect.width / 2 - sRect.left;
+      const y1 = oRect.bottom - sRect.top;
+      const x2 = lRect.left + lRect.width / 2 - sRect.left;
+      const y2 = lRect.top - sRect.top - 2;
+      const bend = Math.max(22, (y2 - y1) * 0.55);
+      const d = 'M ' + x1.toFixed(1) + ' ' + y1.toFixed(1) +
+        ' C ' + x1.toFixed(1) + ' ' + (y1 + bend).toFixed(1) + ', ' + x2.toFixed(1) + ' ' + (y2 - bend).toFixed(1) + ', ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', d);
+      let cls = 'wire tone-' + LOCKER_META[ptr].tone;
+      if (obj.classList.contains('is-dangling')) cls += ' is-dangling';
+      if (counts[ptr] > 1) cls += ' is-shared';
+      path.setAttribute('class', cls);
+      svg.appendChild(path);
+    });
+  }
+
+  /* ---------- 接力动画：return *this → 下一环 ---------- */
+  function clearRelay() {
+    // 令牌自增：作废尚未触发的接力调度（快速切步/重置时，旧回调不能再冒出来）
+    labState.relayToken += 1;
+    if (labState.relayAnim && typeof labState.relayAnim.cancel === 'function') {
+      try { labState.relayAnim.cancel(); } catch (e) { /* ignore */ }
+    }
+    labState.relayAnim = null;
+    if (labEl.relay) {
+      labEl.relay.style.display = 'none';
+      labEl.relay.textContent = '';
+    }
+  }
+
+  function flyRelay() {
+    const rel = labEl.relay, stage = labEl.stage, a = labEl.ring1, b = labEl.ring2;
+    if (!rel || !stage || !a || !b) return;
+    if (typeof rel.animate !== 'function' || reduceMotion()) return;
+    const sRect = stage.getBoundingClientRect();
+    const aRect = a.getBoundingClientRect();
+    const bRect = b.getBoundingClientRect();
+    if (!sRect.width || !aRect.width || !bRect.width) return;
+    const from = { x: aRect.left + aRect.width / 2 - sRect.left, y: aRect.top + aRect.height / 2 - sRect.top };
+    const to = { x: bRect.left + bRect.width / 2 - sRect.left, y: bRect.top + bRect.height / 2 - sRect.top };
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const base = function (x, y) { return 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)'; };
+    rel.textContent = 'return *this → p2';
+    rel.style.display = 'inline-flex';
+    rel.style.transform = base(from.x, from.y);
+    try {
+      labState.relayAnim = rel.animate([
+        { opacity: 0, transform: base(from.x, from.y) + ' scale(.72) rotate(-5deg)' },
+        { opacity: 1, offset: 0.16 },
+        { opacity: 1, offset: 0.66, transform: base(from.x + dx * 0.12, from.y + dy * 0.12 - 10) + ' scale(1.06) rotate(2deg)' },
+        { opacity: 0, transform: base(to.x, to.y) + ' scale(.94)' }
+      ], { duration: 1100, easing: 'cubic-bezier(.3,.7,.25,1)', fill: 'both' });
+      labState.relayAnim.onfinish = function () {
+        if (labEl.relay) labEl.relay.style.display = 'none';
+        labState.relayAnim = null;
+      };
+    } catch (e) {
+      rel.style.display = 'none';
+      labState.relayAnim = null;
+    }
+  }
+
+  function scheduleRelay() {
+    labState.relayToken += 1;
+    const token = labState.relayToken;
+    const run = function () {
+      // 只有仍停留在接力步、且期间没有被重新渲染时，才真正播放
+      if (token !== labState.relayToken) return;
+      const steps = getSteps();
+      if (!steps[labState.step] || !steps[labState.step].relay) return;
+      flyRelay();
+    };
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(run);
+      });
+    } else {
+      setTimeout(run, 30);
+    }
+  }
+
+  /* ---------- 进度点、播放按钮 ---------- */
+  function buildDots() {
+    if (!labEl.dots) return;
+    labEl.dots.innerHTML = '';
+    getSteps().forEach(function (_, i) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pdot';
+      b.textContent = String(i + 1);
+      b.setAttribute('aria-label', '跳到第 ' + (i + 1) + ' 步');
+      b.addEventListener('click', function () { pauseLab(); goToStep(i); });
+      labEl.dots.appendChild(b);
+    });
+  }
+
+  function updateTransport() {
+    const total = getSteps().length;
+    const last = labState.step >= total - 1;
+    if (labEl.btnPrev) labEl.btnPrev.disabled = labState.step === 0;
+    if (labEl.btnNext) labEl.btnNext.disabled = last;
+    if (!labEl.btnPlay) return;
+    labEl.btnPlay.classList.toggle('is-playing', labState.playing);
+    labEl.btnPlay.setAttribute('aria-pressed', labState.playing ? 'true' : 'false');
+    if (labState.playing) {
+      labEl.playIcon.textContent = '❚❚';
+      labEl.playLabel.textContent = '暂停';
+    } else if (last) {
+      labEl.playIcon.textContent = '↻';
+      labEl.playLabel.textContent = '重播';
+    } else {
+      labEl.playIcon.textContent = '▶';
+      labEl.playLabel.textContent = '自动播放';
+    }
+  }
+
+  function renderLab() {
+    clearRelay();
+    const steps = getSteps();
+    const i = Math.max(0, Math.min(steps.length - 1, labState.step));
+    labState.step = i;
+    const step = steps[i];
+    const shallow = labState.mode === 'shallow';
+
+    if (labEl.shell) labEl.shell.dataset.mode = labState.mode;
+    labEl.modeBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === labState.mode ? 'true' : 'false'); });
+    if (labEl.sideState) labEl.sideState.textContent = shallow ? '浅拷贝 · 编译器默认' : '深拷贝 · 自己写';
+    if (labEl.consoleId) labEl.consoleId.textContent = (shallow ? 'shallow_copy.exe' : 'deep_copy.exe') + ' · 模拟';
+
+    labEl.ring1.className = 'ring-tag ring-tag-1' + (step.ring1 === 'on' ? ' is-on' : step.ring1 === 'done' ? ' is-done' : '');
+    labEl.ring2.className = 'ring-tag ring-tag-2' + (step.ring2 === 'on' ? ' is-on' : step.ring2 === 'done' ? ' is-done' : '');
+    const r1span = labEl.ring1.querySelector('span');
+    const r2span = labEl.ring2.querySelector('span');
+    if (r1span) r1span.textContent = ringLabelText(1, step);
+    if (r2span) r2span.textContent = ringLabelText(2, step);
+    if (labEl.belt) labEl.belt.textContent = step.belt || '';
+    if (labEl.noteNum) labEl.noteNum.textContent = 'STEP ' + pad2(i + 1);
+    if (labEl.noteText) labEl.noteText.innerHTML = step.note;
+    if (labEl.note) labEl.note.dataset.tone = (shallow && i >= 4) ? 'danger' : ((!shallow && i === 11) ? 'ok' : 'info');
+
+    renderObjects(step);
+    renderLockers(step);
+    renderConsole();
+
+    const active = shallow ? labEl.shallowCode : labEl.deepCode;
+    const inactive = shallow ? labEl.deepCode : labEl.shallowCode;
+    if (inactive) inactive.hidden = true;
+    if (active) {
+      active.hidden = false;
+      highlightBlock(active);
+      highlightLines(active, step.hl || []);
+    }
+
+    if (labEl.dots) {
+      $$('.pdot', labEl.dots).forEach(function (b, di) {
+        b.classList.toggle('is-current', di === i);
+        b.classList.toggle('is-done', di < i);
+        b.classList.toggle('is-crash', shallow && di === 5 && i >= 5);
+        if (di === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      });
+    }
+    updateTransport();
+    drawWires();
+  }
+
+  function pauseLab() {
+    labState.playing = false;
+    if (labState.timer) { clearTimeout(labState.timer); labState.timer = null; }
+    updateTransport();
+  }
+
+  function goToStep(i) {
+    const steps = getSteps();
+    const target = Math.max(0, Math.min(steps.length - 1, i));
+    labState.step = target;
+    renderLab();
+    if (steps[target].relay) scheduleRelay();
+  }
+
+  function tickLab() {
+    if (labState.timer) clearTimeout(labState.timer);
+    labState.timer = setTimeout(function () {
+      labState.timer = null;
+      if (!labState.playing) return;
+      const steps = getSteps();
+      if (labState.step >= steps.length - 1) { pauseLab(); return; }
+      labState.step += 1;
+      renderLab();
+      if (steps[labState.step].relay) scheduleRelay();
+      if (labState.step >= steps.length - 1) {
+        labState.playing = false;
+        updateTransport();
+        return;
+      }
+      tickLab();
+    }, AUTO_MS);
+  }
+
+  function togglePlay() {
+    if (labState.playing) { pauseLab(); return; }
+    const steps = getSteps();
+    if (labState.step >= steps.length - 1) {
+      labState.step = 0;
+      renderLab();
+    }
+    labState.playing = true;
+    updateTransport();
+    tickLab();
+  }
+
+  function initLab() {
+    if (!labEl.stage || !labEl.objectRow || !labEl.heapRow) return;
+    buildDots();
+    labEl.modeBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        const m = b.dataset.mode === 'shallow' ? 'shallow' : 'deep';
+        if (m === labState.mode) return;
+        pauseLab();
+        labState.mode = m;
+        labState.step = 0;
+        buildDots();
+        renderLab();
+      });
+    });
+    if (labEl.btnReset) labEl.btnReset.addEventListener('click', function () { pauseLab(); goToStep(0); });
+    if (labEl.btnPrev) labEl.btnPrev.addEventListener('click', function () { pauseLab(); goToStep(labState.step - 1); });
+    if (labEl.btnNext) labEl.btnNext.addEventListener('click', function () { pauseLab(); goToStep(labState.step + 1); });
+    if (labEl.btnPlay) labEl.btnPlay.addEventListener('click', togglePlay);
+    labEl.stage.addEventListener('keydown', function (ev) {
+      const k = ev.key;
+      if (k === 'ArrowRight') { ev.preventDefault(); pauseLab(); goToStep(labState.step + 1); }
+      else if (k === 'ArrowLeft') { ev.preventDefault(); pauseLab(); goToStep(labState.step - 1); }
+      else if (k === 'Home') { ev.preventDefault(); pauseLab(); goToStep(0); }
+      else if (k === 'End') { ev.preventDefault(); pauseLab(); goToStep(getSteps().length - 1); }
+    });
+    window.addEventListener('resize', drawWires);
+    if (typeof window.ResizeObserver === 'function') {
+      try { new window.ResizeObserver(function () { drawWires(); }).observe(labEl.stage); } catch (e) { /* ignore */ }
+    }
+    renderLab();
+  }
+
+  /* ============================================================
+     小测试：自赋值时，有/没有 if 检查
+     ============================================================ */
+  function initMirror() {
+    const host = document.getElementById('mirrorResult');
+    if (!host) return;
+    const data = {
+      safe: '<span class="mr-verdict ok">✓ 值保住了</span> <code>this == &amp;p</code>，跳过整个 if 块。p2 的 0x1002 柜子没被退，<code>*m_Age</code> 仍是 <code>20</code>，最后原样返回自己。',
+      unsafe: '<span class="mr-verdict bad">✕ 自己把自己退柜</span> 先 <code>delete</code> 掉 p2 唯一的 0x1002，并把 <code>m_Age</code> 置 NULL；紧接着要算 <code>new int(*p.m_Age)</code>，可 <code>p</code> 就是 p2 自己 —— 读到的是空指针，程序很可能当场崩溃（未定义行为）。'
+    };
+    $$('.mirror-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        $$('.mirror-btn').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        host.innerHTML = data[b.dataset.mirror] || '';
+      });
+    });
+  }
+
+  /* ============================================================
+     返回类型三选一：真实编译/运行结果
+     ============================================================ */
+  const RET_DATA = {
+    ref: {
+      code: 'Person& operator=(const Person &p)\n{\n    if (this != &p) { /* 先退旧柜，再开新柜 */ }\n    return *this;            // 返回自己的引用\n}',
+      tone: 'is-ok', status: '编译通过 · 运行正常', exit: 'exit 0',
+      why: '返回类型是 <code>Person&amp;</code> 引用，<code>return *this;</code> 交出去的是左边对象<b>本人</b>，不会多出副本。第 1 环返回的 p2 直接成为第 2 环的右操作数，链条才接得下去。',
+      ev: ['实测输出：p1 / p2 / p3 的年龄都是 18', '析构按 p3 → p2 → p1 逆序退柜 E → D → A，各退一次', '退出码 0，无崩溃'],
+      err: ''
+    },
+    void: {
+      code: 'void operator=(const Person &p)\n{\n    if (this != &p) { /* 先退旧柜，再开新柜 */ }\n    // 没有 return *this;  void 也交不出对象\n}\n\n// 使用：\np3 = p2 = p1;',
+      tone: 'is-no', status: '编译失败', exit: 'exit 1',
+      why: '<code>p2 = p1</code> 执行完没有交出任何 Person，只交出一个“空”（void）。于是编译器要把 void 赋给 p3 时，找不到可用的 <code>operator=</code>，代码根本编不过。',
+      ev: ['编译器停在 p3 = p2 = p1; 这一行报警'],
+      err: "error: no match for 'operator=' (operand types are 'Person' and 'void')"
+    },
+    value: {
+      code: 'Person operator=(const Person &p)   // 返回类型按值，不是引用\n{\n    if (this != &p) { /* 先退旧柜，再开新柜 */ }\n    return *this;            // 交出的是复制出来的临时副本\n}',
+      tone: 'is-no', status: '能编译 · 运行崩溃', exit: '非 0 退出',
+      why: '按值返回会调用默认拷贝构造函数，造出一个临时 Person 副本。副本和 p2 共用同一格手牌，语句结束、副本析构时，把 p2 的堆内存提前退掉 —— p2 随即悬空。它<b>不是本人</b>，这就是返回类型必须是引用的原因。',
+      ev: ['实测编译通过，但程序打印出了脏数据', '随后堆内存损坏，进程异常终止（非 0 退出）'],
+      err: ''
+    }
+  };
+
+  function renderRet(key) {
+    const panel = document.getElementById('retPanel');
+    const d = RET_DATA[key];
+    if (!panel || !d) return;
+    $$('.ret-tab').forEach(function (t) { t.setAttribute('aria-pressed', t.dataset.ret === key ? 'true' : 'false'); });
+    const pre = document.createElement('pre');
+    pre.className = 'raw-code ret-code';
+    pre.setAttribute('data-linenums', 'off');
+    pre.textContent = d.code;
+    highlightBlock(pre);
+    const result = document.createElement('div');
+    result.className = 'ret-result ' + d.tone;
+    result.innerHTML = '<div class="ret-status"><i class="ret-dot" aria-hidden="true"></i><b>' + esc(d.status) + '</b><span class="ret-exit">' + esc(d.exit) + '</span></div>' +
+      '<p class="ret-why">' + d.why + '</p>' +
+      '<ul class="ret-evidence">' + d.ev.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
+      (d.err ? '<pre class="ret-err">' + esc(d.err) + '</pre>' : '');
+    panel.innerHTML = '';
+    panel.appendChild(pre);
+    panel.appendChild(result);
+  }
+
+  function initRet() {
+    $$('.ret-tab').forEach(function (t) {
+      t.addEventListener('click', function () { renderRet(t.dataset.ret); });
+    });
+    renderRet('ref');
+  }
+
+  /* ============================================================
+     03 · 五道选择题：数据、渲染、作答
+     正确答案分布：B / C / A / D / B
+     ============================================================ */
+  const QUIZ = [
+    {
+      topic: '默认 operator=',
+      title: '没写 <code>operator=</code> 时，编译器默认生成的版本，会对 <code>int *m_Age</code> 做什么？',
+      options: [
+        {
+          text: '给新对象 new 一块同样大小的堆内存，再把 18 抄过去',
+          ok: false,
+          why: '编译器默认的 <code>operator=</code> 只会逐成员赋值；给 <code>m_Age</code> 开新柜是深拷贝，得自己写。'
+        },
+        {
+          text: '把指针里存的地址抄过去，两个对象的 <code>m_Age</code> 指向同一格堆内存',
+          ok: true,
+          why: '对。默认 <code>operator=</code> 相当于执行 <code>m_Age = p.m_Age</code>：只把地址抄过去，两个指针开的是同一格柜 —— 这就是浅拷贝。'
+        },
+        {
+          text: '调用拷贝构造函数，先造一个临时 Person 再赋给左边',
+          ok: false,
+          why: '默认 <code>operator=</code> 不调用拷贝构造函数；<code>Person p2 = p1;</code> 这种<b>初始化</b>才调拷贝构造（默认同样是浅拷贝）。'
+        },
+        {
+          text: '把右操作数的指针置为 <code>NULL</code>，再把 18 抄进左边的旧内存',
+          ok: false,
+          why: '默认赋值不会动右操作数，也不会把 18 写进旧内存；它只是把指针本身抄了一份。'
+        }
+      ],
+      takeaway: '默认 <code>operator=</code> 等于逐成员赋值：指针成员只抄地址，不抄堆里的内容。所以 A 柜被三个人共用，B、C 两柜泄漏。'
+    },
+    {
+      topic: '浅拷贝的账',
+      title: '浅拷贝之后，三行打印明明都是 18，为什么程序偏偏在快结束时崩溃？',
+      options: [
+        {
+          text: '赋值语句一执行完，旧内存就被释放了，所以马上崩溃 —— 能打印只是巧合',
+          ok: false,
+          why: '默认赋值根本不会 <code>delete</code> 任何旧内存；B、C 两格因此泄漏，但不会当场崩。崩溃发生在后面的析构里。'
+        },
+        {
+          text: 'p1、p2、p3 都是同一个对象，析构函数被调用三次，所以崩',
+          ok: false,
+          why: '确实是三个对象、三次析构；错在它们拿着同一个地址：p3 释放之后，p2 又 <code>delete</code> 了同一格。问题不在“次数多”，而在“同一格退两回”。'
+        },
+        {
+          text: '三个对象指向同一格；析构时 p2 又 delete 了一次 p3 已经释放的内存 —— 同一格退两回，堆损坏崩溃',
+          ok: true,
+          why: '对。三个指针同一地址：p3 先释放，p2 再 <code>delete</code> 一次 → 重复释放（double free），堆损坏，程序崩溃。'
+        },
+        {
+          text: 'p1 的析构会第二次释放，因为 p1 最先构造，析构又最晚',
+          ok: false,
+          why: '析构逆序是 p3 → p2 → p1；第二次 <code>delete</code> 发生在 p2 那一步，p1 的析构甚至还没轮到。'
+        }
+      ],
+      takeaway: '浅拷贝的账，赋值时看不出来，析构时一起算：每个对象各 delete 一次，同一格被退两次就崩。'
+    },
+    {
+      topic: '手写深拷贝',
+      title: '假设外层已经写好 <code>if (this != &amp;p)</code>，下面四种写法，哪一种既不会泄漏旧内存，也不会变成浅拷贝？',
+      options: [
+        {
+          text: '先 <code>delete m_Age;</code> 并置 <code>NULL</code>，再 <code>m_Age = new int(*p.m_Age);</code>，最后 <code>return *this;</code>',
+          ok: true,
+          why: '对。先 <code>delete</code> 自己旧柜并置 <code>NULL</code>，再 <code>new int(*p.m_Age)</code> 开新柜抄值 —— 旧账清掉，新格独立。'
+        },
+        {
+          text: '先 <code>m_Age = new int(*p.m_Age);</code>，再 <code>delete m_Age;</code>',
+          ok: false,
+          why: '先用新地址覆盖了 <code>m_Age</code>，旧柜从此找不回来 → 泄漏；接着 <code>delete</code> 删掉的又是刚开的新柜，<code>m_Age</code> 反而悬空。'
+        },
+        {
+          text: '保留旧 <code>m_Age</code> 不动，直接 <code>m_Age = new int(*p.m_Age);</code>，不再 delete',
+          ok: false,
+          why: '确实新开了柜、抄了值，但自己的旧柜没退，旧内存留在堆里 → 泄漏。析构时只会释放后来新开的那一格。'
+        },
+        {
+          text: '直接 <code>m_Age = p.m_Age;</code>，再 <code>delete m_Age;</code> 防止重复',
+          ok: false,
+          why: '地址一抄，自己旧柜的地址就丢了（泄漏）；再 <code>delete</code> 删的是 p 的柜，等于把别人的柜退了，两个对象都悬空。'
+        }
+      ],
+      takeaway: '先退旧柜（并置 <code>NULL</code>），再开新柜抄值；顺序不能反。'
+    },
+    {
+      topic: '返回类型',
+      title: '为什么函数头写 <code>Person&amp; operator=(...)</code>，结尾要 <code>return *this;</code>？',
+      options: [
+        {
+          text: '只有返回引用，代码才能编译；返回 <code>void</code> 或按值返回都会编译失败',
+          ok: false,
+          why: '<code>void</code> 版本确实编译失败；但按值返回 <code>Person</code> 能编译通过，只是临时副本析构时会提前退掉 p2 的堆内存，运行时出问题。'
+        },
+        {
+          text: '返回引用是为了让函数跑得更快，返回 <code>void</code> 其实也能链式赋值',
+          ok: false,
+          why: '返回 <code>void</code> 时，<code>p3 = p2 = p1;</code> 直接编译失败；返回引用的核心是正确接力，不是快慢。'
+        },
+        {
+          text: '返回 <code>*this</code> 等于把成员 18 返回给下一环，下一环再拿 18 赋值',
+          ok: false,
+          why: '<code>*this</code> 是对象本身，不是 <code>m_Age</code> 的值；下一环接到的仍然是 Person 对象，而不是整数 18。'
+        },
+        {
+          text: '返回的是左边对象本人的引用，第 1 环交出的 p2 正好成为第 2 环的右操作数；不会多出临时副本',
+          ok: true,
+          why: '对。<code>Person&amp;</code> 返回本人，<code>*this</code> 就是左边的 p2；它直接成为 <code>p3 = p2</code> 的右操作数，不造临时副本。'
+        }
+      ],
+      takeaway: '返回类型 <code>Person&amp;</code> + <code>return *this;</code> = 把“本人”交出去接力；<code>void</code> 编不过，按值返回会多出副本。'
+    },
+    {
+      topic: '自赋值与细节',
+      title: '关于这次写的深拷贝赋值，下面哪一句是对的？',
+      options: [
+        {
+          text: '<code>p2 = p2</code> 时也应该先 <code>delete</code> 旧内存，反正后面会再 <code>new</code> 回来，没必要检查',
+          ok: false,
+          why: '自赋值时 <code>p</code> 就是自己：先 <code>delete</code> 会删掉唯一的数据，接着 <code>new int(*p.m_Age)</code> 解引用空指针，未定义行为，很可能当场崩。'
+        },
+        {
+          text: '先写 <code>if (this != &amp;p)</code>：自赋值时整个块跳过，原值不变；<code>this</code> 是左边对象的地址，<code>&amp;p</code> 是右边对象的地址',
+          ok: true,
+          why: '对。<code>this</code> 是左边对象的地址，<code>&amp;p</code> 是右边对象的地址；相等就跳过，值原样保留。'
+        },
+        {
+          text: '只要写了 <code>operator=</code>，<code>Person p2 = p1;</code> 也会自动走深拷贝，不用再写拷贝构造',
+          ok: false,
+          why: '初始化调用拷贝构造，赋值才调用 <code>operator=</code>；只重载赋值不会让默认拷贝构造变深，<code>Person p2 = p1;</code> 仍然是浅拷贝。'
+        },
+        {
+          text: '深拷贝完成后，三个对象的 <code>m_Age</code> 应当都指向同一格，只要把 18 改对就行',
+          ok: false,
+          why: '深拷贝的目的就是每个人各有一格：A、D、E 三格各归一人、各退一次；共用一格正是浅拷贝的病根。'
+        }
+      ],
+      takeaway: '自赋值先照镜子：<code>this != &amp;p</code>；拷贝构造和赋值运算符是两个要分别照看的函数。'
+    }
+  ];
+
+  const QUIZ_LETTERS = 'ABCD';
+  const quizState = { answers: QUIZ.map(function () { return null; }) };
+
+  function paintQuizCard(qi) {
+    const q = QUIZ[qi];
+    const ans = quizState.answers[qi];
+    const correctIdx = q.options.findIndex(function (o) { return o.ok; });
+    const correctLetter = QUIZ_LETTERS.charAt(correctIdx);
+
+    let badge = '<span class="q-badge">未作答</span>';
+    if (ans) {
+      badge = ans.ok
+        ? '<span class="q-badge is-ok">答对了 ✓</span>'
+        : '<span class="q-badge is-no">答错了 · 正确是 ' + correctLetter + '</span>';
+    }
+
+    const opts = q.options.map(function (o, oi) {
+      const L = QUIZ_LETTERS.charAt(oi);
+      let cls = 'q-opt';
+      let mark = '';
+      if (ans) {
+        if (o.ok) { cls += ' is-correct'; mark = '✓'; }
+        else if (ans.selected === L) { cls += ' is-wrong'; mark = '✕'; }
+        else { cls += ' is-dim'; }
+      }
+      return '<button type="button" class="' + cls + '" data-opt="' + L + '"' + (ans ? ' disabled' : '') +
+        ' aria-pressed="' + (ans && ans.selected === L ? 'true' : 'false') + '">' +
+        '<span class="opt-key">' + L + '</span>' +
+        '<span class="opt-text">' + o.text + '</span>' +
+        (mark ? '<span class="opt-mark" aria-hidden="true">' + mark + '</span>' : '') +
+      '</button>';
+    }).join('');
+
+    let fb = '';
+    if (ans) {
+      const picked = q.options[QUIZ_LETTERS.indexOf(ans.selected)];
+      const verdict = ans.ok
+        ? '<span class="vico" aria-hidden="true">✓</span><span>答对了！</span>'
+        : '<span class="vico" aria-hidden="true">✕</span><span>再想想——你选的是 ' + ans.selected + '，正确答案是 ' + correctLetter + '。</span>';
+      const all = q.options.map(function (o, oi) {
+        return '<div class="qfed-row ' + (o.ok ? 'is-ok' : 'is-no') + '">' +
+          '<span class="rk">' + QUIZ_LETTERS.charAt(oi) + '</span>' +
+          '<div><b>' + (o.ok ? '对' : '错') + '：</b>' + o.why + '</div>' +
+        '</div>';
+      }).join('');
+      fb = '<div class="q-feedback ' + (ans.ok ? 'is-ok' : 'is-no') + '" role="status">' +
+        '<div class="qfed-verdict">' + verdict + '</div>' +
+        '<p class="qfed-why"><strong>' + (ans.ok ? '为什么对：' : '你选的 ' + ans.selected + ' 错在哪：') + '</strong>' + picked.why + '</p>' +
+        '<div class="qfed-all">' + all + '</div>' +
+        '<div class="qfed-take"><b>带走</b><div>' + q.takeaway + '</div></div>' +
+      '</div>';
+    }
+
+    return '<article class="q-card" data-qid="' + qi + '">' +
+      '<div class="q-head">' +
+        '<span class="q-no">Q' + (qi + 1) + '</span>' +
+        '<span class="q-topic">' + q.topic + '</span>' +
+        badge +
+      '</div>' +
+      '<h3 class="q-title">' + q.title + '</h3>' +
+      '<div class="q-options">' + opts + '</div>' +
+      fb +
+    '</article>';
+  }
+
+  function updateQuizMeta() {
+    const total = QUIZ.length;
+    const answered = quizState.answers.filter(Boolean).length;
+    const correct = quizState.answers.filter(function (a) { return a && a.ok; }).length;
+    const countEl = document.getElementById('quizCount');
+    const scoreEl = document.getElementById('quizScore');
+    const progEl = document.getElementById('quizProgress');
+    const sumEl = document.getElementById('quizSummary');
+
+    if (countEl) countEl.textContent = answered + ' / ' + total + ' 已答';
+    if (scoreEl) scoreEl.textContent = correct + ' 分';
+    if (progEl) progEl.style.width = (answered / total * 100) + '%';
+    if (!sumEl) return;
+
+    if (answered < total) {
+      sumEl.hidden = true;
+      sumEl.classList.remove('is-perfect');
+      sumEl.innerHTML = '';
+      return;
+    }
+    sumEl.hidden = false;
+    sumEl.classList.toggle('is-perfect', correct === total);
+    let msg = '';
+    if (correct === total) {
+      msg = '<b>全对！</b>三件套已经在脑子里了：默认浅拷贝会翻车、先退旧柜再开新柜、返回本人接力。去把 <code>operator=</code> 默写一遍吧。';
+    } else if (correct === total - 1) {
+      msg = '<b>只差一点！</b>回到 <a href="#lab">02 传送带</a> 或 <a href="#retLab">返回类型三选一</a>，把错的那题再看一眼。';
+    } else if (correct >= 2) {
+      msg = '<b>基础在，但还不够稳。</b>建议再放一遍 <a href="#lab">02 传送带</a>，尤其注意“先退旧柜”和“接力”分别发生在哪一步。';
+    } else {
+      msg = '<b>别担心，这节本来就绕。</b>回到 <a href="#why">01 为什么会翻车</a> 和 <a href="#lab">02 传送带</a>，亲手点两步再回来，会顺很多。';
+    }
+    sumEl.innerHTML = '<span class="qs-num">' + correct + ' / ' + total + '</span><div class="qs-text">' + msg + '</div>';
+  }
+
+  function initQuiz() {
+    const list = document.getElementById('quizList');
+    if (!list) return;
+    list.innerHTML = QUIZ.map(function (_, qi) { return paintQuizCard(qi); }).join('');
+
+    list.addEventListener('click', function (ev) {
+      const btn = ev.target && ev.target.closest ? ev.target.closest('.q-opt') : null;
+      if (!btn || btn.disabled) return;
+      const card = btn.closest('.q-card');
+      if (!card || !list.contains(card)) return;
+      const qi = Number(card.dataset.qid);
+      if (!(qi >= 0 && qi < QUIZ.length) || quizState.answers[qi]) return;
+      const letter = btn.dataset.opt;
+      const oi = QUIZ_LETTERS.indexOf(letter);
+      if (oi < 0) return;
+      quizState.answers[qi] = { selected: letter, ok: !!QUIZ[qi].options[oi].ok };
+      const old = list.querySelector('.q-card[data-qid="' + qi + '"]');
+      if (old) old.outerHTML = paintQuizCard(qi);
+      updateQuizMeta();
+    });
+
+    const reset = document.getElementById('quizReset');
+    if (reset) {
+      reset.addEventListener('click', function () {
+        quizState.answers = QUIZ.map(function () { return null; });
+        list.innerHTML = QUIZ.map(function (_, qi) { return paintQuizCard(qi); }).join('');
+        updateQuizMeta();
+      });
+    }
+    updateQuizMeta();
+  }
+
+  /* ============================================================
+     启动：静态代码高亮 → 各交互模块
+     ============================================================ */
+  $$('pre.raw-code').forEach(function (pre) { highlightBlock(pre); });
+  initCopy();
+  initMirror();
+  initRet();
+  initQuiz();
+  initLab();
+})();
+</script>
+</body>
+</html>

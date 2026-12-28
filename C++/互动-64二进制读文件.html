@@ -1,0 +1,2788 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3eddf">
+<meta name="description" content="C++ 第 64 课 · 二进制文件读文件：用 ifstream + read() 把结构体按字节块原样读回。含字节块拆包台互动演示、写读对照、小测。">
+<title>一整块，原样搬回来。｜C++ 二进制文件读文件 · 第 64 课互动课件</title>
+<style>/* ==========================================================================
+   互动-64 二进制读文件 · 纸感 + 深墨绿实验室
+   全部自绘，无任何外部资源
+   ========================================================================== */
+:root{
+  --paper:#f3eddf;
+  --paper-2:#ebe3d1;
+  --card:#fbf7ec;
+  --white:#fffdf7;
+  --ink:#15231e;
+  --ink-2:#2c3f36;
+  --muted:#58685f;
+  --line:rgba(21,35,30,.14);
+  --line-2:rgba(21,35,30,.3);
+  --teal:#0d6b5c;
+  --teal-deep:#0b3a33;
+  --mint:#d7e8dd;
+  --mint-2:#b8d5c5;
+  --coral:#e35b3e;
+  --coral-deep:#a63a25;
+  --blush:#f7ddd2;
+  --yellow:#f2c64e;
+  --butter:#fae9b7;
+  --ok:#1f7a54;
+  --ok-bg:#d9ecdf;
+  --bad:#b8432c;
+  --bad-bg:#f9e0d7;
+  --shadow-s:3px 4px 0 var(--ink);
+  --shadow-m:6px 7px 0 var(--ink);
+  --shadow-l:10px 11px 0 var(--ink);
+  --radius:22px;
+  --radius-s:14px;
+  --font-sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono","Cascadia Code","Cascadia Mono","SFMono-Regular","Consolas","Liberation Mono","Menlo",monospace;
+  --head-h:70px;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{
+  scroll-behavior:smooth;
+  scroll-padding-top:calc(var(--head-h) + 18px);
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+}
+body{
+  margin:0;
+  font-family:var(--font-sans);
+  font-size:16px;
+  line-height:1.8;
+  color:var(--ink);
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(rgba(21,35,30,.055) 1px, transparent 1.4px),
+    linear-gradient(180deg, #f6f1e4 0%, #f3eddf 40%, #efe7d4 100%);
+  background-size:22px 22px, 100% 100%;
+  background-attachment:fixed;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+body.lab-open{overflow:hidden}
+::selection{background:var(--yellow); color:var(--ink)}
+img,svg{max-width:100%; display:block}
+a{color:inherit}
+button{font-family:inherit}
+code,pre,kbd{font-family:var(--font-mono)}
+[hidden]{display:none !important}
+
+h1,h2,h3,h4,p,ul,ol,figure{margin:0}
+ul,ol{padding:0; list-style:none}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--coral); outline-offset:3px; border-radius:6px}
+
+.wrap{width:min(1180px, calc(100% - 44px)); margin-inline:auto}
+.sec{padding:88px 0 78px; position:relative}
+.sec--tight{padding-top:70px}
+
+/* 通用行内代码（纸面） */
+p code, li code, .lead code, .tip code, td code, .why code, .opt code{
+  font-family:var(--font-mono);
+  font-size:.87em;
+  font-weight:600;
+  background:var(--white);
+  border:1px solid var(--line-2);
+  border-bottom-width:2px;
+  border-radius:6px;
+  padding:.08em .38em;
+  color:var(--teal-deep);
+  white-space:nowrap;
+  word-break:keep-all;
+}
+b,strong{font-weight:800}
+em{font-style:normal}
+
+/* ============================ 顶部导航 ============================ */
+.site-head{
+  position:sticky; top:0; z-index:100;
+  height:var(--head-h);
+  background:rgba(246,241,228,.9);
+  -webkit-backdrop-filter:blur(12px) saturate(1.2);
+  backdrop-filter:blur(12px) saturate(1.2);
+  border-bottom:2px solid var(--ink);
+  transition:box-shadow .3s ease, background .3s ease;
+}
+.site-head.is-stuck{box-shadow:0 8px 24px rgba(21,35,30,.13); background:rgba(248,244,233,.96)}
+.head-inner{
+  width:min(1240px, calc(100% - 36px)); height:100%; margin-inline:auto;
+  display:flex; align-items:center; gap:22px;
+}
+.brand{display:flex; align-items:center; gap:11px; text-decoration:none; flex:none}
+.brand-num{
+  display:grid; place-items:center;
+  width:42px; height:42px; border-radius:12px;
+  background:var(--ink); color:var(--yellow);
+  font:800 18px/1 var(--font-mono);
+  box-shadow:3px 3px 0 var(--yellow);
+  letter-spacing:-.04em;
+  transform:rotate(-3deg);
+}
+.brand-text{display:flex; flex-direction:column; line-height:1.2}
+.brand-text b{font-size:15px; font-weight:900; letter-spacing:.01em}
+.brand-text small{font-size:11.5px; color:var(--muted); font-weight:600; letter-spacing:.03em; margin-top:3px}
+.nav{display:flex; align-items:center; gap:4px; margin-left:auto}
+.nav a{
+  text-decoration:none; font-size:14px; font-weight:700; color:var(--ink-2);
+  padding:7px 13px; border-radius:999px; border:1.5px solid transparent;
+  transition:background .2s, color .2s, border-color .2s, transform .2s;
+  white-space:nowrap;
+}
+.nav a:hover{background:var(--butter); border-color:var(--ink); transform:translateY(-1px)}
+.nav a.is-active{background:var(--ink); color:var(--paper); border-color:var(--ink)}
+.head-tag{
+  flex:none; font-size:12px; font-weight:800; letter-spacing:.08em;
+  padding:6px 12px; border:1.5px dashed var(--line-2); border-radius:999px; color:var(--muted);
+}
+.read-progress{
+  position:absolute; left:0; bottom:-2px; height:3px; width:0%;
+  background:linear-gradient(90deg, var(--teal), var(--yellow), var(--coral));
+  transition:width .12s linear;
+}
+
+/* ============================ HERO ============================ */
+.hero{position:relative; padding:66px 0 0; overflow:hidden}
+.hero-giant{
+  position:absolute; right:-3%; top:-40px; z-index:0; pointer-events:none;
+  font:900 clamp(220px, 34vw, 500px)/1 var(--font-sans);
+  letter-spacing:-.07em; color:transparent;
+  -webkit-text-stroke:1.5px rgba(21,35,30,.085);
+  user-select:none;
+}
+.hero-inner{
+  position:relative; z-index:1;
+  width:min(1180px, calc(100% - 44px)); margin-inline:auto;
+  display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);
+  align-items:center; gap:44px; padding-bottom:20px;
+}
+.eyebrow{
+  display:inline-flex; align-items:center; flex-wrap:wrap; gap:9px;
+  font-size:13px; font-weight:800; letter-spacing:.06em; color:var(--ink-2);
+}
+.eyebrow-no{
+  display:inline-flex; align-items:center; gap:6px;
+  background:var(--teal); color:var(--paper);
+  padding:3px 10px 3px 9px; border-radius:7px 7px 7px 2px;
+  font-size:12px; letter-spacing:.08em; transform:rotate(-1.5deg);
+  box-shadow:2px 2px 0 var(--ink);
+}
+.eyebrow .sep{width:16px; height:1.5px; background:var(--line-2)}
+.hero h1{
+  margin:22px 0 24px;
+  font-size:clamp(52px, 7.5vw, 102px);
+  line-height:1.03;
+  font-weight:900;
+  letter-spacing:-.045em;
+  color:var(--ink);
+}
+.hero h1 .hl{
+  position:relative; display:inline-block; z-index:0; white-space:nowrap;
+}
+.hero h1 .hl::after{
+  content:""; position:absolute; z-index:-1; left:-.04em; right:-.06em; bottom:.06em; height:.36em;
+  background:var(--yellow); border-radius:4px; transform:rotate(-1.1deg);
+  box-shadow:inset 0 0 0 1px rgba(21,35,30,.06);
+}
+.hero h1 .dot{color:var(--coral)}
+.hero-lead{
+  max-width:34em; color:var(--ink-2); font-size:clamp(16px,1.35vw,18.5px); line-height:1.95;
+}
+.hero-lead code{font-size:.86em}
+.hero-cta{display:flex; flex-wrap:wrap; gap:14px; margin-top:30px}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:10px;
+  font-size:15px; font-weight:800; letter-spacing:.02em; text-decoration:none;
+  padding:13px 24px; border-radius:14px; border:2px solid var(--ink);
+  transition:transform .18s ease, box-shadow .18s ease, background .18s ease;
+  line-height:1.3;
+}
+.btn-primary{background:var(--ink); color:var(--paper); box-shadow:5px 6px 0 var(--yellow)}
+.btn-primary:hover{transform:translate(-2px,-2px); box-shadow:7px 8px 0 var(--yellow)}
+.btn-primary:active{transform:translate(2px,2px); box-shadow:2px 2px 0 var(--yellow)}
+.btn-primary .arr{display:inline-block; transition:transform .2s; font-family:var(--font-mono)}
+.btn-primary:hover .arr{transform:translateX(4px)}
+.btn-line{background:var(--card); color:var(--ink); box-shadow:4px 5px 0 var(--ink)}
+.btn-line:hover{transform:translate(-2px,-2px); box-shadow:6px 7px 0 var(--ink); background:var(--white)}
+.btn-line:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink)}
+.hero-facts{
+  display:flex; flex-wrap:wrap; gap:0; margin-top:40px;
+  border-top:2px solid var(--ink);
+}
+.hero-facts li{
+  padding:14px 26px 4px 0; margin-right:26px; border-right:1.5px dashed var(--line-2);
+  display:flex; flex-direction:column; gap:2px;
+}
+.hero-facts li:last-child{border-right:0; margin-right:0}
+.hero-facts b{font:800 clamp(26px,2.6vw,36px)/1.1 var(--font-mono); letter-spacing:-.04em; color:var(--ink)}
+.hero-facts span{font-size:12.5px; color:var(--muted); font-weight:600; letter-spacing:.02em}
+
+/* hero 右侧包裹 */
+.hero-art{position:relative; min-height:440px; display:flex; align-items:center; justify-content:center}
+.parcel{
+  position:relative; width:min(100%, 400px);
+  background:var(--card); border:2px solid var(--ink); border-radius:20px;
+  padding:30px 26px 22px;
+  box-shadow:12px 13px 0 var(--ink);
+  transform:rotate(1.8deg);
+}
+.parcel::before{
+  content:""; position:absolute; top:-15px; left:50%; margin-left:-52px;
+  width:104px; height:28px; background:var(--yellow); border:2px solid var(--ink);
+  border-radius:4px; transform:rotate(-3.5deg);
+  box-shadow:2px 2px 0 rgba(21,35,30,.35);
+  background-image:repeating-linear-gradient(90deg, transparent 0 14px, rgba(21,35,30,.14) 14px 16px);
+}
+.parcel-top{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:18px}
+.parcel-stamp{
+  font:700 11px/1 var(--font-mono); letter-spacing:.02em;
+  background:var(--teal); color:#f6f3e7; padding:6px 9px; border-radius:6px;
+  border:1.5px solid var(--ink); transform:rotate(-1.5deg);
+  white-space:nowrap;
+}
+.parcel-id{font:800 12px/1 var(--font-mono); color:var(--muted); letter-spacing:.1em}
+.parcel-title{font:800 clamp(30px,3.2vw,40px)/1.1 var(--font-mono); letter-spacing:-.035em}
+.parcel-sub{font-size:12.5px; color:var(--muted); font-weight:600; letter-spacing:.04em; margin-top:6px}
+.parcel-bytes{
+  display:flex; flex-wrap:wrap; gap:5px; margin:20px 0 20px;
+}
+.parcel-bytes span{
+  font:700 11px/1 var(--font-mono); color:var(--ink-2);
+  background:var(--paper); border:1.5px solid var(--line-2); border-radius:5px;
+  padding:5px 5px; min-width:29px; text-align:center;
+}
+.parcel-bytes span.z{color:#9aa79e; border-style:dashed; background:transparent}
+.parcel-bytes span.age{background:var(--blush); border-color:var(--coral); color:var(--coral-deep)}
+.parcel-bytes span.dots{border:0; background:transparent; min-width:14px; padding-left:0; padding-right:0; color:var(--muted)}
+.parcel-foot{
+  display:flex; justify-content:space-between; align-items:center;
+  border-top:2px dashed var(--line-2); padding-top:14px;
+}
+.parcel-foot .who{font-size:13px; font-weight:700; color:var(--ink-2)}
+.parcel-foot .who code{background:transparent; border:0; padding:0; color:var(--ink)}
+.seal{
+  display:inline-grid; place-items:center; width:70px; height:70px; border-radius:50%;
+  border:2px solid var(--coral); color:var(--coral); font:800 13px/1.15 var(--font-mono);
+  text-align:center; transform:rotate(9deg); background:rgba(255,253,247,.6);
+  box-shadow:inset 0 0 0 3px var(--card), inset 0 0 0 4.5px var(--coral);
+  margin-top:-30px; margin-bottom:-6px;
+}
+.float-tag{
+  position:absolute; z-index:2; white-space:nowrap;
+  font:700 11.5px/1 var(--font-mono); padding:8px 11px; border-radius:9px;
+  border:2px solid var(--ink); background:var(--butter); box-shadow:3px 4px 0 var(--ink);
+}
+.float-tag.t1{top:22px; right:-8px; transform:rotate(4deg)}
+.float-tag.t2{bottom:30px; left:-16px; transform:rotate(-5deg); background:var(--mint)}
+.float-star{position:absolute; font:900 26px/1 var(--font-mono); color:var(--coral); user-select:none}
+.float-star.s1{top:60px; left:8px; transform:rotate(12deg)}
+.float-star.s2{bottom:80px; right:6px; transform:rotate(-8deg); color:var(--teal)}
+.hero-art .parcel{animation:parcelFloat 7s ease-in-out infinite}
+@keyframes parcelFloat{0%,100%{transform:rotate(1.8deg) translateY(0)} 50%{transform:rotate(.6deg) translateY(-9px)}}
+
+/* 字节滚动带 */
+.ticker{
+  margin-top:52px; background:var(--ink); color:#cfe4d5; overflow:hidden;
+  border-top:2px solid var(--ink); border-bottom:2px solid var(--ink);
+  padding:13px 0; position:relative;
+}
+.ticker-track{display:flex; width:max-content; animation:tickerMove 46s linear infinite}
+.ticker-group{display:flex; gap:30px; padding-right:30px; flex:none}
+.ticker-group span{font:600 12.5px/1.4 var(--font-mono); letter-spacing:.08em; white-space:nowrap}
+.ticker-group span.alt{color:var(--yellow)}
+.ticker-group span.warn{color:#ff9c85}
+@keyframes tickerMove{from{transform:translateX(0)} to{transform:translateX(-50%)}}
+
+/* ============================ 通用 section 头部 ============================ */
+.kicker{
+  display:inline-flex; align-items:center; gap:10px;
+  font:800 12.5px/1.4 var(--font-mono); letter-spacing:.12em; text-transform:uppercase;
+  color:var(--teal-deep);
+}
+.kicker::before{content:""; width:28px; height:2px; background:currentColor; border-radius:2px}
+.sec-head{max-width:820px; margin-bottom:44px}
+.sec-head h2{
+  margin-top:16px;
+  font-size:clamp(30px, 4.4vw, 50px);
+  line-height:1.18; letter-spacing:-.025em; font-weight:900;
+}
+.sec-head h2 .mark{background:linear-gradient(180deg, transparent 56%, var(--yellow) 56%, var(--yellow) 93%, transparent 93%); padding:0 .08em}
+.sec-head h2 .mark-c{color:var(--coral)}
+.sec-head .lead{margin-top:18px; font-size:clamp(15.5px,1.25vw,17.5px); line-height:1.95; color:var(--ink-2); max-width:46em}
+.sec-head .lead + .lead{margin-top:10px}
+.sec-head--row{display:flex; align-items:flex-end; justify-content:space-between; gap:30px; flex-wrap:wrap; max-width:none}
+
+/* 滚动显隐（仅在 JS 正常时启用） */
+.anim .reveal{opacity:0; transform:translateY(22px); transition:opacity .75s ease, transform .75s cubic-bezier(.2,.7,.2,1); transition-delay:var(--d,0ms)}
+.anim .reveal.is-in{opacity:1; transform:none}
+
+/* ============================ 01 为什么 ============================ */
+.why{background:linear-gradient(180deg, rgba(215,232,221,0) 0%, rgba(215,232,221,.4) 22%, rgba(215,232,221,0) 100%)}
+.ways{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:18px; margin-bottom:56px}
+.way{
+  position:relative; background:var(--card); border:2px solid var(--ink); border-radius:var(--radius-s);
+  padding:24px 24px 22px; box-shadow:var(--shadow-m);
+  display:flex; flex-direction:column; gap:10px;
+  transition:transform .2s ease, box-shadow .2s ease;
+}
+.way:hover{transform:translate(-3px,-3px); box-shadow:9px 10px 0 var(--ink)}
+.way-tag{
+  align-self:flex-start; font:800 11px/1 var(--font-mono); letter-spacing:.08em;
+  padding:5px 9px; border-radius:6px; background:var(--paper-2); color:var(--ink-2); border:1.5px solid var(--line-2);
+}
+.way h3{font-size:20px; font-weight:900; line-height:1.35; letter-spacing:-.01em; margin-top:4px}
+.way p{font-size:14.5px; line-height:1.85; color:var(--ink-2)}
+.way .way-code{
+  font:600 12.5px/1.6 var(--font-mono); background:#0b2b26; color:#d9ebde;
+  border-radius:9px; padding:9px 12px; overflow-x:auto; white-space:nowrap; margin-top:auto;
+}
+.way .way-code .c{color:#8fb3a4}
+.way--bad{border-style:dashed; box-shadow:4px 5px 0 rgba(21,35,30,.35); background:#f8f3e7}
+.way--bad .way-tag{background:var(--blush); border-color:var(--coral); color:var(--coral-deep)}
+.way--bad:hover{transform:translateY(-3px); box-shadow:6px 7px 0 rgba(21,35,30,.45)}
+.way--good{background:var(--ink); color:#f2f1e7; border-color:var(--ink); box-shadow:7px 8px 0 var(--yellow)}
+.way--good:hover{box-shadow:10px 11px 0 var(--yellow)}
+.way--good .way-tag{background:var(--yellow); color:var(--ink); border-color:var(--yellow)}
+.way--good h3{color:#fff}
+.way--good p{color:#c9d9cf}
+.way--good .way-code{background:#071c18; color:#f6efc9; border:1px solid rgba(242,198,78,.3)}
+.way::after{
+  content:attr(data-num); position:absolute; right:16px; top:12px;
+  font:900 32px/1 var(--font-mono); letter-spacing:-.06em; color:rgba(21,35,30,.08);
+}
+.way--good::after{color:rgba(255,255,255,.1)}
+
+.analogy-title{display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:22px}
+.analogy-title h3{font-size:clamp(21px,2.3vw,28px); font-weight:900; letter-spacing:-.015em}
+.analogy-title span{font-size:13px; color:var(--muted); font-weight:600; letter-spacing:.03em}
+.analogies{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:18px}
+.ana{
+  background:var(--card); border:2px solid var(--ink); border-radius:var(--radius);
+  padding:24px 24px 22px; display:flex; flex-direction:column; gap:12px;
+  box-shadow:var(--shadow-s); position:relative; overflow:hidden;
+}
+.ana-top{display:flex; align-items:center; gap:13px}
+.ana-glyph{
+  flex:none; width:52px; height:52px; display:grid; place-items:center;
+  border:2px solid var(--ink); border-radius:14px; font-size:24px; font-weight:900;
+  box-shadow:3px 3px 0 var(--ink); transform:rotate(-3deg);
+}
+.ana:nth-child(1) .ana-glyph{background:var(--yellow)}
+.ana:nth-child(2) .ana-glyph{background:var(--mint-2); transform:rotate(2.5deg)}
+.ana:nth-child(3) .ana-glyph{background:var(--blush); transform:rotate(-2deg)}
+.ana-top h4{font-size:19px; font-weight:900; line-height:1.35; letter-spacing:-.01em}
+.ana-top small{display:block; font:700 10.5px/1.4 var(--font-mono); color:var(--muted); letter-spacing:.1em; margin-top:3px}
+.ana p{font-size:14.5px; color:var(--ink-2); line-height:1.9}
+.ana p b{background:linear-gradient(transparent 62%, rgba(242,198,78,.55) 62%); padding:0 .08em}
+.ana-link{
+  margin-top:auto; padding-top:12px; border-top:1.5px dashed var(--line-2);
+  font-size:12.5px; color:var(--muted); font-weight:600;
+}
+.ana-link code{white-space:nowrap}
+
+/* ============================ 02 五步 ============================ */
+.steps-sec{position:relative}
+.flow{
+  display:grid; grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr); gap:26px;
+  align-items:start;
+}
+.flow-list{display:flex; flex-direction:column; gap:10px; position:sticky; top:calc(var(--head-h) + 22px)}
+.flow-step{
+  display:flex; align-items:center; gap:14px; width:100%; text-align:left;
+  background:var(--card); border:2px solid var(--ink); border-radius:16px;
+  padding:14px 16px; color:var(--ink);
+  box-shadow:4px 5px 0 var(--ink);
+  transition:transform .18s ease, box-shadow .18s ease, background .18s ease, color .18s ease;
+}
+.flow-step:hover{transform:translate(-2px,-2px); box-shadow:6px 7px 0 var(--ink)}
+.flow-step .fs-no{
+  flex:none; width:42px; height:42px; display:grid; place-items:center;
+  font:800 15px/1 var(--font-mono); border-radius:11px;
+  background:var(--paper-2); border:1.5px solid var(--ink); color:var(--ink);
+  transition:background .2s, color .2s;
+}
+.flow-step .fs-txt{display:flex; flex-direction:column; min-width:0; line-height:1.35}
+.flow-step .fs-txt b{font-size:16px; font-weight:900; letter-spacing:-.005em}
+.flow-step .fs-txt small{font-size:12px; color:var(--muted); font-weight:600; margin-top:3px}
+.flow-step .fs-arr{margin-left:auto; font-family:var(--font-mono); font-weight:800; opacity:.35; transition:transform .2s, opacity .2s}
+.flow-step[aria-selected="true"]{
+  background:var(--teal); color:#f7f2e3; border-color:var(--ink);
+  box-shadow:6px 7px 0 var(--yellow); transform:translate(-1px,-1px);
+}
+.flow-step[aria-selected="true"] .fs-no{background:var(--yellow); color:var(--ink); border-color:var(--yellow)}
+.flow-step[aria-selected="true"] .fs-txt small{color:#c2dcd3}
+.flow-step[aria-selected="true"] .fs-arr{opacity:1; transform:translateX(3px); color:var(--yellow)}
+
+.flow-panels{position:relative}
+.flow-panel{
+  background:var(--card); border:2px solid var(--ink); border-radius:var(--radius);
+  padding:clamp(22px,2.6vw,34px); box-shadow:var(--shadow-m);
+  display:none;
+}
+.flow-panel.is-on{display:block; animation:panelIn .35s ease both}
+@keyframes panelIn{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
+.fp-top{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px}
+.fp-badge{
+  font:800 11.5px/1 var(--font-mono); letter-spacing:.1em; color:var(--teal-deep);
+  background:var(--mint); border:1.5px solid var(--teal-deep); border-radius:7px; padding:5px 8px;
+}
+.fp-time{font:600 11px/1 var(--font-mono); color:var(--muted); letter-spacing:.03em}
+.flow-panel h3{font-size:clamp(21px,2.3vw,27px); font-weight:900; letter-spacing:-.015em; line-height:1.35; margin-bottom:10px}
+.flow-panel p{font-size:15.5px; line-height:1.95; color:var(--ink-2)}
+.flow-panel p + p{margin-top:8px}
+.flow-panel .tip{
+  margin-top:16px; display:flex; gap:10px; align-items:flex-start;
+  font-size:13.5px; line-height:1.8; color:var(--ink-2);
+  background:var(--butter); border:1.5px solid var(--ink); border-radius:11px; padding:10px 13px;
+}
+.flow-panel .tip .tip-ico{font:800 12px/1.8 var(--font-mono); color:var(--coral-deep); flex:none}
+.flow-panel .tip code{background:rgba(255,253,247,.6)}
+
+/* 暗色代码块（通用） */
+.codeblock{
+  position:relative; background:#08211d; border:2px solid var(--ink);
+  border-radius:15px; overflow:hidden; margin-top:18px;
+  box-shadow:4px 5px 0 rgba(21,35,30,.28);
+}
+.codeblock .cb-bar{
+  display:flex; align-items:center; gap:8px;
+  padding:9px 14px; background:#061a17; border-bottom:1px solid rgba(214,236,223,.13);
+  font:600 11.5px/1 var(--font-mono); color:#8bada0; letter-spacing:.04em;
+}
+.cb-bar .dot{width:9px; height:9px; border-radius:50%; background:#ff7b5f}
+.cb-bar .dot:nth-child(2){background:var(--yellow)}
+.cb-bar .dot:nth-child(3){background:#3f9d7c}
+.cb-bar .cb-file{margin-left:6px}
+.cb-bar .cb-copy{
+  margin-left:auto; display:inline-flex; align-items:center; gap:5px;
+  background:transparent; color:#b8d4c6; border:1px solid rgba(214,236,223,.25);
+  border-radius:7px; padding:4px 9px; font:700 11px/1.2 var(--font-mono); letter-spacing:.02em;
+  transition:background .2s, color .2s, border-color .2s;
+}
+.cb-bar .cb-copy:hover{background:var(--yellow); color:var(--ink); border-color:var(--yellow)}
+.cb-bar .cb-copy.is-done{background:var(--mint); color:var(--ink); border-color:var(--mint)}
+pre.code{
+  margin:0; padding:16px 18px 18px; overflow-x:auto;
+  font:500 13px/1.78 var(--font-mono); color:#d8e8dd; tab-size:4;
+  -webkit-overflow-scrolling:touch;
+}
+pre.code code{font:inherit; color:inherit; background:none; border:0; padding:0; white-space:pre}
+pre.code::-webkit-scrollbar{height:9px}
+pre.code::-webkit-scrollbar-thumb{background:#2f5a4e; border-radius:9px}
+pre.code::-webkit-scrollbar-track{background:#061a17}
+/* 语法着色（自绘 span） */
+.t-kw{color:#ff8f70; font-weight:700}
+.t-ty{color:#f3d27a; font-weight:600}
+.t-fn{color:#8fe0c8; font-weight:600}
+.t-str{color:#b8e19e}
+.t-num{color:#f6b26b}
+.t-pre{color:#a5c9ff}
+.t-com{color:#78998d; font-style:italic}
+.t-op{color:#ffb3a0}
+.t-pun{color:#a9c2b7}
+.t-id{color:#e3efe7}
+
+/* ============================ 03 拆包台 LAB ============================ */
+.lab-band{padding:40px 0 88px; position:relative}
+.lab-shell{
+  --lab-bg:#0a2c27;
+  --lab-panel:rgba(226,243,232,.055);
+  --lab-line:rgba(214,236,223,.16);
+  --lab-text:#ecf4ec;
+  --lab-muted:#9cb8ab;
+  --lab-gap:4px;
+  position:relative;
+  width:min(1240px, calc(100% - 36px)); margin-inline:auto;
+  color:var(--lab-text);
+  background:
+    radial-gradient(1100px 480px at 86% -8%, rgba(242,198,78,.16), transparent 62%),
+    radial-gradient(900px 500px at -5% 108%, rgba(24,130,112,.42), transparent 66%),
+    linear-gradient(160deg, #0c332c 0%, #092822 55%, #071f1b 100%);
+  border:2px solid #041714;
+  border-radius:28px;
+  box-shadow:12px 13px 0 var(--yellow), 12px 13px 0 2px var(--ink);
+  padding:clamp(20px, 3.2vw, 44px);
+  overflow:hidden;
+}
+.lab-shell::before{
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background-image:
+    linear-gradient(rgba(236,244,236,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(236,244,236,.05) 1px, transparent 1px);
+  background-size:38px 38px;
+  -webkit-mask-image:radial-gradient(ellipse at 50% 0%, #000 20%, transparent 82%);
+  mask-image:radial-gradient(ellipse at 50% 0%, #000 20%, transparent 82%);
+}
+.lab-shell > *{position:relative; z-index:1}
+.lab-head{display:flex; justify-content:space-between; align-items:flex-end; gap:22px; flex-wrap:wrap; margin-bottom:26px}
+.lab-kicker{
+  display:inline-flex; align-items:center; gap:10px;
+  font:800 12px/1.4 var(--font-mono); letter-spacing:.14em; color:var(--yellow);
+}
+.lab-kicker::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--yellow); box-shadow:0 0 0 4px rgba(242,198,78,.18)}
+.lab-title{
+  margin-top:12px; color:#fffdf4;
+  font-size:clamp(27px, 3.8vw, 46px); line-height:1.16; font-weight:900; letter-spacing:-.025em;
+}
+.lab-title .mark{background:linear-gradient(180deg, transparent 60%, rgba(242,198,78,.85) 60%, rgba(242,198,78,.85) 92%, transparent 92%); color:#fff; padding:0 .08em}
+.lab-sub{margin-top:10px; color:var(--lab-muted); font-size:14px; line-height:1.75; max-width:46em}
+.scn-switch{
+  display:inline-flex; gap:4px; padding:4px; border-radius:999px;
+  background:rgba(0,0,0,.28); border:1px solid var(--lab-line);
+  flex:none; max-width:100%;
+}
+.scn{
+  display:inline-flex; align-items:center; gap:8px;
+  border:0; background:transparent; color:var(--lab-muted);
+  font-size:13px; font-weight:700; padding:8px 15px; border-radius:999px; white-space:nowrap;
+  transition:background .2s, color .2s;
+}
+.scn i{width:8px; height:8px; border-radius:50%; background:currentColor; opacity:.7; flex:none}
+.scn:hover{color:#fff}
+.scn[aria-selected="true"]{background:var(--butter); color:var(--ink); box-shadow:2px 2px 0 rgba(0,0,0,.4)}
+.scn[data-scn="missing"][aria-selected="true"]{background:var(--blush); color:#5c1f12}
+.scn[data-scn="missing"][aria-selected="true"] i{background:var(--coral)}
+
+.lab-body{display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:clamp(16px,2.2vw,28px); align-items:start}
+.lab-code{
+  background:#061b18; border:1px solid rgba(214,236,223,.16); border-radius:16px; overflow:hidden;
+  box-shadow:0 22px 46px rgba(0,0,0,.32);
+  min-width:0;
+}
+.lab-code .cb-bar{background:#08211d}
+.lab-code pre.code{padding:12px 0 14px; font-size:clamp(11px, .98vw, 13px); line-height:1.74; overflow-x:auto}
+.lab-code .cl{
+  display:block; padding:0 16px 0 0; white-space:pre; width:max-content; min-width:100%;
+  border-left:3px solid transparent;
+  transition:background .22s ease, border-color .22s ease, opacity .25s ease;
+}
+.lab-code .cl .ln{
+  display:inline-block; width:3.3em; text-align:right; margin-right:14px;
+  color:#476b60; font-size:.86em; user-select:none; -webkit-user-select:none;
+}
+.lab-code .cl.is-lit{background:rgba(242,198,78,.15); border-left-color:var(--yellow)}
+.lab-code .cl.is-lit .ln{color:var(--yellow)}
+.lab-code .cl.is-skip{opacity:.28; text-decoration:line-through; text-decoration-color:rgba(255,155,133,.7)}
+.lab-code-foot{
+  border-top:1px solid rgba(214,236,223,.1); padding:10px 16px;
+  font:600 11.5px/1.7 var(--font-mono); color:#88a99c; display:flex; gap:8px; flex-wrap:wrap;
+}
+.lab-code-foot b{color:var(--yellow); font-weight:700}
+
+/* 舞台 */
+.lab-stage{position:relative; display:flex; flex-direction:column; gap:14px; min-width:0}
+.file-card{
+  background:var(--lab-panel); border:1px solid var(--lab-line);
+  border-radius:16px; padding:13px 15px 15px; min-width:0;
+  transition:border-color .3s, box-shadow .3s, background .3s;
+}
+.file-card.is-read{border-color:rgba(242,198,78,.5); box-shadow:0 0 0 3px rgba(242,198,78,.1)}
+.file-card.is-missing{border-style:dashed; border-color:rgba(255,156,133,.42); background:rgba(227,91,62,.055)}
+.file-head{display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap; min-height:24px}
+.file-ico{
+  width:17px; height:20px; border:1.5px solid #d6e8dc; border-radius:3px; position:relative; flex:none;
+  background:linear-gradient(180deg, transparent 30%, rgba(214,232,220,.18) 30% 36%, transparent 36% 52%, rgba(214,232,220,.18) 52% 58%, transparent 58%);
+}
+.file-name{font:700 13px/1 var(--font-mono); color:#fff; letter-spacing:-.01em}
+.file-sub{font:600 11px/1 var(--font-mono); color:var(--lab-muted); letter-spacing:.02em}
+.file-badge{
+  margin-left:auto; font:700 11px/1 var(--font-mono); letter-spacing:.02em;
+  padding:4px 9px; border-radius:999px; background:rgba(242,198,78,.16); color:var(--yellow);
+  white-space:nowrap; transition:background .3s, color .3s;
+}
+.file-card.is-read .file-badge{background:var(--yellow); color:var(--ink)}
+.file-card.is-missing .file-badge{background:rgba(227,91,62,.22); color:#ffb6a4}
+.file-grid{
+  display:grid; grid-template-columns:repeat(17, minmax(0,1fr)); gap:var(--lab-gap);
+}
+.fbyte{
+  display:flex; align-items:center; justify-content:center;
+  height:clamp(20px, 2.15vw, 27px);
+  border-radius:4px; background:#123f37; border:1px solid rgba(210,235,220,.14);
+  font:600 clamp(8.5px, .82vw, 10.5px)/1 var(--font-mono); color:#cfe6d7; letter-spacing:.02em;
+  transition:transform .18s ease, background .2s ease, box-shadow .2s ease, opacity .3s ease;
+  user-select:none; -webkit-user-select:none; cursor:default;
+}
+.fbyte:hover{transform:translateY(-2px) scale(1.16); z-index:3; box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.fbyte.is-zero{color:#5e897b; background:#0d332d; border-color:rgba(210,235,220,.07)}
+.fbyte.is-age{background:#5d2b21; border-color:#b24c33; color:#ffd9cc}
+.fbyte.is-age.is-zero{color:#c77e6e; background:#47231c}
+.fbyte.is-lit{box-shadow:0 0 0 2px var(--yellow)}
+.file-legend{display:flex; gap:14px; flex-wrap:wrap; margin-top:10px; font:600 11px/1.5 var(--font-mono); color:var(--lab-muted)}
+.file-legend span{display:inline-flex; align-items:center; gap:6px}
+.file-legend i{width:9px; height:9px; border-radius:2px; background:#1a5a4c; display:inline-block}
+.file-legend i.age{background:#a8482f}
+.file-legend i.zero{background:#123f37; opacity:.6}
+.fmissing{
+  display:none; align-items:center; justify-content:center; gap:16px;
+  min-height:118px; border:1.5px dashed rgba(255,156,133,.45); border-radius:12px;
+  background:repeating-linear-gradient(135deg, rgba(227,91,62,.06) 0 10px, transparent 10px 20px);
+  text-align:left; padding:16px;
+}
+.file-card.is-missing .fmissing{display:flex}
+.file-card.is-missing .file-grid, .file-card.is-missing .file-legend{display:none}
+.fmissing .fm-x{
+  flex:none; width:52px; height:52px; border-radius:14px; display:grid; place-items:center;
+  border:2px solid #ff9c85; color:#ffb6a4; font:800 24px/1 var(--font-mono); background:rgba(0,0,0,.2);
+  transform:rotate(-4deg);
+}
+.fmissing b{display:block; font:700 14px/1.5 var(--font-mono); color:#ffd3c8}
+.fmissing small{display:block; font-size:12px; color:#e5b5a9; line-height:1.7; margin-top:2px}
+
+/* 结构体内存卡 */
+.struct-card{
+  background:var(--lab-panel); border:1px solid var(--lab-line);
+  border-radius:16px; padding:13px 15px 15px; min-width:0; position:relative;
+  transition:border-color .3s, box-shadow .3s;
+}
+.struct-card.is-danger{border-color:rgba(255,156,133,.55); box-shadow:0 0 0 3px rgba(227,91,62,.12)}
+.struct-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:11px}
+.struct-name{font:700 13px/1 var(--font-mono); color:#fff}
+.struct-name .kw{color:#ff8f70}
+.struct-name .ty{color:#f3d27a}
+.struct-size{margin-left:auto; font:600 11px/1 var(--font-mono); color:var(--lab-muted); white-space:nowrap}
+.struct-fields{display:flex; flex-direction:column; gap:10px}
+.field-lab{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:4px; font:600 11px/1.4 var(--font-mono); color:var(--lab-muted)}
+.field-lab b{color:#dcece1; font-weight:600}
+.field-lab .off{font-size:10.5px; opacity:.8}
+.chip-grid{display:grid; gap:var(--lab-gap)}
+.chip-grid.name{grid-template-columns:repeat(8, minmax(0,1fr))}
+.chip-grid.age{grid-template-columns:repeat(8, minmax(0,1fr))}
+.schip{
+  display:flex; align-items:center; justify-content:center;
+  height:clamp(28px, 2.9vw, 36px);
+  border-radius:7px; background:#124238; border:1px solid rgba(210,235,220,.17);
+  font:700 clamp(10px, .9vw, 12px)/1 var(--font-mono); color:#d8ecde;
+  opacity:0; transform:scale(.5) translateY(-6px);
+  transition:opacity .22s ease, transform .38s cubic-bezier(.2,1.3,.4,1), background .25s, border-color .25s;
+  position:relative; user-select:none; -webkit-user-select:none;
+}
+.schip.is-zero{color:#6a9687; background:#0f352f; border-color:rgba(210,235,220,.08)}
+.schip.is-in{opacity:1; transform:none}
+.chip-grid.age .schip{background:#5d2b21; border-color:#bf5a3d; color:#ffd9cc}
+.chip-grid.age .schip.is-zero{background:#47231c; border-color:#8f3f2c; color:#dd9383}
+.struct-card.is-unknown .schip.is-in{background:#3d1c17; border:1px dashed #ff9c85; color:#ffb6a4}
+.struct-warn{
+  display:none; margin-top:11px; padding:9px 11px; border-radius:10px;
+  background:rgba(227,91,62,.15); border:1px solid rgba(255,156,133,.45);
+  font-size:12px; line-height:1.7; color:#ffd0c5;
+}
+.struct-card.is-unknown .struct-warn{display:block}
+
+/* 读回结果 */
+.readout{
+  background:rgba(0,0,0,.24); border:1px solid var(--lab-line); border-radius:15px;
+  padding:12px 15px; min-height:92px;
+  transition:border-color .3s, background .3s;
+}
+.readout.is-filled{border-color:rgba(242,198,78,.45); background:rgba(242,198,78,.07)}
+.readout.is-danger{border-color:rgba(255,156,133,.5); background:rgba(227,91,62,.07)}
+.ro-grid{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px}
+.ro-item{display:flex; flex-direction:column; gap:2px; min-width:0}
+.ro-key{font:600 10.5px/1.5 var(--font-mono); color:var(--lab-muted); letter-spacing:.03em}
+.ro-val{font:800 clamp(16px,1.7vw,21px)/1.3 var(--font-mono); color:var(--yellow); min-height:1.3em; word-break:break-word}
+.readout.is-danger .ro-val{color:#ffb6a4; letter-spacing:.02em}
+.ro-eq{
+  margin-top:8px; padding-top:8px; border-top:1px dashed rgba(214,236,223,.16);
+  font:600 11.5px/1.65 var(--font-mono); color:var(--lab-muted);
+}
+.ro-eq .lb{display:inline-block; font:800 10px/1.4 var(--font-sans); color:var(--ink); background:var(--yellow); border-radius:4px; padding:1px 5px; margin-right:5px; vertical-align:1px}
+.ro-eq .b{color:#ffd9cc}
+.ro-eq .arrow{color:var(--yellow); margin:0 4px}
+.ro-eq b{color:#fff; font-weight:800}
+.ro-eq .hint{color:var(--lab-muted); font-weight:500}
+
+/* 飞行层 */
+.fly-layer{position:absolute; inset:0; z-index:40; pointer-events:none; overflow:visible}
+.fly{
+  position:absolute; display:flex; align-items:center; justify-content:center;
+  border-radius:6px; background:#1f6455; color:#f2fff7;
+  border:1px solid rgba(236,255,245,.7);
+  box-shadow:0 0 0 2px rgba(242,198,78,.42), 0 8px 18px rgba(0,0,0,.4);
+  font-family:var(--font-mono); font-weight:800; will-change:left, top, width, height;
+}
+.fly.is-age{background:#c25436; color:#fff5ef; box-shadow:0 0 0 2px rgba(255,214,200,.5), 0 8px 18px rgba(0,0,0,.4)}
+.fly.is-zero{color:#9fc9ba}
+
+/* 控制区 */
+.lab-actions{display:flex; align-items:center; gap:11px; flex-wrap:wrap; margin-top:18px}
+.lab-run{
+  display:inline-flex; align-items:center; gap:9px;
+  background:var(--yellow); color:var(--ink); border:2px solid #061714;
+  border-radius:13px; padding:11px 19px;
+  font-size:14.5px; font-weight:900; letter-spacing:.01em;
+  box-shadow:4px 5px 0 rgba(0,0,0,.55);
+  transition:transform .16s, box-shadow .16s, background .2s, opacity .2s;
+}
+.lab-run:hover:not(:disabled){transform:translate(-2px,-2px); box-shadow:6px 7px 0 rgba(0,0,0,.55); background:#ffd867}
+.lab-run:active:not(:disabled){transform:translate(2px,2px); box-shadow:1px 1px 0 rgba(0,0,0,.55)}
+.lab-run:disabled{opacity:.62; cursor:progress}
+.lab-run .run-ico{font-size:10px; line-height:1; display:inline-block}
+.lab-run.is-red{background:#ff977f; color:#2a100b}
+.lab-reset{
+  background:transparent; color:#c9ded3; border:1.5px solid rgba(214,236,223,.32);
+  border-radius:13px; padding:10px 16px; font-size:13px; font-weight:700;
+  transition:background .2s, color .2s, border-color .2s;
+}
+.lab-reset:hover{background:rgba(255,255,255,.09); color:#fff; border-color:rgba(255,255,255,.55)}
+.lab-unguarded{
+  display:inline-flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600;
+  color:#ffcdc0; cursor:pointer; padding:6px 4px; user-select:none;
+}
+.lab-unguarded input{
+  appearance:none; -webkit-appearance:none; width:17px; height:17px; margin:0; flex:none;
+  border:1.5px solid #ff9c85; border-radius:5px; background:rgba(0,0,0,.25); position:relative; cursor:pointer;
+  transition:background .2s;
+}
+.lab-unguarded input:checked{background:#ff977f}
+.lab-unguarded input:checked::after{
+  content:""; position:absolute; left:4.5px; top:1.5px; width:5px; height:9px;
+  border:solid #2a100b; border-width:0 2.2px 2.2px 0; transform:rotate(42deg);
+}
+.lab-status{
+  margin-left:auto; display:inline-flex; align-items:center; gap:8px;
+  font:600 12px/1.5 var(--font-mono); color:var(--lab-muted);
+  padding:7px 12px; border-radius:999px; background:rgba(0,0,0,.24); border:1px solid transparent;
+  transition:color .25s, border-color .25s, background .25s;
+}
+.lab-status i{width:8px; height:8px; border-radius:50%; background:#6f9587; flex:none}
+.lab-status.is-busy{color:#ffe29a; border-color:rgba(242,198,78,.35)}
+.lab-status.is-busy i{background:var(--yellow); animation:statusBlink .9s ease-in-out infinite}
+.lab-status.is-ok{color:#b8f0d0; border-color:rgba(120,220,170,.4); background:rgba(31,122,84,.22)}
+.lab-status.is-ok i{background:#68e0a4}
+.lab-status.is-err{color:#ffc2b5; border-color:rgba(255,156,133,.45); background:rgba(227,91,62,.14)}
+.lab-status.is-err i{background:#ff8a70}
+@keyframes statusBlink{0%,100%{opacity:1; transform:scale(1)} 50%{opacity:.35; transform:scale(.8)}}
+
+.lab-console{
+  margin-top:14px; background:#04110f; border:1px solid rgba(214,236,223,.16); border-radius:14px;
+  overflow:hidden; min-height:64px;
+}
+.console-head{
+  display:flex; align-items:center; gap:8px; padding:7px 14px;
+  border-bottom:1px solid rgba(214,236,223,.1);
+  font:700 10.5px/1.4 var(--font-mono); letter-spacing:.12em; color:#7fa396; text-transform:uppercase;
+}
+.console-head::before{content:""; width:6px; height:6px; border-radius:50%; background:#68e0a4}
+.console-body{
+  padding:10px 14px 11px; font:600 12.5px/1.85 var(--font-mono); color:#dceee3;
+  display:flex; flex-direction:column; gap:1px; max-height:190px; overflow:auto;
+}
+.console-body .cline{white-space:pre-wrap; word-break:break-word}
+.console-body .cline.anno{color:#86a89b; font-weight:500}
+.console-body .cline.err{color:#ffab98}
+.console-body .cline.ok{color:#a9efc8}
+.console-body .cline .prompt{color:#5b8b7c; margin-right:6px; user-select:none}
+.console-body .cline.typing::after{content:"▍"; color:var(--yellow); animation:statusBlink .8s steps(1) infinite; margin-left:2px}
+.console-body .cplace{color:#6f9487; font-weight:500}
+
+.lab-foot{
+  display:flex; flex-wrap:wrap; gap:10px 26px; margin-top:16px;
+  font-size:12.5px; line-height:1.8; color:var(--lab-muted);
+}
+.lab-foot .lf{display:flex; gap:8px; align-items:baseline; max-width:56ch}
+.lab-foot .lf b{color:var(--yellow); font:800 10.5px/1.5 var(--font-mono); letter-spacing:.08em; flex:none}
+.lab-foot code{font-family:var(--font-mono); color:#dcece1; font-size:.94em}
+
+/* ============================ 04 三种取材 ============================ */
+.kinds{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:18px; align-items:stretch}
+.kind{
+  background:var(--card); border:2px solid var(--ink); border-radius:var(--radius);
+  padding:22px 22px 20px; box-shadow:var(--shadow-s);
+  display:flex; flex-direction:column; gap:8px; position:relative; overflow:hidden;
+  transition:transform .2s ease, box-shadow .2s ease;
+}
+.kind:hover{transform:translate(-3px,-3px); box-shadow:7px 8px 0 var(--ink)}
+.kind-top{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+.kind-tag{font:800 11px/1 var(--font-mono); letter-spacing:.08em; color:var(--teal-deep); background:var(--mint); border:1.5px solid var(--teal-deep); border-radius:6px; padding:5px 8px}
+.kind-size{font:800 12.5px/1 var(--font-mono); color:var(--coral-deep); background:var(--blush); border:1.5px solid var(--coral-deep); border-radius:999px; padding:4px 10px; white-space:nowrap}
+.kind h3{font-size:20px; font-weight:900; letter-spacing:-.01em; line-height:1.4; margin-top:4px}
+.kind p{font-size:14px; line-height:1.85; color:var(--ink-2)}
+.kind .codeblock{margin-top:auto; box-shadow:3px 4px 0 rgba(21,35,30,.25)}
+.kind .codeblock .cb-bar{padding:7px 12px}
+.kind .codeblock pre.code{padding:13px 14px 14px; font-size:12.2px}
+.kind-note{margin-top:10px; font-size:12.5px; line-height:1.75; color:var(--muted); border-top:1.5px dashed var(--line-2); padding-top:9px}
+.kind-note b{color:var(--ink)}
+.kind--wide{grid-column:1 / -1; display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:22px; align-items:center}
+.kind--wide .kind-copy{display:flex; flex-direction:column; gap:8px}
+.kind--wide .codeblock{margin-top:0}
+.ruler{display:flex; gap:3px; margin-top:9px; flex-wrap:wrap}
+.ruler i{height:12px; flex:1 1 6px; max-width:17px; border-radius:3px; background:var(--mint-2); border:1px solid rgba(21,35,30,.22)}
+.ruler i.age{background:var(--coral); border-color:var(--coral-deep)}
+
+/* ============================ 05 写读对照 ============================ */
+.pair-sec{background:linear-gradient(180deg, transparent 0%, rgba(250,233,183,.38) 12%, rgba(250,233,183,.38) 88%, transparent 100%)}
+.pair{
+  background:var(--card); border:2px solid var(--ink); border-radius:var(--radius);
+  box-shadow:var(--shadow-m); overflow:hidden; margin-bottom:26px;
+}
+.pair-row{display:grid; grid-template-columns:128px minmax(0,1fr) 46px minmax(0,1fr); align-items:center; gap:0; border-bottom:1.5px dashed var(--line-2)}
+.pair-row:last-child{border-bottom:0}
+.pair-row > *{padding:13px 16px; min-width:0}
+.pair-head{background:var(--ink); color:#f4f1e5; border-bottom:0; font-size:13px; font-weight:800; letter-spacing:.02em}
+.pair-head .ph-w{color:#ffd7c9}
+.pair-head .ph-r{color:#fff0b8}
+.pair-key{font-size:12.5px; font-weight:800; color:var(--muted); letter-spacing:.03em; white-space:nowrap}
+.pair-cell{font-size:13px; line-height:1.7}
+.pair-cell code{font:600 12px/1.6 var(--font-mono); white-space:normal; word-break:break-word; background:var(--white); border:1.5px solid var(--line-2); border-radius:7px; padding:4px 7px; display:inline-block; color:var(--teal-deep)}
+.pair-cell p{font-size:12.5px; color:var(--muted); margin-top:4px; line-height:1.7}
+.pair-cell.write code{background:#fdf3ef; border-color:#e0bfb4; color:#6d2a1b}
+.pair-cell.read code{background:#f2f8ee; border-color:#b9d4ae; color:#1c5238}
+.pair-mid{display:grid; place-items:center; padding:8px 0; color:var(--muted); font:800 16px/1 var(--font-mono)}
+.pair-rule{
+  margin-top:26px; display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+  background:var(--ink); color:#fffdf2; border-radius:16px; padding:18px 24px;
+  box-shadow:5px 6px 0 var(--yellow);
+}
+.pair-rule .pr-seal{
+  flex:none; font:800 11px/1 var(--font-mono); letter-spacing:.1em; color:var(--ink); background:var(--yellow);
+  padding:6px 9px; border-radius:6px; transform:rotate(-2deg);
+}
+.pair-rule p{font-size:clamp(16px,1.7vw,20px); font-weight:900; letter-spacing:.01em; line-height:1.6}
+.pair-rule p em{color:var(--yellow); font-style:normal}
+.pair-rule small{display:block; font-size:12px; font-weight:500; color:#b9cfc3; letter-spacing:.01em; margin-top:2px}
+.pair-rules{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; margin-top:22px}
+.pr-card{background:var(--card); border:2px solid var(--ink); border-radius:16px; padding:18px 19px; box-shadow:3px 4px 0 var(--ink)}
+.pr-card .pr-t{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:900; letter-spacing:.02em; margin-bottom:6px}
+.pr-card .pr-t .ok{color:var(--ok)} .pr-card .pr-t .bad{color:var(--bad)}
+.pr-card p{font-size:13px; line-height:1.8; color:var(--ink-2)}
+.pr-card code{font-size:.9em}
+.pr-card--bad{background:#fbf1ec}
+.pr-card--bad .pr-t{color:var(--bad)}
+
+/* ============================ 06 完整代码 ============================ */
+.code-sec{position:relative}
+.code-wrap{display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr); gap:24px; align-items:start}
+.code-wrap .codeblock{margin-top:0; box-shadow:var(--shadow-m)}
+.code-wrap .codeblock pre.code{font-size:13px; line-height:1.8; padding:18px 20px 20px; max-height:760px}
+.code-side{display:flex; flex-direction:column; gap:14px; position:sticky; top:calc(var(--head-h) + 22px)}
+.code-side h3{font-size:19px; font-weight:900; letter-spacing:-.01em; line-height:1.4}
+.code-side p{font-size:13.5px; line-height:1.85; color:var(--ink-2)}
+.eye-list{display:flex; flex-direction:column; gap:9px}
+.eye{
+  display:flex; gap:11px; align-items:flex-start;
+  background:var(--card); border:2px solid var(--ink); border-radius:13px; padding:10px 12px;
+  box-shadow:3px 4px 0 var(--ink);
+}
+.eye .eye-no{
+  flex:none; font:800 11px/1.7 var(--font-mono); width:24px; height:24px; border-radius:7px; display:grid; place-items:center;
+  background:var(--yellow); border:1.5px solid var(--ink); color:var(--ink); margin-top:1px;
+}
+.eye b{display:block; font-size:13px; font-weight:900; line-height:1.6}
+.eye span{font-size:12px; color:var(--muted); line-height:1.7}
+.eye code{font-size:.94em; background:var(--white); border:1px solid var(--line-2); border-radius:5px; padding:.06em .3em; white-space:normal; word-break:break-word}
+.src-note{margin-top:14px; font-size:12px; color:var(--muted); line-height:1.8; border-top:1.5px dashed var(--line-2); padding-top:10px}
+.src-note b{color:var(--ink-2)}
+
+/* ============================ 07 小结 ============================ */
+.recap-sec{padding-top:24px}
+.recap{
+  position:relative; background:var(--ink); color:#f2f1e5; border-radius:26px;
+  padding:clamp(26px,3.6vw,48px); overflow:hidden;
+  box-shadow:10px 11px 0 var(--yellow);
+}
+.recap::after{
+  content:"68"; position:absolute; right:-10px; bottom:-70px;
+  font:900 clamp(160px,24vw,300px)/1 var(--font-mono); letter-spacing:-.08em;
+  color:rgba(255,255,255,.045); pointer-events:none; user-select:none;
+}
+.recap-kicker{font:800 12px/1.4 var(--font-mono); letter-spacing:.14em; color:var(--yellow)}
+.recap h2{font-size:clamp(25px,3.4vw,40px); font-weight:900; letter-spacing:-.02em; line-height:1.25; margin-top:12px; color:#fffdf3}
+.recap h2 .y{color:var(--yellow)}
+.mnemonic{display:flex; flex-wrap:wrap; gap:9px; margin:24px 0 26px}
+.mnemonic span{
+  display:inline-flex; align-items:center; gap:8px;
+  border:1.5px solid rgba(242,198,78,.45); border-radius:999px; padding:6px 14px 6px 8px;
+  font-size:13.5px; font-weight:700; color:#fbf6e4; background:rgba(242,198,78,.07);
+}
+.mnemonic span i{font:800 11px/1 var(--font-mono); font-style:normal; width:22px; height:22px; border-radius:50%; display:grid; place-items:center; background:var(--yellow); color:var(--ink)}
+.recap-grid{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px 28px; position:relative; z-index:1}
+.recap-item{display:flex; gap:11px; align-items:flex-start; padding:11px 0; border-bottom:1px solid rgba(236,244,236,.12); font-size:14.5px; line-height:1.85; color:#d3e1d7}
+.recap-item .ck{flex:none; margin-top:5px; width:16px; height:16px; border-radius:50%; border:1.5px solid var(--yellow); display:grid; place-items:center; color:var(--yellow); font:800 10px/1 var(--font-mono)}
+.recap-item code{background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16); border-radius:5px; padding:.06em .34em; color:#fff3bf; font-size:.88em; white-space:normal; word-break:break-word}
+.recap-foot{margin-top:22px; display:flex; flex-wrap:wrap; align-items:center; gap:14px; justify-content:space-between}
+.recap-quote{font-size:14px; color:#a9c0b3; line-height:1.8}
+.recap-quote b{color:var(--yellow)}
+
+/* ============================ 08 测验 ============================ */
+.quiz-sec{padding-bottom:96px}
+.quiz-top{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:26px}
+.quiz-meter{
+  display:inline-flex; align-items:center; gap:9px;
+  background:var(--card); border:2px solid var(--ink); border-radius:999px; padding:7px 15px;
+  box-shadow:3px 3px 0 var(--ink); font:800 13px/1.4 var(--font-mono); color:var(--ink);
+}
+.quiz-meter .qm-ico{width:9px; height:9px; border-radius:50%; background:var(--coral)}
+.quiz-meter b{font-weight:900}
+.quiz-list{display:flex; flex-direction:column; gap:22px}
+.qcard{
+  background:var(--card); border:2px solid var(--ink); border-radius:var(--radius);
+  padding:clamp(20px,2.6vw,30px); box-shadow:var(--shadow-m);
+  transition:box-shadow .25s, background .25s;
+}
+.qcard.is-solved{background:#fbf8ea; box-shadow:6px 7px 0 var(--teal)}
+.qhead{display:flex; gap:14px; align-items:flex-start; margin-bottom:18px}
+.qno{
+  flex:none; display:inline-grid; place-items:center; min-width:46px; height:36px; padding:0 9px;
+  font:800 14px/1 var(--font-mono); background:var(--ink); color:var(--yellow); border-radius:10px;
+  transform:rotate(-2deg); margin-top:2px;
+}
+.qcard.is-solved .qno{background:var(--teal); color:#fff}
+.qtitle{font-size:clamp(16.5px,1.6vw,19px); font-weight:900; line-height:1.6; letter-spacing:-.005em}
+.qtitle code{white-space:normal; word-break:break-word; font-size:.86em}
+.opts{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px}
+.opt{
+  display:flex; gap:11px; align-items:flex-start; text-align:left;
+  background:var(--white); border:2px solid var(--ink); border-radius:13px;
+  padding:12px 14px; color:var(--ink); font-size:14px; line-height:1.75;
+  box-shadow:3px 3px 0 rgba(21,35,30,.9);
+  transition:transform .16s, box-shadow .16s, background .2s, border-color .2s, opacity .2s;
+}
+.opt:hover:not(:disabled){transform:translate(-2px,-2px); box-shadow:5px 5px 0 var(--ink); background:var(--butter)}
+.opt:active:not(:disabled){transform:translate(1px,1px); box-shadow:1px 1px 0 var(--ink)}
+.opt .otag{
+  flex:none; width:26px; height:26px; display:grid; place-items:center;
+  font:800 12px/1 var(--font-mono); border-radius:7px; background:var(--paper-2); border:1.5px solid var(--ink);
+  margin-top:1px; transition:background .2s, color .2s;
+}
+.opt .otext{min-width:0}
+.opt .otext code{white-space:normal; word-break:break-word; font-size:.88em}
+.opt:disabled{cursor:default}
+.opt.is-wrong{background:var(--bad-bg); border-color:var(--bad); box-shadow:2px 2px 0 var(--bad); opacity:.72}
+.opt.is-wrong .otag{background:var(--bad); color:#fff; border-color:var(--bad)}
+.opt.is-wrong .otext{text-decoration:line-through; text-decoration-color:rgba(184,67,44,.5); text-decoration-thickness:1.5px}
+.opt.is-correct{background:var(--ok-bg); border-color:var(--ok); box-shadow:3px 3px 0 var(--ok)}
+.opt.is-correct .otag{background:var(--ok); color:#fff; border-color:var(--ok)}
+.opt.is-correct .otag::before{content:"✓ "}
+.opt.is-correct .otag{font-size:0}
+.opt.is-correct .otag::before{font-size:12px; font-family:var(--font-mono)}
+.opt.is-correct .otag{width:26px}
+.why{
+  margin-top:15px; border-radius:13px; padding:13px 16px; border:2px solid var(--ink);
+  background:var(--butter); animation:panelIn .3s ease both;
+}
+.why.wrong{background:var(--bad-bg); border-color:var(--bad)}
+.why.correct{background:var(--ok-bg); border-color:var(--ok)}
+.why .wv{display:flex; align-items:center; gap:8px; font-size:14px; font-weight:900; line-height:1.6; margin-bottom:4px}
+.why.wrong .wv{color:var(--bad)}
+.why.correct .wv{color:var(--ok)}
+.why .wv .wv-ico{flex:none; width:20px; height:20px; display:grid; place-items:center; border-radius:50%; color:#fff; font:800 11px/1 var(--font-mono)}
+.why.wrong .wv-ico{background:var(--bad)}
+.why.correct .wv-ico{background:var(--ok)}
+.why p{font-size:13.5px; line-height:1.9; color:var(--ink-2)}
+.why p + p{margin-top:5px}
+.why code{background:rgba(255,253,247,.72)}
+.quiz-foot{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:26px}
+.quiz-result{
+  background:var(--ink); color:#f5f2e6; border-radius:16px; padding:15px 20px;
+  box-shadow:4px 5px 0 var(--yellow); font-size:14.5px; font-weight:700; line-height:1.7;
+  flex:1 1 320px;
+}
+.quiz-result b{color:var(--yellow); font:800 20px/1.4 var(--font-mono); margin:0 2px}
+.quiz-result .qr-note{display:block; font-size:12px; font-weight:500; color:#b9cfc3; margin-top:2px}
+.btn-reset-quiz{
+  background:var(--card); border:2px solid var(--ink); border-radius:12px; padding:10px 18px;
+  font-size:13px; font-weight:800; box-shadow:3px 4px 0 var(--ink); color:var(--ink);
+  transition:transform .16s, box-shadow .16s;
+}
+.btn-reset-quiz:hover{transform:translate(-2px,-2px); box-shadow:5px 6px 0 var(--ink)}
+
+/* ============================ 页脚 ============================ */
+.site-foot{border-top:2px solid var(--ink); background:var(--paper-2); padding:36px 0 42px}
+.foot-inner{width:min(1180px, calc(100% - 44px)); margin-inline:auto; display:flex; justify-content:space-between; align-items:flex-end; gap:24px; flex-wrap:wrap}
+.foot-brand{display:flex; align-items:center; gap:12px}
+.foot-brand .brand-num{width:36px; height:36px; font-size:15px; box-shadow:2px 2px 0 var(--yellow)}
+.foot-brand b{display:block; font-size:15px; font-weight:900}
+.foot-brand small{display:block; font-size:12px; color:var(--muted); margin-top:2px}
+.foot-meta{font-size:12px; line-height:1.9; color:var(--muted); text-align:right}
+.foot-meta a{color:var(--ink); font-weight:700; text-decoration:none; border-bottom:1.5px solid var(--ink)}
+.foot-meta a:hover{background:var(--yellow)}
+
+.back-top{
+  position:fixed; right:22px; bottom:22px; z-index:90;
+  width:46px; height:46px; border-radius:50%; border:2px solid var(--ink);
+  background:var(--yellow); color:var(--ink); font:800 17px/1 var(--font-mono);
+  box-shadow:3px 4px 0 var(--ink);
+  opacity:0; pointer-events:none; transform:translateY(12px);
+  transition:opacity .25s, transform .25s;
+}
+.back-top.is-show{opacity:1; pointer-events:auto; transform:none}
+.back-top:hover{transform:translate(-2px,-2px); box-shadow:5px 6px 0 var(--ink)}
+
+/* ============================ 响应式 ============================ */
+@media (max-width: 1080px){
+  .head-tag{display:none}
+  .hero-inner{gap:30px}
+  .hero-art{min-height:380px}
+  .float-tag.t1{right:-4px}
+  .float-tag.t2{left:-6px}
+  .lab-body{grid-template-columns:minmax(0,1fr)}
+  .lab-code{order:2}
+  .lab-stage{order:1}
+  .flow{grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr)}
+  .code-wrap{grid-template-columns:minmax(0,1fr)}
+  .code-side{position:static; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start}
+  .code-side > h3, .code-side > p{grid-column:1 / -1}
+  .src-note{grid-column:1 / -1}
+}
+@media (max-width: 900px){
+  :root{--head-h:62px}
+  .nav a{padding:6px 10px; font-size:13px}
+  .brand-text small{display:none}
+  .sec{padding:70px 0 62px}
+  .hero{padding-top:48px}
+  .hero-inner{grid-template-columns:minmax(0,1fr); gap:36px}
+  .hero-art{min-height:0; margin:6px 0 8px; justify-content:flex-start}
+  .parcel{width:min(100%, 380px); margin-left:10px}
+  .float-tag.t1{right:2px}
+  .float-tag.t2{left:-2px; bottom:14px}
+  .ways, .analogies, .kinds, .pair-rules{grid-template-columns:minmax(0,1fr)}
+  .way--bad{box-shadow:4px 5px 0 rgba(21,35,30,.35)}
+  .way{margin-left:2px; margin-right:2px}
+  .kind--wide{grid-template-columns:minmax(0,1fr); gap:12px}
+  .flow{grid-template-columns:minmax(0,1fr); gap:18px}
+  .flow-list{position:static; flex-direction:row; overflow-x:auto; padding:4px 4px 10px; margin:-4px -4px -10px; scrollbar-width:thin}
+  .flow-step{flex:none; width:auto; padding:9px 13px 9px 9px; box-shadow:3px 4px 0 var(--ink)}
+  .flow-step .fs-no{width:32px; height:32px; font-size:13px; border-radius:8px}
+  .flow-step .fs-txt b{font-size:13.5px; white-space:nowrap}
+  .flow-step .fs-txt small{display:none}
+  .flow-step .fs-arr{display:none}
+  .flow-step[aria-selected="true"]{box-shadow:4px 5px 0 var(--yellow)}
+  .flow-panel{padding:20px 18px}
+  .pair-row{grid-template-columns:96px minmax(0,1fr); row-gap:0}
+  .pair-row .pair-mid{display:none}
+  .pair-head .pair-wcol, .pair-head .pair-arrow{display:none}
+  .pair-head .pair-w{grid-column:2}
+  .pair-row .pair-cell{grid-column:2; padding-top:0; border-top:0}
+  .pair-row .pair-key{grid-column:1; grid-row:1 / span 2; display:flex; align-items:center; font-size:12px; padding-right:6px}
+  .pair-head .pair-key{grid-row:1; color:#f4f1e5; opacity:.8}
+  .pair-row > *{padding-left:12px; padding-right:12px}
+  .pair-head{padding-top:11px; padding-bottom:11px}
+  .pair-row:not(.pair-head) .pair-key{border-right:1.5px dashed var(--line-2)}
+  .opts{grid-template-columns:minmax(0,1fr)}
+  .recap-grid{grid-template-columns:minmax(0,1fr)}
+  .code-side{grid-template-columns:minmax(0,1fr)}
+  .lab-shell{width:calc(100% - 24px); box-shadow:8px 9px 0 var(--yellow), 8px 9px 0 2px var(--ink); border-radius:22px}
+  .lab-title{font-size:clamp(25px,5vw,36px)}
+  .back-top{right:14px; bottom:14px; width:42px; height:42px}
+}
+@media (max-width: 680px){
+  .wrap{width:min(1180px, calc(100% - 32px))}
+  .hero-inner{width:calc(100% - 32px)}
+  .head-inner{width:calc(100% - 24px); gap:10px}
+  .nav{margin-left:auto; gap:0; overflow-x:auto; max-width:62vw; scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .nav a{padding:6px 8px; font-size:12px}
+  .brand-num{width:34px; height:34px; font-size:15px; border-radius:10px}
+  .brand-text b{font-size:13px}
+  .hero h1{font-size:clamp(43px, 12vw, 64px)}
+  .hero-facts li{padding-right:16px; margin-right:16px}
+  .hero-facts b{font-size:26px}
+  .parcel{padding:26px 18px 18px}
+  .float-tag{font-size:10.5px; padding:6px 8px}
+  .float-star{display:none}
+  .float-tag.t1{top:8px}
+  .float-tag.t2{bottom:6px}
+  .way, .ana, .kind{padding:20px 18px}
+  .flow-panel h3{font-size:21px}
+  .lab-shell{padding:18px 14px 22px; border-radius:20px}
+  .lab-head{margin-bottom:18px; gap:14px}
+  .scn-switch{width:100%}
+  .scn{flex:1; justify-content:center; padding:9px 8px; font-size:12px}
+  .file-card, .struct-card{padding:11px 10px 12px}
+  .file-grid{gap:3px}
+  .fbyte{height:21px; border-radius:3px; font-size:8.2px}
+  .lab-stage{gap:11px}
+  .schip{height:27px; font-size:9.5px; border-radius:5px}
+  .chip-grid{gap:3px}
+  .lab-code pre.code{font-size:11.2px; line-height:1.72}
+  .lab-code .cl{padding-right:10px}
+  .lab-code .cl .ln{width:2.6em; margin-right:8px}
+  .lab-actions{gap:8px}
+  .lab-run{padding:10px 14px; font-size:13px}
+  .lab-reset{padding:9px 12px; font-size:12px}
+  .lab-status{margin-left:0; width:100%; justify-content:center}
+  .lab-unguarded{font-size:12px}
+  .ro-val{font-size:18px}
+  .ro-eq{font-size:11px}
+  .lab-foot{flex-direction:column; gap:7px; font-size:12px}
+  .pair-rule{padding:15px 16px}
+  .pair-row{grid-template-columns:84px minmax(0,1fr)}
+  .pair-key{font-size:11.5px; white-space:normal}
+  .pair-cell code{font-size:11px}
+  .recap{padding:24px 18px; border-radius:20px}
+  .mnemonic span{font-size:12.5px}
+  .qcard{padding:18px 14px}
+  .qhead{gap:10px}
+  .qno{min-width:40px; height:32px; font-size:12.5px}
+  .opt{padding:11px 11px}
+  .why{padding:11px 12px}
+  .foot-inner{width:calc(100% - 32px)}
+  .foot-meta{text-align:left}
+  .back-top{display:none}
+}
+
+/* 动效偏好 */
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important}
+  .anim .reveal{opacity:1; transform:none}
+  .ticker-track{animation:none}
+}
+
+/* 打印时展开所有步骤面板，隐藏按钮 */
+@media print{
+  .site-head, .back-top, .ticker, .lab-run, .lab-reset, .lab-unguarded, .lab-status, .cb-copy{display:none !important}
+  .flow-panel{display:block !important; break-inside:avoid; margin-bottom:12px}
+  .flow-list{display:none}
+  .flow{grid-template-columns:1fr}
+  body{background:#fff}
+  .lab-shell, .recap, .qcard, .way, .ana, .kind, .paired{box-shadow:none}
+}
+
+/* ==========================================================================
+   64 课正文补充（正文由 content 稿生成，以下为配套规则）
+   ========================================================================== */
+/* 01 用 why-sec，避开测验解释框 .why 的同名样式 */
+.why-sec{background:linear-gradient(180deg, rgba(215,232,221,0) 0%, rgba(215,232,221,.4) 16%, rgba(215,232,221,0) 48%)}
+
+/* 开篇来源说明（转写稿缺失声明） */
+.src-banner{
+  display:flex; align-items:flex-start; gap:12px; max-width:660px;
+  margin-top:22px; padding:12px 16px 13px;
+  background:var(--butter); border:1.5px solid var(--ink); border-left:6px solid var(--coral);
+  border-radius:12px; box-shadow:3px 4px 0 rgba(21,35,30,.22);
+}
+.src-banner .sb-ico{
+  flex:none; width:24px; height:24px; border-radius:50%; margin-top:4px;
+  display:grid; place-items:center; background:var(--coral); color:#fff;
+  font:900 13px/1 var(--font-mono);
+}
+.src-banner p{font-size:13px; line-height:1.85; color:var(--ink-2)}
+.src-banner p b{color:var(--ink); font-weight:900}
+.src-banner p small{display:block; margin-top:3px; font-size:12px; line-height:1.75; color:var(--muted); font-weight:600}
+
+/* 四个类比：两列排布；≤900px 时回到单列 */
+.analogies--four{grid-template-columns:repeat(2, minmax(0,1fr))}
+.ana:nth-child(4) .ana-glyph{background:var(--mint); transform:rotate(2deg)}
+
+/* 让较长的行内代码在小屏可折行，不撑破卡片 */
+.flow-panel p code, .flow-panel .tip code, .sec-head .lead code,
+.kind-note code, .lab-sub code, .ana p code, .way p code{
+  white-space:normal; overflow-wrap:anywhere; word-break:break-word;
+}
+
+/* 三种取材：宽屏两列，宽卡跨两列，两个小卡并排 */
+@media (min-width: 901px){
+  .kinds{grid-template-columns:repeat(2, minmax(0,1fr))}
+}
+
+/* 写读对照表头：深色底上的对比项要够亮 */
+.pair-head .pair-key{color:#f4f1e5; opacity:.8}
+.pair-head .ph-w, .pair-head .ph-r{font-weight:800}
+
+/* 移动端：对照表表头只留「对比项 + 这一课」，避免出现第三个单元格 */
+@media (max-width: 900px){
+  .analogies.analogies--four{grid-template-columns:minmax(0,1fr)}
+  .pair-head .ph-w{display:none}
+  .pair-head .ph-r{grid-column:2; grid-row:1; align-self:center}
+  .pair-head{padding-top:11px; padding-bottom:11px}
+}
+
+/* 打印：来源说明保留，交互区照旧展开 */
+@media print{
+  .src-banner{box-shadow:none}
+}
+</style>
+<style>
+.back-hub { white-space: nowrap; }
+</style>
+</head>
+<body id="top">
+
+<header class="site-head" id="siteHead">
+  <div class="head-inner">
+    <a class="brand" href="#top" aria-label="回到页面顶部">
+      <span class="brand-num">64</span>
+      <span class="brand-text"><b>二进制读文件</b><small>C++ 零基础 · 第 64 课</small></span>
+    </a>
+    <nav class="nav" aria-label="本课章节">
+        <a href="index.html" class="back-hub" aria-label="返回 63 讲总目录">全部目录</a>
+      
+      <a href="#why">先想通</a>
+      <a href="#steps">五步</a>
+      <a href="#lab">拆包台</a>
+      <a href="#pair">写读对照</a>
+      <a href="#quiz">测验</a>
+    </nav>
+    <span class="head-tag" aria-hidden="true">初学友好</span>
+  </div>
+  <div class="read-progress" id="readProgress" aria-hidden="true"></div>
+</header>
+
+<main>
+
+<section class="hero" aria-labelledby="heroTitle">
+  <span class="hero-giant" aria-hidden="true">read()</span>
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <div class="eyebrow">
+        <span class="eyebrow-no">LESSON 64</span>
+        <span class="sep"></span>
+        <span>C++ 文件操作 · 二进制读文件</span>
+        <span class="sep"></span>
+        <span>零基础互动课件</span>
+      </div>
+      <h1 id="heroTitle">一整块，<br><span class="hl">原样搬回来</span><span class="dot">。</span></h1>
+      <p class="hero-lead">上一课把 <code>Person</code> 用 <code>write()</code> 写进 <code>person.txt</code>；这一课换 <code>ifstream</code> 上门取件——同样数出 <code>sizeof(Person)</code> 个字节，用 <code>read()</code> 一次搬回。打开方式别忘了加上 <code>ios::in | ios::binary</code>。</p>
+      <div class="src-banner" role="note" aria-label="内容来源说明">
+        <span class="sb-ico" aria-hidden="true">!</span>
+        <p><b>内容来源说明：</b>本课原始视频转写稿缺失，内容依据课程标准要点与上一课写文件对照整理；并非逐句转写，示例代码为配合讲解整理出的课程写法。<small>写读互为镜像：上一课用 write() 写出的 68 字节，正是这一课 read() 要搬回的全部内容。</small></p>
+      </div>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#lab">先去拆包台 <span class="arr" aria-hidden="true">→</span></a>
+        <a class="btn btn-line" href="#steps">先看五步</a>
+      </div>
+      <ul class="hero-facts">
+        <li><b>68</b><span>sizeof(Person) 个字节</span></li>
+        <li><b>01</b><span>次 read()，整块搬回</span></li>
+        <li><b>05</b><span>步走完读文件流程</span></li>
+      </ul>
+    </div>
+
+    <div class="hero-art" aria-hidden="true">
+      <span class="float-star s1">✦</span>
+      <span class="float-star s2">✧</span>
+      <span class="float-tag t1">read() 整块搬</span>
+      <span class="float-tag t2">小端：12 00 00 00 → 18</span>
+      <div class="parcel">
+        <div class="parcel-top">
+          <span class="parcel-stamp">只读 · ios::binary</span>
+          <span class="parcel-id">NO.64 / 68 B</span>
+        </div>
+        <div class="parcel-title">person.txt</div>
+        <div class="parcel-sub">m_Name[64] + m_Age，按字节排好队</div>
+        <div class="parcel-bytes">
+          <span>E5</span><span>BC</span><span>A0</span><span>E4</span><span>B8</span><span>89</span>
+          <span class="z">00</span><span class="z">00</span><span class="z">00</span>
+          <span class="dots">… 还有 55 个 00 …</span>
+          <span class="age">12</span><span class="age">00</span><span class="age">00</span><span class="age">00</span>
+        </div>
+        <div class="parcel-foot">
+          <span class="who">收件人：<code>Person p</code></span>
+          <span class="seal">原样<br>签收</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <div class="ticker-group">
+        <span>READ · 68 BYTES IN ONE CALL</span>
+        <span class="alt">sizeof(Person) = 68</span>
+        <span>ios::in | ios::binary</span>
+        <span class="warn">!ifs.is_open() → return</span>
+        <span>E5 BC A0 E4 B8 89 00 … 12 00 00 00</span>
+        <span class="alt">写什么格式，读什么格式</span>
+        <span>read((char*)&amp;p, sizeof(Person))</span>
+      </div>
+      <div class="ticker-group">
+        <span>READ · 68 BYTES IN ONE CALL</span>
+        <span class="alt">sizeof(Person) = 68</span>
+        <span>ios::in | ios::binary</span>
+        <span class="warn">!ifs.is_open() → return</span>
+        <span>E5 BC A0 E4 B8 89 00 … 12 00 00 00</span>
+        <span class="alt">写什么格式，读什么格式</span>
+        <span>read((char*)&amp;p, sizeof(Person))</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     01 · 为什么不能「照旧读」
+     ============================================================ -->
+<section class="sec why-sec" id="why" aria-labelledby="whyTitle">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">01 · 为什么不能「照旧读」</span>
+      <h2 id="whyTitle">文件里睡着的，是<span class="mark">字节</span>，不是文字。</h2>
+      <p class="lead">上一课用 <code>ofs.write()</code> 把 <code>Person</code> 原样塞进了 <code>person.txt</code>：<code>m_Name</code> 的 64 格、<code>m_Age</code> 的 4 格，一格不多、一格不少。想把它请回来，也得按同样的「格子」去接。</p>
+      <p class="lead">可要是顺手写 <code>ifs &gt;&gt; p.m_Name &gt;&gt; p.m_Age</code>，或者按文本那套去读，结果多半会让你怀疑人生——因为它们是给<strong>文本</strong>准备的，不是给字节块准备的。</p>
+    </div>
+
+    <div class="ways">
+      <article class="way way--bad" data-num="1">
+        <span class="way-tag">误区一 · 用 &gt;&gt; 提取</span>
+        <h3>把字节当「单词」读</h3>
+        <p><code>&gt;&gt;</code> 是给文本准备的：遇到空格、换行就停，还会按目标类型做格式转换。姓名后面藏着 58 个 0 字节，年龄的 4 个字节也不是字符 <code>'1' '8'</code>——它根本对不上号。</p>
+        <div class="way-code">ifs &gt;&gt; p.m_Name &gt;&gt; p.m_Age;  <span class="c">// 文本提取器不认识字节块</span></div>
+      </article>
+
+      <article class="way way--bad" data-num="2">
+        <span class="way-tag">误区二 · 少了 ios::binary</span>
+        <h3>用文本方式去开二进制文件</h3>
+        <p>不加 <code>ios::binary</code>，文件就按文本模式打开：有些平台会转换回车换行、把 0x1A 当文件结束符。字节可能被悄悄改写，<code>read()</code> 再想「原样搬」就未必如愿了。</p>
+        <div class="way-code">ifstream ifs("person.txt", ios::in);  <span class="c">// 少了 | ios::binary</span></div>
+      </article>
+
+      <article class="way way--good" data-num="3">
+        <span class="way-tag">正解 · ifstream + read()</span>
+        <h3>二进制打开，按字节整块搬</h3>
+        <p><code>ios::in | ios::binary</code> 让文件按字节原样进出；<code>read()</code> 只认两件事——<strong>搬到哪块内存</strong>、<strong>搬多少个字节</strong>。一个比特都不翻译，68 字节进、68 字节出。</p>
+        <div class="way-code">ifs.read((char*)&amp;p, sizeof(Person));  <span class="c">// 整块搬回</span></div>
+      </article>
+    </div>
+
+    <div class="analogy-title">
+      <h3>四个生活里的比方</h3>
+      <span>看不懂代码时，先想画面</span>
+    </div>
+
+    <div class="analogies analogies--four">
+      <article class="ana">
+        <div class="ana-top">
+          <span class="ana-glyph" aria-hidden="true">箱</span>
+          <div>
+            <h4>按原箱尺寸签收</h4>
+            <small>整箱寄 · 整箱收</small>
+          </div>
+        </div>
+        <p>上一课把 <b>Person 整箱打包</b>：64 格姓名牌 + 4 格年龄牌，封成 68 格。这一课的 <code>read()</code> 不拆箱、不挑内容，只问两件事：<b>放哪儿</b>、<b>搬几格</b>。所以它要地址，也要字节数。</p>
+        <div class="ana-link"><code>read((char*)&amp;p, sizeof(Person))</code></div>
+      </article>
+
+      <article class="ana">
+        <div class="ana-top">
+          <span class="ana-glyph" aria-hidden="true">尺</span>
+          <div>
+            <h4>两把尺子，量同一件货</h4>
+            <small>写读定义必须一致</small>
+          </div>
+        </div>
+        <p>写的时候模子是「姓名 64 格 + 年龄 4 格」，读的时候必须用同一个。要是读端把姓名改成 <b>65 格</b>，年龄就整体错位一格，读出来是一串莫名其妙的数——<b>写什么格式，读什么格式</b>。</p>
+        <div class="ana-link">上一课 <code>write</code> ↔ 这一课 <code>read</code></div>
+      </article>
+
+      <article class="ana">
+        <div class="ana-top">
+          <span class="ana-glyph" aria-hidden="true">单</span>
+          <div>
+            <h4>先查单，再开箱</h4>
+            <small>is_open() 是门卫</small>
+          </div>
+        </div>
+        <p>快递员上门先核对单号：<code>ifs.is_open()</code> 为 false，就说明「查无此件」。这时打印一句失败提示再 <code>return</code>，比硬拆一只 <b>空的、装着随机旧物的箱子</b>安全得多。</p>
+        <div class="ana-link"><code>if (!ifs.is_open()) { ... return; }</code></div>
+      </article>
+
+      <article class="ana">
+        <div class="ana-top">
+          <span class="ana-glyph" aria-hidden="true">牌</span>
+          <div>
+            <h4>小端：小门牌先排</h4>
+            <small>18 为什么是 12 00 00 00</small>
+          </div>
+        </div>
+        <p>18 写成十六进制是 <code>0x00000012</code>。小端机器让<b>低位字节住低地址</b>，于是 <code>12</code> 排在四格的最前面，后面三个 00 是补位。整块搬回后按小端拼起来，正好还是 18。</p>
+        <div class="ana-link"><code>12 00 00 00</code> → 0x00000012 → 18</div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     02 · 五步流程
+     ============================================================ -->
+<section class="sec steps-sec" id="steps" aria-labelledby="stepsTitle">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">02 · 读文件的标准五步</span>
+      <h2 id="stepsTitle">从「开门」到「签收」，<span class="mark">五步</span>不落。</h2>
+      <p class="lead">左边五步随时点，右边的讲解和代码跟着换。别死背——先对应「拆包台」里的五个动作，再回来看每一行在做什么。</p>
+    </div>
+
+    <div class="flow reveal">
+      <div class="flow-list" role="tablist" aria-label="二进制读文件五步" aria-orientation="vertical">
+        <button class="flow-step" type="button" role="tab" id="flow-t1" aria-controls="flow-p1" aria-selected="true" tabindex="0">
+          <span class="fs-no">01</span>
+          <span class="fs-txt"><b>包含头文件</b><small>#include &lt;fstream&gt;</small></span>
+          <span class="fs-arr" aria-hidden="true">→</span>
+        </button>
+        <button class="flow-step" type="button" role="tab" id="flow-t2" aria-controls="flow-p2" aria-selected="false" tabindex="-1">
+          <span class="fs-no">02</span>
+          <span class="fs-txt"><b>创建流对象并打开文件</b><small>ifstream ifs("person.txt", ...)</small></span>
+          <span class="fs-arr" aria-hidden="true">→</span>
+        </button>
+        <button class="flow-step" type="button" role="tab" id="flow-t3" aria-controls="flow-p3" aria-selected="false" tabindex="-1">
+          <span class="fs-no">03</span>
+          <span class="fs-txt"><b>判断是否打开成功</b><small>if (!ifs.is_open())</small></span>
+          <span class="fs-arr" aria-hidden="true">→</span>
+        </button>
+        <button class="flow-step" type="button" role="tab" id="flow-t4" aria-controls="flow-p4" aria-selected="false" tabindex="-1">
+          <span class="fs-no">04</span>
+          <span class="fs-txt"><b>读文件</b><small>ifs.read((char*)&amp;p, sizeof(Person))</small></span>
+          <span class="fs-arr" aria-hidden="true">→</span>
+        </button>
+        <button class="flow-step" type="button" role="tab" id="flow-t5" aria-controls="flow-p5" aria-selected="false" tabindex="-1">
+          <span class="fs-no">05</span>
+          <span class="fs-txt"><b>关闭文件</b><small>ifs.close()</small></span>
+          <span class="fs-arr" aria-hidden="true">→</span>
+        </button>
+      </div>
+
+      <div class="flow-panels">
+        <article class="flow-panel is-on" id="flow-p1" role="tabpanel" aria-labelledby="flow-t1">
+          <div class="fp-top"><span class="fp-badge">STEP 01</span><span class="fp-time">备好工具箱</span></div>
+          <h3>包含头文件：把文件读写的工具请进来</h3>
+          <p><code>ifstream</code>（输入文件流）、<code>ofstream</code> 和 <code>ios::binary</code> 这些名字，都住在 <code>&lt;fstream&gt;</code> 里。写读文件之前，先在文件最上面敲下 <code>#include &lt;fstream&gt;</code>；<code>&lt;iostream&gt;</code> 留着给 <code>cout</code> 用。</p>
+          <div class="tip"><span class="tip-ico" aria-hidden="true">TIP</span><span>课件沿用上一课的写法：先 <code>using namespace std;</code>，后面直接写 <code>ifstream</code>、<code>cout</code>。不加这句也可以写全名，比如 <code>std::ifstream</code>。</span></div>
+          <div class="codeblock">
+            <div class="cb-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cb-file">read_64.cpp · 头文件</span><button class="cb-copy" type="button" data-copy="#code-inc">复制</button></div>
+            <pre class="code"><code id="code-inc"><span class="t-pre">#include &lt;iostream&gt;</span>
+<span class="t-kw">using</span> <span class="t-kw">namespace</span> <span class="t-ty">std</span><span class="t-pun">;</span>
+<span class="t-pre">#include &lt;fstream&gt;   // 文件读写头文件：ifstream、ofstream、ios 都在这里</span></code></pre>
+          </div>
+        </article>
+
+        <article class="flow-panel" id="flow-p2" role="tabpanel" aria-labelledby="flow-t2">
+          <div class="fp-top"><span class="fp-badge">STEP 02</span><span class="fp-time">造流 + 开门</span></div>
+          <h3>创建流对象，并打开二进制文件</h3>
+          <p><code>ifstream ifs("person.txt", ios::in | ios::binary);</code> 一行里做了三件事：① 造一个只读的输入文件流对象 <code>ifs</code>；② 去打开当前目录下的 <code>person.txt</code>；③ 打开方式 = <code>ios::in</code>（只读）+ <code>ios::binary</code>（二进制）。</p>
+          <p>两个方式之间用<strong>按位或</strong> <code>|</code> 连起来：只要两位里有一位是 1，结果就是 1，正好把两个开关都打开。它不是逻辑或 <code>||</code>，也不是加号。</p>
+          <div class="tip"><span class="tip-ico" aria-hidden="true">TIP</span><span>只读文件就用 <code>ifstream</code>，不要混进 <code>ios::out</code>。也可以先 <code>ifstream ifs;</code> 再 <code>ifs.open("person.txt", ios::in | ios::binary);</code>，两种写法等价；课件用带参数的构造函数，一步到位。</span></div>
+          <div class="codeblock">
+            <div class="cb-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cb-file">read_64.cpp · 打开文件</span><button class="cb-copy" type="button" data-copy="#code-open">复制</button></div>
+            <pre class="code"><code id="code-open"><span class="t-com">// ifstream 是输入文件流（只读）；ios::in | ios::binary 表示只读 + 二进制</span>
+<span class="t-ty">ifstream</span> <span class="t-fn">ifs</span><span class="t-pun">(</span><span class="t-str">"person.txt"</span><span class="t-pun">,</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">in</span> <span class="t-op">|</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">binary</span><span class="t-pun">)</span><span class="t-pun">;</span></code></pre>
+          </div>
+        </article>
+
+        <article class="flow-panel" id="flow-p3" role="tabpanel" aria-labelledby="flow-t3">
+          <div class="fp-top"><span class="fp-badge">STEP 03</span><span class="fp-time">先查单，再开箱</span></div>
+          <h3>判断文件是否打开成功</h3>
+          <p>文件可能不在当前目录、名字可能手滑打错、路径可能不对。如果不管三七二十一就往下读，读不到什么还算轻的；更糟的是 <code>p</code> 里全是没初始化的随机值，你却以为拿到了数据。</p>
+          <p><code>is_open()</code> 返回 <code>bool</code>：打开成功是 <code>true</code>，失败是 <code>false</code>。所以 <code>if (!ifs.is_open())</code> 读作「如果没有打开成功」——打印一句失败提示，然后 <code>return</code> 收工。</p>
+          <div class="tip"><span class="tip-ico" aria-hidden="true">TIP</span><span>为什么非要判断？去拆包台切到「person.txt 不存在」：不检查就直接 <code>read()</code>，68 格会全部变成 <code>??</code>。先查单，才拦得住空读。</span></div>
+          <div class="codeblock">
+            <div class="cb-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cb-file">read_64.cpp · 查单</span><button class="cb-copy" type="button" data-copy="#code-guard">复制</button></div>
+            <pre class="code"><code id="code-guard"><span class="t-com">// 打开失败时千万别硬读：先判断，再决定要不要往下走</span>
+<span class="t-kw">if</span> <span class="t-pun">(</span><span class="t-op">!</span><span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">is_open</span><span class="t-pun">(</span><span class="t-pun">)</span><span class="t-pun">)</span> <span class="t-pun">{</span>
+    <span class="t-id">cout</span> <span class="t-op">&lt;&lt;</span> <span class="t-str">"文件打开失败"</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">endl</span><span class="t-pun">;</span>
+    <span class="t-kw">return</span><span class="t-pun">;</span>
+<span class="t-pun">}</span></code></pre>
+          </div>
+        </article>
+
+        <article class="flow-panel" id="flow-p4" role="tabpanel" aria-labelledby="flow-t4">
+          <div class="fp-top"><span class="fp-badge">STEP 04</span><span class="fp-time">整块签收</span></div>
+          <h3>备好 Person p，用 read() 一次搬回 68 字节</h3>
+          <p>先 <code>Person p;</code> 在内存里备好一个和文件里形状一样的「包裹格」；再 <code>ifs.read((char*)&amp;p, sizeof(Person));</code>，让 <code>read()</code> 从文件当前位置起，把 <code>sizeof(Person)</code> 个字节原样复制到 <code>&amp;p</code> 开始的那块内存。</p>
+          <p>两个参数：起点 <code>(char*)&amp;p</code>（搬到哪）、字节数 <code>sizeof(Person)</code>（搬多少）。一次 <code>read()</code> 就是一次整块复制，不用循环，也不用逐个字段处理。</p>
+          <div class="tip"><span class="tip-ico" aria-hidden="true">TIP</span><span>为什么强转？<code>read</code> 的第一参数是 <code>char*</code>，而 <code>&amp;p</code> 是 <code>Person*</code>，所以要写 <code>(char*)&amp;p</code>。在本课这种常见 x86/x64 环境里 <code>sizeof(Person) = 68</code>；别手写 68，交给 <code>sizeof</code>，以后加成员也不会算错。</span></div>
+          <div class="codeblock">
+            <div class="cb-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cb-file">read_64.cpp · 整块读</span><button class="cb-copy" type="button" data-copy="#code-read">复制</button></div>
+            <pre class="code"><code id="code-read"><span class="t-ty">Person</span> <span class="t-id">p</span><span class="t-pun">;</span>                               <span class="t-com">// 准备一个 Person 的空壳子</span>
+<span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">read</span><span class="t-pun">(</span><span class="t-pun">(</span><span class="t-kw">char</span><span class="t-op">*</span><span class="t-pun">)</span><span class="t-op">&amp;</span><span class="t-id">p</span><span class="t-pun">,</span> <span class="t-kw">sizeof</span><span class="t-pun">(</span><span class="t-ty">Person</span><span class="t-pun">)</span><span class="t-pun">)</span><span class="t-pun">;</span>    <span class="t-com">// 把文件里的 68 字节整块搬进 p</span></code></pre>
+          </div>
+        </article>
+
+        <article class="flow-panel" id="flow-p5" role="tabpanel" aria-labelledby="flow-t5">
+          <div class="fp-top"><span class="fp-badge">STEP 05</span><span class="fp-time">关门收工</span></div>
+          <h3>关闭文件：ifs.close();</h3>
+          <p>文件用完了就关：<code>ifs.close();</code> 让流对象和系统文件句柄断开，资源收尾更稳妥。之后要是还想再读同一个文件，就得重新打开一次。</p>
+          <p>关闭之后，之前读进 <code>p</code> 的字节仍然稳稳待在内存里：<code>cout &lt;&lt; p.m_Name &lt;&lt; " " &lt;&lt; p.m_Age</code> 想什么时候打印都行。</p>
+          <div class="tip"><span class="tip-ico" aria-hidden="true">TIP</span><span>五步口诀：<strong>头文件 → 造流打开 → 查单 → read 整块搬 → 关闭</strong>。考试也好、自己写也好，少哪一步都可能出岔子。</span></div>
+          <div class="codeblock">
+            <div class="cb-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cb-file">read_64.cpp · 关闭</span><button class="cb-copy" type="button" data-copy="#code-close">复制</button></div>
+            <pre class="code"><code id="code-close"><span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">close</span><span class="t-pun">(</span><span class="t-pun">)</span><span class="t-pun">;</span>   <span class="t-com">// 关掉文件，释放资源</span></code></pre>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     03 · 字节块拆包台
+     ============================================================ -->
+<section class="lab-band" id="lab" aria-labelledby="labTitle">
+  <div class="lab-shell" id="bytesLab">
+    <div class="lab-head">
+      <div>
+        <div class="lab-kicker">03 · 核心互动 · 字节块拆包台</div>
+        <h2 class="lab-title" id="labTitle">盯住这 68 个字节，<span class="mark">一格一格</span>搬回家。</h2>
+        <p class="lab-sub">左边是 <code>ifs.read()</code> 的代码，右边是 <code>person.txt</code> 和 <code>Person p</code>。点「运行」看字节飞进对应格子；再切到「person.txt 不存在」试试空读，甚至勾选危险开关：不查 <code>is_open()</code> 硬读会怎样。绿色 = <code>m_Name</code> 的 64 格，琥珀色 = <code>m_Age</code> 的 4 格，深色 00 = 补位的 <code>'\0'</code>。</p>
+      </div>
+      <div class="scn-switch" role="tablist" aria-label="选择文件场景">
+        <button class="scn" type="button" role="tab" data-scn="exists" aria-selected="true"><i></i>person.txt 存在</button>
+        <button class="scn" type="button" role="tab" data-scn="missing" aria-selected="false"><i></i>person.txt 不存在</button>
+      </div>
+    </div>
+
+    <div class="lab-body">
+      <div class="lab-code">
+        <div class="cb-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cb-file">person_read.cpp · 拆包过程</span></div>
+        <pre class="code"><code><span class="cl" data-l="open"><span class="ln" aria-hidden="true">01</span><span class="t-ty">ifstream</span> <span class="t-fn">ifs</span><span class="t-pun">(</span><span class="t-str">"person.txt"</span><span class="t-pun">,</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">in</span> <span class="t-op">|</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">binary</span><span class="t-pun">)</span><span class="t-pun">;</span></span><span class="cl" data-l="guard"><span class="ln" aria-hidden="true">02</span><span class="t-kw">if</span> <span class="t-pun">(</span><span class="t-op">!</span><span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">is_open</span><span class="t-pun">(</span><span class="t-pun">)</span><span class="t-pun">)</span> <span class="t-pun">{</span></span><span class="cl" data-l="fail"><span class="ln" aria-hidden="true">03</span>    <span class="t-id">cout</span> <span class="t-op">&lt;&lt;</span> <span class="t-str">"文件打开失败"</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">endl</span><span class="t-pun">;</span></span><span class="cl" data-l="ret"><span class="ln" aria-hidden="true">04</span>    <span class="t-kw">return</span><span class="t-pun">;</span></span><span class="cl" data-l="guard"><span class="ln" aria-hidden="true">05</span><span class="t-pun">}</span></span><span class="cl" data-l="read"><span class="ln" aria-hidden="true">06</span><span class="t-ty">Person</span> <span class="t-id">p</span><span class="t-pun">;</span></span><span class="cl" data-l="read"><span class="ln" aria-hidden="true">07</span><span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">read</span><span class="t-pun">(</span><span class="t-pun">(</span><span class="t-kw">char</span><span class="t-op">*</span><span class="t-pun">)</span><span class="t-op">&amp;</span><span class="t-id">p</span><span class="t-pun">,</span> <span class="t-kw">sizeof</span><span class="t-pun">(</span><span class="t-ty">Person</span><span class="t-pun">)</span><span class="t-pun">)</span><span class="t-pun">;</span></span><span class="cl" data-l="outName"><span class="ln" aria-hidden="true">08</span><span class="t-id">cout</span> <span class="t-op">&lt;&lt;</span> <span class="t-str">"姓名："</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">p</span><span class="t-pun">.</span><span class="t-id">m_Name</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">endl</span><span class="t-pun">;</span></span><span class="cl" data-l="outAge"><span class="ln" aria-hidden="true">09</span><span class="t-id">cout</span> <span class="t-op">&lt;&lt;</span> <span class="t-str">"年龄："</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">p</span><span class="t-pun">.</span><span class="t-id">m_Age</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">endl</span><span class="t-pun">;</span></span><span class="cl" data-l="close"><span class="ln" aria-hidden="true">10</span><span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">close</span><span class="t-pun">(</span><span class="t-pun">)</span><span class="t-pun">;</span></span></code></pre>
+        <div class="lab-code-foot"><b>看行号</b><span>运行到哪一行，哪一行就亮；文件不存在时，后面几行会被拦下来，不会执行。</span></div>
+      </div>
+
+      <div class="lab-stage">
+        <div class="file-card" id="fileCard">
+          <div class="file-head">
+            <span class="file-ico" aria-hidden="true"></span>
+            <span class="file-name">person.txt</span>
+            <span class="file-sub">上一课 write() 写好的</span>
+            <span class="file-badge" id="fileBadge">68 B</span>
+          </div>
+          <div class="file-grid" id="fileGrid" aria-hidden="true"></div>
+          <div class="fmissing">
+            <span class="fm-x" aria-hidden="true">×</span>
+            <div><b>当前目录下没有 person.txt</b><small>ifs 打不开文件：is_open() 返回 false，read() 读不到任何字节。</small></div>
+          </div>
+          <div class="file-legend" aria-hidden="true">
+            <span><i></i>姓名 · 64 B</span>
+            <span><i class="age"></i>年龄 · 4 B（小端）</span>
+            <span><i class="zero"></i>0x00 补位</span>
+          </div>
+        </div>
+
+        <div class="struct-card" id="structCard">
+          <div class="struct-head">
+            <span class="struct-name"><span class="kw">struct</span> <span class="ty">Person</span> p;</span>
+            <span class="struct-size">sizeof(Person) = 68 字节</span>
+          </div>
+          <div class="struct-fields">
+            <div>
+              <div class="field-lab"><b>char m_Name[64]</b><span class="off">偏移 0 – 63</span></div>
+              <div class="chip-grid name" id="nameGrid"></div>
+            </div>
+            <div>
+              <div class="field-lab"><b>int m_Age</b><span class="off">偏移 64 – 67 · 小端</span></div>
+              <div class="chip-grid age" id="ageGrid"></div>
+            </div>
+          </div>
+          <div class="struct-warn">⚠ 危险：没有读到任何字节，这 68 格是未初始化的随机值（用 ?? 表示）。别假设它是 0 或空字符串。</div>
+        </div>
+
+        <div class="readout" id="readout" aria-live="polite">
+          <div class="ro-grid">
+            <div class="ro-item"><span class="ro-key">p.m_Name</span><span class="ro-val" id="roName">—</span></div>
+            <div class="ro-item"><span class="ro-key">p.m_Age</span><span class="ro-val" id="roAge">—</span></div>
+          </div>
+          <div class="ro-eq" id="roEq"><span class="hint">读完后，这里会显示拼回来的值。</span></div>
+        </div>
+
+        <div class="fly-layer" id="flyLayer" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <div class="lab-actions">
+      <button class="lab-run" id="labRun" type="button"><span class="run-ico" id="runIco" aria-hidden="true">▶</span><span id="labRunLabel">运行 · ifs.read() 拆包</span></button>
+      <button class="lab-reset" id="labReset" type="button">复位 ↺</button>
+      <label class="lab-unguarded" id="labUnguardedWrap" hidden><input type="checkbox" id="labUnguarded"><span>不检查 is_open，直接 read()（看看会怎样）</span></label>
+      <span class="lab-status" id="labStatus" role="status" aria-live="polite"><i></i>等待运行</span>
+    </div>
+
+    <div class="lab-console">
+      <div class="console-head">console · 程序输出</div>
+      <div class="console-body" id="labConsole" role="log" aria-live="polite"><div class="cplace">// 点一下「运行」，看看程序会输出什么…</div></div>
+    </div>
+
+    <div class="lab-foot">
+      <span class="lf"><b>小端示意</b><span>18 = 0x00000012。内存里从低地址起排成 <code>12 00 00 00</code>，读回时按小端拼回 18。</span></span>
+      <span class="lf"><b>读多少</b><span>一次 read 搬 <code>sizeof(Person) = 68</code> 字节：m_Name 64 格（前 6 格是「张三」的 UTF-8，其余补 0）+ m_Age 4 格。</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     04 · 三种取材，同一个 read()
+     ============================================================ -->
+<section class="sec" id="kinds" aria-labelledby="kindsTitle">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">04 · 三种取材，同一个 read()</span>
+      <h2 id="kindsTitle">会读 Person，就会读 <span class="mark">int</span> 和<span class="mark-c">数组</span>。</h2>
+      <p class="lead"><code>read()</code> 不关心你读的是「什么」，只关心两件事：<strong>从哪块内存开始、搬多少个字节</strong>。换一种数据，只换起点和长度。</p>
+    </div>
+
+    <div class="kinds">
+      <article class="kind kind--wide">
+        <div class="kind-copy">
+          <div class="kind-top">
+            <span class="kind-tag">① 整块读 · 自定义类型</span>
+            <span class="kind-size">68 字节</span>
+          </div>
+          <h3>把整个 Person 原样读回来</h3>
+          <p>上一课怎么把 <code>Person</code> 整块写出去，这一课就怎么整块读回来：<code>Person p;</code> 先备好 68 格，再让 <code>read()</code> 把 <code>sizeof(Person)</code> 个字节搬到 <code>&amp;p</code> 开始的内存里。</p>
+          <div class="kind-note"><b>读回来的样子：</b><code>p.m_Name</code> 里是「张三」，<code>p.m_Age</code> 是 18。<code>read</code> 不帮你加引号，也不补 <code>'\0'</code>——字符串末尾的 0 是上一课写进去时就带着的。</div>
+        </div>
+        <div class="codeblock">
+          <div class="cb-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cb-file">read_person.cpp</span><button class="cb-copy" type="button" data-copy="#code-person">复制</button></div>
+          <pre class="code"><code id="code-person"><span class="t-com">// person.txt 里是上一课写好的 Person（68 字节）</span>
+<span class="t-ty">Person</span> <span class="t-id">p</span><span class="t-pun">;</span>
+<span class="t-ty">ifstream</span> <span class="t-fn">ifs</span><span class="t-pun">(</span><span class="t-str">"person.txt"</span><span class="t-pun">,</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">in</span> <span class="t-op">|</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">binary</span><span class="t-pun">)</span><span class="t-pun">;</span>
+<span class="t-kw">if</span> <span class="t-pun">(</span><span class="t-op">!</span><span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">is_open</span><span class="t-pun">(</span><span class="t-pun">)</span><span class="t-pun">)</span> <span class="t-pun">{</span>
+    <span class="t-id">cout</span> <span class="t-op">&lt;&lt;</span> <span class="t-str">"文件打开失败"</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">endl</span><span class="t-pun">;</span>
+    <span class="t-kw">return</span><span class="t-pun">;</span>
+<span class="t-pun">}</span>
+<span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">read</span><span class="t-pun">(</span><span class="t-pun">(</span><span class="t-kw">char</span><span class="t-op">*</span><span class="t-pun">)</span><span class="t-op">&amp;</span><span class="t-id">p</span><span class="t-pun">,</span> <span class="t-kw">sizeof</span><span class="t-pun">(</span><span class="t-ty">Person</span><span class="t-pun">)</span><span class="t-pun">)</span><span class="t-pun">;</span>   <span class="t-com">// 整块搬回：68 字节 → p</span>
+<span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">close</span><span class="t-pun">(</span><span class="t-pun">)</span><span class="t-pun">;</span></code></pre>
+        </div>
+      </article>
+
+      <article class="kind">
+        <div class="kind-top"><span class="kind-tag">② 读基本类型</span><span class="kind-size">4 字节</span></div>
+        <h3>int 也只是 4 个字节</h3>
+        <p>把 <code>int</code> 当成「4 格的小包裹」：<code>int n = 0;</code> 备好格子，<code>ifs.read((char*)&amp;n, sizeof(n));</code> 把文件里的 4 字节搬进来。这里 <code>sizeof(n) = sizeof(int) = 4</code>。</p>
+        <div class="codeblock">
+          <div class="cb-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cb-file">read_int.cpp</span><button class="cb-copy" type="button" data-copy="#code-int">复制</button></div>
+          <pre class="code"><code id="code-int"><span class="t-com">// 文件里是一个 int（4 字节）</span>
+<span class="t-kw">int</span> <span class="t-id">n</span> <span class="t-op">=</span> <span class="t-num">0</span><span class="t-pun">;</span>
+<span class="t-ty">ifstream</span> <span class="t-fn">ifs</span><span class="t-pun">(</span><span class="t-str">"number.txt"</span><span class="t-pun">,</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">in</span> <span class="t-op">|</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">binary</span><span class="t-pun">)</span><span class="t-pun">;</span>
+<span class="t-kw">if</span> <span class="t-pun">(</span><span class="t-op">!</span><span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">is_open</span><span class="t-pun">(</span><span class="t-pun">)</span><span class="t-pun">)</span> <span class="t-pun">{</span>
+    <span class="t-id">cout</span> <span class="t-op">&lt;&lt;</span> <span class="t-str">"文件打开失败"</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">endl</span><span class="t-pun">;</span>
+    <span class="t-kw">return</span><span class="t-pun">;</span>
+<span class="t-pun">}</span>
+<span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">read</span><span class="t-pun">(</span><span class="t-pun">(</span><span class="t-kw">char</span><span class="t-op">*</span><span class="t-pun">)</span><span class="t-op">&amp;</span><span class="t-id">n</span><span class="t-pun">,</span> <span class="t-kw">sizeof</span><span class="t-pun">(</span><span class="t-id">n</span><span class="t-pun">)</span><span class="t-pun">)</span><span class="t-pun">;</span>   <span class="t-com">// 搬 4 字节</span>
+<span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">close</span><span class="t-pun">(</span><span class="t-pun">)</span><span class="t-pun">;</span>
+<span class="t-id">cout</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">n</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">endl</span><span class="t-pun">;</span>                <span class="t-com">// 写多少，读多少</span></code></pre>
+        </div>
+        <div class="kind-note"><b>写读对照：</b>写时 <code>ofs.write((const char*)&amp;n, sizeof(n))</code>，读时 <code>read((char*)&amp;n, sizeof(n))</code>，两边字节数一样。</div>
+      </article>
+
+      <article class="kind">
+        <div class="kind-top"><span class="kind-tag">③ 读自定义类型数组</span><span class="kind-size">204 字节</span></div>
+        <h3>3 个 Person：一次搬 204 字节</h3>
+        <p>数组在内存里连续排放：<code>Person ps[3]</code> 就是 3 个 68 字节的包裹肩并肩。<code>ps</code> 本身就是首元素地址，<code>sizeof(ps)</code> 是 204，一次 read 就能全搬回来。</p>
+        <div class="codeblock">
+          <div class="cb-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cb-file">read_array.cpp</span><button class="cb-copy" type="button" data-copy="#code-array">复制</button></div>
+          <pre class="code"><code id="code-array"><span class="t-com">// 文件里连续写了 3 个 Person</span>
+<span class="t-com">// 3 × 68 = 204 字节</span>
+<span class="t-ty">Person</span> <span class="t-id">ps</span><span class="t-pun">[</span><span class="t-num">3</span><span class="t-pun">]</span><span class="t-pun">;</span>
+<span class="t-ty">ifstream</span> <span class="t-fn">ifs</span><span class="t-pun">(</span><span class="t-str">"persons.txt"</span><span class="t-pun">,</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">in</span> <span class="t-op">|</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">binary</span><span class="t-pun">)</span><span class="t-pun">;</span>
+<span class="t-kw">if</span> <span class="t-pun">(</span><span class="t-op">!</span><span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">is_open</span><span class="t-pun">(</span><span class="t-pun">)</span><span class="t-pun">)</span> <span class="t-pun">{</span>
+    <span class="t-id">cout</span> <span class="t-op">&lt;&lt;</span> <span class="t-str">"文件打开失败"</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">endl</span><span class="t-pun">;</span>
+    <span class="t-kw">return</span><span class="t-pun">;</span>
+<span class="t-pun">}</span>
+<span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">read</span><span class="t-pun">(</span><span class="t-pun">(</span><span class="t-kw">char</span><span class="t-op">*</span><span class="t-pun">)</span><span class="t-id">ps</span><span class="t-pun">,</span> <span class="t-kw">sizeof</span><span class="t-pun">(</span><span class="t-id">ps</span><span class="t-pun">)</span><span class="t-pun">)</span><span class="t-pun">;</span>   <span class="t-com">// 204 字节一次读回</span>
+<span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">close</span><span class="t-pun">(</span><span class="t-pun">)</span><span class="t-pun">;</span>
+<span class="t-id">cout</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">ps</span><span class="t-pun">[</span><span class="t-num">0</span><span class="t-pun">]</span><span class="t-pun">.</span><span class="t-id">m_Name</span> <span class="t-op">&lt;&lt;</span> <span class="t-str">" "</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">ps</span><span class="t-pun">[</span><span class="t-num">0</span><span class="t-pun">]</span><span class="t-pun">.</span><span class="t-id">m_Age</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">endl</span><span class="t-pun">;</span></code></pre>
+        </div>
+        <div class="kind-note"><b>注意：</b>单个元素是 <code>sizeof(ps[0])</code>；整个数组是 <code>sizeof(ps)</code>。搬整个数组时别写成了 <code>sizeof(ps[0])</code>。</div>
+      </article>
+
+      <article class="kind kind--wide">
+        <div class="kind-copy">
+          <div class="kind-top"><span class="kind-tag">read 说明书</span><span class="kind-size">起点 + 字节数</span></div>
+          <h3>一个 read()，三种写法</h3>
+          <p><code>read()</code> 的真身是 <code>istream&amp; read(char* s, streamsize n)</code>。第一参是「搬进哪块内存的起点」，必须是 <code>char*</code>；第二参是「搬多少字节」。</p>
+          <div class="kind-note"><b>写法口令：</b>基本类型写 <code>(char*)&amp;变量</code>；结构体写 <code>(char*)&amp;p</code>；数组写 <code>(char*)数组名</code>。字节数永远交给 <code>sizeof</code>；搬多少，读多少。</div>
+        </div>
+        <div class="codeblock">
+          <div class="cb-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cb-file">read_manual.cpp · 三种写法</span><button class="cb-copy" type="button" data-copy="#code-rule">复制</button></div>
+          <pre class="code"><code id="code-rule"><span class="t-com">// 读基本类型：int a;</span>
+<span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">read</span><span class="t-pun">(</span><span class="t-pun">(</span><span class="t-kw">char</span><span class="t-op">*</span><span class="t-pun">)</span><span class="t-op">&amp;</span><span class="t-id">a</span><span class="t-pun">,</span> <span class="t-kw">sizeof</span><span class="t-pun">(</span><span class="t-id">a</span><span class="t-pun">)</span><span class="t-pun">)</span><span class="t-pun">;</span>          <span class="t-com">// 4 字节 → a</span>
+
+<span class="t-com">// 读一个结构体：Person p;</span>
+<span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">read</span><span class="t-pun">(</span><span class="t-pun">(</span><span class="t-kw">char</span><span class="t-op">*</span><span class="t-pun">)</span><span class="t-op">&amp;</span><span class="t-id">p</span><span class="t-pun">,</span> <span class="t-kw">sizeof</span><span class="t-pun">(</span><span class="t-ty">Person</span><span class="t-pun">)</span><span class="t-pun">)</span><span class="t-pun">;</span>     <span class="t-com">// 68 字节 → p</span>
+
+<span class="t-com">// 读结构体数组：Person ps[3];</span>
+<span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">read</span><span class="t-pun">(</span><span class="t-pun">(</span><span class="t-kw">char</span><span class="t-op">*</span><span class="t-pun">)</span><span class="t-id">ps</span><span class="t-pun">,</span> <span class="t-kw">sizeof</span><span class="t-pun">(</span><span class="t-id">ps</span><span class="t-pun">)</span><span class="t-pun">)</span><span class="t-pun">;</span>         <span class="t-com">// 204 字节 → ps[0..2]</span>
+
+<span class="t-com">// 第一参：搬到哪（字节起点，要转成 char*）；第二参：搬多少字节</span></code></pre>
+        </div>
+      </article>
+
+      <article class="kind kind--wide">
+        <div class="kind-copy">
+          <div class="kind-top"><span class="kind-tag">加练 · 自己动手编译</span><span class="kind-size">完整可运行</span></div>
+          <h3>把「读 int」和「读 Person 数组」放进一个程序</h3>
+          <p>这段先 <code>write</code> 再 <code>read</code>，跑一遍能亲眼看到：<code>18</code> 读回来还是 <code>18</code>；3 个 <code>Person</code> 写 204 字节、读 204 字节，一个不少。</p>
+          <div class="kind-note"><b>动手：</b>存成 <code>more_read.cpp</code>，用 <code>g++ more_read.cpp -o more_read</code> 编译。运行后当前目录会多出 <code>number.txt</code> 和 <code>persons.txt</code>；改改年龄或人数，看看输出怎么变。</div>
+        </div>
+        <div class="codeblock">
+          <div class="cb-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cb-file">more_read.cpp · 加练</span><button class="cb-copy" type="button" data-copy="#code-more">复制</button></div>
+          <pre class="code"><code id="code-more"><span class="t-pre">#include &lt;iostream&gt;</span>
+<span class="t-pre">#include &lt;fstream&gt;</span>
+<span class="t-kw">using</span> <span class="t-kw">namespace</span> <span class="t-ty">std</span><span class="t-pun">;</span>
+
+<span class="t-kw">class</span> <span class="t-ty">Person</span> <span class="t-pun">{</span>
+<span class="t-kw">public</span><span class="t-op">:</span>
+    <span class="t-kw">char</span> <span class="t-id">m_Name</span><span class="t-pun">[</span><span class="t-num">64</span><span class="t-pun">]</span><span class="t-pun">;</span>
+    <span class="t-kw">int</span> <span class="t-id">m_Age</span><span class="t-pun">;</span>
+<span class="t-pun">}</span><span class="t-pun">;</span>
+
+<span class="t-kw">int</span> <span class="t-fn">main</span><span class="t-pun">(</span><span class="t-pun">)</span> <span class="t-pun">{</span>
+    <span class="t-com">// ① 读基本类型：先写入一个 int（4 字节）</span>
+    <span class="t-ty">ofstream</span> <span class="t-fn">numOut</span><span class="t-pun">(</span><span class="t-str">"number.txt"</span><span class="t-pun">,</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">out</span> <span class="t-op">|</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">binary</span><span class="t-pun">)</span><span class="t-pun">;</span>
+    <span class="t-kw">int</span> <span class="t-id">n</span> <span class="t-op">=</span> <span class="t-num">18</span><span class="t-pun">;</span>
+    <span class="t-id">numOut</span><span class="t-pun">.</span><span class="t-fn">write</span><span class="t-pun">(</span><span class="t-pun">(</span><span class="t-kw">const</span> <span class="t-kw">char</span><span class="t-op">*</span><span class="t-pun">)</span><span class="t-op">&amp;</span><span class="t-id">n</span><span class="t-pun">,</span> <span class="t-kw">sizeof</span><span class="t-pun">(</span><span class="t-id">n</span><span class="t-pun">)</span><span class="t-pun">)</span><span class="t-pun">;</span>
+    <span class="t-id">numOut</span><span class="t-pun">.</span><span class="t-fn">close</span><span class="t-pun">(</span><span class="t-pun">)</span><span class="t-pun">;</span>
+
+    <span class="t-kw">int</span> <span class="t-id">back</span> <span class="t-op">=</span> <span class="t-num">0</span><span class="t-pun">;</span>
+    <span class="t-ty">ifstream</span> <span class="t-fn">numIn</span><span class="t-pun">(</span><span class="t-str">"number.txt"</span><span class="t-pun">,</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">in</span> <span class="t-op">|</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">binary</span><span class="t-pun">)</span><span class="t-pun">;</span>
+    <span class="t-kw">if</span> <span class="t-pun">(</span><span class="t-op">!</span><span class="t-id">numIn</span><span class="t-pun">.</span><span class="t-fn">is_open</span><span class="t-pun">(</span><span class="t-pun">)</span><span class="t-pun">)</span> <span class="t-pun">{</span>
+        <span class="t-id">cout</span> <span class="t-op">&lt;&lt;</span> <span class="t-str">"number.txt 打开失败"</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">endl</span><span class="t-pun">;</span>
+        <span class="t-kw">return</span> <span class="t-num">1</span><span class="t-pun">;</span>
+    <span class="t-pun">}</span>
+    <span class="t-id">numIn</span><span class="t-pun">.</span><span class="t-fn">read</span><span class="t-pun">(</span><span class="t-pun">(</span><span class="t-kw">char</span><span class="t-op">*</span><span class="t-pun">)</span><span class="t-op">&amp;</span><span class="t-id">back</span><span class="t-pun">,</span> <span class="t-kw">sizeof</span><span class="t-pun">(</span><span class="t-id">back</span><span class="t-pun">)</span><span class="t-pun">)</span><span class="t-pun">;</span>
+    <span class="t-id">numIn</span><span class="t-pun">.</span><span class="t-fn">close</span><span class="t-pun">(</span><span class="t-pun">)</span><span class="t-pun">;</span>
+    <span class="t-id">cout</span> <span class="t-op">&lt;&lt;</span> <span class="t-str">"读回的 int = "</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">back</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">endl</span><span class="t-pun">;</span>
+
+    <span class="t-com">// ② 读自定义类型数组：连续写入 3 个 Person</span>
+    <span class="t-com">// 3 × 68 = 204 字节</span>
+    <span class="t-ty">Person</span> <span class="t-id">ps</span><span class="t-pun">[</span><span class="t-num">3</span><span class="t-pun">]</span> <span class="t-op">=</span> <span class="t-pun">{</span> <span class="t-pun">{</span><span class="t-str">"张三"</span><span class="t-pun">,</span> <span class="t-num">18</span><span class="t-pun">}</span><span class="t-pun">,</span> <span class="t-pun">{</span><span class="t-str">"李四"</span><span class="t-pun">,</span> <span class="t-num">20</span><span class="t-pun">}</span><span class="t-pun">,</span> <span class="t-pun">{</span><span class="t-str">"王五"</span><span class="t-pun">,</span> <span class="t-num">22</span><span class="t-pun">}</span> <span class="t-pun">}</span><span class="t-pun">;</span>
+    <span class="t-ty">ofstream</span> <span class="t-fn">arrOut</span><span class="t-pun">(</span><span class="t-str">"persons.txt"</span><span class="t-pun">,</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">out</span> <span class="t-op">|</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">binary</span><span class="t-pun">)</span><span class="t-pun">;</span>
+    <span class="t-id">arrOut</span><span class="t-pun">.</span><span class="t-fn">write</span><span class="t-pun">(</span><span class="t-pun">(</span><span class="t-kw">const</span> <span class="t-kw">char</span><span class="t-op">*</span><span class="t-pun">)</span><span class="t-id">ps</span><span class="t-pun">,</span> <span class="t-kw">sizeof</span><span class="t-pun">(</span><span class="t-id">ps</span><span class="t-pun">)</span><span class="t-pun">)</span><span class="t-pun">;</span>
+    <span class="t-id">arrOut</span><span class="t-pun">.</span><span class="t-fn">close</span><span class="t-pun">(</span><span class="t-pun">)</span><span class="t-pun">;</span>
+
+    <span class="t-ty">Person</span> <span class="t-id">all</span><span class="t-pun">[</span><span class="t-num">3</span><span class="t-pun">]</span><span class="t-pun">;</span>
+    <span class="t-ty">ifstream</span> <span class="t-fn">arrIn</span><span class="t-pun">(</span><span class="t-str">"persons.txt"</span><span class="t-pun">,</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">in</span> <span class="t-op">|</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">binary</span><span class="t-pun">)</span><span class="t-pun">;</span>
+    <span class="t-kw">if</span> <span class="t-pun">(</span><span class="t-op">!</span><span class="t-id">arrIn</span><span class="t-pun">.</span><span class="t-fn">is_open</span><span class="t-pun">(</span><span class="t-pun">)</span><span class="t-pun">)</span> <span class="t-pun">{</span>
+        <span class="t-id">cout</span> <span class="t-op">&lt;&lt;</span> <span class="t-str">"persons.txt 打开失败"</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">endl</span><span class="t-pun">;</span>
+        <span class="t-kw">return</span> <span class="t-num">1</span><span class="t-pun">;</span>
+    <span class="t-pun">}</span>
+    <span class="t-id">arrIn</span><span class="t-pun">.</span><span class="t-fn">read</span><span class="t-pun">(</span><span class="t-pun">(</span><span class="t-kw">char</span><span class="t-op">*</span><span class="t-pun">)</span><span class="t-id">all</span><span class="t-pun">,</span> <span class="t-kw">sizeof</span><span class="t-pun">(</span><span class="t-id">all</span><span class="t-pun">)</span><span class="t-pun">)</span><span class="t-pun">;</span>
+    <span class="t-id">arrIn</span><span class="t-pun">.</span><span class="t-fn">close</span><span class="t-pun">(</span><span class="t-pun">)</span><span class="t-pun">;</span>
+    <span class="t-kw">for</span> <span class="t-pun">(</span><span class="t-kw">int</span> <span class="t-id">i</span> <span class="t-op">=</span> <span class="t-num">0</span><span class="t-pun">;</span> <span class="t-id">i</span> <span class="t-op">&lt;</span> <span class="t-num">3</span><span class="t-pun">;</span> <span class="t-id">i</span><span class="t-op">++</span><span class="t-pun">)</span> <span class="t-pun">{</span>
+        <span class="t-id">cout</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">all</span><span class="t-pun">[</span><span class="t-id">i</span><span class="t-pun">]</span><span class="t-pun">.</span><span class="t-id">m_Name</span> <span class="t-op">&lt;&lt;</span> <span class="t-str">" "</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">all</span><span class="t-pun">[</span><span class="t-id">i</span><span class="t-pun">]</span><span class="t-pun">.</span><span class="t-id">m_Age</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">endl</span><span class="t-pun">;</span>
+    <span class="t-pun">}</span>
+    <span class="t-kw">return</span> <span class="t-num">0</span><span class="t-pun">;</span>
+<span class="t-pun">}</span></code></pre>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     05 · 写读对照
+     ============================================================ -->
+<section class="sec pair-sec" id="pair" aria-labelledby="pairTitle">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">05 · 写读对照 · 上一课 × 这一课</span>
+      <h2 id="pairTitle">写是「寄出」，读是<span class="mark">「签收」</span>，每一步都照镜子。</h2>
+      <p class="lead">第 63 课用 <code>ofstream</code> + <code>write()</code> 把 <code>Person</code> 写进 <code>person.txt</code>；第 64 课用 <code>ifstream</code> + <code>read()</code> 把它读回来。两课摆在一起，代码几乎一一对应，只是方向反过来。</p>
+    </div>
+
+    <div class="pair reveal">
+      <div class="pair-row pair-head">
+        <span class="pair-key">对比项</span>
+        <span class="ph-w">上一课 · 写文件 write</span>
+        <span class="pair-mid" aria-hidden="true">↔</span>
+        <span class="ph-r">这一课 · 读文件 read</span>
+      </div>
+
+      <div class="pair-row">
+        <span class="pair-key">头文件</span>
+        <div class="pair-cell write"><code>#include &lt;fstream&gt;</code><p>写读都靠它</p></div>
+        <span class="pair-mid" aria-hidden="true">↔</span>
+        <div class="pair-cell read"><code>#include &lt;fstream&gt;</code><p>写读都靠它</p></div>
+      </div>
+
+      <div class="pair-row">
+        <span class="pair-key">流对象</span>
+        <div class="pair-cell write"><code>ofstream ofs;</code><p>输出文件流 · 只写</p></div>
+        <span class="pair-mid" aria-hidden="true">↔</span>
+        <div class="pair-cell read"><code>ifstream ifs;</code><p>输入文件流 · 只读</p></div>
+      </div>
+
+      <div class="pair-row">
+        <span class="pair-key">打开方式</span>
+        <div class="pair-cell write"><code>ios::out | ios::binary</code><p>只写 + 二进制；打开后同样先判断 <code>is_open()</code></p></div>
+        <span class="pair-mid" aria-hidden="true">↔</span>
+        <div class="pair-cell read"><code>ios::in | ios::binary</code><p>只读 + 二进制；打开后先判断 <code>is_open()</code>，失败就 return</p></div>
+      </div>
+
+      <div class="pair-row">
+        <span class="pair-key">核心动作</span>
+        <div class="pair-cell write"><code>ofs.write((const char*)&amp;p, sizeof(Person));</code><p>把内存里的 68 字节写进文件</p></div>
+        <span class="pair-mid" aria-hidden="true">↔</span>
+        <div class="pair-cell read"><code>ifs.read((char*)&amp;p, sizeof(Person));</code><p>把文件里的 68 字节读回内存</p></div>
+      </div>
+
+      <div class="pair-row">
+        <span class="pair-key">指针参数</span>
+        <div class="pair-cell write"><code>(const char*)&amp;p</code><p>只读不改，所以带 const</p></div>
+        <span class="pair-mid" aria-hidden="true">↔</span>
+        <div class="pair-cell read"><code>(char*)&amp;p</code><p>要往 p 里写，不加 const，但必须转成 char*</p></div>
+      </div>
+
+      <div class="pair-row">
+        <span class="pair-key">能搬什么</span>
+        <div class="pair-cell write"><p>结构体、基本类型、数组都能整块写；写多少字节由你给的 <code>sizeof</code> 决定。</p></div>
+        <span class="pair-mid" aria-hidden="true">↔</span>
+        <div class="pair-cell read"><p>结构体、基本类型、数组都能整块读；必须按写入时的格式读回。</p></div>
+      </div>
+
+      <div class="pair-row">
+        <span class="pair-key">收尾</span>
+        <div class="pair-cell write"><code>ofs.close();</code><p>关闭文件</p></div>
+        <span class="pair-mid" aria-hidden="true">↔</span>
+        <div class="pair-cell read"><code>ifs.close();</code><p>关闭文件</p></div>
+      </div>
+    </div>
+
+    <div class="pair-rule">
+      <span class="pr-seal">写读金律</span>
+      <div>
+        <p>写什么格式，读什么格式；<em>写多少字节，读多少字节。</em></p>
+        <small>同一个 Person 定义、同样的字段顺序、同样的 sizeof —— 少一样，整块都可能读歪。</small>
+      </div>
+    </div>
+
+    <div class="pair-rules">
+      <article class="pr-card">
+        <div class="pr-t"><span class="ok">✓</span>镜像，不是巧合</div>
+        <p><code>ofstream</code> ↔ <code>ifstream</code>、<code>ios::out</code> ↔ <code>ios::in</code>、<code>write</code> ↔ <code>read</code>、<code>const char*</code> ↔ <code>char*</code>。把上一课的代码翻过来，就是这一课的骨架。</p>
+      </article>
+      <article class="pr-card">
+        <div class="pr-t"><span class="ok">✓</span>整块读写只认「直白」的数据</div>
+        <p><code>Person</code> 里只有 <code>char[64]</code> 和 <code>int</code>，没有指针、<code>std::string</code>、虚函数，所以能原样整块搬。若类里带指针或 <code>std::string</code>，写出去的多半只是地址或对象壳，读回来不能直接用——那要自己设计写读方式。</p>
+      </article>
+      <article class="pr-card pr-card--bad">
+        <div class="pr-t"><span class="bad">✕</span>写读定义不一致</div>
+        <p>写端是 <code>char m_Name[64]</code>，读端改成 <code>64</code> 以外的长度，或者把字段顺序调换：<code>read()</code> 还是照着 <code>sizeof</code> 原样搬，但 <code>m_Age</code> 的偏移变了，读出来就是乱的。两端的结构体必须是同一个版本。</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     06 · 完整代码
+     ============================================================ -->
+<section class="sec code-sec" id="code" aria-labelledby="codeTitle">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">06 · 完整代码 · 照着敲一遍</span>
+      <h2 id="codeTitle">把五步连起来，就是<span class="mark">一份能跑的读文件程序</span>。</h2>
+      <p class="lead">下面的代码把这一课的五步拼成了完整程序（课程写法，注释是给零基础的你加的）。建议先自己敲一遍，再点「复制」核对；右边的编号对到每一段在做什么。</p>
+    </div>
+
+    <div class="code-wrap reveal">
+      <div class="codeblock">
+        <div class="cb-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="cb-file">person_read.cpp · 完整代码</span><button class="cb-copy" type="button" data-copy="#code-full">复制</button></div>
+        <pre class="code"><code id="code-full"><span class="t-pre">#include &lt;iostream&gt;</span>
+<span class="t-kw">using</span> <span class="t-kw">namespace</span> <span class="t-ty">std</span><span class="t-pun">;</span>
+<span class="t-pre">#include &lt;fstream&gt;</span>
+
+<span class="t-com">// 二进制文件 读文件</span>
+<span class="t-kw">class</span> <span class="t-ty">Person</span> <span class="t-pun">{</span>
+<span class="t-kw">public</span><span class="t-op">:</span>
+    <span class="t-kw">char</span> <span class="t-id">m_Name</span><span class="t-pun">[</span><span class="t-num">64</span><span class="t-pun">]</span><span class="t-pun">;</span>   <span class="t-com">// 姓名：定长字符数组，按字节整块存</span>
+    <span class="t-kw">int</span> <span class="t-id">m_Age</span><span class="t-pun">;</span>         <span class="t-com">// 年龄：4 字节的 int，按小端存</span>
+<span class="t-pun">}</span><span class="t-pun">;</span>
+
+<span class="t-kw">void</span> <span class="t-fn">test01</span><span class="t-pun">(</span><span class="t-pun">)</span> <span class="t-pun">{</span>
+    <span class="t-com">// 1、包含头文件</span>
+    <span class="t-com">// 2、创建流对象并打开二进制文件</span>
+    <span class="t-ty">ifstream</span> <span class="t-fn">ifs</span><span class="t-pun">(</span><span class="t-str">"person.txt"</span><span class="t-pun">,</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">in</span> <span class="t-op">|</span> <span class="t-ty">ios</span><span class="t-op">::</span><span class="t-id">binary</span><span class="t-pun">)</span><span class="t-pun">;</span>
+    <span class="t-com">// 3、判断文件是否打开成功</span>
+    <span class="t-kw">if</span> <span class="t-pun">(</span><span class="t-op">!</span><span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">is_open</span><span class="t-pun">(</span><span class="t-pun">)</span><span class="t-pun">)</span> <span class="t-pun">{</span>
+        <span class="t-id">cout</span> <span class="t-op">&lt;&lt;</span> <span class="t-str">"文件打开失败"</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">endl</span><span class="t-pun">;</span>
+        <span class="t-kw">return</span><span class="t-pun">;</span>
+    <span class="t-pun">}</span>
+    <span class="t-com">// 4、读文件</span>
+    <span class="t-ty">Person</span> <span class="t-id">p</span><span class="t-pun">;</span>
+    <span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">read</span><span class="t-pun">(</span><span class="t-pun">(</span><span class="t-kw">char</span><span class="t-op">*</span><span class="t-pun">)</span><span class="t-op">&amp;</span><span class="t-id">p</span><span class="t-pun">,</span> <span class="t-kw">sizeof</span><span class="t-pun">(</span><span class="t-ty">Person</span><span class="t-pun">)</span><span class="t-pun">)</span><span class="t-pun">;</span>
+    <span class="t-id">cout</span> <span class="t-op">&lt;&lt;</span> <span class="t-str">"姓名： "</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">p</span><span class="t-pun">.</span><span class="t-id">m_Name</span> <span class="t-op">&lt;&lt;</span> <span class="t-str">" 年龄： "</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">p</span><span class="t-pun">.</span><span class="t-id">m_Age</span> <span class="t-op">&lt;&lt;</span> <span class="t-id">endl</span><span class="t-pun">;</span>
+    <span class="t-com">// 5、关闭文件</span>
+    <span class="t-id">ifs</span><span class="t-pun">.</span><span class="t-fn">close</span><span class="t-pun">(</span><span class="t-pun">)</span><span class="t-pun">;</span>
+<span class="t-pun">}</span>
+
+<span class="t-kw">int</span> <span class="t-fn">main</span><span class="t-pun">(</span><span class="t-pun">)</span> <span class="t-pun">{</span>
+    <span class="t-fn">test01</span><span class="t-pun">(</span><span class="t-pun">)</span><span class="t-pun">;</span>
+    <span class="t-fn">system</span><span class="t-pun">(</span><span class="t-str">"pause"</span><span class="t-pun">)</span><span class="t-pun">;</span>
+    <span class="t-kw">return</span> <span class="t-num">0</span><span class="t-pun">;</span>
+<span class="t-pun">}</span></code></pre>
+      </div>
+
+      <aside class="code-side" aria-label="代码阅读提示">
+        <h3>读代码时，眼睛盯这 5 处</h3>
+        <p>每一处都和上面五步、拆包台一一对应。</p>
+        <div class="eye-list">
+          <div class="eye"><span class="eye-no">1</span><div><b>头文件与结构体</b><span><code>#include &lt;fstream&gt;</code> 请进工具；<code>Person</code> 里的 <code>char m_Name[64]</code> + <code>int m_Age</code> 决定了 68 字节的格子。</span></div></div>
+          <div class="eye"><span class="eye-no">2</span><div><b>造流 + 以二进制打开</b><span><code>ifstream ifs("person.txt", ios::in | ios::binary);</code> —— 输入流、只读、二进制。</span></div></div>
+          <div class="eye"><span class="eye-no">3</span><div><b>先查单，拦下空读</b><span><code>if (!ifs.is_open()) { ... return; }</code> —— 打不开就提示并收工。</span></div></div>
+          <div class="eye"><span class="eye-no">4</span><div><b>一次 read 搬 68 字节</b><span><code>ifs.read((char*)&amp;p, sizeof(Person));</code> —— 把 <code>&amp;p</code> 当字节起点，字节数交给 <code>sizeof</code>。</span></div></div>
+          <div class="eye"><span class="eye-no">5</span><div><b>输出拼回的值 + 关闭</b><span><code>cout &lt;&lt; p.m_Name &lt;&lt; p.m_Age</code>；最后 <code>ifs.close();</code> 收尾。</span></div></div>
+        </div>
+        <div class="src-note"><b>关于 68 字节与对齐：</b><code>m_Name</code> 用 <code>char[64]</code> 而不是 <code>std::string</code>，所以能整块读写；<code>m_Age</code> 的 4 字节紧跟其后。本课常见的 x86/x64 环境下 <code>sizeof(Person) = 68</code>；换平台时以 <code>sizeof</code> 的实际结果为准。<code>system("pause");</code> 只是让控制台窗口停一下，方便你看输出。</div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     07 · 一页带走
+     ============================================================ -->
+<section class="sec recap-sec" aria-labelledby="recapTitle">
+  <div class="wrap">
+    <div class="recap reveal">
+      <div class="recap-kicker">07 · 一页带走</div>
+      <h2 id="recapTitle">记住这一句：<span class="y">read() 按字节搬，不翻译。</span></h2>
+      <div class="mnemonic">
+        <span><i>1</i>&lt;fstream&gt;</span>
+        <span><i>2</i>ifstream ifs</span>
+        <span><i>3</i>ios::in | ios::binary</span>
+        <span><i>4</i>is_open() 先查单</span>
+        <span><i>5</i>read((char*)&amp;p, sizeof(Person))</span>
+        <span><i>6</i>ifs.close()</span>
+      </div>
+      <div class="recap-grid">
+        <div class="recap-item"><span class="ck" aria-hidden="true">✓</span><span>读二进制文件：<code>ifstream ifs("person.txt", ios::in | ios::binary);</code> —— 输入流、只读、二进制，缺一不可。</span></div>
+        <div class="recap-item"><span class="ck" aria-hidden="true">✓</span><span>打开之后先查单：<code>if (!ifs.is_open()) { cout &lt;&lt; "文件打开失败" &lt;&lt; endl; return; }</code>，拦下空读。</span></div>
+        <div class="recap-item"><span class="ck" aria-hidden="true">✓</span><span>整块读自定义类型：<code>Person p; ifs.read((char*)&amp;p, sizeof(Person));</code> —— 68 字节原样复制进 p。</span></div>
+        <div class="recap-item"><span class="ck" aria-hidden="true">✓</span><span><code>read</code> 两个参数：起点 <code>(char*)&amp;p</code>（按字节搬，必须转成 <code>char*</code>）和字节数 <code>sizeof(Person)</code>；别把 68 写死。</span></div>
+        <div class="recap-item"><span class="ck" aria-hidden="true">✓</span><span>读基本类型：<code>int n; ifs.read((char*)&amp;n, sizeof(n));</code>（4 字节）；读数组：<code>Person ps[3]; ifs.read((char*)ps, sizeof(ps));</code>（204 字节）。</span></div>
+        <div class="recap-item"><span class="ck" aria-hidden="true">✓</span><span>小端示意：<code>p.m_Age = 18</code> 在常见小端机器的文件里排成 <code>12 00 00 00</code>；低位 0x12 在前，拼回 <code>0x00000012</code> = 18。</span></div>
+        <div class="recap-item"><span class="ck" aria-hidden="true">✓</span><span>姓名字节：<code>m_Name</code> 里「张三」占 UTF-8 6 字节 <code>E5 BC A0 E4 B8 89</code>，后面到第 64 格全是 <code>00</code>；<code>cout</code> 打到第一个 <code>'\0'</code> 就停。</span></div>
+        <div class="recap-item"><span class="ck" aria-hidden="true">✓</span><span>写读对照：<code>ofstream ↔ ifstream</code>、<code>ios::out ↔ ios::in</code>、<code>write ↔ read</code>、<code>const char* ↔ char*</code>、<code>sizeof</code> 取同一个。</span></div>
+        <div class="recap-item"><span class="ck" aria-hidden="true">✓</span><span><code>read()</code> 不翻译、不补 <code>'\0'</code>、不认字段边界：文件里 68 个字节是什么，搬回 p 里还是什么。</span></div>
+        <div class="recap-item"><span class="ck" aria-hidden="true">✓</span><span>别用 <code>&gt;&gt;</code> 或文本模式去读二进制块；也别少了 <code>ios::binary</code>。文本工具只认换行和空白，不认字节布局。</span></div>
+        <div class="recap-item"><span class="ck" aria-hidden="true">✓</span><span>整块读写只适合「直白」的数据：结构体里别放 <code>std::string</code>、指针、虚函数等，否则搬的只是地址或壳。</span></div>
+        <div class="recap-item"><span class="ck" aria-hidden="true">✓</span><span>收尾 <code>ifs.close();</code>。关闭后 p 里的数据还在；要是想再读一次同一个文件，得重新打开。</span></div>
+      </div>
+      <div class="recap-foot">
+        <p class="recap-quote">写的时候怎么排，读的时候就怎么认。<b>读不懂？回到拆包台再点一次「运行」。</b></p>
+        <a class="btn btn-line" href="#quiz">去做 5 道小测 <span class="arr" aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     08 · 小测
+     ============================================================ -->
+<section class="sec quiz-sec" id="quiz" aria-labelledby="quizTitle">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">08 · 小测 · 5 题</span>
+      <h2 id="quizTitle">选一选：你真的<span class="mark">读懂</span>了吗？</h2>
+      <p class="lead">每题只有一个正确答案。选错会告诉你错在哪，还能再选；选对也会给出完整解释。做完可以点「重新做一遍」。</p>
+    </div>
+
+    <div class="quiz-top">
+      <span class="quiz-meter" id="quizMeter"><span class="qm-ico" aria-hidden="true"></span>已答对 <b id="quizMeterNum">0 / 5</b></span>
+      <span class="lead" style="margin:0;font-size:13px;color:var(--muted);font-weight:600">选错不计入「已答对」，但会计入「作答次数」。</span>
+    </div>
+
+    <div class="quiz-list">
+      <!-- Q1 -->
+      <article class="qcard">
+        <div class="qhead">
+          <span class="qno">Q1</span>
+          <div class="qtitle">打开 <code>person.txt</code> 准备按二进制读，并且做好「打不开就拦住」的保护。下面哪种写法正确？</div>
+        </div>
+        <div class="opts">
+          <button class="opt" type="button" data-ok="1" data-why="">
+            <span class="otag" aria-hidden="true">A</span>
+            <span class="otext"><code>ifstream ifs("person.txt", ios::in | ios::binary);</code> 打开后接 <code>if (!ifs.is_open()) { ... return; }</code></span>
+          </button>
+          <button class="opt" type="button" data-ok="0" data-why="这是上一课写文件的打开方式：ofstream + ios::out 是输出流，只管往文件里写。读文件要用输入流 ifstream，方式换成 ios::in | ios::binary。">
+            <span class="otag" aria-hidden="true">B</span>
+            <span class="otext"><code>ofstream ofs("person.txt", ios::out | ios::binary);</code></span>
+          </button>
+          <button class="opt" type="button" data-ok="0" data-why="打开方式是一组位标志，要用按位或 | 把它们合起来。|| 是逻辑或，结果只有 true / false，不能当作 openmode 传进去——g++ 下直接编译报错；组合打开方式标志位必须用 |。">
+            <span class="otag" aria-hidden="true">C</span>
+            <span class="otext"><code>ifstream ifs("person.txt", ios::in || ios::binary);</code></span>
+          </button>
+          <button class="opt" type="button" data-ok="0" data-why="既漏了 ios::binary（按二进制原样打开），又没查 is_open：文件一旦不存在，read 读不到任何字节，p 里是未初始化值，输出不可预料。">
+            <span class="otag" aria-hidden="true">D</span>
+            <span class="otext"><code>ifstream ifs("person.txt");</code> 不检查 <code>is_open</code>，直接 <code>read()</code>。</span>
+          </button>
+        </div>
+        <div class="why" hidden>
+          <div class="wv"><span class="wv-ico" aria-hidden="true">✓</span><span class="wv-text">答对了！</span></div>
+          <div class="wbody">
+            <p>读文件三件套：<code>ifstream</code>（输入流）+ <code>ios::in | ios::binary</code>（只读、二进制）+ <code>if (!ifs.is_open())</code>（打开失败就提示并 return）。</p>
+            <p>打开方式是位标志，用按位或 <code>|</code> 合并；打开后马上检查，才不会空读。</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- Q2 -->
+      <article class="qcard">
+        <div class="qhead">
+          <span class="qno">Q2</span>
+          <div class="qtitle"><code>Person</code> 里是 <code>char m_Name[64];</code> 和 <code>int m_Age;</code>，文件里已按二进制写好 68 字节。哪条语句能把整块读进 <code>Person p</code>？</div>
+        </div>
+        <div class="opts">
+          <button class="opt" type="button" data-ok="1" data-why="">
+            <span class="otag" aria-hidden="true">A</span>
+            <span class="otext"><code>ifs.read((char*)&amp;p, sizeof(Person));</code></span>
+          </button>
+          <button class="opt" type="button" data-ok="0" data-why="read 的第一个参数要的是 char*（按字节的起点），&amp;p 的类型是 Person*。C++ 不会把 Person* 自动转成 char*，得显式写 (char*)&amp;p。">
+            <span class="otag" aria-hidden="true">B</span>
+            <span class="otext"><code>ifs.read(&amp;p, sizeof(Person));</code></span>
+          </button>
+          <button class="opt" type="button" data-ok="0" data-why="&gt;&gt; 是文本提取：遇到空白就停，还会按目标类型做格式转换，不认识 char[64] 后面那 58 个 0 字节和小端的年龄字节。二进制块要用 read 整块搬。">
+            <span class="otag" aria-hidden="true">C</span>
+            <span class="otext"><code>ifs &gt;&gt; p.m_Name &gt;&gt; p.m_Age;</code></span>
+          </button>
+          <button class="opt" type="button" data-ok="0" data-why="sizeof(char*) 是指针本身的大小（4 或 8 字节），不是 Person 的 68 字节。这样只读了开头几个字节，p.m_Age 根本没被读到。">
+            <span class="otag" aria-hidden="true">D</span>
+            <span class="otext"><code>ifs.read((char*)&amp;p, sizeof(char*));</code></span>
+          </button>
+        </div>
+        <div class="why" hidden>
+          <div class="wv"><span class="wv-ico" aria-hidden="true">✓</span><span class="wv-text">答对了！</span></div>
+          <div class="wbody">
+            <p><code>read(起点, 字节数)</code>：起点写 <code>(char*)&amp;p</code>，把结构体首地址当成字节缓冲区的起点；字节数写 <code>sizeof(Person)</code>，一次搬 68 字节。</p>
+            <p>不要写死 68，交给 <code>sizeof</code>；也不要用 <code>&gt;&gt;</code> 去读二进制块。</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- Q3 -->
+      <article class="qcard">
+        <div class="qhead">
+          <span class="qno">Q3</span>
+          <div class="qtitle"><code>p.m_Age = 18</code>，在常见的小端机器上写进二进制文件，这 4 个字节和读回的结果分别是？</div>
+        </div>
+        <div class="opts">
+          <button class="opt" type="button" data-ok="1" data-why="">
+            <span class="otag" aria-hidden="true">A</span>
+            <span class="otext"><code>12 00 00 00</code> → 读回 <code>18</code></span>
+          </button>
+          <button class="opt" type="button" data-ok="0" data-why="这是大端的排法（高位字节在前）。常见 x86/x64 是小端：低位字节 0x12 放低地址、排最前。真按 00 00 00 12 去还原，得到的是 0x12000000，不是 18。">
+            <span class="otag" aria-hidden="true">B</span>
+            <span class="otext"><code>00 00 00 12</code> → 读回 <code>18</code></span>
+          </button>
+          <button class="opt" type="button" data-ok="0" data-why="31 38 是字符 '1' '8' 的 ASCII（十六进制）码，那是文本模式把 18 当两个字符存的样子。二进制 write 搬的是 int 的原始 4 字节，不会转成字符。">
+            <span class="otag" aria-hidden="true">C</span>
+            <span class="otext"><code>31 38</code> → 读回 <code>18</code></span>
+          </button>
+          <button class="opt" type="button" data-ok="0" data-why="18 的十六进制是 0x12，不是 0x18；如果文件里真排成 18 00 00 00，按小端拼回来是 0x18 = 24，不是 18。别把十进制和十六进制混了。">
+            <span class="otag" aria-hidden="true">D</span>
+            <span class="otext"><code>18 00 00 00</code> → 读回 <code>18</code></span>
+          </button>
+        </div>
+        <div class="why" hidden>
+          <div class="wv"><span class="wv-ico" aria-hidden="true">✓</span><span class="wv-text">答对了！</span></div>
+          <div class="wbody">
+            <p><code>18 = 0x00000012</code>。小端把最低有效字节放在低地址，所以文件里是 <code>12 00 00 00</code>；<code>read</code> 原样搬回这 4 格，按小端拼回 <code>0x00000012</code>，还是 18。</p>
+            <p>「小端」只影响 <code>int</code> 这类多字节整数在内存和文件里的字节顺序，不影响 <code>char</code> 数组按顺序排。</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- Q4 -->
+      <article class="qcard">
+        <div class="qhead">
+          <span class="qno">Q4</span>
+          <div class="qtitle">当前目录里没有 <code>person.txt</code>。若代码不检查 <code>is_open()</code>，直接 <code>Person p; ifs.read((char*)&amp;p, sizeof(Person));</code> 再输出 <code>p.m_Name</code> 和 <code>p.m_Age</code>，最可能发生什么？</div>
+        </div>
+        <div class="opts">
+          <button class="opt" type="button" data-ok="1" data-why="">
+            <span class="otag" aria-hidden="true">A</span>
+            <span class="otext">一个字节也没读进来，<code>p</code> 里是未初始化的随机值，输出不可预料</span>
+          </button>
+          <button class="opt" type="button" data-ok="0" data-why="ifstream 只负责打开已有文件来读，不会为「读」自动创建文件。打开失败后流处于失败状态，read 不会执行任何提取，p 也不会被清零。">
+            <span class="otag" aria-hidden="true">B</span>
+            <span class="otext">程序会自动新建一个空的 <code>person.txt</code>，输出空名字和 0</span>
+          </button>
+          <button class="opt" type="button" data-ok="0" data-why="局部变量 Person p; 没有初始化，C++ 不会自动给它的成员清零，更不会填「张三」。它里面是栈上残留的随机内容。">
+            <span class="otag" aria-hidden="true">C</span>
+            <span class="otext"><code>read</code> 会自动跳过，<code>p</code> 保持默认值：名字全 0、年龄为 0</span>
+          </button>
+          <button class="opt" type="button" data-ok="0" data-why="不一定。read 失败时通常只是什么也没读，p 保持未初始化值，程序可能照常跑完并打印乱码，也可能因随机值出意外。不能把「碰巧没崩」当成读对了。">
+            <span class="otag" aria-hidden="true">D</span>
+            <span class="otext">程序一定立刻崩溃，并报错「文件不存在」</span>
+          </button>
+        </div>
+        <div class="why" hidden>
+          <div class="wv"><span class="wv-ico" aria-hidden="true">✓</span><span class="wv-text">答对了！</span></div>
+          <div class="wbody">
+            <p>打开失败时 <code>is_open()</code> 为 false，流状态是失败的，<code>read()</code> 一个字节也读不到。局部变量 <code>Person p;</code> 未初始化，里面是随机值，输出不可预料。</p>
+            <p>所以先判断、失败就 <code>return</code>，才是安全写法。拆包台的「文件不存在 → 危险开关」演示的就是这件事。</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- Q5 -->
+      <article class="qcard">
+        <div class="qhead">
+          <span class="qno">Q5</span>
+          <div class="qtitle">关于「写读对照」和 <code>read()</code> 的用法，下面哪一条说法正确？</div>
+        </div>
+        <div class="opts">
+          <button class="opt" type="button" data-ok="1" data-why="">
+            <span class="otag" aria-hidden="true">A</span>
+            <span class="otext">写入用 <code>ofs.write((const char*)&amp;p, sizeof(Person))</code>，读出就用 <code>ifs.read((char*)&amp;p, sizeof(Person))</code>，两边的 <code>Person</code> 定义一致</span>
+          </button>
+          <button class="opt" type="button" data-ok="0" data-why="read 只按你给的起点和字节数原样搬，不知道字段怎么分。读端 m_Name 变成 65 格后，m_Age 的位置整体错 1 字节，读出来的年龄就是乱的。">
+            <span class="otag" aria-hidden="true">B</span>
+            <span class="otext">文件名都叫 <code>person.txt</code> 就行；写时 <code>m_Name[64]</code>，读时改成 <code>m_Name[65]</code>，<code>read</code> 会自动对齐到 <code>m_Age</code></span>
+          </button>
+          <button class="opt" type="button" data-ok="0" data-why="read 只认「起点 + 字节数」：int n; ifs.read((char*)&amp;n, sizeof(n)); 读 4 字节；Person ps[3]; ifs.read((char*)ps, sizeof(ps)); 一次读 204 字节，全都可以。">
+            <span class="otag" aria-hidden="true">C</span>
+            <span class="otext"><code>read()</code> 只能整个结构体一起读；读 <code>int</code> 或 <code>Person</code> 数组得自己逐字节拆开</span>
+          </button>
+          <button class="opt" type="button" data-ok="0" data-why="不一样。文本模式在有些平台会把回车换行（CR/LF）等字节做转换，0x1A 还可能被当成文件结束符，读到的内容或字节数就可能不对。读二进制文件必须用 ios::in | ios::binary 原样打开。">
+            <span class="otag" aria-hidden="true">D</span>
+            <span class="otext">反正用 <code>read()</code> 按字节搬，打开时加不加 <code>ios::binary</code> 都一样</span>
+          </button>
+        </div>
+        <div class="why" hidden>
+          <div class="wv"><span class="wv-ico" aria-hidden="true">✓</span><span class="wv-text">答对了！</span></div>
+          <div class="wbody">
+            <p>写和读是一对镜像：<code>ofstream ↔ ifstream</code>、<code>ios::out ↔ ios::in</code>、<code>write ↔ read</code>、<code>const char* ↔ char*</code>。写多少字节，读多少字节；用什么结构写，就用同样的结构读回。</p>
+            <p>整块读写只适合「直白」的数据：结构体里不要放 <code>std::string</code>、指针、虚函数等，否则复制的是地址或壳，读回不可用。</p>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="quiz-foot">
+      <div class="quiz-result" id="quizResult" role="status" aria-live="polite"></div>
+      <button class="btn-reset-quiz" id="quizReset" type="button">↺ 重新做一遍</button>
+    </div>
+  </div>
+</section>
+
+
+</main>
+
+<footer class="site-foot">
+  <div class="foot-inner">
+    <div class="foot-brand">
+      <span class="brand-num">64</span>
+      <div><b>二进制读文件 · 互动课件</b><small>个人学习整理 · 非官方课件 · 可离线打开</small></div>
+    </div>
+    <div class="foot-meta">
+      写给零基础的你：先去拆包台动手玩一遍，再回头看代码。<br>
+      本课原始视频转写稿缺失：内容依据课程标准要点与上一课写文件对照整理，示例代码按课程写法整理。<br>
+      <a href="#top">回到开头 ↑</a>
+    </div>
+  </div>
+</footer>
+
+<button class="back-top" id="backTop" type="button" aria-label="回到顶部">↑</button>
+
+<script>/* 互动-64 二进制读文件 · 自写交互（无依赖） */
+(function () {
+  'use strict';
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* ============================================================
+     1. 顶部：阅读进度 / 吸顶阴影 / 回到顶部
+     ============================================================ */
+  var head = document.getElementById('siteHead');
+  var bar = document.getElementById('readProgress');
+  var backTop = document.getElementById('backTop');
+  function onScroll() {
+    var doc = document.documentElement;
+    var y = window.pageYOffset || doc.scrollTop || 0;
+    var max = doc.scrollHeight - window.innerHeight;
+    var p = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+    if (bar) bar.style.width = (p * 100).toFixed(2) + '%';
+    if (head) head.classList.toggle('is-stuck', y > 8);
+    if (backTop) backTop.classList.toggle('is-show', y > 640);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
+  if (backTop) {
+    backTop.addEventListener('click', function () {
+      try { window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }); }
+      catch (e) { window.scrollTo(0, 0); }
+    });
+  }
+
+  /* ============================================================
+     2. 滚动出现（渐进增强：只有 JS 正常时才隐藏元素）
+     ============================================================ */
+  var revealEls = $$('.reveal');
+  if (revealEls.length && 'IntersectionObserver' in window && !reduceMotion) {
+    document.documentElement.classList.add('anim');
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          en.target.classList.add('is-in');
+          io.unobserve(en.target);
+        }
+      });
+    }, { threshold: 0.04, rootMargin: '0px 0px -4% 0px' });
+    revealEls.forEach(function (el) { io.observe(el); });
+    /* 兜底：2.5 秒后，首屏内的元素若还没显示，直接显示 */
+    setTimeout(function () {
+      revealEls.forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (r.top < window.innerHeight && r.bottom > 0) el.classList.add('is-in');
+      });
+    }, 2500);
+  }
+
+  /* 导航高亮 */
+  var navLinks = $$('.nav a');
+  if (navLinks.length && 'IntersectionObserver' in window) {
+    var navMap = navLinks.map(function (a) {
+      var id = (a.getAttribute('href') || '').replace(/^#/, '');
+      return { a: a, sec: id ? document.getElementById(id) : null };
+    }).filter(function (x) { return x.sec; });
+    if (navMap.length) {
+      var spy = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          navMap.forEach(function (x) {
+            var on = x.sec === en.target;
+            x.a.classList.toggle('is-active', on);
+            if (on) x.a.setAttribute('aria-current', 'true'); else x.a.removeAttribute('aria-current');
+          });
+        });
+      }, { rootMargin: '-38% 0px -56% 0px', threshold: 0 });
+      navMap.forEach(function (x) { spy.observe(x.sec); });
+    }
+  }
+
+  /* ============================================================
+     3. 五步流程切换
+     ============================================================ */
+  var flowSteps = $$('.flow-step');
+  function selectStep(btn, focus) {
+    flowSteps.forEach(function (b) {
+      var on = b === btn;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+      var panel = document.getElementById(b.getAttribute('aria-controls'));
+      if (panel) panel.classList.toggle('is-on', on);
+    });
+    if (focus) btn.focus();
+  }
+  flowSteps.forEach(function (btn, i) {
+    btn.addEventListener('click', function () { selectStep(btn, false); });
+    btn.addEventListener('keydown', function (e) {
+      var next = -1;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = (i + 1) % flowSteps.length;
+      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') next = (i - 1 + flowSteps.length) % flowSteps.length;
+      if (e.key === 'Home') next = 0;
+      if (e.key === 'End') next = flowSteps.length - 1;
+      if (next >= 0) { e.preventDefault(); selectStep(flowSteps[next], true); }
+    });
+  });
+
+  /* ============================================================
+     4. 代码复制
+     ============================================================ */
+  $$('.cb-copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var sel = btn.getAttribute('data-copy');
+      var codeEl = sel ? document.querySelector(sel) : btn.closest('.codeblock').querySelector('pre code');
+      if (!codeEl) return;
+      var text = codeEl.textContent || '';
+      var old = btn.getAttribute('data-label') || btn.textContent;
+      btn.setAttribute('data-label', old);
+      var ok = false;
+      function done(success) {
+        btn.textContent = success ? '✓ 已复制' : '复制失败，请手动选择';
+        btn.classList.toggle('is-done', success);
+        setTimeout(function () { btn.textContent = old; btn.classList.remove('is-done'); }, 1900);
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { done(true); }, function () { fallbackCopy(text, done); });
+          return;
+        }
+      } catch (e) { /* fall through */ }
+      fallbackCopy(text, done);
+    });
+  });
+  function fallbackCopy(text, done) {
+    var ok = false;
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch (e) { ok = false; }
+    done(ok);
+  }
+
+  /* ============================================================
+     5. 字节块拆包台
+     ============================================================ */
+  (function initLab() {
+    var lab = document.getElementById('bytesLab');
+    if (!lab) return;
+
+    var fileGrid = document.getElementById('fileGrid');
+    var nameGrid = document.getElementById('nameGrid');
+    var ageGrid = document.getElementById('ageGrid');
+    var flyLayer = document.getElementById('flyLayer');
+    var fileCard = document.getElementById('fileCard');
+    var fileBadge = document.getElementById('fileBadge');
+    var structCard = document.getElementById('structCard');
+    var labRun = document.getElementById('labRun');
+    var runIco = document.getElementById('runIco');
+    var runLabel = document.getElementById('labRunLabel');
+    var labReset = document.getElementById('labReset');
+    var labStatus = document.getElementById('labStatus');
+    var consoleBody = document.getElementById('labConsole');
+    var readout = document.getElementById('readout');
+    var roName = document.getElementById('roName');
+    var roAge = document.getElementById('roAge');
+    var roEq = document.getElementById('roEq');
+    var unguardedWrap = document.getElementById('labUnguardedWrap');
+    var unguardedChk = document.getElementById('labUnguarded');
+    var scnBtns = $$('.scn', lab);
+
+    /* ---- 数据：Person p = {"张三", 18}; 在常见 64 位/32 位 Windows 编译器下：
+          char m_Name[64] 占 64 字节（UTF-8 的“张三”是 6 字节，其后 58 个 '\0'）
+          int  m_Age      占 4 字节，小端存放：12 00 00 00 → 0x00000012 → 18
+          合计 sizeof(Person) == 68 字节。 ---- */
+    var NAME_BYTES = [0xE5, 0xBC, 0xA0, 0xE4, 0xB8, 0x89]; /* “张三”的 UTF-8 字节 */
+    var FILE = [];
+    var i;
+    for (i = 0; i < 64; i++) FILE.push(i < NAME_BYTES.length ? NAME_BYTES[i] : 0);
+    FILE.push(0x12, 0x00, 0x00, 0x00);
+    /* 共 68 字节 */
+    function hex(b) { var s = b.toString(16).toUpperCase(); return s.length < 2 ? '0' + s : s; }
+
+    /* ---- 渲染文件字节与结构体格子 ---- */
+    var fileCells = [];
+    var chips = [];
+    for (i = 0; i < 68; i++) {
+      (function (idx) {
+        var b = FILE[idx];
+        var f = document.createElement('span');
+        f.className = 'fbyte' + (idx >= 64 ? ' is-age' : '') + (b === 0 ? ' is-zero' : '');
+        f.textContent = hex(b);
+        f.title = (idx < 64 ? 'm_Name[' + idx + ']' : 'm_Age 的第 ' + (idx - 64) + ' 个字节') + ' · 偏移 ' + idx + ' · 0x' + hex(b);
+        fileGrid.appendChild(f);
+        fileCells.push(f);
+
+        var c = document.createElement('span');
+        c.className = 'schip' + (b === 0 ? ' is-zero' : '');
+        c.textContent = hex(b);
+        c.title = '偏移 ' + idx + ' · ' + (idx < 64 ? 'm_Name[' + idx + ']' : 'm_Age 第 ' + (idx - 64) + ' 字节');
+        (idx < 64 ? nameGrid : ageGrid).appendChild(c);
+        chips.push(c);
+      })(i);
+    }
+
+    /* ---- 状态 ---- */
+    var runId = 0;
+    var phase = 'idle';          /* idle | running | done */
+    var scenario = 'exists';     /* exists | missing */
+    var unguarded = false;
+    var timers = [];
+    var anims = [];
+    var canAnimate = typeof Element !== 'undefined' && Element.prototype && typeof Element.prototype.animate === 'function';
+    var DUR = 560;               /* 单个字节块的飞行时间 */
+    var STEP = 12;               /* 相邻字节块起飞的间隔 */
+
+    function later(ms, fn) {
+      var token = runId;
+      var id = setTimeout(function () { if (token === runId) fn(); }, ms);
+      timers.push(id);
+    }
+    function clearAsync() {
+      timers.forEach(function (id) { clearTimeout(id); });
+      timers = [];
+      anims.forEach(function (a) { try { a.cancel(); } catch (e) {} });
+      anims = [];
+      if (flyLayer) flyLayer.innerHTML = '';
+    }
+    function setLine() {
+      var want = Array.prototype.slice.call(arguments);
+      $$('.cl', lab).forEach(function (cl) {
+        cl.classList.toggle('is-lit', want.indexOf(cl.getAttribute('data-l')) >= 0);
+      });
+    }
+    function setStatus(text, kind) {
+      labStatus.className = 'lab-status' + (kind ? ' is-' + kind : '');
+      labStatus.innerHTML = '<i></i>' + text;
+    }
+    function clearConsole() {
+      consoleBody.innerHTML = '<div class="cplace">// 点一下「运行」，看看程序会输出什么…</div>';
+    }
+    function printLine(text, cls) {
+      var ph = consoleBody.querySelector('.cplace');
+      if (ph) ph.remove();
+      var d = document.createElement('div');
+      d.className = 'cline' + (cls ? ' ' + cls : '');
+      var p = document.createElement('span');
+      p.className = 'prompt';
+      p.textContent = '›';
+      d.appendChild(p);
+      d.appendChild(document.createTextNode(text));
+      consoleBody.appendChild(d);
+      consoleBody.scrollTop = consoleBody.scrollHeight;
+    }
+    function resetReadout() {
+      readout.className = 'readout';
+      roName.textContent = '—';
+      roAge.textContent = '—';
+      roEq.innerHTML = '<span class="hint">读完后，这里会显示拼回来的值。</span>';
+    }
+    function syncUI() {
+      scnBtns.forEach(function (b) {
+        b.setAttribute('aria-selected', b.getAttribute('data-scn') === scenario ? 'true' : 'false');
+      });
+      lab.setAttribute('data-scenario', scenario);
+      fileCard.classList.toggle('is-missing', scenario === 'missing');
+      unguardedWrap.hidden = scenario !== 'missing';
+      if (scenario !== 'missing') unguarded = false;
+      unguardedChk.checked = unguarded;
+      $$('.cl', lab).forEach(function (cl) {
+        var tag = cl.getAttribute('data-l');
+        cl.classList.toggle('is-skip', scenario === 'missing' && unguarded && ['guard', 'fail', 'ret'].indexOf(tag) >= 0);
+      });
+    }
+    function updateRunLabel() {
+      if (phase === 'running') {
+        labRun.disabled = true;
+        labRun.classList.remove('is-red');
+        runIco.textContent = '…';
+        runLabel.textContent = '正在运行…';
+        return;
+      }
+      labRun.disabled = false;
+      labRun.classList.toggle('is-red', scenario === 'missing' && unguarded);
+      if (phase === 'done') {
+        runIco.textContent = '↻';
+        runLabel.textContent = '再运行一遍';
+        return;
+      }
+      runIco.textContent = '▶';
+      runLabel.textContent = scenario === 'exists'
+        ? '运行 · ifs.read() 拆包'
+        : (unguarded ? '运行 · 不检查 is_open 就 read' : '运行 · 试着打开文件');
+    }
+    function resetLab() {
+      runId++;
+      clearAsync();
+      phase = 'idle';
+      $$('.cl', lab).forEach(function (cl) { cl.classList.remove('is-lit', 'is-skip'); });
+      fileCard.classList.remove('is-read');
+      structCard.classList.remove('is-unknown', 'is-danger');
+      fileBadge.textContent = scenario === 'missing' ? '不存在' : '68 B';
+      chips.forEach(function (c, idx) {
+        c.textContent = hex(FILE[idx]);
+        c.classList.remove('is-in', 'is-unknown');
+        c.classList.toggle('is-zero', FILE[idx] === 0);
+      });
+      resetReadout();
+      clearConsole();
+      setLine();
+      setStatus('等待运行', '');
+      syncUI();
+      updateRunLabel();
+    }
+
+    /* ---- 飞跃：每个字节块从文件里对应的格子，飞到结构体对应的格子 ---- */
+    function flyFallback(done) {
+      for (var k = 0; k < 68; k++) {
+        (function (idx) { later(50 + idx * 8, function () { chips[idx].classList.add('is-in'); }); })(k);
+      }
+      later(50 + 67 * 8 + 140, done);
+    }
+    function flyAll(done) {
+      var token = runId;
+      if (reduceMotion || !canAnimate) { flyFallback(done); return; }
+      var layer = flyLayer.getBoundingClientRect();
+      if (layer.width < 4 || layer.height < 4) { flyFallback(done); return; }
+      var srcs = [], dsts = [];
+      for (var k = 0; k < 68; k++) {
+        var s = fileCells[k].getBoundingClientRect();
+        var d = chips[k].getBoundingClientRect();
+        if (s.width < 2 || d.width < 2 || s.height < 2 || d.height < 2) { flyFallback(done); return; }
+        srcs.push(s); dsts.push(d);
+      }
+      var remaining = 68;
+      var called = false;
+      function oneDone() {
+        if (token !== runId) return;
+        remaining--;
+        if (remaining === 0 && !called) { called = true; done(); }
+      }
+      for (var n = 0; n < 68; n++) {
+        (function (idx) {
+          var s = srcs[idx], d = dsts[idx];
+          var fly = document.createElement('span');
+          fly.className = 'fly' + (idx >= 64 ? ' is-age' : '') + (FILE[idx] === 0 ? ' is-zero' : '');
+          fly.textContent = hex(FILE[idx]);
+          var from = { l: s.left - layer.left, t: s.top - layer.top, w: s.width, h: s.height };
+          var to = { l: d.left - layer.left, t: d.top - layer.top, w: d.width, h: d.height };
+          fly.style.left = from.l + 'px';
+          fly.style.top = from.t + 'px';
+          fly.style.width = from.w + 'px';
+          fly.style.height = from.h + 'px';
+          fly.style.fontSize = Math.max(8, Math.min(12, from.w * 0.4)) + 'px';
+          flyLayer.appendChild(fly);
+          var delay = idx * STEP;
+          var midL = from.l + (to.l - from.l) * 0.5;
+          var midT = from.t + (to.t - from.t) * 0.5 - 10;
+          var anim;
+          try {
+            anim = fly.animate([
+              { left: from.l + 'px', top: from.t + 'px', width: from.w + 'px', height: from.h + 'px', offset: 0 },
+              { left: midL + 'px', top: midT + 'px', width: (from.w + (to.w - from.w) * 0.5) + 'px', height: (from.h + (to.h - from.h) * 0.5) + 'px', offset: 0.5 },
+              { left: to.l + 'px', top: to.t + 'px', width: to.w + 'px', height: to.h + 'px', offset: 1 }
+            ], { duration: DUR, delay: delay, easing: 'cubic-bezier(.22,.8,.28,1)', fill: 'both' });
+          } catch (e) {
+            fly.remove();
+            flyFallback(done);
+            remaining = -1;
+            return;
+          }
+          anims.push(anim);
+          anim.onfinish = function () {
+            if (token !== runId) return;
+            chips[idx].classList.add('is-in');
+            if (fly.parentNode) fly.parentNode.removeChild(fly);
+            oneDone();
+          };
+        })(n);
+        if (remaining < 0) break;
+      }
+    }
+
+    /* ---- 三个运行分支 ---- */
+    function runExists() {
+      setStatus('① 打开 person.txt …', 'busy');
+      setLine('open');
+      later(700, function () {
+        setStatus('② is_open() → true，放行', 'busy');
+        setLine('guard');
+      });
+      later(1400, function () {
+        setStatus('③ read() 正在把 68 个字节搬回来…', 'busy');
+        setLine('read');
+        flyAll(function () {
+          if (phase !== 'running') return;
+          fileCard.classList.add('is-read');
+          fileBadge.textContent = '已读 68 B';
+          readout.className = 'readout is-filled';
+          roName.textContent = '张三';
+          roAge.textContent = '18';
+          roEq.innerHTML = '<span class="lb">小端</span><span class="b">12 00 00 00</span><span class="arrow">→</span><b>0x00000012</b><span class="arrow">→</span><b>18</b> <span class="hint">· 低位字节 12 在最前面</span>';
+          setStatus('③ 68 / 68 字节各回各位', 'ok');
+          later(360, function () {
+            setLine('outName');
+            setStatus('④ 打印读回来的结果…', 'busy');
+            printLine('姓名：张三', 'ok');
+          });
+          later(980, function () {
+            setLine('outAge');
+            printLine('年龄：18', 'ok');
+          });
+          later(1600, function () {
+            setLine('close');
+            printLine('// ifs.close(); 文件已关闭', 'anno');
+            phase = 'done';
+            updateRunLabel();
+            setStatus('完成 · 68 字节原样归位', 'ok');
+          });
+        });
+      });
+    }
+
+    function runMissingGuarded() {
+      setStatus('① 尝试打开 person.txt …', 'busy');
+      setLine('open');
+      later(750, function () {
+        setStatus('② is_open() → false：没打开', 'err');
+        setLine('guard');
+      });
+      later(1450, function () {
+        setLine('fail');
+        printLine('文件打开失败', 'err');
+        setStatus('③ 提示「文件打开失败」', 'err');
+      });
+      later(2100, function () {
+        setLine('ret');
+        printLine('// 直接 return：后面的 read() 不会执行', 'anno');
+        phase = 'done';
+        updateRunLabel();
+        setStatus('已拦下 · read() 没有执行', 'err');
+      });
+    }
+
+    function runUnguarded() {
+      setStatus('① 尝试打开 person.txt …', 'busy');
+      setLine('open');
+      later(750, function () {
+        setLine('read');
+        setStatus('② 没检查 is_open，继续 read() …', 'err');
+        printLine('// 没写 is_open 判断，程序继续往下走', 'anno');
+      });
+      later(1500, function () {
+        structCard.classList.add('is-unknown', 'is-danger');
+        chips.forEach(function (c, idx) {
+          c.textContent = '??';
+          c.classList.remove('is-zero');
+          c.classList.add('is-in');
+        });
+        readout.className = 'readout is-danger';
+        roName.textContent = '???';
+        roAge.textContent = '???';
+        roEq.innerHTML = '<span class="hint">没有数据读进来，p 的 68 格还是未初始化的内容。</span>';
+        printLine('read() 实际上一个字节也没读进来', 'anno');
+        setStatus('read() 空读：p 没拿到任何数据', 'err');
+      });
+      later(2350, function () {
+        setLine('outName');
+        printLine('姓名：???（未初始化）', 'err');
+      });
+      later(2950, function () {
+        setLine('outAge');
+        printLine('年龄：???（未初始化）', 'err');
+      });
+      later(3600, function () {
+        setLine('close');
+        printLine('// 未初始化的值不确定，输出结果不可预料', 'anno');
+        phase = 'done';
+        updateRunLabel();
+        setStatus('危险 · 读出了未初始化的随机值', 'err');
+      });
+    }
+
+    /* ---- 事件 ---- */
+    scnBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var scn = b.getAttribute('data-scn');
+        if (scn === scenario) return;
+        scenario = scn;
+        resetLab();
+      });
+    });
+    unguardedChk.addEventListener('change', function () {
+      unguarded = unguardedChk.checked;
+      resetLab();
+    });
+    labReset.addEventListener('click', function () { resetLab(); });
+    labRun.addEventListener('click', function () {
+      if (phase === 'running') return;
+      if (phase === 'done') resetLab();
+      phase = 'running';
+      clearConsole();
+      setLine();
+      updateRunLabel();
+      if (scenario === 'exists') runExists();
+      else if (unguarded) runUnguarded();
+      else runMissingGuarded();
+    });
+
+    /* 窗口尺寸变化时，若正在飞行，复位避免落点偏移 */
+    var resizeTimer = null;
+    window.addEventListener('resize', function () {
+      if (phase !== 'running') return;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () { if (phase === 'running') resetLab(); }, 220);
+    });
+    window.addEventListener('orientationchange', function () {
+      if (phase === 'running') resetLab();
+    });
+
+    resetLab();
+  })();
+
+  /* ============================================================
+     6. 测验
+     ============================================================ */
+  (function initQuiz() {
+    var quiz = document.getElementById('quiz');
+    if (!quiz) return;
+    var cards = $$('.qcard', quiz);
+    var meter = document.getElementById('quizMeter');
+    var meterNum = document.getElementById('quizMeterNum');
+    var result = document.getElementById('quizResult');
+    var resetBtn = document.getElementById('quizReset');
+    var solved = 0;
+    var attempts = 0;
+    var resetters = [];
+
+    cards.forEach(function (card) {
+      var opts = $$('.opt', card);
+      var why = $('.why', card);
+      var wbody = $('.wbody', card);
+      var wvIco = $('.wv-ico', card);
+      var wvText = $('.wv-text', card);
+      var general = wbody ? wbody.innerHTML : '';
+      var isSolved = false;
+
+      opts.forEach(function (opt) {
+        opt.addEventListener('click', function () {
+          if (isSolved) return;
+          attempts++;
+          var ok = opt.getAttribute('data-ok') === '1';
+          if (ok) {
+            isSolved = true;
+            opt.classList.add('is-correct');
+            opts.forEach(function (o) { o.disabled = true; });
+            card.classList.add('is-solved');
+            why.hidden = false;
+            why.className = 'why correct';
+            wvIco.textContent = '✓';
+            wvText.textContent = '答对了！';
+            if (wbody) wbody.innerHTML = general;
+            solved++;
+          } else {
+            opt.classList.add('is-wrong');
+            opt.disabled = true;
+            why.hidden = false;
+            why.className = 'why wrong';
+            wvIco.textContent = '×';
+            wvText.textContent = '差一点，再想想：';
+            if (wbody) wbody.innerHTML = '<p>' + (opt.getAttribute('data-why') || '这个选项不对。') + '</p>';
+          }
+          update();
+        });
+      });
+
+      resetters.push(function () {
+        isSolved = false;
+        card.classList.remove('is-solved');
+        if (why) { why.hidden = true; why.className = 'why'; }
+        opts.forEach(function (o) { o.disabled = false; o.classList.remove('is-correct', 'is-wrong'); });
+        if (wbody) wbody.innerHTML = general;
+      });
+    });
+
+    function update() {
+      if (meterNum) meterNum.textContent = solved + ' / ' + cards.length;
+      if (meter) meter.classList.toggle('is-done', solved === cards.length);
+      if (result) {
+        var note = solved === cards.length
+          ? '<span class="qr-note">全部答对！你已经能分清「按字节搬」和「按文字读」了。' + (attempts === cards.length ? '而且全是第一次就选对。' : '错过的题，记得把解释再读一遍。') + '</span>'
+          : '<span class="qr-note">选对会告诉你为什么对，选错会告诉你错在哪。慢慢来，可以反复试。</span>';
+        result.innerHTML = '已答对 <b>' + solved + '</b> / ' + cards.length + ' 题 · 共作答 <b>' + attempts + '</b> 次' + note;
+      }
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () {
+        solved = 0;
+        attempts = 0;
+        resetters.forEach(function (fn) { fn(); });
+        update();
+        var first = cards[0];
+        if (first && first.scrollIntoView) {
+          try { first.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' }); } catch (e) {}
+        }
+      });
+    }
+    update();
+  })();
+})();
+</script>
+</body>
+</html>

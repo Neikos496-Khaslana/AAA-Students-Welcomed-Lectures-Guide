@@ -1,0 +1,1998 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>别名手记 · 起了别名，就得认到底｜C++ 引用注意事项互动课</title>
+<meta name="description" content="给 C++ 零基础初学者的引用注意事项互动课件：引用必须初始化、绑定后不可更改、不要返回局部变量的引用、引用返回值可作左值。含栈区陷阱步进实验、赋值动画、生活比喻与结业小测。">
+<style>
+/* ============================================================
+   别名手记 · 07 引用注意事项
+   设计关键词：别名登记档案 / 暖纸 / 深松绿 / 珊瑚红 / 明黄
+   ============================================================ */
+:root{
+  --paper:#f3eddf;
+  --paper-deep:#e8dfca;
+  --cream:#fbf7ec;
+  --white:#fffdf7;
+  --ink:#16261f;
+  --ink-2:#2d3e35;
+  --muted:#58695e;
+  --line:rgba(22,38,31,.14);
+  --line-2:rgba(22,38,31,.28);
+  --teal:#0c6e5e;
+  --teal-deep:#0b3b33;
+  --teal-dark:#0a2722;
+  --mint:#dcebe1;
+  --mint-2:#ecf4ed;
+  --coral:#e4573b;
+  --coral-deep:#a33320;
+  --blush:#f8ded2;
+  --yellow:#f2c84b;
+  --yellow-2:#ffd968;
+  --butter:#f9edc6;
+  --sky:#c5e1e2;
+  --code-bg:#0c1b17;
+  --font-body:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"Cascadia Code","JetBrains Mono","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --font-hand:"Kaiti SC","KaiTi","STKaiti","FangSong","Noto Serif SC",serif;
+  --head-h:64px;
+  --wrap:min(1180px,calc(100% - 48px));
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--head-h) + 18px);-webkit-text-size-adjust:100%;}
+body{
+  margin:0;background-color:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:16px;line-height:1.75;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:clip;
+}
+h1,h2,h3,h4,p,figure,blockquote,pre,ul,ol,dl,dd{margin:0;}
+ul,ol{padding:0;list-style:none;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+a{color:inherit;}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;}
+svg{display:block;max-width:100%;}
+code,kbd,pre{font-family:var(--font-mono);}
+code{font-size:.9em;}
+[hidden]{display:none !important;}
+::selection{background:var(--coral);color:#fff9ef;}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:8px;}
+.sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.wrap{width:var(--wrap);margin-inline:auto;}
+.skip-link{position:fixed;left:14px;top:-80px;z-index:600;background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+p code,li code,dd code,.sec-lede code,.analogy p code,.boundary p code{background:rgba(12,110,94,.1);color:#0a4d42;padding:.08em .36em;border-radius:5px;white-space:nowrap;font-size:.88em;font-weight:600;}
+
+/* ---------- 阅读进度 + 顶栏 ---------- */
+.progress-track{position:fixed;inset:0 0 auto 0;height:3px;z-index:500;background:rgba(22,38,31,.08);pointer-events:none;}
+#scrollProgress{display:block;width:0;height:100%;background:linear-gradient(90deg,var(--coral),var(--yellow));border-radius:0 4px 4px 0;transition:width .08s linear;}
+.topbar{position:sticky;top:0;z-index:300;background:rgba(243,237,223,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(22,38,31,.12);}
+.topbar-inner{width:min(1240px,calc(100% - 36px));min-height:var(--head-h);margin-inline:auto;display:flex;align-items:center;gap:20px;}
+.brand{display:inline-flex;align-items:center;gap:10px;flex-shrink:0;text-decoration:none;color:var(--ink);}
+.brand-seal{width:36px;height:36px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--ink);border-radius:9px;background:var(--teal-deep);color:var(--yellow);font-family:var(--font-hand);font-size:21px;font-weight:700;line-height:1;box-shadow:2px 2px 0 var(--ink);transform:rotate(-4deg);}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;}
+.brand-text strong{font-size:15px;font-weight:800;letter-spacing:.07em;white-space:nowrap;}
+.brand-text small{margin-top:3px;font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.13em;color:var(--muted);white-space:nowrap;}
+.toc{margin-left:auto;display:flex;align-items:center;gap:2px;}
+.toc a{display:inline-flex;align-items:center;padding:8px 12px;border-radius:999px;text-decoration:none;font-size:13px;font-weight:700;color:var(--ink-2);white-space:nowrap;transition:background .2s,color .2s;}
+.toc a:hover{background:rgba(22,38,31,.07);}
+.toc a.is-active{background:var(--ink);color:var(--cream);}
+.top-chip{flex:0 0 auto;display:inline-flex;align-items:center;padding:5px 10px;border:1px solid var(--line-2);border-radius:999px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);white-space:nowrap;}
+
+/* ---------- 首屏 ---------- */
+.hero{position:relative;padding:clamp(40px,5.5vw,74px) 0 clamp(58px,6.5vw,92px);overflow:clip;}
+.hero::before{content:"";position:absolute;width:660px;height:660px;right:-190px;top:-240px;border-radius:50%;background:radial-gradient(circle,rgba(242,200,75,.4),rgba(242,200,75,0) 68%);pointer-events:none;}
+.hero::after{content:"";position:absolute;left:-180px;bottom:-260px;width:560px;height:560px;border-radius:50%;background:radial-gradient(circle,rgba(12,110,94,.12),rgba(12,110,94,0) 68%);pointer-events:none;}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(28px,4.6vw,64px);align-items:center;}
+.hero-copy{min-width:0;}
+.kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:7px;padding:7px 14px 7px 11px;border:1px solid var(--line-2);border-radius:999px;background:rgba(251,247,236,.8);font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--ink-2);}
+.kicker-dot{width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(228,87,59,.15);}
+.k-sep{color:var(--line-2);font-weight:400;}
+.k-code{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.12em;color:var(--teal);border-left:1px solid var(--line);padding-left:8px;}
+.hero h1{margin-top:21px;font-weight:900;font-size:clamp(44px,7.3vw,94px);line-height:1.03;letter-spacing:-.055em;color:var(--ink);}
+.ink-mark{position:relative;display:inline-block;z-index:0;color:var(--teal-deep);white-space:nowrap;}
+.ink-mark::after{content:"";position:absolute;z-index:-1;left:-.03em;right:-.07em;bottom:.06em;height:.33em;border-radius:3px;background:var(--yellow);transform:rotate(-1.5deg);}
+.hero-lead{margin-top:24px;max-width:560px;font-size:clamp(16.5px,1.4vw,18.5px);line-height:1.9;color:var(--ink-2);}
+.hero-lead strong{font-weight:800;color:var(--ink);background:linear-gradient(transparent 66%,rgba(242,200,75,.58) 66%);padding:0 .08em;}
+.hero-actions{margin-top:26px;display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:11px 23px;border:1.5px solid var(--ink);border-radius:999px;font-size:14.5px;font-weight:800;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background .2s;}
+.btn-primary{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--coral);}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral);}
+.btn-primary .arrow{display:inline-block;transition:transform .2s;}
+.btn-primary:hover .arrow{transform:translateX(3px);}
+.btn-quiet{display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:8px 3px;border-bottom:1.5px solid var(--ink);border-radius:0;font-size:14px;font-weight:700;text-decoration:none;color:var(--ink);transition:color .2s,border-color .2s;}
+.btn-quiet:hover{color:var(--coral-deep);border-color:var(--coral);}
+.hero-meta{margin-top:26px;padding-top:18px;border-top:1px dashed var(--line-2);display:flex;flex-wrap:wrap;column-gap:26px;row-gap:6px;max-width:560px;}
+.hero-meta li{display:inline-flex;align-items:baseline;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:.02em;}
+.hero-meta b{font-family:var(--font-mono);font-size:19px;font-weight:800;color:var(--coral-deep);line-height:1;}
+
+/* 别名登记卡（纯 HTML/CSS 手绘） */
+.hero-art{position:relative;min-width:0;width:100%;max-width:490px;justify-self:end;padding-bottom:78px;}
+.id-card{position:relative;z-index:1;padding:19px 21px 17px;background-color:#fdf9ef;background-image:radial-gradient(rgba(22,38,31,.06) .7px,transparent .8px);background-size:9px 9px;border:1.5px solid var(--ink);border-radius:18px;box-shadow:9px 10px 0 var(--ink);transform:rotate(1.3deg);}
+.tape{position:absolute;z-index:3;width:84px;height:23px;background:rgba(242,200,75,.84);box-shadow:0 1px 0 rgba(22,38,31,.08);opacity:.92;}
+.tape-l{left:-28px;top:-13px;transform:rotate(-27deg);}
+.tape-r{right:-25px;bottom:-11px;transform:rotate(-24deg);background:rgba(197,225,226,.88);}
+.id-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1px dashed var(--line-2);font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--teal);}
+.id-top .id-no b{color:var(--coral-deep);}
+.id-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:11px;}
+.id-title strong{font-size:clamp(22px,2.3vw,28px);font-weight:900;letter-spacing:.01em;line-height:1.25;}
+.id-stamp{flex:0 0 auto;transform:rotate(-6deg);border:2px solid var(--coral);color:var(--coral-deep);border-radius:7px;padding:4px 9px;text-align:center;line-height:1.18;font-weight:900;font-size:13px;letter-spacing:.12em;background:rgba(228,87,59,.045);}
+.id-stamp small{display:block;padding-top:2px;border-top:1px solid rgba(163,51,32,.35);font-size:9.5px;letter-spacing:.08em;font-weight:800;}
+.id-room{margin-top:12px;padding:11px 13px 11px 14px;border:1.5px solid var(--ink);border-radius:13px;background:linear-gradient(135deg,#e4efe6,#eff6ef);}
+.room-cap{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--teal-deep);}
+.addr-chip{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.02em;background:var(--ink);color:var(--yellow);padding:2px 7px;border-radius:5px;white-space:nowrap;}
+.room-body{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:3px;}
+.room-val{display:flex;flex-direction:column;line-height:1;}
+.rv-label{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.08em;color:var(--muted);margin-bottom:5px;}
+.rv-num{font-family:var(--font-mono);font-size:clamp(50px,5.6vw,68px);font-weight:800;letter-spacing:-.05em;color:var(--ink);line-height:1;}
+.room-tags{display:flex;flex-direction:column;gap:8px;align-items:flex-end;padding-right:2px;}
+.room-tag{display:inline-flex;align-items:center;gap:7px;padding:4px 11px 4px 9px;border:1.5px solid var(--ink);border-radius:8px;font-family:var(--font-mono);font-size:17px;font-weight:800;line-height:1.5;white-space:nowrap;}
+.room-tag small{font-family:var(--font-body);font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--muted);}
+.room-tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ink);opacity:.4;}
+.tag-a{background:var(--cream);box-shadow:2px 2px 0 var(--ink);transform:rotate(-3deg);}
+.tag-b{background:var(--coral);color:#fff9ef;box-shadow:2px 2px 0 var(--ink);transform:rotate(2deg);}
+.tag-b small{color:rgba(255,249,239,.82);}
+.tag-b::before{background:rgba(255,249,239,.6);}
+.id-code{margin-top:11px;padding:8px 13px;border-radius:10px;background:var(--code-bg);color:#ece5d5;font-family:var(--font-mono);font-size:12.5px;line-height:1.9;overflow-x:auto;}
+.id-code div{white-space:pre;}
+.id-foot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line-2);}
+.id-foot small{display:block;font-size:9.5px;font-weight:600;color:var(--muted);letter-spacing:.06em;}
+.id-foot b{font-size:13px;font-weight:800;color:var(--ink);}
+.hero-note{position:absolute;z-index:2;left:-24px;bottom:0;width:252px;padding:11px 15px 12px;background:var(--yellow);border:1.5px solid var(--ink);border-radius:4px;box-shadow:4px 5px 0 var(--ink);transform:rotate(-2.4deg);line-height:1.45;}
+.hero-note .note-tape{position:absolute;width:54px;height:15px;top:-8px;left:20px;background:rgba(251,247,236,.72);border:1px solid rgba(22,38,31,.12);transform:rotate(-3deg);}
+.hero-note p:first-of-type{font-family:var(--font-hand);font-size:17px;font-weight:700;color:var(--ink);}
+.hero-note p:first-of-type b{font-family:var(--font-mono);font-size:.86em;background:var(--ink);color:var(--yellow);padding:1px 6px;border-radius:5px;white-space:nowrap;}
+.hero-note p:last-child{font-size:11.5px;line-height:1.7;color:var(--ink-2);margin-top:2px;}
+
+/* ---------- 通用 SECTION ---------- */
+.section{position:relative;padding:clamp(58px,7.6vw,104px) 0;}
+.sec-head{max-width:760px;margin-bottom:clamp(28px,3.6vw,44px);}
+.sec-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:9px;font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--teal);text-transform:uppercase;}
+.sec-no{display:inline-flex;align-items:center;justify-content:center;min-width:30px;padding:3px 7px;border-radius:6px;background:var(--ink);color:var(--yellow);font-size:10.5px;line-height:1.5;letter-spacing:.04em;}
+.sec-kicker .rule-line{width:26px;height:1.5px;background:var(--coral);display:inline-block;}
+.sec-title{margin-top:15px;font-size:clamp(30px,4vw,48px);font-weight:900;line-height:1.26;letter-spacing:-.025em;}
+.hl{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.hl::after{content:"";position:absolute;z-index:-1;left:-2px;right:-4px;bottom:.08em;height:.34em;border-radius:2px;background:var(--yellow);transform:rotate(-1.1deg);}
+.sec-lede{margin-top:15px;max-width:690px;font-size:clamp(15px,1.25vw,16.5px);line-height:1.9;color:var(--muted);}
+.sec-lede strong{color:var(--ink);font-weight:700;}
+
+/* ---------- 01 四条规矩速览 ---------- */
+.rules{padding-top:clamp(30px,4.2vw,54px);}
+.rules .sec-head{margin-bottom:26px;}
+.rules-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;}
+.rule-card{--rc-bg:var(--cream);--rc-accent:var(--teal);position:relative;display:flex;flex-direction:column;min-height:278px;padding:18px 18px 15px;border:1.5px solid var(--ink);border-radius:20px;background:var(--rc-bg);color:var(--ink);text-decoration:none;box-shadow:4px 5px 0 var(--ink);transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s;}
+.rule-card:hover{transform:translate(-3px,-4px);box-shadow:7px 9px 0 var(--ink);}
+.rule-card:nth-child(1){--rc-bg:#e3efe7;--rc-accent:#0b5c4f;}
+.rule-card:nth-child(2){--rc-bg:#fae5da;--rc-accent:#9a3220;}
+.rule-card:nth-child(3){--rc-bg:#f8ecc8;--rc-accent:#7a5310;}
+.rule-card:nth-child(4){--rc-bg:#dceeee;--rc-accent:#0b5c4f;}
+.rule-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--rc-accent);}
+.rule-flag{font-family:var(--font-body);font-size:10.5px;font-weight:700;letter-spacing:.02em;padding:2px 8px;border-radius:999px;background:rgba(255,253,247,.66);border:1px solid rgba(22,38,31,.14);color:var(--ink-2);white-space:nowrap;}
+.rule-glyph{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;margin-top:15px;border:1.5px solid var(--ink);border-radius:13px;background:var(--white);box-shadow:2px 3px 0 var(--ink);font-family:var(--font-mono);font-size:24px;font-weight:800;line-height:1;color:var(--rc-accent);transform:rotate(-3deg);}
+.rule-card:nth-child(even) .rule-glyph{transform:rotate(3deg);}
+.rule-card h3{margin-top:14px;font-size:clamp(19px,1.65vw,23px);font-weight:900;line-height:1.35;letter-spacing:-.015em;}
+.rule-desc{margin-top:7px;font-size:13px;line-height:1.8;color:var(--ink-2);}
+.rule-desc code{background:rgba(255,253,247,.66);color:var(--ink);font-size:.88em;padding:.05em .32em;white-space:nowrap;}
+.rule-go{margin-top:auto;padding-top:13px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--rc-accent);border-top:1px dashed rgba(22,38,31,.22);}
+.rule-go .go-arrow{font-size:16px;transition:transform .2s;}
+.rule-card:hover .go-arrow{transform:translateX(4px);}
+
+/* ---------- 02 前两条红线 ---------- */
+.basics{background:linear-gradient(180deg,var(--paper) 0%,#faf6ec 9%,#faf6ec 91%,var(--paper) 100%);border-top:1px solid rgba(22,38,31,.06);}
+.rule-block{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,54px);align-items:start;padding:clamp(22px,3.2vw,38px);border:1.5px solid var(--ink);border-radius:24px;background:var(--white);box-shadow:5px 6px 0 var(--ink);}
+.rule-block + .rule-block{margin-top:26px;}
+.rule-block.is-flip .rb-copy{order:2;}
+.rule-block.is-flip .rb-demo{order:1;}
+.rb-copy{min-width:0;}
+.rb-demo{min-width:0;}
+.rb-eyebrow{font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.11em;color:var(--teal);display:inline-flex;align-items:center;gap:8px;}
+.rb-eyebrow::before{content:"";width:18px;height:2px;background:var(--coral);border-radius:2px;}
+.rb-copy h3{margin-top:11px;font-size:clamp(22px,2.3vw,30px);font-weight:900;line-height:1.4;letter-spacing:-.015em;}
+.soft-mark{white-space:nowrap;background:linear-gradient(transparent 68%,rgba(242,200,75,.62) 68%);padding:0 .06em;}
+.rb-copy p{margin-top:12px;font-size:14.5px;line-height:1.9;color:var(--ink-2);}
+.rb-copy p strong{color:var(--ink);font-weight:800;}
+.voice{position:relative;margin-top:16px;padding:14px 16px 11px 18px;background:var(--butter);border-left:3px solid var(--coral);border-radius:0 12px 12px 0;color:var(--ink);}
+.voice::before{content:"“";position:absolute;left:14px;top:-11px;font-family:Georgia,"Times New Roman",serif;font-size:42px;line-height:1;color:var(--coral);opacity:.62;}
+.voice p{padding-left:20px;margin:0;font-family:var(--font-hand);font-size:17px;line-height:1.7;color:var(--ink);}
+.voice cite{display:block;margin-top:3px;padding-left:20px;font-family:var(--font-body);font-size:11px;font-style:normal;color:var(--muted);letter-spacing:.02em;}
+.try{border:1.5px solid var(--ink);border-radius:15px;overflow:hidden;background:var(--code-bg);box-shadow:3px 4px 0 var(--ink);}
+.try + .try{margin-top:13px;}
+.try-head{display:flex;align-items:center;gap:8px;padding:8px 13px;border-bottom:1.5px solid var(--ink);background:var(--butter);font-size:12px;font-weight:800;color:var(--ink);}
+.try.bad .try-head{background:var(--blush);color:var(--coral-deep);}
+.try.good .try-head{background:var(--mint);color:#0a5146;}
+.try-mark{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--ink);color:var(--yellow);font-size:11px;line-height:1;flex:0 0 auto;}
+.try.bad .try-mark{background:var(--coral);color:#fff9ef;}
+.try-head .try-file{margin-left:auto;font-family:var(--font-mono);font-size:9.5px;font-weight:600;letter-spacing:.04em;opacity:.6;white-space:nowrap;}
+.mini-code{margin:0;padding:11px 14px 12px;background:transparent;color:#ece5d5;font-family:var(--font-mono);font-size:12.8px;line-height:1.95;overflow-x:auto;white-space:pre;tab-size:4;scrollbar-width:thin;scrollbar-color:rgba(251,247,236,.22) transparent;}
+.mini-code code{font-family:inherit;font-size:inherit;white-space:inherit;}
+.compile-err{padding:9px 14px 10px;background:#78281b;color:#fff3e8;font-size:12px;line-height:1.75;}
+.compile-err b{font-weight:800;}
+.compile-err .ge{display:block;font-family:var(--font-mono);font-size:11px;color:#ffcfc0;overflow-wrap:anywhere;}
+.try-ok{padding:9px 14px 10px;background:#0c5347;color:#eef8ef;font-size:12px;line-height:1.75;}
+.try-ok code{font-size:11px;background:rgba(255,255,255,.1);padding:1px 5px;border-radius:4px;white-space:normal;overflow-wrap:anywhere;}
+
+/* 自绘语法高亮（所有代码块共用，深色底） */
+.t-k{color:#ff9e80;}
+.t-ty{color:#f2d16b;}
+.t-fn{color:#8fd9c2;}
+.t-n{color:#ffb76b;}
+.t-c{color:#82988d;font-style:italic;}
+.t-s{color:#b8d68d;}
+.t-op{color:#ffb49f;}
+.t-amp{color:#ff8e72;font-weight:700;}
+.t-bi{color:#e7c98c;}
+.t-p{color:#a9b8ae;}
+.t-pp{color:#e9a1d0;}
+
+.code-card{border:1.5px solid var(--ink);border-radius:16px;overflow:hidden;background:var(--code-bg);box-shadow:4px 5px 0 var(--ink);}
+.cc-bar{display:flex;align-items:center;gap:10px;padding:9px 13px;background:#132a24;border-bottom:1px solid rgba(251,247,236,.12);color:rgba(236,229,213,.85);font-family:var(--font-mono);font-size:11px;}
+.cc-file{display:inline-flex;align-items:center;gap:7px;font-weight:600;letter-spacing:.02em;min-width:0;}
+.cc-file i{font-style:normal;font-size:8px;letter-spacing:.06em;color:var(--yellow);border:1px solid rgba(242,200,75,.34);background:rgba(242,200,75,.1);padding:1px 4px;border-radius:4px;flex:0 0 auto;}
+.cc-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex:0 0 auto;}
+.copy-btn{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:3px 10px;border:1px solid rgba(251,247,236,.28);border-radius:999px;background:transparent;color:rgba(251,247,236,.84);font-family:var(--font-body);font-size:11px;font-weight:600;line-height:1.6;cursor:pointer;transition:background .2s,border-color .2s,color .2s;white-space:nowrap;}
+.copy-btn:hover{background:rgba(251,247,236,.1);border-color:var(--yellow);color:var(--yellow);}
+.copy-btn.is-done{border-color:#8fd9c2;color:#a8e6d0;}
+.code{padding:11px 0 13px;overflow-x:auto;font-family:var(--font-mono);font-size:13px;line-height:1.95;color:#ece5d5;scrollbar-width:thin;scrollbar-color:rgba(251,247,236,.22) transparent;}
+.cl{display:flex;align-items:baseline;width:max-content;min-width:100%;min-height:1.95em;padding:0 18px 0 0;border-left:3px solid transparent;white-space:pre;}
+.cl .ln{flex:0 0 38px;width:38px;padding-right:11px;text-align:right;font-size:11px;color:rgba(236,229,213,.32);user-select:none;flex-shrink:0;}
+.cl .lc{white-space:pre;}
+.cl.is-active{background:rgba(242,200,75,.115);border-left-color:var(--yellow);}
+.cl.is-active .ln{color:var(--yellow);}
+.cc-out{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;padding:9px 14px;background:#132a24;border-top:1px solid rgba(251,247,236,.12);color:#ece5d5;font-family:var(--font-mono);font-size:12px;line-height:1.8;}
+.out-label{font-family:var(--font-body);font-size:10px;font-weight:700;letter-spacing:.08em;color:rgba(236,229,213,.52);}
+.cc-out-lines{display:flex;flex-wrap:wrap;gap:3px 14px;}
+.cc-out-lines span{white-space:nowrap;}
+.cc-out-tag{margin-left:auto;padding:1px 9px;border-radius:999px;background:var(--yellow);color:var(--ink);font-family:var(--font-body);font-size:10.5px;font-weight:800;white-space:nowrap;}
+.mem-after{margin-top:16px;display:grid;grid-template-columns:minmax(0,.82fr) auto minmax(0,1.2fr);align-items:stretch;gap:8px;}
+.mem-room{min-width:0;padding:10px 11px 9px;border:1.5px solid var(--ink);border-radius:13px;background:var(--white);}
+.mem-room.is-shared{background:var(--butter);}
+.mr-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:3px;}
+.mr-tag{font-family:var(--font-mono);font-size:10px;font-weight:700;padding:1px 7px;border-radius:5px;border:1px solid var(--ink);background:var(--white);white-space:nowrap;line-height:1.7;}
+.mr-tag.is-alias{background:var(--coral);color:#fff9ef;}
+.mr-val{display:block;font-family:var(--font-mono);font-size:clamp(28px,3vw,36px);font-weight:800;line-height:1.15;letter-spacing:-.03em;color:var(--ink);}
+.mr-note{display:block;font-size:11px;font-weight:600;color:var(--muted);line-height:1.6;}
+.mem-give{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0 2px;color:var(--coral-deep);font-size:10px;font-weight:700;white-space:nowrap;line-height:1.5;}
+.mem-give .give-arrow{font-size:22px;line-height:1.1;font-weight:400;}
+.takeaway{margin-top:15px;display:flex;gap:9px;align-items:flex-start;padding:10px 13px;background:var(--mint-2);border:1px dashed rgba(22,38,31,.3);border-radius:12px;font-size:13px;line-height:1.8;color:var(--ink-2);}
+.takeaway .tk-label{flex:0 0 auto;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--teal);border:1px solid rgba(12,110,94,.3);border-radius:5px;padding:1px 6px;line-height:1.6;margin-top:3px;}
+.takeaway b{color:var(--ink);font-weight:800;}
+
+/* ---------- 03 栈区陷阱（深色档案室） ---------- */
+.trap-section{
+  color:var(--cream);overflow:clip;
+  background:
+    radial-gradient(circle at 88% 3%,rgba(242,200,75,.17),transparent 30%),
+    radial-gradient(circle at 4% 97%,rgba(228,87,59,.15),transparent 32%),
+    linear-gradient(155deg,#0a2621 0%,#10392f 55%,#0a2a24 100%);
+}
+.trap-section::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(rgba(251,247,236,.16) 1px,transparent 1.2px);
+  background-size:26px 26px;
+  -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.85),transparent 62%);
+  mask-image:linear-gradient(180deg,rgba(0,0,0,.85),transparent 62%);
+}
+.trap-section .wrap{position:relative;z-index:1;}
+.trap-section .sec-kicker{color:var(--yellow);}
+.trap-section .sec-no{background:var(--yellow);color:var(--ink);}
+.trap-section .sec-title{color:#fff8e9;}
+.trap-section .hl::after{background:var(--coral);height:.3em;}
+.trap-section .sec-lede{color:rgba(251,247,236,.74);}
+.trap-section .sec-lede strong{color:var(--yellow);}
+
+/* 实验室外壳 */
+.lab-shell{position:relative;border:1.5px solid var(--ink);border-radius:24px;background:#fbf7ec;box-shadow:7px 8px 0 var(--ink);overflow:hidden;color:var(--ink);}
+.lab-shell:focus-visible{outline:3px solid var(--coral);outline-offset:5px;}
+.lab-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:11px 18px;background:#efe6d1;border-bottom:1.5px solid var(--ink);font-size:12px;font-weight:800;color:var(--ink);line-height:1.6;}
+.lab-dots{display:inline-flex;gap:5px;margin-right:2px;flex:0 0 auto;}
+.lab-dots i{display:block;width:9px;height:9px;border-radius:50%;background:var(--coral);}
+.lab-dots i:nth-child(2){background:var(--yellow);}
+.lab-dots i:nth-child(3){background:var(--teal);}
+.lab-title{min-width:0;}
+.lab-badge{margin-left:auto;display:inline-flex;align-items:center;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.06em;color:var(--coral-deep);background:rgba(228,87,59,.12);border:1px solid rgba(163,51,32,.3);border-radius:999px;padding:2px 9px;white-space:nowrap;line-height:1.7;}
+.lab-body{display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);}
+.lab-code{min-width:0;display:flex;flex-direction:column;background:var(--code-bg);border-right:1.5px solid var(--ink);}
+.lab-code .code{flex:1;padding:13px 0 12px;font-size:12.6px;line-height:1.95;}
+.lab-code .cl .ln{flex:0 0 34px;width:34px;padding-right:10px;}
+.lab-code-foot{margin-top:auto;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;padding:8px 13px;border-top:1px solid rgba(251,247,236,.12);font-family:var(--font-mono);font-size:9.5px;letter-spacing:.03em;color:rgba(236,229,213,.5);line-height:1.7;}
+.lab-stage{min-width:0;padding:15px 17px 13px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,#fbf7ec,#f4edde);}
+.stage-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 8px;}
+.stage-title{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--teal);}
+.step-badge{font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.02em;color:var(--ink-2);background:var(--white);border:1.5px solid var(--ink);border-radius:999px;padding:2px 10px;white-space:nowrap;line-height:1.7;}
+
+/* 调用栈帧 */
+.stack{display:flex;flex-direction:column;gap:7px;min-height:142px;justify-content:flex-start;}
+.frame{position:relative;min-width:0;padding:8px 11px 8px 15px;border:1.5px solid var(--ink);border-radius:11px;background:var(--white);box-shadow:2px 2px 0 rgba(22,38,31,.82);}
+.frame::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--frame-accent,var(--teal));border-radius:9px 0 0 9px;}
+.frame-main{--frame-accent:#8f9f95;padding:9px 12px 9px 15px;}
+.frame-fn{--frame-accent:var(--yellow);background:#fff7dd;}
+.frame-ghost{--frame-accent:var(--coral);background:rgba(255,253,247,.55);border-style:dashed;box-shadow:none;color:var(--ink-2);}
+.frame-other{--frame-accent:#a79b83;background:#f1e8d3;border-style:dashed;box-shadow:2px 2px 0 rgba(22,38,31,.25);}
+.frame.is-flash{animation:frameIn .38s cubic-bezier(.2,.8,.2,1);}
+@keyframes frameIn{from{opacity:0;transform:translateY(9px) scale(.985);}to{opacity:1;transform:none;}}
+.fr-main-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;}
+.fr-badge{display:inline-flex;align-items:center;font-family:var(--font-mono);font-size:11.5px;font-weight:800;color:var(--yellow);background:var(--ink);border-radius:6px;padding:1px 7px;line-height:1.65;white-space:nowrap;}
+.frame-main .fr-badge{background:#2d3e35;color:var(--cream);}
+.frame-ghost .fr-badge{background:rgba(163,51,32,.1);color:var(--coral-deep);border:1px dashed rgba(163,51,32,.55);}
+.frame-other .fr-badge{background:#4a4436;color:#f8edc9;}
+.fr-main-note{font-size:12px;line-height:1.7;color:var(--ink-2);}
+.fr-main-note code,.fr-head code,.fr-hint code,.fr-val-label code,.fr-tag code{font-family:var(--font-mono);font-size:10.5px;background:rgba(22,38,31,.08);padding:1px 5px;border-radius:4px;white-space:nowrap;font-weight:600;}
+.fr-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px;}
+.fr-tag{font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.01em;line-height:1.65;}
+.fr-addr{margin-left:auto;font-family:var(--font-mono);font-size:10px;font-weight:700;color:var(--ink-2);background:rgba(255,253,247,.74);border:1px solid rgba(22,38,31,.22);border-radius:5px;padding:1px 6px;line-height:1.7;white-space:nowrap;}
+.fr-val{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 9px;margin-top:3px;}
+.fr-val-label{font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;}
+.fr-num{font-family:var(--font-mono);font-size:24px;font-weight:800;line-height:1.25;letter-spacing:-.02em;color:var(--ink);}
+.frame-ghost .fr-num{color:var(--muted);}
+.frame-other .fr-num{color:var(--coral-deep);}
+.fr-hint{font-size:11px;line-height:1.7;font-weight:600;color:var(--muted);}
+.fr-hint.is-warn{color:var(--coral-deep);}
+.stack-empty{display:flex;align-items:center;justify-content:center;min-height:70px;border:1.5px dashed var(--line-2);border-radius:11px;font-size:11.5px;font-weight:600;color:var(--muted);text-align:center;padding:8px;}
+
+/* 永久储物柜（static） */
+.locker{position:relative;min-width:0;padding:9px 13px 9px;border:1.5px solid var(--ink);border-radius:13px;background:linear-gradient(135deg,#fdf6df,#f8ecc8);box-shadow:2px 2px 0 var(--ink);}
+.locker-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:3px 8px;}
+.locker-head strong{font-family:var(--font-mono);font-size:12px;font-weight:800;color:var(--ink);letter-spacing:.01em;}
+.locker-kicker{display:inline-block;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.09em;color:#7a5310;margin-right:7px;text-transform:uppercase;}
+.locker-addr{font-family:var(--font-mono);font-size:9.5px;color:var(--muted);background:rgba(255,253,247,.66);border:1px solid rgba(22,38,31,.16);border-radius:5px;padding:1px 6px;white-space:nowrap;line-height:1.7;}
+.locker-body{display:flex;align-items:center;flex-wrap:wrap;gap:2px 9px;margin-top:2px;}
+.locker-val-label{font-size:10.5px;font-weight:600;color:var(--muted);white-space:nowrap;}
+.locker-val{display:inline-block;font-family:var(--font-mono);font-size:31px;font-weight:800;line-height:1.15;letter-spacing:-.03em;color:var(--ink);min-width:1.35em;}
+.locker-val.is-pop{animation:valPop .55s cubic-bezier(.2,.8,.2,1);}
+@keyframes valPop{0%{transform:scale(1);color:var(--ink);}35%{transform:scale(1.2) rotate(-2deg);color:var(--coral-deep);}100%{transform:scale(1);color:var(--ink);}}
+.locker-tag{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:var(--ink-2);background:rgba(255,253,247,.72);border:1px dashed rgba(22,38,31,.32);border-radius:999px;padding:2px 8px;white-space:nowrap;line-height:1.65;}
+.locker-tag.is-write{background:var(--coral);color:#fff9ef;border-style:solid;border-color:var(--ink);}
+.locker-foot{margin-top:5px;padding-top:6px;border-top:1px dashed rgba(22,38,31,.24);font-size:11px;line-height:1.65;color:var(--ink-2);font-weight:600;}
+
+/* 控制台 */
+.console{border:1.5px solid var(--ink);border-radius:11px;background:#12211c;overflow:hidden;}
+.console-head{display:flex;align-items:center;justify-content:space-between;padding:5px 11px;background:#1b3029;border-bottom:1px solid rgba(251,247,236,.1);font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.1em;color:rgba(236,229,213,.56);text-transform:uppercase;line-height:1.6;}
+.console-body{padding:8px 11px 9px;min-height:94px;font-family:var(--font-mono);font-size:12px;line-height:1.85;color:#ece5d5;}
+.con-line{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;}
+.con-prompt{color:#8fd9c2;user-select:none;}
+.con-arrow{color:rgba(236,229,213,.45);user-select:none;}
+.con-muted{color:rgba(236,229,213,.42);}
+.con-wait{color:var(--yellow);letter-spacing:.12em;}
+.con-result{padding-left:15px;}
+.con-result.con-ok{color:#b9e6d5;}
+.con-result.con-bad{color:#ffb29e;}
+.con-result.con-after{color:#ffe08a;}
+.con-line.is-old{opacity:.5;}
+.con-line.is-fresh{animation:lineIn .32s ease both;}
+@keyframes lineIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+.con-tag{font-family:var(--font-body);font-size:10px;font-weight:700;border-radius:999px;padding:1px 8px;line-height:1.65;white-space:nowrap;}
+.con-ok .con-tag{background:rgba(143,217,194,.14);color:#a8e6d0;}
+.con-bad .con-tag{background:rgba(228,87,59,.2);color:#ffc0ae;}
+.con-after .con-tag{background:rgba(242,200,75,.16);color:#ffe08a;}
+.ub-stamp{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:7px 11px;border:1.5px dashed var(--coral);border-radius:10px;background:rgba(228,87,59,.09);color:var(--coral-deep);font-size:12px;font-weight:700;line-height:1.6;}
+.ub-stamp b{font-weight:900;letter-spacing:.04em;background:var(--coral);color:#fff9ef;border-radius:5px;padding:1px 7px;font-size:11px;white-space:nowrap;}
+
+/* 旁白 + 控制按钮 */
+.lab-narration{padding:10px 13px 11px 14px;border:1.5px solid var(--ink);border-radius:12px;background:var(--white);box-shadow:2px 2px 0 var(--ink);}
+.nar-head{display:flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.09em;color:var(--coral-deep);text-transform:uppercase;line-height:1.6;}
+.nar-head::before{content:"";width:6px;height:6px;background:var(--coral);border-radius:50%;flex:0 0 auto;}
+.narration-text{margin-top:3px;font-size:13px;line-height:1.82;color:var(--ink-2);}
+.narration-text b{color:var(--ink);font-weight:800;}
+.narration-text code{font-family:var(--font-mono);font-size:.87em;background:rgba(12,110,94,.1);color:#0a4d42;padding:.05em .32em;border-radius:4px;white-space:nowrap;font-weight:600;}
+.narration-text.is-swap{animation:narIn .28s ease both;}
+@keyframes narIn{from{opacity:0;transform:translateY(3px);}to{opacity:1;transform:none;}}
+.lab-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;}
+.ctrl-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:8px 16px;border:1.5px solid var(--ink);border-radius:999px;font-size:13.5px;font-weight:800;line-height:1.4;cursor:pointer;white-space:nowrap;transition:transform .18s,box-shadow .18s,background .18s,opacity .18s,color .18s;}
+.ctrl-prev{background:var(--white);color:var(--ink);box-shadow:2px 3px 0 var(--ink);}
+.ctrl-prev:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:3px 4px 0 var(--ink);}
+.ctrl-next{background:var(--ink);color:var(--cream);box-shadow:3px 4px 0 var(--coral);}
+.ctrl-next:hover:not(:disabled){transform:translate(-1px,-2px);box-shadow:4px 6px 0 var(--coral);}
+.ctrl-next.is-done{background:var(--teal);box-shadow:3px 4px 0 var(--ink);}
+.ctrl-auto{background:var(--yellow);color:var(--ink);box-shadow:2px 3px 0 var(--ink);}
+.ctrl-auto:hover{transform:translate(-1px,-1px);box-shadow:3px 4px 0 var(--ink);}
+.ctrl-auto[aria-pressed="true"]{background:var(--coral);color:#fff9ef;}
+.ctrl-btn:disabled{opacity:.34;cursor:not-allowed;box-shadow:none;transform:none;}
+.ctrl-btn .k{font-family:var(--font-mono);font-size:11px;opacity:.66;font-weight:700;}
+.ctrl-reset{margin-left:auto;min-height:38px;padding:5px 4px;border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:700;text-decoration:underline;text-underline-offset:3px;border-radius:6px;}
+.ctrl-reset:hover{color:var(--ink);}
+.lab-hint{margin-top:-3px;font-size:10.5px;line-height:1.7;color:var(--muted);font-weight:500;}
+.lab-hint kbd{font-family:var(--font-mono);font-size:9.5px;font-weight:700;background:var(--white);border:1px solid var(--line-2);border-bottom-width:2px;border-radius:4px;padding:0 4px;margin:0 1px;color:var(--ink-2);}
+.sim-note{margin-top:14px;display:flex;gap:8px;align-items:flex-start;font-size:11.5px;line-height:1.8;color:rgba(251,247,236,.58);}
+.sim-note::before{content:"※";color:var(--yellow);font-family:var(--font-mono);font-weight:700;flex:0 0 auto;}
+.sim-note code{font-size:10.5px;background:rgba(251,247,236,.1);padding:1px 5px;border-radius:4px;color:#f2d9a8;white-space:nowrap;}
+
+/* 安全出口 + 实测手记 */
+.safety{margin-top:clamp(28px,3.6vw,42px);}
+.safety-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-bottom:14px;}
+.safety-head .path-tag{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.09em;color:var(--ink);background:var(--yellow);border-radius:6px;padding:2px 8px;line-height:1.7;white-space:nowrap;}
+.safety-head h3{font-size:clamp(20px,2.1vw,26px);font-weight:900;letter-spacing:-.015em;color:#fff8e9;line-height:1.4;}
+.safety-head p{font-size:12.5px;color:rgba(251,247,236,.64);line-height:1.7;}
+.safety-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch;}
+.exit{display:flex;flex-direction:column;gap:10px;min-width:0;padding:17px 17px 16px;border:1.5px solid var(--ink);border-radius:20px;background:#fbf7ec;color:var(--ink);box-shadow:4px 5px 0 var(--ink);}
+.exit-tag{display:inline-flex;align-self:flex-start;align-items:center;gap:6px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.06em;padding:2px 9px;border-radius:999px;border:1.5px solid var(--ink);background:var(--yellow);color:var(--ink);line-height:1.7;white-space:nowrap;}
+.exit h4{font-size:19px;font-weight:900;line-height:1.45;letter-spacing:-.01em;}
+.exit p{font-size:13.5px;line-height:1.85;color:var(--ink-2);}
+.exit p strong{color:var(--ink);font-weight:800;}
+.exit p code{background:rgba(12,110,94,.1);color:#0a4d42;padding:.06em .34em;border-radius:4px;font-size:.88em;font-weight:600;white-space:nowrap;}
+.exit .code-card{box-shadow:3px 4px 0 rgba(0,0,0,.42);}
+.exit p.exit-gp{font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:.015em;color:var(--muted);line-height:1.9;}
+.exit p.exit-gp code{font-size:10.5px;padding:1px 5px;white-space:nowrap;}
+.truth-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px;}
+.truth{position:relative;min-width:0;padding:15px 16px 14px;border:1px solid rgba(251,247,236,.2);border-radius:16px;background:rgba(251,247,236,.055);color:rgba(251,247,236,.84);}
+.truth .t-no{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--yellow);line-height:1.6;}
+.truth h4{margin-top:5px;font-size:15px;font-weight:800;color:#fff8e9;line-height:1.55;}
+.truth p{margin-top:5px;font-size:12.5px;line-height:1.85;color:rgba(251,247,236,.68);}
+.truth p code{background:rgba(251,247,236,.12);color:#fff3d0;padding:.02em .34em;border-radius:4px;white-space:nowrap;font-size:.88em;font-weight:600;}
+.truth p strong{color:var(--cream);font-weight:700;}
+
+/* ---------- 04 引用作左值 ---------- */
+.lvalue{background:linear-gradient(180deg,#f3eddf 0%,#faf6ec 8%,#faf6ec 92%,#f3eddf 100%);}
+.lvalue .stack{min-height:100px;}
+.lvalue .console-body{min-height:106px;}
+.boundary{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(20px,3.2vw,40px);align-items:center;margin-top:26px;padding:clamp(20px,2.8vw,32px);border:1.5px solid var(--ink);border-radius:24px;background:var(--white);box-shadow:5px 6px 0 var(--ink);}
+.boundary-copy{min-width:0;}
+.boundary-copy .rb-eyebrow{display:inline-flex;}
+.boundary h3{margin-top:10px;font-size:clamp(21px,2.2vw,28px);font-weight:900;line-height:1.42;letter-spacing:-.015em;}
+.boundary p{margin-top:11px;font-size:14px;line-height:1.9;color:var(--ink-2);}
+.boundary p strong{color:var(--ink);font-weight:800;}
+.boundary .voice{margin-top:14px;}
+.boundary .voice p{font-size:16.5px;}
+.lvalue-coda{margin-top:22px !important;max-width:860px;}
+.boundary-demo{min-width:0;}
+.cc-out.cc-err{background:#351a14;}
+.cc-err-msg{font-family:var(--font-mono);font-size:11px;color:#ffcfc0;overflow-wrap:anywhere;}
+
+/* ---------- 05 生活比喻 ---------- */
+.analogies{background:#efe6d3;border-top:1px solid rgba(22,38,31,.08);border-bottom:1px solid rgba(22,38,31,.08);}
+.analogy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;}
+.analogy{--ac-bg:#fffdf7;position:relative;display:flex;flex-direction:column;min-width:0;padding:20px 20px 18px;border:1.5px solid var(--ink);border-radius:22px;background:var(--ac-bg);box-shadow:4px 5px 0 var(--ink);overflow:hidden;}
+.analogy:nth-child(1){--ac-bg:#fcf3e0;}
+.analogy:nth-child(2){--ac-bg:#e9f1e8;}
+.analogy:nth-child(3){--ac-bg:#fbeee5;}
+.analogy:nth-child(4){--ac-bg:#f8efcf;}
+.an-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 10px;}
+.an-tag{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.09em;color:var(--ink-2);line-height:1.6;}
+.an-tag i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--yellow);font-size:9.5px;letter-spacing:0;line-height:1;}
+.an-map{font-size:10.5px;font-weight:700;color:var(--muted);background:rgba(255,253,247,.72);border:1px solid rgba(22,38,31,.14);border-radius:999px;padding:2px 9px;white-space:nowrap;line-height:1.7;}
+.analogy h3{margin-top:11px;font-size:clamp(19px,1.8vw,24px);font-weight:900;line-height:1.5;letter-spacing:-.01em;}
+.analogy h3 em{font-style:normal;position:relative;z-index:0;white-space:nowrap;}
+.analogy h3 em::after{content:"";position:absolute;z-index:-1;left:-2px;right:-3px;bottom:.04em;height:.38em;background:rgba(242,200,75,.72);border-radius:2px;transform:rotate(-1deg);}
+.analogy > p{margin-top:8px;font-size:13.5px;line-height:1.9;color:var(--ink-2);}
+.analogy > p strong{color:var(--ink);font-weight:800;}
+.analogy .an-art{margin-top:14px;padding:8px 8px 4px;border:1px solid rgba(22,38,31,.22);border-radius:15px;background:rgba(255,253,247,.64);}
+.an-art svg{width:100%;height:auto;}
+.an-art text{fill:var(--ink);font-family:var(--font-body);}
+.an-art .an-mono{font-family:var(--font-mono);font-weight:700;}
+.an-art .an-soft{fill:var(--muted);}
+.an-art .an-coral{fill:var(--coral-deep);}
+.an-art .an-teal{fill:var(--teal);}
+.an-punch{margin-top:auto;padding-top:11px;font-size:13px;font-weight:700;line-height:1.8;color:var(--ink);}
+.analogy > p + .an-punch{margin-top:12px;border-top:1px dashed rgba(22,38,31,.26);}
+.an-punch b{font-weight:900;background:linear-gradient(transparent 62%,rgba(242,200,75,.62) 62%);padding:0 .06em;}
+.amulet{position:relative;margin-top:22px;display:flex;align-items:center;gap:15px;flex-wrap:wrap;padding:17px 22px;border:1.5px solid var(--ink);border-radius:20px;background:var(--teal-deep);color:var(--cream);box-shadow:5px 6px 0 var(--ink);overflow:hidden;}
+.amulet::after{content:"";position:absolute;right:-80px;top:-120px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(242,200,75,.25),transparent 68%);pointer-events:none;}
+.amulet-seal{position:relative;flex:0 0 auto;width:46px;height:46px;display:grid;place-items:center;border-radius:12px;background:var(--yellow);color:var(--ink);font-family:var(--font-hand);font-size:28px;font-weight:700;transform:rotate(-5deg);line-height:1;}
+.amulet-copy{position:relative;min-width:0;flex:1 1 320px;}
+.amulet-kicker{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--yellow);line-height:1.6;}
+.amulet-text{margin-top:3px;font-size:15.5px;line-height:1.85;color:rgba(251,247,236,.9);}
+.amulet-text b{color:#fff8e9;font-weight:800;border-bottom:2px solid var(--coral);}
+.amulet-tags{position:relative;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+.amulet-tags span{border:1px solid rgba(251,247,236,.35);border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700;white-space:nowrap;color:var(--cream);line-height:1.8;}
+
+/* ---------- 06 结业小测 ---------- */
+.quiz-section{background:linear-gradient(180deg,#f3eddf 0%,#faf6ec 6%,#faf6ec 94%,#f3eddf 100%);}
+.quiz-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px 16px;margin-bottom:15px;}
+.quiz-meter{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px 8px;padding:6px 13px;border:1.5px solid var(--ink);border-radius:999px;background:var(--white);box-shadow:2px 2px 0 var(--ink);font-size:12px;font-weight:700;color:var(--ink-2);line-height:1.7;}
+.quiz-meter b{font-family:var(--font-mono);font-size:14px;font-weight:800;color:var(--coral-deep);}
+.quiz-meter .m-sep{width:4px;height:4px;border-radius:50%;background:var(--line-2);display:inline-block;}
+.quiz-note{font-size:12px;color:var(--muted);font-weight:600;line-height:1.7;}
+.quiz-list{display:flex;flex-direction:column;gap:15px;}
+.q-card{position:relative;min-width:0;padding:20px 22px 18px;border:1.5px solid var(--ink);border-radius:22px;background:var(--white);box-shadow:4px 5px 0 var(--ink);transition:background .3s;}
+.q-card.is-solved{background:#f7fbf4;}
+.q-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;}
+.q-no{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:28px;padding:0 9px;border-radius:8px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:12px;font-weight:800;line-height:1;letter-spacing:.03em;}
+.q-topic{font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--teal);line-height:1.6;}
+.q-state{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--paper);color:var(--muted);border:1px solid var(--line);white-space:nowrap;line-height:1.5;transition:background .2s,color .2s,border-color .2s;}
+.q-card.is-solved .q-state{background:var(--mint);color:#0a5146;border-color:rgba(12,110,94,.28);}
+.q-card.is-retry .q-state{background:var(--blush);color:var(--coral-deep);border-color:rgba(163,51,32,.25);}
+.q-title{margin-top:11px;font-size:clamp(16.5px,1.5vw,19px);font-weight:800;line-height:1.78;letter-spacing:-.005em;color:var(--ink);}
+.q-title code,.opt-text code,.q-feedback code,.why-item code{background:rgba(12,110,94,.09);color:#0a4d42;border:1px solid rgba(12,110,94,.13);padding:.08em .4em;border-radius:6px;font-size:.87em;font-weight:600;white-space:normal;overflow-wrap:anywhere;line-height:1.6;}
+.q-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px;}
+.q-opt{display:flex;align-items:flex-start;gap:10px;width:100%;min-width:0;padding:10px 13px;border:1.5px solid rgba(22,38,31,.24);border-radius:13px;background:#fbf8f0;text-align:left;cursor:pointer;font-size:13.5px;font-weight:600;line-height:1.7;color:var(--ink-2);transition:border-color .18s,background .18s,transform .18s,box-shadow .18s;}
+.q-opt:hover:not(:disabled){border-color:var(--ink);background:var(--white);transform:translateY(-1px);box-shadow:2px 3px 0 rgba(22,38,31,.75);}
+.q-opt:disabled{cursor:default;}
+.opt-key{flex:0 0 auto;display:inline-grid;place-items:center;width:25px;height:25px;margin-top:1px;border:1.5px solid var(--ink);border-radius:8px;background:var(--white);font-family:var(--font-mono);font-size:11.5px;font-weight:800;color:var(--ink);line-height:1;}
+.opt-text{min-width:0;padding-top:1px;overflow-wrap:anywhere;}
+.q-opt.is-correct{border-color:var(--teal);background:#e6f2ea;color:var(--ink);box-shadow:2px 3px 0 var(--teal);}
+.q-opt.is-correct .opt-key{background:var(--teal);border-color:var(--teal);color:#fff9ef;}
+.q-opt.is-wrong{border-color:var(--coral);background:#fbe7de;color:#6f2a1d;}
+.q-opt.is-wrong .opt-key{background:var(--coral);border-color:var(--coral);color:#fff9ef;}
+.q-opt.is-wrong .opt-text{text-decoration:line-through;text-decoration-color:rgba(163,51,32,.5);text-decoration-thickness:1.5px;}
+.q-opt.is-muted{opacity:.52;}
+.q-feedback{margin-top:12px;padding:11px 14px 12px;border-radius:13px;background:#f3f8f2;border:1px dashed rgba(12,110,94,.38);font-size:13px;line-height:1.85;color:var(--ink-2);animation:narIn .26s ease both;}
+.q-feedback.is-bad{background:#fdf0e9;border-color:rgba(163,51,32,.36);}
+.q-verdict{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13.5px;color:var(--ink);line-height:1.7;}
+.q-verdict::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--teal);flex:0 0 auto;}
+.q-feedback.is-bad .q-verdict{color:var(--coral-deep);}
+.q-feedback.is-bad .q-verdict::before{background:var(--coral);}
+.q-explain{margin-top:4px;overflow-wrap:anywhere;}
+.q-explain b,.why-item b{color:var(--ink);font-weight:800;}
+.q-retry-tip{margin-top:6px;padding-left:11px;border-left:3px solid var(--coral);font-size:12px;font-weight:700;line-height:1.8;color:var(--coral-deep);}
+.why-list{margin-top:9px;padding-top:9px;border-top:1px dashed rgba(22,38,31,.2);display:flex;flex-direction:column;gap:5px;}
+.why-item{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;line-height:1.8;color:var(--ink-2);overflow-wrap:anywhere;}
+.why-key{flex:0 0 auto;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:rgba(22,38,31,.08);font-family:var(--font-mono);font-size:10px;font-weight:800;margin-top:3px;color:var(--ink-2);}
+.why-item.is-right{color:var(--ink);font-weight:600;}
+.why-item.is-right .why-key{background:var(--teal);color:#fff9ef;}
+.quiz-result{position:relative;margin-top:19px;display:flex;align-items:center;flex-wrap:wrap;gap:13px 16px;padding:19px 22px;border:1.5px solid var(--ink);border-radius:22px;background:var(--teal-deep);color:var(--cream);box-shadow:5px 6px 0 var(--ink);overflow:hidden;}
+.quiz-result::before{content:"";position:absolute;right:-70px;top:-100px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(242,200,75,.3),transparent 68%);pointer-events:none;}
+.result-stamp{position:relative;flex:0 0 auto;width:58px;height:58px;display:grid;place-items:center;border:2px solid var(--yellow);border-radius:50%;color:var(--yellow);font-family:var(--font-mono);font-size:25px;font-weight:800;transform:rotate(-8deg);line-height:1;}
+.result-copy{position:relative;min-width:0;flex:1 1 260px;}
+.result-kicker{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.14em;color:var(--yellow);line-height:1.6;}
+.result-copy h3{margin-top:2px;font-size:clamp(20px,2.2vw,26px);font-weight:900;color:#fff8e9;line-height:1.4;}
+.result-copy p{margin-top:3px;font-size:13px;line-height:1.8;color:rgba(251,247,236,.76);}
+.result-redo{position:relative;flex:0 0 auto;margin-left:auto;min-height:44px;padding:8px 18px;border:1.5px solid var(--cream);border-radius:999px;background:transparent;color:var(--cream);font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,border-color .2s;}
+.result-redo:hover{background:var(--yellow);color:var(--ink);border-color:var(--ink);}
+
+/* ---------- 页脚 ---------- */
+.site-footer{position:relative;background:var(--teal-dark);color:var(--cream);padding:36px 0 24px;overflow:hidden;}
+.site-footer::before{content:"";position:absolute;right:-120px;top:-160px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(242,200,75,.13),transparent 68%);pointer-events:none;}
+.footer-grid{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 44px;align-items:start;}
+.footer-brand{display:flex;align-items:center;gap:11px;}
+.footer-brand .brand-seal{box-shadow:2px 2px 0 rgba(251,247,236,.35);}
+.footer-brand strong{display:block;font-size:16px;font-weight:800;letter-spacing:.08em;color:#fff8e9;line-height:1.5;}
+.footer-brand p{margin-top:2px;font-size:11px;color:rgba(251,247,236,.56);line-height:1.7;}
+.footer-notes{min-width:0;display:flex;flex-direction:column;gap:5px;}
+.footer-note{font-size:11.5px;line-height:1.9;color:rgba(251,247,236,.6);}
+.footer-note b{color:rgba(251,247,236,.84);font-weight:700;}
+.footer-bottom{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 12px;padding-top:14px;margin-top:4px;border-top:1px solid rgba(251,247,236,.14);font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;color:rgba(251,247,236,.46);line-height:1.8;}
+.to-top{color:var(--yellow);text-decoration:none;font-weight:700;font-family:var(--font-body);font-size:12px;letter-spacing:.02em;white-space:nowrap;}
+.to-top:hover{text-decoration:underline;text-underline-offset:3px;}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:1120px){
+  .toc a{padding:8px 10px;font-size:12.5px;}
+  .topbar-inner{gap:14px;}
+  .top-chip{display:none;}
+  .rules-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .rule-card{min-height:236px;}
+  .truth-grid{grid-template-columns:1fr;}
+}
+@media (max-width:980px){
+  .hero-grid{grid-template-columns:1fr;gap:32px;}
+  .hero-art{justify-self:stretch;max-width:500px;margin-inline:auto;padding-bottom:0;}
+  .hero-note{position:relative;left:auto;bottom:auto;margin:24px 8px 0;max-width:330px;width:auto;transform:rotate(-1.8deg);}
+  .rule-block{grid-template-columns:1fr;gap:22px;}
+  .rule-block.is-flip .rb-copy,.rule-block.is-flip .rb-demo{order:0;}
+  .lab-body{grid-template-columns:1fr;}
+  .lab-code{border-right:0;border-bottom:1.5px solid var(--ink);}
+  .lab-code .code{padding-bottom:10px;}
+  .safety-grid{grid-template-columns:1fr;}
+  .boundary{grid-template-columns:1fr;}
+  .boundary-demo{max-width:620px;}
+  .footer-grid{grid-template-columns:1fr;gap:14px;}
+  .amulet-tags{justify-content:flex-start;}
+}
+@media (max-width:860px){
+  .toc{display:none;}
+  .top-chip{display:inline-flex;margin-left:auto;}
+  .q-opts{grid-template-columns:1fr;}
+}
+@media (max-width:640px){
+  :root{--wrap:calc(100% - 32px);--head-h:58px;}
+  .topbar-inner{width:calc(100% - 28px);min-height:58px;}
+  .brand-seal{width:33px;height:33px;font-size:19px;}
+  .brand-text strong{font-size:14px;}
+  .brand-text small{font-size:8px;}
+  .top-chip{font-size:8.5px;padding:4px 8px;letter-spacing:.05em;}
+  .hero{padding-top:30px;padding-bottom:50px;}
+  .kicker{font-size:11px;padding:6px 12px 6px 10px;gap:6px;}
+  .k-code{display:none;}
+  .hero h1{font-size:clamp(42px,13vw,64px);letter-spacing:-.045em;margin-top:17px;}
+  .hero-lead{font-size:16px;margin-top:18px;}
+  .hero-actions{gap:10px 16px;margin-top:21px;}
+  .btn{padding:11px 20px;min-height:48px;font-size:14px;}
+  .hero-meta{column-gap:18px;margin-top:22px;padding-top:15px;}
+  .hero-meta b{font-size:17px;}
+  .hero-meta li{font-size:12px;}
+  .hero-art{max-width:430px;}
+  .id-card{padding:16px 15px 14px;box-shadow:6px 7px 0 var(--ink);border-radius:16px;}
+  .id-top{font-size:8.5px;letter-spacing:.07em;}
+  .id-stamp{font-size:12px;padding:3px 7px;}
+  .id-stamp small{font-size:8.5px;}
+  .id-room{padding:10px 10px 10px 12px;}
+  .room-cap{font-size:10px;}
+  .tag-a,.tag-b{font-size:15px;padding:3px 9px 3px 8px;}
+  .room-tag small{font-size:9px;}
+  .id-code{font-size:11.5px;padding:7px 11px;}
+  .id-foot small{font-size:9px;}
+  .id-foot b{font-size:12px;}
+  .hero-note{margin-left:4px;padding:11px 14px 11px;}
+  .section{padding:54px 0;}
+  .sec-head{margin-bottom:25px;}
+  .sec-title{font-size:clamp(27px,8.2vw,38px);}
+  .sec-lede{font-size:14.5px;line-height:1.85;margin-top:12px;}
+  .rules{padding-top:30px;}
+  .rules-grid{grid-template-columns:1fr;gap:13px;}
+  .rule-card{min-height:0;padding:16px 16px 14px;border-radius:18px;}
+  .rule-glyph{width:42px;height:42px;margin-top:12px;font-size:21px;}
+  .rule-card h3{margin-top:12px;font-size:21px;}
+  .rule-desc{margin-top:5px;}
+  .rule-go{margin-top:13px;padding-top:11px;}
+  .rule-block{padding:19px 15px 20px;border-radius:21px;box-shadow:4px 5px 0 var(--ink);}
+  .rb-copy h3{font-size:23px;}
+  .rb-copy p{font-size:14px;}
+  .voice{padding:14px 13px 11px 14px;}
+  .voice p{font-size:16px;padding-left:19px;}
+  .voice cite{padding-left:19px;}
+  .lab-shell{border-radius:19px;box-shadow:4px 5px 0 var(--ink);}
+  .lab-top{padding:10px 13px;font-size:11.5px;gap:6px;}
+  .lab-badge{font-size:8.5px;padding:2px 7px;}
+  .lab-code .code{font-size:11.6px;padding:9px 0 9px;line-height:1.9;}
+  .lab-code .cl{padding-right:12px;}
+  .lab-code .cl .ln{flex-basis:29px;width:29px;padding-right:7px;font-size:9.5px;}
+  .lab-code-foot{padding:7px 12px;font-size:8.5px;}
+  .lab-stage{padding:13px 12px 12px;gap:9px;}
+  .frame{padding:8px 9px 8px 12px;border-radius:10px;}
+  .fr-main-note,.fr-hint,.fr-tag{font-size:10.5px;}
+  .fr-badge{font-size:10.5px;padding:1px 6px;}
+  .fr-num{font-size:21px;}
+  .stack{min-height:132px;}
+  .locker{padding:9px 11px 8px;}
+  .locker-val{font-size:28px;}
+  .locker-tag{font-size:10px;padding:2px 7px;}
+  .console-body{padding:7px 10px 8px;font-size:11.2px;}
+  .con-tag{font-size:9.5px;padding:1px 7px;}
+  .narration-text{font-size:12.8px;line-height:1.8;}
+  .ctrl-btn{min-height:46px;padding:8px 15px;font-size:13px;}
+  .ctrl-prev{padding:8px 13px;}
+  .ctrl-reset{flex-basis:100%;margin-left:0;min-height:32px;padding:3px 2px;text-align:left;justify-content:flex-start;}
+  .safety-grid{gap:14px;}
+  .exit{padding:15px 13px 15px;border-radius:18px;}
+  .exit h4{font-size:18px;}
+  .truth{padding:13px 13px 12px;}
+  .boundary{padding:18px 14px 19px;border-radius:21px;}
+  .boundary h3{font-size:22px;}
+  .analogy-grid{grid-template-columns:1fr;gap:15px;}
+  .analogy{padding:17px 15px 15px;border-radius:19px;}
+  .analogy h3{font-size:21px;}
+  .analogy > p{font-size:13.5px;}
+  .an-map{font-size:9.5px;padding:2px 7px;}
+  .amulet{flex-wrap:wrap;gap:10px;padding:15px 15px;border-radius:18px;}
+  .amulet-seal{width:42px;height:42px;font-size:25px;}
+  .amulet-copy{flex-basis:calc(100% - 60px);}
+  .amulet-text{font-size:15px;}
+  .amulet-tags{justify-content:flex-start;flex-basis:100%;padding-left:0;}
+  .quiz-meter{font-size:11.5px;padding:6px 11px;}
+  .q-card{padding:16px 13px 15px;border-radius:19px;}
+  .q-title{font-size:16px;line-height:1.78;margin-top:10px;}
+  .q-opts{gap:8px;}
+  .q-opt{padding:9px 10px;gap:9px;}
+  .opt-text{font-size:13px;}
+  .q-feedback{padding:10px 11px 11px;font-size:12.5px;}
+  .quiz-result{padding:16px 15px;border-radius:19px;gap:11px 13px;}
+  .result-stamp{width:48px;height:48px;font-size:21px;}
+  .result-copy{flex-basis:calc(100% - 64px);}
+  .result-redo{margin-left:0;flex-basis:100%;min-height:42px;}
+  .site-footer{padding:26px 0 20px;}
+  .footer-bottom{padding-top:12px;}
+  .footer-note{font-size:11px;}
+  .mem-after{gap:6px;}
+  .mem-room{padding:8px 8px 7px;border-radius:11px;}
+  .mr-note{font-size:10px;}
+  .mem-give{font-size:9.5px;}
+  .takeaway{font-size:12.5px;padding:9px 11px;}
+  .cc-out{font-size:11px;padding:8px 11px;}
+  .cc-bar{padding:8px 10px;font-size:10px;}
+  .code{font-size:11.6px;}
+  .cl .ln{flex-basis:31px;width:31px;padding-right:8px;font-size:9.5px;}
+  .cl{padding-right:12px;}
+}
+@media (max-width:380px){
+  .brand-text small{display:none;}
+  .hero h1{font-size:42px;}
+  .id-stamp{display:none;}
+  .q-title{font-size:15px;}
+  .ctrl-auto{order:3;flex-basis:100%;}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;}
+}
+</style>
+<style>
+.back-hub { white-space: nowrap; }
+</style>
+</head>
+<body id="top">
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress-track" aria-hidden="true"><span id="scrollProgress"></span></div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top" aria-label="别名手记 · 回到页首">
+      <span class="brand-seal" aria-hidden="true">别</span>
+      <span class="brand-text"><strong>别名手记</strong><small>C++ NOTE · 07</small></span>
+    </a>
+    <nav class="toc" aria-label="本页目录">
+        <a href="index.html" class="back-hub" aria-label="返回 63 讲总目录">全部目录</a>
+      
+      <a href="#rules" data-spy="rules">四条规矩</a>
+      <a href="#trap" data-spy="trap">栈区陷阱</a>
+      <a href="#lvalue" data-spy="lvalue">左值实验</a>
+      <a href="#analogies" data-spy="analogies">生活比喻</a>
+      <a href="#quiz" data-spy="quiz">结业小测</a>
+    </nav>
+    <span class="top-chip" aria-hidden="true">单文件 · 离线可读</span>
+  </div>
+</header>
+<section class="hero" aria-labelledby="heroTitle">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <div class="kicker"><span class="kicker-dot" aria-hidden="true"></span><span>C++ 入门 · 第 07 讲</span><span class="k-sep" aria-hidden="true">/</span><span>引用的注意事项</span><span class="k-code">REFERENCE NOTES</span></div>
+      <h1 id="heroTitle">起了别名，<br><span class="ink-mark">就得认到底</span>。</h1>
+      <p class="hero-lead">在 C++ 里，引用就是给变量起的<strong>小名</strong>。小名一旦登记，就只认那一间“房”；函数若是把“房钥匙”递了出来，你还得先问一句：<strong>这间房，退租了没有？</strong></p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#rules">开始认领这条规矩 <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn-quiet" href="#trap">直接看翻车现场 <span aria-hidden="true">↓</span></a>
+      </div>
+      <ul class="hero-meta" aria-label="本课信息">
+        <li><b>04</b><span>条引用铁律</span></li>
+        <li><b>02</b><span>个可步进实验</span></li>
+        <li><b>04</b><span>个生活比喻</span></li>
+        <li><b>05</b><span>道结业小测</span></li>
+      </ul>
+    </div>
+    <div class="hero-art">
+      <div class="id-card" role="img" aria-label="别名登记卡：内存房间 0x61fd9c 里住着整数 10，a 是它的本名，b 是后来登记的引用别名，两者指向同一间房。登记规则：先绑定，从一而终。">
+        <span class="tape tape-l" aria-hidden="true"></span><span class="tape tape-r" aria-hidden="true"></span>
+        <div class="id-top"><span class="id-no">ALIAS LEDGER · NO. <b>07</b></span><span>REFERENCE / 引用</span></div>
+        <div class="id-title"><strong>别名登记卡</strong><span class="id-stamp">仅此一址<small>“从一而终”</small></span></div>
+        <div class="id-room">
+          <div class="room-cap"><span>唯一的“房间” · int 类型 · 4 字节</span><span class="addr-chip">0x61fd9c</span></div>
+          <div class="room-body">
+            <div class="room-val"><span class="rv-label">房里的值 · value</span><span class="rv-num">10</span></div>
+            <div class="room-tags"><span class="room-tag tag-a">a<small>本名</small></span><span class="room-tag tag-b">b<small>引用 · 别名</small></span></div>
+          </div>
+        </div>
+        <div class="id-code" aria-hidden="true">
+          <div><span class="t-k">int</span> a = <span class="t-n">10</span>;      <span class="t-c">// 先有一间房</span></div>
+          <div><span class="t-k">int</span><span class="t-amp">&amp;</span> b = a;       <span class="t-c">// 再挂一块别名门牌</span></div>
+        </div>
+        <div class="id-foot"><div><small>绑定对象</small><b>a</b></div><div><small>能否改绑</small><b>不能</b></div><div><small>b = c 是？</small><b>赋值</b></div></div>
+      </div>
+      <aside class="hero-note" aria-label="边栏小记">
+        <span class="note-tape" aria-hidden="true"></span>
+        <p>先记住一句：<b>b = c</b></p>
+        <p>不是让 b 改认 c 当本名，而是把 c 的值塞进 b 代表的那间房。</p>
+      </aside>
+    </div>
+  </div>
+</section>
+<main id="main">
+<section class="section rules" id="rules" aria-labelledby="rulesTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="sec-kicker"><span class="sec-no">01</span><span>RULE MAP · 先看地图</span><span class="rule-line" aria-hidden="true"></span></p>
+      <h2 class="sec-title" id="rulesTitle">四条规矩，先装进脑子。</h2>
+      <p class="sec-lede">这节课不考你背定义，只考你会不会“认错人”。下面四张卡片就是全课地图——点任意一张，直接跳到它的现场。</p>
+    </div>
+    <div class="rules-grid">
+      <a class="rule-card" href="#rule-init">
+        <div class="rule-top"><span>RULE 01</span><span class="rule-flag">编译不过</span></div>
+        <span class="rule-glyph" aria-hidden="true">&amp;</span>
+        <h3>先领证，再上岗</h3>
+        <p class="rule-desc">声明引用时就得绑定对象，<code>int &amp;b;</code> 过不了编译器这一关。</p>
+        <span class="rule-go"><span>看报错现场</span><span class="go-arrow" aria-hidden="true">→</span></span>
+      </a>
+      <a class="rule-card" href="#rule-swap">
+        <div class="rule-top"><span>RULE 02</span><span class="rule-flag">不报错，但…</span></div>
+        <span class="rule-glyph" aria-hidden="true">＝</span>
+        <h3>b = c 不是改嫁</h3>
+        <p class="rule-desc"><code>b = c;</code> 编译能过，但这是赋值：20 被写进 b 代表的那块内存，b 没改认别人。</p>
+        <span class="rule-go"><span>看内存怎么变</span><span class="go-arrow" aria-hidden="true">→</span></span>
+      </a>
+      <a class="rule-card" href="#trap">
+        <div class="rule-top"><span>RULE 03</span><span class="rule-flag">未定义行为</span></div>
+        <span class="rule-glyph" aria-hidden="true">↩</span>
+        <h3>别把退了租的房递出去</h3>
+        <p class="rule-desc">函数别返回局部变量的引用：栈帧一弹，a 那格就释放了，再读就是未定义行为。</p>
+        <span class="rule-go"><span>进栈区实验室</span><span class="go-arrow" aria-hidden="true">→</span></span>
+      </a>
+      <a class="rule-card" href="#lvalue">
+        <div class="rule-top"><span>RULE 04</span><span class="rule-flag">可写 · 左值</span></div>
+        <span class="rule-glyph" aria-hidden="true">←</span>
+        <h3>有地址，才配上等号左边</h3>
+        <p class="rule-desc">函数返回引用时，<code>test02() = 1000;</code> 也成立：调用表达式本身就是一个左值。</p>
+        <span class="rule-go"><span>看赋值动画</span><span class="go-arrow" aria-hidden="true">→</span></span>
+      </a>
+    </div>
+  </div>
+</section>
+<section class="section basics" id="basics" aria-labelledby="basicsTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="sec-kicker"><span class="sec-no">02</span><span>RED LINES · 声明与赋值</span><span class="rule-line" aria-hidden="true"></span></p>
+      <h2 class="sec-title" id="basicsTitle">先绑定，再认准。<span class="hl">不许反悔。</span></h2>
+      <p class="sec-lede">翻回笔记的前两页：引用不是“会变心的外号”，也不是新开的一间房。这两条红线，是后面所有坑的起点。</p>
+    </div>
+
+    <article class="rule-block" id="rule-init" aria-labelledby="ruleInitTitle">
+      <div class="rb-copy">
+        <p class="rb-eyebrow">RULE 01 · 引用必须初始化</p>
+        <h3 id="ruleInitTitle">没有对象的引用，<span class="soft-mark">连存在的资格都没有</span>。</h3>
+        <p>写 <code>int &amp;b;</code>，编译器会直接拦下：<strong>“引用变量 b 需要初始值设定项”</strong>。引用不是一间空房，它只是一块“写着地址的门牌”——你得先有一间真真切切的房（一个已有变量），门牌才算数。</p>
+        <p>所以声明引用时，必须同时让它绑定一个对象：<code>int a = 10; int &amp;b = a;</code>。从这一刻起，<strong>b 就是 a 的别名</strong>，读写 b 等同于读写 a。</p>
+        <blockquote class="voice"><p>“引用必须初始化，一旦初始化之后，就不能更改引用。”</p><cite>—— 课程原话 · 第 07 讲</cite></blockquote>
+        <div class="takeaway"><span class="tk-label">人话</span><span>不是先给 b 留个空位以后慢慢填，而是<b>当场绑定</b>；没对象，就没引用。</span></div>
+      </div>
+      <div class="rb-demo">
+        <div class="try bad">
+          <div class="try-head"><span class="try-mark" aria-hidden="true">×</span>直接声明，会怎样<span class="try-file">不合法</span></div>
+          <pre class="mini-code"><code><span class="t-k">int</span> a = <span class="t-n">10</span>;
+<span class="t-k">int</span> <span class="t-amp">&amp;</span>b;        <span class="t-c">// 想先占个位？不行</span></code></pre>
+        </div>
+        <div class="try bad">
+          <div class="try-head"><span class="try-mark" aria-hidden="true">×</span>编译器会把你拦下来<span class="try-file">g++ 16.2.0 实测</span></div>
+          <div class="compile-err"><b>VS：</b>“引用变量 b 需要初始值设定项”<span class="ge">g++: error: 'b' declared as reference but not initialized</span></div>
+        </div>
+        <div class="try good">
+          <div class="try-head"><span class="try-mark" aria-hidden="true">✓</span>先有房，再挂门牌<span class="try-file">合法</span></div>
+          <pre class="mini-code"><code><span class="t-k">int</span> a = <span class="t-n">10</span>;
+<span class="t-k">int</span> <span class="t-amp">&amp;</span>b = a;  <span class="t-c">// 声明的同时绑定 a</span>
+<span class="t-fn">cout</span> &lt;&lt; b;    <span class="t-c">// 读 b，就是读 a：10</span></code></pre>
+          <div class="try-ok">之后 <code>b++</code>，a 也会变成 11——它们共用同一间房。</div>
+        </div>
+      </div>
+    </article>
+
+    <article class="rule-block is-flip" id="rule-swap" aria-labelledby="ruleSwapTitle">
+      <div class="rb-copy">
+        <p class="rb-eyebrow">RULE 02 · 绑定后不可更改指向</p>
+        <h3 id="ruleSwapTitle">写 <span class="soft-mark">b = c;</span> 是赋值，不是改嫁。</h3>
+        <p>最容易被“骗”的一行来了。先有 <code>int &amp;b = a;</code>，再来一句 <code>b = c;</code>——它<strong>编译完全合法</strong>，所以很多人以为 b 从此改认 c 了。</p>
+        <p>不是的。引用的绑定只在声明那一刻发生一次；此后出现 b 的地方，你都可以把它当成 a 本人。<code>b = c;</code> 只是普通赋值：<strong>把 c 的值 20，写进 b 代表的那块内存（a 的家）</strong>。a 变成了 20，c 自己没动，b 读的也还是 a。</p>
+        <blockquote class="voice"><p>“代码没错……这叫赋值操作，而不是更改引用。”</p><cite>—— 课程原话 · 第 07 讲</cite></blockquote>
+        <div class="takeaway"><span class="tk-label">人话</span><span>引用不“改嫁”。<b>b = c</b> 是把 c 的东西搬进 a 家，不是把 b 的门牌摘下来钉到 c 家门上。</span></div>
+      </div>
+      <div class="rb-demo">
+        <div class="code-card">
+          <div class="cc-bar"><span class="cc-file"><i>CPP</i>swap_bind.cpp</span><div class="cc-right"><button class="copy-btn" type="button" data-copy="code-swap" aria-label="复制赋值示例代码">复制代码</button></div></div>
+          <pre class="code" id="code-swap" tabindex="0" aria-label="赋值示例：b 等于 c 之后，a、b、c 都输出 20"><code>
+<span class="cl" data-line="1"><span class="ln" aria-hidden="true">1</span><span class="lc"><span class="t-pp">#include &lt;iostream&gt;</span></span></span>
+<span class="cl" data-line="2"><span class="ln" aria-hidden="true">2</span><span class="lc"><span class="t-ty">using</span> <span class="t-ty">namespace</span> <span class="t-bi">std</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="3"><span class="ln" aria-hidden="true">3</span><span class="lc"></span></span>
+<span class="cl" data-line="4"><span class="ln" aria-hidden="true">4</span><span class="lc"><span class="t-ty">int</span> <span class="t-fn">main</span><span class="t-p">(</span><span class="t-p">)</span></span></span>
+<span class="cl" data-line="5"><span class="ln" aria-hidden="true">5</span><span class="lc"><span class="t-p">{</span></span></span>
+<span class="cl" data-line="6"><span class="ln" aria-hidden="true">6</span><span class="lc">    <span class="t-ty">int</span> a <span class="t-op">=</span> <span class="t-n">10</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="7"><span class="ln" aria-hidden="true">7</span><span class="lc">    <span class="t-ty">int</span> <span class="t-amp">&amp;</span>b <span class="t-op">=</span> a<span class="t-p">;</span></span></span>
+<span class="cl" data-line="8"><span class="ln" aria-hidden="true">8</span><span class="lc">    <span class="t-ty">int</span> c <span class="t-op">=</span> <span class="t-n">20</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="9"><span class="ln" aria-hidden="true">9</span><span class="lc"></span></span>
+<span class="cl" data-line="10"><span class="ln" aria-hidden="true">10</span><span class="lc">    b <span class="t-op">=</span> c<span class="t-p">;</span>   <span class="t-c">// 赋值：把 20 写进 b 指向的内存（也就是 a）</span></span></span>
+<span class="cl" data-line="11"><span class="ln" aria-hidden="true">11</span><span class="lc"></span></span>
+<span class="cl" data-line="12"><span class="ln" aria-hidden="true">12</span><span class="lc">    <span class="t-bi">cout</span> <span class="t-op">&lt;&lt;</span> <span class="t-s">"a = "</span> <span class="t-op">&lt;&lt;</span> a <span class="t-op">&lt;&lt;</span> <span class="t-bi">endl</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="13"><span class="ln" aria-hidden="true">13</span><span class="lc">    <span class="t-bi">cout</span> <span class="t-op">&lt;&lt;</span> <span class="t-s">"b = "</span> <span class="t-op">&lt;&lt;</span> b <span class="t-op">&lt;&lt;</span> <span class="t-bi">endl</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="14"><span class="ln" aria-hidden="true">14</span><span class="lc">    <span class="t-bi">cout</span> <span class="t-op">&lt;&lt;</span> <span class="t-s">"c = "</span> <span class="t-op">&lt;&lt;</span> c <span class="t-op">&lt;&lt;</span> <span class="t-bi">endl</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="15"><span class="ln" aria-hidden="true">15</span><span class="lc"></span></span>
+<span class="cl" data-line="16"><span class="ln" aria-hidden="true">16</span><span class="lc">    <span class="t-k">return</span> <span class="t-n">0</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="17"><span class="ln" aria-hidden="true">17</span><span class="lc"><span class="t-p">}</span></span></span>
+</code></pre>
+          <div class="cc-out"><span class="out-label">实测输出</span><div class="cc-out-lines"><span>a = 20</span><span>b = 20</span><span>c = 20</span></div><span class="cc-out-tag">b 没改绑，a 被写成了 20</span></div>
+        </div>
+        <div class="mem-after" role="img" aria-label="b 等于 c 执行前后的内存示意：变量 c 独立存着 20；a 与 b 共同代表同一块内存，里面的值由 10 变成了 20。">
+          <div class="mem-room"><div class="mr-tags"><span class="mr-tag">c</span></div><span class="mr-val">20</span><span class="mr-note">独立的一间房</span></div>
+          <div class="mem-give"><span>复制 20</span><span class="give-arrow" aria-hidden="true">→</span><span>写进 b 的家</span></div>
+          <div class="mem-room is-shared"><div class="mr-tags"><span class="mr-tag">a</span><span class="mr-tag is-alias">b · 别名</span></div><span class="mr-val">10 → 20</span><span class="mr-note">同一块内存，两个名字</span></div>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+<section class="section trap-section" id="trap" aria-labelledby="trapTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="sec-kicker"><span class="sec-no">03</span><span>ZONE A · 栈区陷阱</span><span class="rule-line" aria-hidden="true"></span></p>
+      <h2 class="sec-title" id="trapTitle">它退房了，<span class="hl">钥匙还在你手里</span>。</h2>
+      <p class="sec-lede">返回引用的函数签名写起来很帅：<strong>int&amp; test01()</strong>。可如果它 return 的是局部变量 a 的引用，函数一结束，a 的“房”就退租了。跟着下面的实验，一步一步看 ref 怎么从 10 变成乱码。</p>
+    </div>
+
+    <div class="lab-shell" id="trapLab" tabindex="0" aria-label="栈区陷阱步进实验室">
+      <div class="lab-top">
+        <span class="lab-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="lab-title">实验室 A · 返回局部变量的引用</span>
+        <span class="lab-badge">步进模拟</span>
+      </div>
+      <div class="lab-body">
+        <div class="lab-code">
+          <pre class="code" id="trapCode" tabindex="0" aria-label="陷阱示例代码：test01 返回局部变量 a 的引用，main 里的 ref 先后读取两次"><code>
+<span class="cl" data-line="1"><span class="ln" aria-hidden="true">1</span><span class="lc"><span class="t-pp">#include &lt;iostream&gt;</span></span></span>
+<span class="cl" data-line="2"><span class="ln" aria-hidden="true">2</span><span class="lc"><span class="t-ty">using</span> <span class="t-ty">namespace</span> <span class="t-bi">std</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="3"><span class="ln" aria-hidden="true">3</span><span class="lc"></span></span>
+<span class="cl" data-line="4"><span class="ln" aria-hidden="true">4</span><span class="lc"><span class="t-c">// 返回局部变量 a 的引用 —— 危险示范！</span></span></span>
+<span class="cl" data-line="5"><span class="ln" aria-hidden="true">5</span><span class="lc"><span class="t-ty">int</span><span class="t-amp">&amp;</span> <span class="t-fn">test01</span><span class="t-p">(</span><span class="t-p">)</span></span></span>
+<span class="cl" data-line="6"><span class="ln" aria-hidden="true">6</span><span class="lc"><span class="t-p">{</span></span></span>
+<span class="cl" data-line="7"><span class="ln" aria-hidden="true">7</span><span class="lc">    <span class="t-ty">int</span> a <span class="t-op">=</span> <span class="t-n">10</span><span class="t-p">;</span>          <span class="t-c">// 局部变量：住在栈帧里</span></span></span>
+<span class="cl" data-line="8"><span class="ln" aria-hidden="true">8</span><span class="lc">    <span class="t-k">return</span> a<span class="t-p">;</span>            <span class="t-c">// 返回的是 a 的别名（地址）</span></span></span>
+<span class="cl" data-line="9"><span class="ln" aria-hidden="true">9</span><span class="lc"><span class="t-p">}</span></span></span>
+<span class="cl" data-line="10"><span class="ln" aria-hidden="true">10</span><span class="lc"></span></span>
+<span class="cl" data-line="11"><span class="ln" aria-hidden="true">11</span><span class="lc"><span class="t-ty">void</span> <span class="t-fn">sayHi</span><span class="t-p">(</span><span class="t-p">)</span></span></span>
+<span class="cl" data-line="12"><span class="ln" aria-hidden="true">12</span><span class="lc"><span class="t-p">{</span></span></span>
+<span class="cl" data-line="13"><span class="ln" aria-hidden="true">13</span><span class="lc">    <span class="t-ty">int</span> x <span class="t-op">=</span> <span class="t-n">0x5A5A5A5A</span><span class="t-p">;</span>  <span class="t-c">// 后来的函数会复用这块栈空间</span></span></span>
+<span class="cl" data-line="14"><span class="ln" aria-hidden="true">14</span><span class="lc">    <span class="t-bi">cout</span> <span class="t-op">&lt;&lt;</span> <span class="t-s">"hi"</span> <span class="t-op">&lt;&lt;</span> <span class="t-bi">endl</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="15"><span class="ln" aria-hidden="true">15</span><span class="lc"><span class="t-p">}</span></span></span>
+<span class="cl" data-line="16"><span class="ln" aria-hidden="true">16</span><span class="lc"></span></span>
+<span class="cl" data-line="17"><span class="ln" aria-hidden="true">17</span><span class="lc"><span class="t-ty">int</span> <span class="t-fn">main</span><span class="t-p">(</span><span class="t-p">)</span></span></span>
+<span class="cl" data-line="18"><span class="ln" aria-hidden="true">18</span><span class="lc"><span class="t-p">{</span></span></span>
+<span class="cl" data-line="19"><span class="ln" aria-hidden="true">19</span><span class="lc">    <span class="t-ty">int</span> <span class="t-amp">&amp;</span>ref <span class="t-op">=</span> <span class="t-fn">test01</span><span class="t-p">(</span><span class="t-p">)</span><span class="t-p">;</span> <span class="t-c">// 先埋下隐患</span></span></span>
+<span class="cl" data-line="20"><span class="ln" aria-hidden="true">20</span><span class="lc">    <span class="t-bi">cout</span> <span class="t-op">&lt;&lt;</span> ref <span class="t-op">&lt;&lt;</span> <span class="t-bi">endl</span><span class="t-p">;</span> <span class="t-c">// 第一次：读到 10（只是运气）</span></span></span>
+<span class="cl" data-line="21"><span class="ln" aria-hidden="true">21</span><span class="lc">    <span class="t-fn">sayHi</span><span class="t-p">(</span><span class="t-p">)</span><span class="t-p">;</span>             <span class="t-c">// 栈空间被新住户覆盖</span></span></span>
+<span class="cl" data-line="22"><span class="ln" aria-hidden="true">22</span><span class="lc">    <span class="t-bi">cout</span> <span class="t-op">&lt;&lt;</span> ref <span class="t-op">&lt;&lt;</span> <span class="t-bi">endl</span><span class="t-p">;</span> <span class="t-c">// 第二次：乱码！</span></span></span>
+<span class="cl" data-line="23"><span class="ln" aria-hidden="true">23</span><span class="lc"></span></span>
+<span class="cl" data-line="24"><span class="ln" aria-hidden="true">24</span><span class="lc">    <span class="t-k">return</span> <span class="t-n">0</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="25"><span class="ln" aria-hidden="true">25</span><span class="lc"><span class="t-p">}</span></span></span>
+</code></pre>
+          <div class="lab-code-foot"><span>bad_ref.cpp</span><span>课程示例 · 仅用于说明危险</span></div>
+        </div>
+        <div class="lab-stage" id="trapStage">
+          <div class="stage-head"><span class="stage-title">TEST01 · 栈帧实况</span><span class="step-badge" id="trapStep">步骤 0 / 7</span></div>
+          <div class="stack" role="group" aria-label="调用栈帧示意">
+            <div class="frame frame-main" data-when="0-7">
+              <div class="fr-main-row">
+                <span class="fr-badge">main()</span>
+                <span class="fr-main-note" data-when="0">准备调用 <code>test01()</code>，手里还没有 <code>ref</code></span>
+                <span class="fr-main-note" data-when="1-2">正在等 <code>test01()</code> 把 a 的地址交回来</span>
+                <span class="fr-main-note" data-when="3-7">已收到地址：<code>ref</code> 记着 <code>0x61fd9c</code></span>
+              </div>
+            </div>
+            <div class="frame frame-fn" data-when="1-2">
+              <div class="fr-head"><span class="fr-badge">test01()</span><span class="fr-tag">新压入的栈帧 · 局部变量住这儿</span><span class="fr-addr">0x61fd9c</span></div>
+              <div class="fr-val"><span class="fr-val-label">int a</span><b class="fr-num">10</b><span class="fr-hint" data-when="1">进入函数：在栈顶开辟空间，把 10 放进去</span><span class="fr-hint" data-when="2">return a：交出去的是这一格的地址</span></div>
+            </div>
+            <div class="frame frame-ghost" data-when="3-4">
+              <div class="fr-head"><span class="fr-badge">test01()</span><span class="fr-tag">已弹栈 · 这格不再归 a 使用</span><span class="fr-addr">0x61fd9c</span></div>
+              <div class="fr-val"><span class="fr-val-label">原 a 的格子</span><b class="fr-num">10</b><span class="fr-hint" data-when="3">栈帧弹出、空间被“退租”；里面的 10 只是还没被覆盖</span><span class="fr-hint is-warn" data-when="4">第一次读取：10 还在，纯属运气</span></div>
+            </div>
+            <div class="frame frame-other" data-when="5-7">
+              <div class="fr-head"><span class="fr-badge">sayHi()</span><span class="fr-tag">后来调用的函数 · 复用了同一格栈空间</span><span class="fr-addr">0x61fd9c</span></div>
+              <div class="fr-val"><span class="fr-val-label">int x</span><b class="fr-num" id="trapGarbage">0x5A5A5A5A</b><span class="fr-hint is-warn">新住户写进了自己的数据，没义务替你留着 10</span></div>
+            </div>
+          </div>
+          <div class="ub-stamp" data-when="7"><b>未定义行为 UB</b><span>旧值、乱码、直接崩溃都可能——结果没有保证。</span></div>
+          <div class="console" aria-label="控制台输出">
+            <div class="console-head"><span>控制台 · stdout</span><span>./a.out</span></div>
+            <div class="console-body" id="trapConsole">
+              <div class="con-line" data-when="0"><span class="con-prompt">$</span><span>./a.out</span><span class="con-muted">// 还没运行</span></div>
+              <div class="con-line" data-when="1-3"><span class="con-prompt">$</span><span>./a.out</span><span class="con-wait">…</span></div>
+              <div class="con-line" data-when="4-7"><span class="con-prompt">$</span><span>./a.out</span></div>
+              <div class="con-line con-result con-ok" data-when="4-7" data-trap-line="first"><span class="con-arrow">›</span><span>ref = 10</span><span class="con-tag">第一次读取 · 碰巧是 10</span></div>
+              <div class="con-line" data-when="5-7"><span class="con-arrow">›</span><span>hi</span><span class="con-tag">sayHi() 打印</span></div>
+              <div class="con-line con-result con-bad" data-when="6-7"><span class="con-arrow">›</span><span>ref = <span id="trapGarbageOut">0x5A5A5A5A</span></span><span class="con-tag">第二次读取 · 乱码</span></div>
+            </div>
+          </div>
+          <div class="lab-narration"><div class="nar-head">旁白 · narration</div><p class="narration-text" id="trapNarration" aria-live="polite">先读一眼左边的代码：<code>test01()</code> 的返回类型是 <code>int&amp;</code>。按「下一步」，跟进去看看 a 到底住在哪儿。</p></div>
+          <div class="lab-controls" role="group" aria-label="步进控制">
+            <button class="ctrl-btn ctrl-prev" type="button" data-act="prev" disabled>← 上一步</button>
+            <button class="ctrl-btn ctrl-next" type="button" data-act="next">下一步 <span class="k" aria-hidden="true">→</span></button>
+            <button class="ctrl-btn ctrl-auto" type="button" data-act="auto" aria-pressed="false">自动播放</button>
+            <button class="ctrl-btn ctrl-reset" type="button" data-act="reset">↺ 重新开始</button>
+          </div>
+          <p class="lab-hint">点按钮一步步看；焦点在实验区时，也可以用键盘 <kbd>←</kbd> <kbd>→</kbd> 来回切换。</p>
+        </div>
+      </div>
+    </div>
+    <p class="sim-note">实验里的地址、乱码值，以及“sayHi() 正好复用同一格”的调用顺序，都是帮助理解的模拟，不是逐字节的内存复刻。乱码每次「重新开始」会换一个——真实世界里的未定义行为，本来就不会给你固定答案。</p>
+
+    <div class="safety">
+      <div class="safety-head"><span class="path-tag">SAFE EXIT</span><h3>那……有没有安全的写法？</h3><p>有，两条正经路，任选。</p></div>
+      <div class="safety-grid">
+        <div class="exit">
+          <span class="exit-tag">安全出口 A · 续命</span>
+          <h4>让 a 活久一点：给局部变量加上 static</h4>
+          <p><code>static</code> 局部变量<strong>只初始化一次，活到程序结束</strong>，不随栈帧弹出。这样返回它的引用，外面接住的仍是一个活着的对象。</p>
+          <div class="code-card">
+            <div class="cc-bar"><span class="cc-file"><i>CPP</i>safe_static.cpp · 核心写法</span><div class="cc-right"><button class="copy-btn" type="button" data-copy="code-exit-static" aria-label="复制 static 安全写法代码">复制代码</button></div></div>
+            <pre class="code" id="code-exit-static" tabindex="0" aria-label="安全写法：用 static 修饰局部变量 a，返回它的引用"><code>
+<span class="cl" data-line="1"><span class="ln" aria-hidden="true">1</span><span class="lc"><span class="t-pp">#include &lt;iostream&gt;</span></span></span>
+<span class="cl" data-line="2"><span class="ln" aria-hidden="true">2</span><span class="lc"><span class="t-ty">using</span> <span class="t-ty">namespace</span> <span class="t-bi">std</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="3"><span class="ln" aria-hidden="true">3</span><span class="lc"></span></span>
+<span class="cl" data-line="4"><span class="ln" aria-hidden="true">4</span><span class="lc"><span class="t-ty">int</span><span class="t-amp">&amp;</span> <span class="t-fn">test02</span><span class="t-p">(</span><span class="t-p">)</span></span></span>
+<span class="cl" data-line="5"><span class="ln" aria-hidden="true">5</span><span class="lc"><span class="t-p">{</span></span></span>
+<span class="cl" data-line="6"><span class="ln" aria-hidden="true">6</span><span class="lc">    <span class="t-ty">static</span> <span class="t-ty">int</span> a <span class="t-op">=</span> <span class="t-n">10</span><span class="t-p">;</span>   <span class="t-c">// static：只初始化一次，活到程序结束</span></span></span>
+<span class="cl" data-line="7"><span class="ln" aria-hidden="true">7</span><span class="lc">    <span class="t-k">return</span> a<span class="t-p">;</span></span></span>
+<span class="cl" data-line="8"><span class="ln" aria-hidden="true">8</span><span class="lc"><span class="t-p">}</span></span></span>
+<span class="cl" data-line="9"><span class="ln" aria-hidden="true">9</span><span class="lc"></span></span>
+<span class="cl" data-line="10"><span class="ln" aria-hidden="true">10</span><span class="lc"><span class="t-ty">int</span> <span class="t-fn">main</span><span class="t-p">(</span><span class="t-p">)</span></span></span>
+<span class="cl" data-line="11"><span class="ln" aria-hidden="true">11</span><span class="lc"><span class="t-p">{</span></span></span>
+<span class="cl" data-line="12"><span class="ln" aria-hidden="true">12</span><span class="lc">    <span class="t-ty">int</span> <span class="t-amp">&amp;</span>ref <span class="t-op">=</span> <span class="t-fn">test02</span><span class="t-p">(</span><span class="t-p">)</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="13"><span class="ln" aria-hidden="true">13</span><span class="lc">    <span class="t-bi">cout</span> <span class="t-op">&lt;&lt;</span> ref <span class="t-op">&lt;&lt;</span> <span class="t-bi">endl</span><span class="t-p">;</span> <span class="t-c">// 10</span></span></span>
+<span class="cl" data-line="14"><span class="ln" aria-hidden="true">14</span><span class="lc">    <span class="t-bi">cout</span> <span class="t-op">&lt;&lt;</span> ref <span class="t-op">&lt;&lt;</span> <span class="t-bi">endl</span><span class="t-p">;</span> <span class="t-c">// 10</span></span></span>
+<span class="cl" data-line="15"><span class="ln" aria-hidden="true">15</span><span class="lc"></span></span>
+<span class="cl" data-line="16"><span class="ln" aria-hidden="true">16</span><span class="lc">    <span class="t-k">return</span> <span class="t-n">0</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="17"><span class="ln" aria-hidden="true">17</span><span class="lc"><span class="t-p">}</span></span></span>
+</code></pre>
+          </div>
+          <p class="exit-gp">关键改动只有一处：<code>int a = 10;</code> → <code>static int a = 10;</code>。对象活得比函数久，返回引用才安全。</p>
+        </div>
+        <div class="exit">
+          <span class="exit-tag">安全出口 B · 拷贝</span>
+          <h4>换成“拷一份走”：返回类型写成普通的 int</h4>
+          <p>如果只是想拿到一个数值，就别返回引用。把返回类型改成 <code>int</code>，函数返回时会把 10 <strong>复制一份</strong>给调用方。栈帧没了？没关系，副本是独立的。</p>
+          <div class="code-card">
+            <div class="cc-bar"><span class="cc-file"><i>CPP</i>by_value_safe.cpp</span><div class="cc-right"><button class="copy-btn" type="button" data-copy="code-exit-value" aria-label="复制返回值拷贝的安全写法代码">复制代码</button></div></div>
+            <pre class="code" id="code-exit-value" tabindex="0" aria-label="安全写法：test03 返回普通 int，返回的是 a 的副本"><code>
+<span class="cl" data-line="1"><span class="ln" aria-hidden="true">1</span><span class="lc"><span class="t-pp">#include &lt;iostream&gt;</span></span></span>
+<span class="cl" data-line="2"><span class="ln" aria-hidden="true">2</span><span class="lc"><span class="t-ty">using</span> <span class="t-ty">namespace</span> <span class="t-bi">std</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="3"><span class="ln" aria-hidden="true">3</span><span class="lc"></span></span>
+<span class="cl" data-line="4"><span class="ln" aria-hidden="true">4</span><span class="lc"><span class="t-ty">int</span> <span class="t-fn">test03</span><span class="t-p">(</span><span class="t-p">)</span></span></span>
+<span class="cl" data-line="5"><span class="ln" aria-hidden="true">5</span><span class="lc"><span class="t-p">{</span></span></span>
+<span class="cl" data-line="6"><span class="ln" aria-hidden="true">6</span><span class="lc">    <span class="t-ty">int</span> a <span class="t-op">=</span> <span class="t-n">10</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="7"><span class="ln" aria-hidden="true">7</span><span class="lc">    <span class="t-k">return</span> a<span class="t-p">;</span>   <span class="t-c">// 返回的是 a 的副本，不是 a 本身</span></span></span>
+<span class="cl" data-line="8"><span class="ln" aria-hidden="true">8</span><span class="lc"><span class="t-p">}</span></span></span>
+<span class="cl" data-line="9"><span class="ln" aria-hidden="true">9</span><span class="lc"></span></span>
+<span class="cl" data-line="10"><span class="ln" aria-hidden="true">10</span><span class="lc"><span class="t-ty">int</span> <span class="t-fn">main</span><span class="t-p">(</span><span class="t-p">)</span></span></span>
+<span class="cl" data-line="11"><span class="ln" aria-hidden="true">11</span><span class="lc"><span class="t-p">{</span></span></span>
+<span class="cl" data-line="12"><span class="ln" aria-hidden="true">12</span><span class="lc">    <span class="t-ty">int</span> x <span class="t-op">=</span> <span class="t-fn">test03</span><span class="t-p">(</span><span class="t-p">)</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="13"><span class="ln" aria-hidden="true">13</span><span class="lc">    <span class="t-bi">cout</span> <span class="t-op">&lt;&lt;</span> x <span class="t-op">&lt;&lt;</span> <span class="t-bi">endl</span><span class="t-p">;</span>   <span class="t-c">// 10</span></span></span>
+<span class="cl" data-line="14"><span class="ln" aria-hidden="true">14</span><span class="lc">    <span class="t-c">// test03() = 1000;  // 错误：普通返回值是右值，不能作左值</span></span></span>
+<span class="cl" data-line="15"><span class="ln" aria-hidden="true">15</span><span class="lc"></span></span>
+<span class="cl" data-line="16"><span class="ln" aria-hidden="true">16</span><span class="lc">    <span class="t-k">return</span> <span class="t-n">0</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="17"><span class="ln" aria-hidden="true">17</span><span class="lc"><span class="t-p">}</span></span></span>
+</code></pre>
+          </div>
+          <p class="exit-gp">安全，但调用表达式是临时值（右值）——别再写 <code>test03() = 1000;</code>。这一点，下一节马上讲。</p>
+        </div>
+      </div>
+      <div class="truth-grid">
+        <div class="truth"><span class="t-no">TRUTH 01</span><h4>第一次读到 10，只是运气</h4><p>a 的栈帧已经释放，那格内存只是暂时没被覆盖。课程里 MSVC 的第一次读取碰巧拿到 10——<strong>不要把它当成保证</strong>。</p></div>
+        <div class="truth"><span class="t-no">TRUTH 02</span><h4>换成 const 引用，也救不了</h4><p><code>const int&amp; r = test01();</code> 只是承诺“不通过 r 修改”，<strong>不会延长 a 的寿命</strong>。想延长寿命，得靠 static 等办法。</p></div>
+        <div class="truth"><span class="t-no">TRUTH 03</span><h4>本机 g++ 实测：直接崩了</h4><p>同一段代码用 g++ 16.2.0 运行（-O0 与 -O2 都是），在第一次读取处就触发访问冲突，退出码 0xC0000005。<strong>换环境、换优化级别，行为都可能变</strong>——这就是未定义行为。</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section lvalue" id="lvalue" aria-labelledby="lvalueTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="sec-kicker"><span class="sec-no">04</span><span>ZONE B · 引用作左值</span><span class="rule-line" aria-hidden="true"></span></p>
+      <h2 class="sec-title" id="lvalueTitle">函数调用，<span class="hl">也能站上等号左边</span>？</h2>
+      <p class="sec-lede">能——只要这个函数返回的是<strong>引用</strong>，而且它指向的对象还活着。把 a 加上 <code>static</code>，安全的“引用返回值”就位了；接下来，看它怎么像 a 本人一样被赋值。</p>
+    </div>
+
+    <div class="lab-shell" id="lvalueLab" tabindex="0" aria-label="引用返回值作左值步进实验室">
+      <div class="lab-top">
+        <span class="lab-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="lab-title">实验室 B · 引用返回值作左值</span>
+        <span class="lab-badge">步进模拟</span>
+      </div>
+      <div class="lab-body">
+        <div class="lab-code">
+          <pre class="code" id="lvalueCode" tabindex="0" aria-label="示例代码：test02 返回 static 局部变量 a 的引用，ref2 绑定它，并对 test02() 的返回值赋值 1000"><code>
+<span class="cl" data-line="1"><span class="ln" aria-hidden="true">1</span><span class="lc"><span class="t-pp">#include &lt;iostream&gt;</span></span></span>
+<span class="cl" data-line="2"><span class="ln" aria-hidden="true">2</span><span class="lc"><span class="t-ty">using</span> <span class="t-ty">namespace</span> <span class="t-bi">std</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="3"><span class="ln" aria-hidden="true">3</span><span class="lc"></span></span>
+<span class="cl" data-line="4"><span class="ln" aria-hidden="true">4</span><span class="lc"><span class="t-c">// static 让 a 活到程序结束，返回引用才安全</span></span></span>
+<span class="cl" data-line="5"><span class="ln" aria-hidden="true">5</span><span class="lc"><span class="t-ty">int</span><span class="t-amp">&amp;</span> <span class="t-fn">test02</span><span class="t-p">(</span><span class="t-p">)</span></span></span>
+<span class="cl" data-line="6"><span class="ln" aria-hidden="true">6</span><span class="lc"><span class="t-p">{</span></span></span>
+<span class="cl" data-line="7"><span class="ln" aria-hidden="true">7</span><span class="lc">    <span class="t-ty">static</span> <span class="t-ty">int</span> a <span class="t-op">=</span> <span class="t-n">10</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="8"><span class="ln" aria-hidden="true">8</span><span class="lc">    <span class="t-k">return</span> a<span class="t-p">;</span></span></span>
+<span class="cl" data-line="9"><span class="ln" aria-hidden="true">9</span><span class="lc"><span class="t-p">}</span></span></span>
+<span class="cl" data-line="10"><span class="ln" aria-hidden="true">10</span><span class="lc"></span></span>
+<span class="cl" data-line="11"><span class="ln" aria-hidden="true">11</span><span class="lc"><span class="t-ty">int</span> <span class="t-fn">main</span><span class="t-p">(</span><span class="t-p">)</span></span></span>
+<span class="cl" data-line="12"><span class="ln" aria-hidden="true">12</span><span class="lc"><span class="t-p">{</span></span></span>
+<span class="cl" data-line="13"><span class="ln" aria-hidden="true">13</span><span class="lc">    <span class="t-ty">int</span> <span class="t-amp">&amp;</span>ref2 <span class="t-op">=</span> <span class="t-fn">test02</span><span class="t-p">(</span><span class="t-p">)</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="14"><span class="ln" aria-hidden="true">14</span><span class="lc">    <span class="t-bi">cout</span> <span class="t-op">&lt;&lt;</span> ref2 <span class="t-op">&lt;&lt;</span> <span class="t-bi">endl</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="15"><span class="ln" aria-hidden="true">15</span><span class="lc">    <span class="t-bi">cout</span> <span class="t-op">&lt;&lt;</span> ref2 <span class="t-op">&lt;&lt;</span> <span class="t-bi">endl</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="16"><span class="ln" aria-hidden="true">16</span><span class="lc"></span></span>
+<span class="cl" data-line="17"><span class="ln" aria-hidden="true">17</span><span class="lc">    <span class="t-fn">test02</span><span class="t-p">(</span><span class="t-p">)</span> <span class="t-op">=</span> <span class="t-n">1000</span><span class="t-p">;</span>   <span class="t-c">// 引用返回值：函数调用可以作左值</span></span></span>
+<span class="cl" data-line="18"><span class="ln" aria-hidden="true">18</span><span class="lc"></span></span>
+<span class="cl" data-line="19"><span class="ln" aria-hidden="true">19</span><span class="lc">    <span class="t-bi">cout</span> <span class="t-op">&lt;&lt;</span> ref2 <span class="t-op">&lt;&lt;</span> <span class="t-bi">endl</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="20"><span class="ln" aria-hidden="true">20</span><span class="lc">    <span class="t-bi">cout</span> <span class="t-op">&lt;&lt;</span> ref2 <span class="t-op">&lt;&lt;</span> <span class="t-bi">endl</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="21"><span class="ln" aria-hidden="true">21</span><span class="lc"></span></span>
+<span class="cl" data-line="22"><span class="ln" aria-hidden="true">22</span><span class="lc">    <span class="t-k">return</span> <span class="t-n">0</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="23"><span class="ln" aria-hidden="true">23</span><span class="lc"><span class="t-p">}</span></span></span>
+</code></pre>
+          <div class="lab-code-foot"><span>ref_lvalue.cpp</span><span>static int a · 活到程序结束</span></div>
+        </div>
+        <div class="lab-stage" id="lvalueStage">
+          <div class="stage-head"><span class="stage-title">TEST02 · 调用栈 + 静态储物柜</span><span class="step-badge" id="lvalueStep">步骤 0 / 5</span></div>
+          <div class="stack" role="group" aria-label="调用栈帧示意">
+            <div class="frame frame-main" data-when="0-5">
+              <div class="fr-main-row">
+                <span class="fr-badge">main()</span>
+                <span class="fr-main-note" data-when="0">准备调用 <code>test02()</code></span>
+                <span class="fr-main-note" data-when="1">正在等 <code>test02()</code> 把 a 的地址交回来</span>
+                <span class="fr-main-note" data-when="2-5"><code>ref2</code> 已绑定：指向静态区的 <code>a</code>（<code>0x404050</code>）</span>
+              </div>
+            </div>
+            <div class="frame frame-fn" data-when="1">
+              <div class="fr-head"><span class="fr-badge">test02()</span><span class="fr-tag">函数栈帧 · 这里没有局部 a 可释放</span><span class="fr-addr">return &amp;a</span></div>
+              <div class="fr-val"><span class="fr-hint">它只干一件事：把 <code>static int a</code> 的地址交出去。a 住在下面的永久储物柜里，不随这个栈帧消失。</span></div>
+            </div>
+          </div>
+          <div class="locker" aria-label="静态区永久储物柜：static int a">
+            <div class="locker-head"><div><span class="locker-kicker">永久储物柜 · STATIC</span><strong>static int a</strong></div><span class="locker-addr">0x404050 · 静态区</span></div>
+            <div class="locker-body">
+              <span class="locker-val-label">格里的值</span><span class="locker-val" id="lockerVal">—</span>
+              <span class="locker-tag" data-when="1">第一次调用：初始化为 10</span>
+              <span class="locker-tag" data-when="2-3">ref2 指着这格</span>
+              <span class="locker-tag is-write" data-when="4-5">test02() = 1000 写入</span>
+            </div>
+            <div class="locker-foot">
+              <span data-when="0">还空着：static a 要等第一次执行到它时才初始化</span>
+              <span data-when="1-3">只初始化一次 · 活到程序结束 · 不随栈帧弹出</span>
+              <span data-when="4-5">还是同一格 a，只是里面的值变成了 1000</span>
+            </div>
+          </div>
+          <div class="console" aria-label="控制台输出">
+            <div class="console-head"><span>控制台 · stdout</span><span>./a.out</span></div>
+            <div class="console-body" id="lvalueConsole">
+              <div class="con-line" data-when="0"><span class="con-prompt">$</span><span>./a.out</span><span class="con-muted">// 还没运行</span></div>
+              <div class="con-line" data-when="1-5"><span class="con-prompt">$</span><span>./a.out</span></div>
+              <div class="con-line con-result con-ok" data-when="2-5"><span class="con-arrow">›</span><span>ref2 = 10</span><span class="con-tag">第 1 次读取</span></div>
+              <div class="con-line con-result con-ok" data-when="3-5"><span class="con-arrow">›</span><span>ref2 = 10</span><span class="con-tag">第 2 次读取</span></div>
+              <div class="con-line con-result con-after" data-when="5"><span class="con-arrow">›</span><span>ref2 = 1000</span><span class="con-tag">第 3 次读取 · 赋值之后</span></div>
+              <div class="con-line con-result con-after" data-when="5"><span class="con-arrow">›</span><span>ref2 = 1000</span><span class="con-tag">第 4 次读取</span></div>
+            </div>
+          </div>
+          <div class="lab-narration"><div class="nar-head">旁白 · narration</div><p class="narration-text" id="lvalueNarration" aria-live="polite">这次的 <code>test02()</code> 有底气：它要返回的是 <code>static int a</code> 的引用。a 住在静态区，不随栈帧“退房”。按「下一步」，看它怎么把钥匙交出来。</p></div>
+          <div class="lab-controls" role="group" aria-label="步进控制">
+            <button class="ctrl-btn ctrl-prev" type="button" data-act="prev" disabled>← 上一步</button>
+            <button class="ctrl-btn ctrl-next" type="button" data-act="next">下一步 <span class="k" aria-hidden="true">→</span></button>
+            <button class="ctrl-btn ctrl-auto" type="button" data-act="auto" aria-pressed="false">自动播放</button>
+            <button class="ctrl-btn ctrl-reset" type="button" data-act="reset">↺ 重新开始</button>
+          </div>
+          <p class="lab-hint">重点看第 4 步：等号左边不是变量名，而是一个函数调用。焦点在实验区时，也可以按键盘 <kbd>←</kbd> <kbd>→</kbd>。</p>
+        </div>
+      </div>
+    </div>
+
+    <aside class="boundary" aria-labelledby="boundaryTitle">
+      <div class="boundary-copy">
+        <p class="rb-eyebrow">边界 · 不是所有函数调用都能当左值</p>
+        <h3 id="boundaryTitle">为什么 <span class="soft-mark">test03() = 1000;</span> 又不行了？</h3>
+        <p>把返回类型从 <code>int&amp;</code> 换成普通的 <code>int</code>，调用表达式就只是一份<strong>临时拷贝</strong>（右值）：它没有属于自己的地址，像一张“拍完就走”的快照，当然不能被放上等号左边。</p>
+        <p>一句话记住：<strong>返回引用 → 调用是左值 → 可以赋值；返回值 → 调用是临时值 → 不能赋值。</strong>当然，前提仍然是：引用指向的对象还活着。</p>
+        <div class="voice"><p>能放等号左边，是因为它“有确定的地址、能持续存在”。</p></div>
+      </div>
+      <div class="boundary-demo">
+        <div class="code-card">
+          <div class="cc-bar"><span class="cc-file"><i>CPP</i>by_value.cpp</span><div class="cc-right"><button class="copy-btn" type="button" data-copy="code-boundary" aria-label="复制返回普通值的反例代码">复制代码</button></div></div>
+          <pre class="code" id="code-boundary" tabindex="0" aria-label="反例：test03 返回普通 int，对它赋值会编译报错"><code>
+<span class="cl" data-line="1"><span class="ln" aria-hidden="true">1</span><span class="lc"><span class="t-pp">#include &lt;iostream&gt;</span></span></span>
+<span class="cl" data-line="2"><span class="ln" aria-hidden="true">2</span><span class="lc"><span class="t-ty">using</span> <span class="t-ty">namespace</span> <span class="t-bi">std</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="3"><span class="ln" aria-hidden="true">3</span><span class="lc"></span></span>
+<span class="cl" data-line="4"><span class="ln" aria-hidden="true">4</span><span class="lc"><span class="t-ty">int</span> <span class="t-fn">test03</span><span class="t-p">(</span><span class="t-p">)</span></span></span>
+<span class="cl" data-line="5"><span class="ln" aria-hidden="true">5</span><span class="lc"><span class="t-p">{</span></span></span>
+<span class="cl" data-line="6"><span class="ln" aria-hidden="true">6</span><span class="lc">    <span class="t-ty">int</span> a <span class="t-op">=</span> <span class="t-n">10</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="7"><span class="ln" aria-hidden="true">7</span><span class="lc">    <span class="t-k">return</span> a<span class="t-p">;</span></span></span>
+<span class="cl" data-line="8"><span class="ln" aria-hidden="true">8</span><span class="lc"><span class="t-p">}</span></span></span>
+<span class="cl" data-line="9"><span class="ln" aria-hidden="true">9</span><span class="lc"></span></span>
+<span class="cl" data-line="10"><span class="ln" aria-hidden="true">10</span><span class="lc"><span class="t-ty">int</span> <span class="t-fn">main</span><span class="t-p">(</span><span class="t-p">)</span></span></span>
+<span class="cl" data-line="11"><span class="ln" aria-hidden="true">11</span><span class="lc"><span class="t-p">{</span></span></span>
+<span class="cl" data-line="12"><span class="ln" aria-hidden="true">12</span><span class="lc">    <span class="t-fn">test03</span><span class="t-p">(</span><span class="t-p">)</span> <span class="t-op">=</span> <span class="t-n">1000</span><span class="t-p">;</span>   <span class="t-c">// 编译报错：lvalue required as left operand of assignment</span></span></span>
+<span class="cl" data-line="13"><span class="ln" aria-hidden="true">13</span><span class="lc">    <span class="t-k">return</span> <span class="t-n">0</span><span class="t-p">;</span></span></span>
+<span class="cl" data-line="14"><span class="ln" aria-hidden="true">14</span><span class="lc"><span class="t-p">}</span></span></span>
+</code></pre>
+          <div class="cc-out cc-err"><span class="out-label">g++ 编译报错</span><span class="cc-err-msg">error: lvalue required as left operand of assignment</span></div>
+        </div>
+      </div>
+    </aside>
+    <blockquote class="voice lvalue-coda"><p>“如果函数返回值是引用，这个函数调用可以作为左值来使用。”</p><cite>—— 课程原话 · 第 09 讲《引用做函数返回值》</cite></blockquote>
+  </div>
+</section>
+<section class="section analogies" id="analogies" aria-labelledby="analogiesTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="sec-kicker"><span class="sec-no">05</span><span>ANALOGIES · 生活比喻</span><span class="rule-line" aria-hidden="true"></span></p>
+      <h2 class="sec-title" id="analogiesTitle">四个生活比喻，<span class="hl">帮你记住这些坑</span>。</h2>
+      <p class="sec-lede">如果上面的术语还有点硌牙，就把它们换成你熟悉的场景：门牌、登记表、旧房卡和照片。比喻不是定义，但能帮你先把直觉搭起来。</p>
+    </div>
+    <div class="analogy-grid">
+      <article class="analogy">
+        <div class="an-top"><span class="an-tag"><i>01</i>门牌与房间</span><span class="an-map">门牌 ↔ 引用</span></div>
+        <h3>同一间房，<em>两块门牌</em></h3>
+        <p>给朋友起个小名，和给房间多挂一块门牌是一回事：<code>int &amp;b = a;</code> 没有新建任何整数，只是给 a 的家又挂了一块写着 b 的门牌。</p>
+        <div class="an-art">
+          <svg viewBox="0 0 400 162" role="img" aria-label="示意图：a 和 b 两块门牌都挂在同一间房上，房间里住着 10。">
+            <rect x="8" y="8" width="384" height="146" rx="14" fill="#fffdf7" stroke="#16261f" stroke-width="1.5" stroke-dasharray="4 5" opacity=".8"/>
+            <text x="24" y="32" font-size="13" font-weight="700" class="an-soft">门牌只是门牌，房间还是那一间</text>
+            <rect x="234" y="46" width="138" height="94" rx="12" fill="#f9edc6" stroke="#16261f" stroke-width="2"/>
+            <text x="303" y="71" font-size="13" text-anchor="middle" class="an-soft">a 的房间</text>
+            <text x="303" y="103" font-size="30" text-anchor="middle" class="an-mono">10</text>
+            <text x="303" y="126" font-size="11" text-anchor="middle" class="an-soft">0x61fd9c</text>
+            <rect x="32" y="40" width="98" height="34" rx="9" fill="#fffdf7" stroke="#16261f" stroke-width="1.8"/>
+            <text x="81" y="63" font-size="18" text-anchor="middle" class="an-mono">a</text>
+            <text x="81" y="90" font-size="11" text-anchor="middle" class="an-soft">本名</text>
+            <rect x="32" y="94" width="98" height="34" rx="9" fill="#e4573b" stroke="#16261f" stroke-width="1.8"/>
+            <text x="81" y="117" font-size="18" text-anchor="middle" class="an-mono" fill="#fff9ef">b</text>
+            <text x="81" y="145" font-size="11" text-anchor="middle" class="an-soft">别名 · 引用</text>
+            <path d="M142 57 C180 57 194 70 226 81" fill="none" stroke="#16261f" stroke-width="1.8" stroke-dasharray="2 5" stroke-linecap="round"/>
+            <path d="M230 82 L220 75 L220 90 Z" fill="#16261f"/>
+            <path d="M142 111 C180 111 194 104 226 98" fill="none" stroke="#e4573b" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M231 98 L219 93 L221 106 Z" fill="#e4573b"/>
+          </svg>
+        </div>
+        <p class="an-punch">所以 <b>b++，a 也 +1</b>；b 从来不是“另一个变量”。</p>
+      </article>
+
+      <article class="analogy">
+        <div class="an-top"><span class="an-tag"><i>02</i>引用登记表</span><span class="an-map">登记表 ↔ 初始化</span></div>
+        <h3>先登记，<em>才发证</em></h3>
+        <p>引用像一张必须当场填好“绑定对象”的登记表。你递上一张只写了名字 b、绑定对象一栏空着的表，编译器只能退回：它不知道这块门牌该挂到哪间房。</p>
+        <div class="an-art">
+          <svg viewBox="0 0 400 166" role="img" aria-label="示意图：引用登记表必须填写绑定对象。不填绑定对象，编译器拒绝；填上 a，才拿到引用。">
+            <rect x="10" y="14" width="178" height="138" rx="13" fill="#fffdf7" stroke="#16261f" stroke-width="2"/>
+            <text x="27" y="41" font-size="14" font-weight="700">引用登记表</text>
+            <line x1="27" y1="53" x2="170" y2="53" stroke="#16261f" stroke-width="1.2" stroke-dasharray="3 4"/>
+            <text x="27" y="79" font-size="13" class="an-soft">名字</text><text x="75" y="79" font-size="15" class="an-mono">b</text>
+            <text x="27" y="107" font-size="13" class="an-soft">绑定到</text><text x="88" y="107" font-size="15" class="an-coral">＿＿＿</text>
+            <text x="27" y="136" font-size="12" font-weight="700" class="an-coral">× 缺对象，编译不过</text>
+            <circle cx="163" cy="33" r="12" fill="#e4573b"/><text x="163" y="38" font-size="16" text-anchor="middle" fill="#fff9ef" class="an-mono">×</text>
+
+            <rect x="212" y="14" width="178" height="138" rx="13" fill="#f4faf2" stroke="#16261f" stroke-width="2"/>
+            <text x="229" y="41" font-size="14" font-weight="700">引用登记表</text>
+            <line x1="229" y1="53" x2="372" y2="53" stroke="#16261f" stroke-width="1.2" stroke-dasharray="3 4"/>
+            <text x="229" y="79" font-size="13" class="an-soft">名字</text><text x="277" y="79" font-size="15" class="an-mono">b</text>
+            <text x="229" y="107" font-size="13" class="an-soft">绑定到</text><text x="292" y="107" font-size="15" class="an-mono">a</text>
+            <text x="229" y="136" font-size="12" font-weight="700" class="an-teal">✓ 有对象，通过</text>
+            <circle cx="365" cy="33" r="12" fill="#0c6e5e"/><text x="365" y="38" font-size="15" text-anchor="middle" fill="#fff9ef" class="an-mono">✓</text>
+          </svg>
+        </div>
+        <p class="an-punch">空着的 b 不是“以后再绑”，是<b>连声明都不算数</b>。</p>
+      </article>
+
+      <article class="analogy">
+        <div class="an-top"><span class="an-tag"><i>03</i>退房与旧房卡</span><span class="an-map">退房 ↔ 弹栈</span></div>
+        <h3>退房之后，<em>别拿旧房卡敲门</em></h3>
+        <p><code>test01()</code> 结束，相当于 a 退房了；可 ref 还攥着写着旧门牌号的房卡。新住客 <code>sayHi()</code> 搬进来，房间就不再是原来的样子。你拿旧卡再开门，会看到什么？没准。</p>
+        <div class="an-art">
+          <svg viewBox="0 0 400 166" role="img" aria-label="示意图：房间已退房并被新客人入住，旧房卡 ref 还记着旧地址，拿它再开门可能撞见新客人的数据或直接出错。">
+            <rect x="8" y="8" width="384" height="150" rx="14" fill="#fffdf7" stroke="#16261f" stroke-width="1.5" stroke-dasharray="4 5" opacity=".8"/>
+            <rect x="22" y="32" width="112" height="112" rx="11" fill="#f8ecc8" stroke="#16261f" stroke-width="2"/>
+            <text x="78" y="53" font-size="11" text-anchor="middle" class="an-soft">房间</text>
+            <text x="78" y="71" font-size="12" text-anchor="middle" class="an-mono">0x61fd9c</text>
+            <rect x="32" y="82" width="92" height="23" rx="6" fill="#e4573b"/>
+            <text x="78" y="98" font-size="11" text-anchor="middle" font-weight="700" fill="#fff9ef">已退房 · 换新客</text>
+            <text x="78" y="128" font-size="11" text-anchor="middle" class="an-coral" font-weight="700">新住客：x</text>
+            <g transform="rotate(-6 210 92)">
+              <rect x="158" y="58" width="112" height="68" rx="10" fill="#fffdf7" stroke="#16261f" stroke-width="2"/>
+              <rect x="168" y="69" width="27" height="20" rx="4" fill="#f2c84b" stroke="#16261f" stroke-width="1.2"/>
+              <text x="203" y="83" font-size="11" font-weight="700">旧房卡</text>
+              <text x="168" y="114" font-size="15" class="an-mono an-coral">ref</text>
+              <text x="198" y="113" font-size="10.5" class="an-soft">还记着旧地址</text>
+            </g>
+            <path d="M155 92 C147 86 143 84 138 84" fill="none" stroke="#e4573b" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round"/>
+            <path d="M133 84 L144 78 L144 90 Z" fill="#e4573b"/>
+            <text x="280" y="58" font-size="12" font-weight="700">旧房卡在手里</text>
+            <text x="280" y="77" font-size="12" font-weight="700">房间已换新客</text>
+            <text x="280" y="107" font-size="11" class="an-coral">再拿它开门：</text>
+            <text x="280" y="127" font-size="11" class="an-soft">可能看到新数据</text>
+            <text x="280" y="146" font-size="11" class="an-soft">也可能直接崩溃</text>
+          </svg>
+        </div>
+        <p class="an-punch">所以：<b>别返回局部变量的引用</b>——别把旧房卡递给别人。</p>
+      </article>
+
+      <article class="analogy">
+        <div class="an-top"><span class="an-tag"><i>04</i>照片与钥匙</span><span class="an-map">返回值 ↔ 引用返回值</span></div>
+        <h3>要照片，<em>还是要钥匙？</em></h3>
+        <p>函数返回普通 <code>int</code>，像给你一张房间的照片：副本归你，房间拆了照片还在。返回引用，像递给你一把房间钥匙：省事，还能往屋里放东西，但得保证那间房还没退租。</p>
+        <div class="an-art">
+          <svg viewBox="0 0 400 162" role="img" aria-label="示意图：返回普通 int 像拿到一张照片副本，安全；返回引用像拿到房间钥匙，需要保证房间还在。">
+            <rect x="8" y="8" width="384" height="146" rx="14" fill="#fffdf7" stroke="#16261f" stroke-width="1.5" stroke-dasharray="4 5" opacity=".8"/>
+            <line x1="200" y1="24" x2="200" y2="140" stroke="#16261f" stroke-width="1.2" stroke-dasharray="4 5" opacity=".4"/>
+            <text x="24" y="34" font-size="13.5" font-weight="700">返回 int：一张照片</text>
+            <rect x="44" y="48" width="112" height="76" rx="9" fill="#fffdf7" stroke="#16261f" stroke-width="2"/>
+            <rect x="53" y="57" width="94" height="58" rx="5" fill="#f9edc6"/>
+            <text x="100" y="96" font-size="30" text-anchor="middle" class="an-mono">10</text>
+            <text x="100" y="142" font-size="12" text-anchor="middle" font-weight="700" class="an-teal">副本在手，安全 ✓</text>
+            <text x="214" y="34" font-size="13.5" font-weight="700">返回 int&amp;：一把钥匙</text>
+            <circle cx="238" cy="80" r="17" fill="#f2c84b" stroke="#16261f" stroke-width="2"/>
+            <circle cx="231" cy="80" r="5" fill="#fffdf7" stroke="#16261f" stroke-width="1.5"/>
+            <line x1="255" y1="80" x2="360" y2="80" stroke="#16261f" stroke-width="12" stroke-linecap="round"/>
+            <line x1="255" y1="80" x2="360" y2="80" stroke="#f2c84b" stroke-width="7" stroke-linecap="round"/>
+            <rect x="326" y="82" width="10" height="20" rx="3" fill="#16261f"/>
+            <rect x="345" y="82" width="9" height="14" rx="3" fill="#16261f"/>
+            <text x="300" y="60" font-size="12" text-anchor="middle" class="an-mono an-coral">ref2</text>
+            <text x="298" y="142" font-size="12" text-anchor="middle" font-weight="700" class="an-coral">钥匙在手，先确认房间还在</text>
+          </svg>
+        </div>
+        <p class="an-punch">想安全又想要钥匙？<b>给房间上“永久产权”（static）</b>，或者只收照片。</p>
+      </article>
+    </div>
+
+    <div class="amulet">
+      <div class="amulet-seal" aria-hidden="true">护</div>
+      <div class="amulet-copy">
+        <p class="amulet-kicker">随身护身符 · 三条铁律</p>
+        <p class="amulet-text">声明时绑定，绑定后认准；<b>返回引用前，先问一句“它比函数活得久吗？”</b>拿不准，就老老实实返回值。</p>
+      </div>
+      <div class="amulet-tags" aria-label="三条铁律"><span>先绑定</span><span>不改嫁</span><span>别恋栈</span></div>
+    </div>
+  </div>
+</section>
+<section class="section quiz-section" id="quiz" aria-labelledby="quizTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="sec-kicker"><span class="sec-no">06</span><span>CHECKPOINT · 结业小测</span><span class="rule-line" aria-hidden="true"></span></p>
+      <h2 class="sec-title" id="quizTitle">五道题，<span class="hl">检查你的“别名直觉”</span>。</h2>
+      <p class="sec-lede">选错没关系：每题都会解释“为什么错、为什么对”，你可以订正到会为止。答对之后，所有选项的解析会一起展开。</p>
+    </div>
+    <div class="quiz-bar">
+      <div class="quiz-meter" aria-live="polite"><span>已答对 <b id="quizSolved">0</b> / 5</span><span class="m-sep" aria-hidden="true"></span><span>首答正确 <b id="quizFirst">0</b> / 5</span></div>
+      <p class="quiz-note">“首答正确”只记第一次选择；选错后可以把这题订正到对。</p>
+    </div>
+    <div class="quiz-list">
+
+      <article class="q-card" data-q="0">
+        <div class="q-head"><span class="q-no">Q1</span><span class="q-topic">开场检查 · 初始化</span><span class="q-state">待作答</span></div>
+        <h3 class="q-title">下面哪种写法，能让 <code>b</code> 成为 <code>a</code> 的引用并顺利通过编译？</h3>
+        <div class="q-opts" role="group" aria-label="第 1 题选项">
+          <button class="q-opt" type="button" data-key="A"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text"><code>int &amp;b;</code></span></button>
+          <button class="q-opt" type="button" data-key="B"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text"><code>int &amp;b = a;</code></span></button>
+          <button class="q-opt" type="button" data-key="C"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text"><code>int &amp;b = 10;</code></span></button>
+          <button class="q-opt" type="button" data-key="D"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text"><code>int b = &amp;a;</code></span></button>
+        </div>
+        <div class="q-feedback" aria-live="polite" hidden></div>
+      </article>
+
+      <article class="q-card" data-q="1">
+        <div class="q-head"><span class="q-no">Q2</span><span class="q-topic">核心陷阱 · b = c</span><span class="q-state">待作答</span></div>
+        <h3 class="q-title">接着上面的代码：<code>int a = 10; int &amp;b = a; int c = 20;</code>，执行 <code>b = c;</code> 之后，<code>a</code>、<code>b</code>、<code>c</code> 的值分别是？</h3>
+        <div class="q-opts" role="group" aria-label="第 2 题选项">
+          <button class="q-opt" type="button" data-key="A"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">10、10、20</span></button>
+          <button class="q-opt" type="button" data-key="B"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">10、20、20</span></button>
+          <button class="q-opt" type="button" data-key="C"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">20、10、20</span></button>
+          <button class="q-opt" type="button" data-key="D"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">20、20、20</span></button>
+        </div>
+        <div class="q-feedback" aria-live="polite" hidden></div>
+      </article>
+
+      <article class="q-card" data-q="2">
+        <div class="q-head"><span class="q-no">Q3</span><span class="q-topic">栈区陷阱 · 返回局部引用</span><span class="q-state">待作答</span></div>
+        <h3 class="q-title">函数 <code>int&amp; test01() { int a = 10; return a; }</code> 返回了局部变量 <code>a</code> 的引用。关于调用它的结果，哪种说法正确？</h3>
+        <div class="q-opts" role="group" aria-label="第 3 题选项">
+          <button class="q-opt" type="button" data-key="A"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">安全：函数结束前已经把 a 的值返回了，调用处拿到的一定是 10。</span></button>
+          <button class="q-opt" type="button" data-key="B"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">第一次读到 10 就可以放心用了，说明编译器保证它一直是 10。</span></button>
+          <button class="q-opt" type="button" data-key="C"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">危险：返回后那格栈空间已释放，再通过引用读它是未定义行为，结果不可靠。</span></button>
+          <button class="q-opt" type="button" data-key="D"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">只要把返回类型改成 const int&amp;，再读就安全了。</span></button>
+        </div>
+        <div class="q-feedback" aria-live="polite" hidden></div>
+      </article>
+
+      <article class="q-card" data-q="3">
+        <div class="q-head"><span class="q-no">Q4</span><span class="q-topic">左值实验 · static 引用</span><span class="q-state">待作答</span></div>
+        <h3 class="q-title">换一个安全版本：<code>int&amp; test02() { static int a = 10; return a; }</code>。在 <code>main</code> 里绑定 <code>int &amp;ref2 = test02();</code> 后先输出两次，再执行 <code>test02() = 1000;</code>，最后又输出两次。四次输出依次是？</h3>
+        <div class="q-opts" role="group" aria-label="第 4 题选项">
+          <button class="q-opt" type="button" data-key="A"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">10、10、10、10</span></button>
+          <button class="q-opt" type="button" data-key="B"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">10、10、1000、1000</span></button>
+          <button class="q-opt" type="button" data-key="C"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">10、1000、1000、1000</span></button>
+          <button class="q-opt" type="button" data-key="D"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">编译不过：函数调用不能放在等号左边</span></button>
+        </div>
+        <div class="q-feedback" aria-live="polite" hidden></div>
+      </article>
+
+      <article class="q-card" data-q="4">
+        <div class="q-head"><span class="q-no">Q5</span><span class="q-topic">综合判断 · 哪些调用能当左值</span><span class="q-state">待作答</span></div>
+        <h3 class="q-title">下面哪个函数调用既能出现在赋值号左边，又是安全、可取的写法？</h3>
+        <div class="q-opts" role="group" aria-label="第 5 题选项">
+          <button class="q-opt" type="button" data-key="A"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text"><code>int test01() { return 10; }</code></span></button>
+          <button class="q-opt" type="button" data-key="B"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text"><code>int&amp; test01() { int a = 10; return a; }</code></span></button>
+          <button class="q-opt" type="button" data-key="C"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text"><code>void test01() { }</code></span></button>
+          <button class="q-opt" type="button" data-key="D"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text"><code>int&amp; test02() { static int a = 10; return a; }</code></span></button>
+        </div>
+        <div class="q-feedback" aria-live="polite" hidden></div>
+      </article>
+    </div>
+    <div class="quiz-result" id="quizResult" hidden>
+      <div class="result-stamp" aria-hidden="true">✓</div>
+      <div class="result-copy"><p class="result-kicker">QUIZ COMPLETE · 五题全部订正完毕</p><h3 id="resultTitle">通关！</h3><p id="resultText"></p></div>
+      <button class="result-redo" type="button" id="quizRedo">再做一遍 ↺</button>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand"><span class="brand-seal" aria-hidden="true">别</span><div><strong>别名手记</strong><p>C++ 入门 · 第 07 讲「引用的注意事项」互动整理</p></div></div>
+    <div class="footer-notes">
+      <p class="footer-note"><b>内容来源：</b>黑马程序员《C++ 教程从 0 到 1 入门编程》第 07 讲「引用的注意事项」；第 09 讲「引用做函数返回值」用于补齐“返回局部变量引用”和“引用作左值”两条要点。口语转写稿经同音错字校正、书面化整理，示例代码保持原意。</p>
+      <p class="footer-note"><b>实测与声明：</b>输出与报错信息用 g++ 16.2.0（MSYS2 UCRT64，Windows，-std=c++17）验证；“第一次读到 10、再读乱码”是课程中 MSVC 的现象，本机 g++ 在同一位置直接崩溃，因此实验为教学模拟；地址与乱码值均为示意。本页为个人学习整理，单文件、无外部依赖，可离线打开。</p>
+    </div>
+    <div class="footer-bottom"><span>别名手记 · 互动课件 07 · 单文件离线版</span><a class="to-top" href="#top">回到开头 ↑</a></div>
+  </div>
+</footer>
+<script>
+(function () {
+  'use strict';
+
+  var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var scrollBehavior = reduceMotion ? 'auto' : 'smooth';
+
+  /* ============================================================
+     1) 顶部阅读进度 + 目录 scrollspy
+     ============================================================ */
+  var progressBar = document.getElementById('scrollProgress');
+  var topbar = document.querySelector('.topbar');
+  var spyLinks = Array.prototype.slice.call(document.querySelectorAll('.toc a[data-spy]'));
+  var spySections = spyLinks.map(function (link) {
+    return { id: link.dataset.spy, link: link, el: document.getElementById(link.dataset.spy) };
+  }).filter(function (item) { return !!item.el; });
+  var scrollTicking = false;
+
+  function updateOnScroll() {
+    scrollTicking = false;
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - window.innerHeight;
+    var ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    if (progressBar) progressBar.style.width = (ratio * 100).toFixed(2) + '%';
+
+    var line = window.scrollY + (topbar ? topbar.offsetHeight : 64) + 96;
+    var active = null;
+    if (max > 0 && window.scrollY >= max - 2) {
+      active = spySections[spySections.length - 1] || null;
+    } else {
+      for (var i = 0; i < spySections.length; i += 1) {
+        var top = spySections[i].el.getBoundingClientRect().top + window.scrollY;
+        if (top <= line) active = spySections[i];
+        else break;
+      }
+    }
+    spyLinks.forEach(function (link) {
+      var on = !!active && link === active.link;
+      link.classList.toggle('is-active', on);
+      if (on) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  function requestScrollUpdate() {
+    if (scrollTicking) return;
+    scrollTicking = true;
+    window.requestAnimationFrame(updateOnScroll);
+  }
+  window.addEventListener('scroll', requestScrollUpdate, { passive: true });
+  window.addEventListener('resize', requestScrollUpdate);
+  window.addEventListener('load', requestScrollUpdate);
+  updateOnScroll();
+
+  /* ============================================================
+     2) 复制代码：从自绘高亮行还原纯文本（不复制行号）
+     ============================================================ */
+  function codeText(preId) {
+    var pre = document.getElementById(preId);
+    if (!pre) return '';
+    var lines = pre.querySelectorAll('.cl');
+    if (!lines.length) return pre.textContent.replace(/\s+$/, '');
+    return Array.prototype.map.call(lines, function (cl) {
+      var lc = cl.querySelector('.lc');
+      return lc ? lc.textContent.replace(/[ \t]+$/, '') : '';
+    }).join('\n').replace(/^\n+|\n+$/g, '');
+  }
+
+  function copyToClipboard(text) {
+    function legacyCopy() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0;';
+      document.body.appendChild(ta);
+      var selection = document.getSelection();
+      var saved = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+      ta.select();
+      try { ta.setSelectionRange(0, ta.value.length); } catch (e) { /* ignore */ }
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      if (saved && selection) {
+        selection.removeAllRanges();
+        selection.addRange(saved);
+      }
+      return ok;
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return legacyCopy(); });
+    }
+    return Promise.resolve(legacyCopy());
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.copy-btn'), function (btn) {
+    var original = btn.textContent.trim();
+    var timer = null;
+    btn.addEventListener('click', function () {
+      var text = codeText(btn.dataset.copy);
+      var done = function (ok) {
+        btn.textContent = ok ? '已复制 ✓' : '复制失败 · 请手动选中';
+        btn.classList.toggle('is-done', ok);
+        window.clearTimeout(timer);
+        timer = window.setTimeout(function () {
+          btn.textContent = original;
+          btn.classList.remove('is-done');
+        }, 1900);
+      };
+      if (!text) { done(false); return; }
+      copyToClipboard(text).then(done, function () { done(false); });
+    });
+  });
+
+  /* ============================================================
+     3) 两个步进实验室：data-when 显隐 + 高亮当前代码行
+     ============================================================ */
+  var GARBAGE_POOL = ['0x5A5A5A5A', '0xDEADBEEF', '0xBAADF00D', '0x1F2E3D4C', '0x7FFE5A3C', '0xCCCCCCCC', '0x3A7F91E2'];
+  var garbage = GARBAGE_POOL[0];
+
+  function randomizeGarbage() {
+    var next = garbage;
+    for (var tries = 0; tries < 24 && next === garbage; tries += 1) {
+      next = GARBAGE_POOL[Math.floor(Math.random() * GARBAGE_POOL.length)];
+    }
+    garbage = next;
+    ['trapGarbage', 'trapGarbageOut'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = garbage;
+    });
+  }
+
+  function whenMatch(expr, step) {
+    if (!expr) return true;
+    return String(expr).split(',').some(function (part) {
+      part = part.trim();
+      if (part.indexOf('-') !== -1) {
+        var bounds = part.split('-').map(Number);
+        return step >= bounds[0] && step <= bounds[1];
+      }
+      return step === Number(part);
+    });
+  }
+
+  function makeLab(cfg) {
+    var root = cfg.root;
+    if (!root) return null;
+    var steps = cfg.steps;
+    var last = steps.length - 1;
+    var code = root.querySelector('pre.code');
+    var lineEls = code ? Array.prototype.slice.call(code.querySelectorAll('.cl')) : [];
+    var badge = root.querySelector('.step-badge');
+    var narration = root.querySelector('.narration-text');
+    var btnPrev = root.querySelector('[data-act="prev"]');
+    var btnNext = root.querySelector('[data-act="next"]');
+    var btnAuto = root.querySelector('[data-act="auto"]');
+    var btnReset = root.querySelector('[data-act="reset"]');
+    var lockerEl = cfg.lockerId ? document.getElementById(cfg.lockerId) : null;
+    var dimEl = cfg.dimOnLast ? root.querySelector(cfg.dimOnLast) : null;
+    var step = 0;
+    var timer = null;
+
+    function stopAuto() {
+      if (timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+      if (btnAuto) {
+        btnAuto.setAttribute('aria-pressed', 'false');
+        btnAuto.textContent = '自动播放';
+      }
+    }
+
+    function applyStep(target, opts) {
+      opts = opts || {};
+      var direction = opts.direction || 'none';
+      var initial = !!opts.initial;
+      var current = steps[target];
+
+      // 记录切换前的显隐，用来决定是否播放入场动画
+      var snapshot = new Map();
+      root.querySelectorAll('[data-when]').forEach(function (el) { snapshot.set(el, !el.hidden); });
+      root.querySelectorAll('[data-when]').forEach(function (el) {
+        el.hidden = !whenMatch(el.dataset.when, target);
+      });
+
+      // 新出现的栈帧：闪一下
+      root.querySelectorAll('.frame').forEach(function (fr) {
+        var was = snapshot.get(fr);
+        fr.classList.remove('is-flash');
+        if (!fr.hidden && !was) {
+          void fr.offsetWidth;
+          fr.classList.add('is-flash');
+        }
+      });
+
+      // 控制台：只有“向前一步”新出现的行才播入场动画
+      root.querySelectorAll('.con-line').forEach(function (line) {
+        var was = snapshot.get(line);
+        line.classList.remove('is-fresh');
+        if (!line.hidden && !was && direction === 'forward') {
+          void line.offsetWidth;
+          line.classList.add('is-fresh');
+        }
+      });
+
+      // 最后一步时，把“第一次读到 10”那一行压暗，提示那只是运气
+      if (dimEl) dimEl.classList.toggle('is-old', target === last);
+
+      // 高亮当前步骤对应的代码行，其余行隐藏，逐行“演”给你看
+      var activeLines = current.lines || [];
+      lineEls.forEach(function (el) {
+        var on = activeLines.indexOf(Number(el.dataset.line)) !== -1;
+        el.classList.toggle('is-active', on);
+        el.hidden = !on;
+      });
+
+      // 旁白
+      if (narration) {
+        narration.innerHTML = current.narration;
+        narration.classList.remove('is-swap');
+        void narration.offsetWidth;
+        narration.classList.add('is-swap');
+      }
+
+      // 步骤徽标与按钮状态
+      if (badge) badge.textContent = '步骤 ' + target + ' / ' + last;
+      if (btnPrev) btnPrev.disabled = target === 0;
+      if (btnNext) {
+        btnNext.disabled = target === last;
+        btnNext.classList.toggle('is-done', target === last);
+        btnNext.innerHTML = target === last
+          ? '已到终点 <span class="k" aria-hidden="true">✓</span>'
+          : '下一步 <span class="k" aria-hidden="true">→</span>';
+      }
+
+      // 静态储物柜里的值（仅“引用作左值”实验）
+      if (lockerEl) {
+        var value = current.locker === undefined ? '—' : current.locker;
+        var changed = lockerEl.textContent !== value;
+        lockerEl.classList.remove('is-pop');
+        lockerEl.textContent = value;
+        if (changed && !initial && value !== '—') {
+          void lockerEl.offsetWidth;
+          lockerEl.classList.add('is-pop');
+        }
+      }
+
+      if (typeof cfg.onStep === 'function') cfg.onStep(target, opts);
+    }
+
+    function resetState(fresh) {
+      step = 0;
+      if (fresh && typeof cfg.onReset === 'function') cfg.onReset();
+      applyStep(0, { prev: null, direction: 'reset', initial: true });
+    }
+
+    function go(target) {
+      target = Math.max(0, Math.min(last, target));
+      if (target === step) return;
+      var prev = step;
+      step = target;
+      applyStep(target, { prev: prev, direction: target > prev ? 'forward' : 'backward' });
+    }
+
+    function startAuto() {
+      if (timer !== null) return;
+      if (step >= last) resetState(true);
+      if (btnAuto) {
+        btnAuto.setAttribute('aria-pressed', 'true');
+        btnAuto.textContent = '暂停播放';
+      }
+      timer = window.setInterval(function () {
+        if (step >= last) {
+          stopAuto();
+          return;
+        }
+        go(step + 1);
+        if (step >= last) stopAuto();
+      }, cfg.interval || 2700);
+    }
+
+    if (btnPrev) btnPrev.addEventListener('click', function () { stopAuto(); go(step - 1); });
+    if (btnNext) btnNext.addEventListener('click', function () { stopAuto(); go(step + 1); });
+    if (btnAuto) btnAuto.addEventListener('click', function () {
+      if (timer !== null) stopAuto();
+      else startAuto();
+    });
+    if (btnReset) btnReset.addEventListener('click', function () { stopAuto(); resetState(true); });
+    root.addEventListener('keydown', function (e) {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stopAuto();
+        go(step + 1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stopAuto();
+        go(step - 1);
+      }
+    });
+
+    resetState(false);
+    return { go: go, reset: function () { stopAuto(); resetState(true); } };
+  }
+
+  // ---- 实验室 A：返回局部变量的引用（步骤 0–7）----
+  makeLab({
+    root: document.getElementById('trapLab'),
+    interval: 2800,
+    dimOnLast: '[data-trap-line="first"]',
+    onReset: function () { randomizeGarbage(); },
+    steps: [
+      {
+        lines: [19],
+        narration: '先读一眼左边的代码：<code>test01()</code> 的返回类型是 <code>int&amp;</code>。按「下一步」，跟进去看看 a 到底住在哪儿。'
+      },
+      {
+        lines: [7],
+        narration: '调用 <code>test01()</code>：栈顶压入它的栈帧，局部变量 <code>a</code> 就住在这格，先把 <code>10</code> 放进去。'
+      },
+      {
+        lines: [8],
+        narration: '<code>return a;</code> 返回的不是 10 的复制品，而是 <code>a</code> 的引用——交出去的是这格的地址 <code>0x61fd9c</code>。'
+      },
+      {
+        lines: [19],
+        narration: '函数结束，<code>test01()</code> 的栈帧弹出，这格内存“退房”了。<code>ref</code> 却还记着它的地址——悬空引用已经埋下。'
+      },
+      {
+        lines: [20],
+        narration: '第一次 <code>cout &lt;&lt; ref</code>：那格里的 10 还没被覆盖，于是碰巧读到 10。看起来“一切正常”？只是运气。'
+      },
+      {
+        lines: [13, 21],
+        narration: '接着调用 <code>sayHi()</code>：新栈帧压进来，<code>x</code> 恰好复用了同一格栈空间，把旧值 10 覆盖成了自己的数据。'
+      },
+      {
+        lines: [22],
+        narration: '第二次 <code>cout &lt;&lt; ref</code>：ref 还指着原地址，可里面已是新住户的数据，于是读出一串乱码。<strong>读到什么，没有任何保证。</strong>'
+      },
+      {
+        lines: [8, 22],
+        narration: '实验结束：<code>test01()</code> 返回局部变量 <code>a</code> 的引用，是典型的未定义行为——可能读到旧值、乱码，甚至直接崩溃。所以：<strong>不要返回局部变量的引用。</strong>'
+      }
+    ]
+  });
+
+  // ---- 实验室 B：引用返回值作左值（步骤 0–5）----
+  makeLab({
+    root: document.getElementById('lvalueLab'),
+    interval: 2700,
+    lockerId: 'lockerVal',
+    steps: [
+      {
+        lines: [13],
+        locker: '—',
+        narration: '这次的 <code>test02()</code> 有底气：它要返回的是 <code>static int a</code> 的引用。a 住在静态区，不随栈帧“退房”。按「下一步」，看它怎么把钥匙交出来。'
+      },
+      {
+        lines: [7],
+        locker: '10',
+        narration: '调用 <code>test02()</code>：函数栈帧压入；<code>static int a</code> 第一次被初始化成 <code>10</code>，住进静态区的永久储物柜——它不随栈帧销毁。'
+      },
+      {
+        lines: [13, 14],
+        locker: '10',
+        narration: '<code>test02()</code> 把静态区 a 的地址交回来，<code>ref2</code> 绑定了它。函数返回后，第一个 <code>cout</code> 读出 10：栈帧弹出也带不走 a。'
+      },
+      {
+        lines: [15],
+        locker: '10',
+        narration: '第二个 <code>cout</code> 再读一次，还是 <code>10</code>。a 稳稳待在储物柜里，两次读取的都是同一个它。'
+      },
+      {
+        lines: [17],
+        locker: '1000',
+        narration: '看这一行：<code>test02() = 1000;</code> 等号左边不是变量名，而是一个函数调用！因为返回类型是 <code>int&amp;</code>，它返回的就是 a 本人，于是 <code>1000</code> 被写进静态区那格 a。'
+      },
+      {
+        lines: [19, 20],
+        locker: '1000',
+        narration: '最后两个 <code>cout</code> 都读出 <code>1000</code>；通过 <code>ref2</code> 读也是 1000——a 已经被改写。结论：函数返回值是引用时，这个函数调用可以作为左值来使用，前提是它引用的对象还活着。'
+      }
+    ]
+  });
+
+  /* ============================================================
+     4) 结业小测：答错给错因并可重选；答对展开全部解析
+     ============================================================ */
+  var QUIZ = [
+    {
+      answer: 'B',
+      solve: '引用必须在声明时绑定对象，<code>int &amp;b = a;</code> 是唯一正确的写法：<code>&amp;</code> 写在类型后面表示“b 是引用”，<code>= a</code> 当场完成绑定。',
+      why: {
+        A: '<code>int &amp;b;</code> 只声明了一个引用，却没告诉编译器它绑定谁。引用不是“先空着、以后再绑”：Visual Studio 会报“引用 b 需要初始值设定项”，g++ 则报 <code>declared as reference but not initialized</code>。',
+        B: '类型是 <code>int&amp;</code>（a 的引用），名字是 b，并在声明的同时用 <code>= a</code> 当场绑定到 a。之后 b 就是 a 的别名。',
+        C: '<code>10</code> 是字面量，没有名字、也没有可长期使用的变量地址，不能直接绑定到普通左值引用 <code>int&amp;</code> 上，编译不过。',
+        D: '这行把 <code>&amp;a</code>（a 的地址）拿去初始化一个普通 <code>int</code>：一来 <code>&amp;</code> 放错位置，二来 int 和 <code>int*</code> 类型不匹配，编译不过。'
+      }
+    },
+    {
+      answer: 'D',
+      solve: '实测输出 <code>a = 20、b = 20、c = 20</code>。引用一旦绑定就不改指向：<code>b = c;</code> 只是把 c 的值 20 写进 b 所代表的内存——也就是 a；c 没被写，b 也仍读的是 a。',
+      why: {
+        A: '这是“b 只是个名字，所以 a、b 不变、c 变 20”的错觉。可 c 本来就是 20；<code>b = c;</code> 是往 b 指向的内存写值，a 不可能保持 10。',
+        B: '如果 b 是普通 int 变量、且这行是 <code>b = c;</code>，或者如果 b 真的改绑到了 c，才会是 10、20、20。但引用不能改绑，b 始终读 a。',
+        C: '前半段“a 变 20”对了，但 b 是 a 的别名，不是另一个独立变量——a 变成 20，b 读出来自然也是 20，不会停在 10。',
+        D: 'c 把 20 复制给 b 代表的内存（即 a 的家），于是 a 和 b 都是 20；c 自己从头到尾都是 20。'
+      }
+    },
+    {
+      answer: 'C',
+      solve: '<code>return a;</code> 交出的是局部变量 a 的引用，而 a 的栈帧在函数返回时已经弹出。之后再通过这个引用访问就是未定义行为：结果可能看起来“正常”，也可能是乱码，甚至直接崩溃。',
+      why: {
+        A: '返回类型是 <code>int&amp;</code>，交出去的是引用，不是把 10 复制出来。函数一结束 a 就销毁了，调用方拿到的不是“保值的 10”。',
+        B: '第一次读到 10 只是因为那格栈空间暂时还没被覆盖，属于巧合。未定义行为没有“第一次对就代表以后都对”的保证，编译器也不会替你保它。',
+        C: '局部变量的生命期随函数结束而终止，返回它的引用会留下悬空引用；标准把“通过悬空引用访问”归为未定义行为，任何结果都可能。',
+        D: '<code>const int&amp;</code> 只承诺不通过这个引用修改对象，并不会延长局部变量的寿命；它一样是悬空引用。'
+      }
+    },
+    {
+      answer: 'B',
+      solve: '实测输出四次：10、10、1000、1000。static 局部变量只初始化一次、活到程序结束，返回它的引用是安全的；<code>test02()</code> 的返回类型是 <code>int&amp;</code>，调用表达式是左值，<code>test02() = 1000;</code> 直接把 a 改为 1000，ref2 读的也是同一个 a。',
+      why: {
+        A: '这等于忽略了 <code>test02() = 1000;</code>。返回引用让这行合法，并且真的写入静态区的 a；所以后两次输出不会是 10。',
+        B: '前两次读 static a 的初始值 10；<code>test02() = 1000;</code> 写入同一个 a，后两次无论直接调用还是通过 ref2 读，都是 1000。',
+        C: '如果赋值发生在第一次输出之前，才可能是这样。代码顺序是“输出、输出、赋值、输出、输出”，所以前两次仍是 10。',
+        D: '普通返回值才是右值、不能放左边；这里的返回类型是 <code>int&amp;</code>，返回的是 a 的引用，调用表达式是左值，赋值合法。'
+      }
+    },
+    {
+      answer: 'D',
+      solve: '能安全当左值的调用要同时满足：返回类型是引用（这样调用表达式才是左值），并且引用指向的对象在函数返回后仍有效。四个选项里只有 D 的 static 版本两条都满足；B 返回 int&amp; 却引用已销毁的局部变量，虽然语法上能放左边，但写入属于未定义行为，不是“安全、可取”的写法。',
+      why: {
+        A: '<code>int test01()</code> 返回普通 int，调用是临时值（右值），不能放等号左边。',
+        B: '返回类型确实是 <code>int&amp;</code>，语法上能放等号左边；但它引用的是函数结束就销毁的局部变量，<code>test01() = 1000;</code> 是未定义行为，绝不是“安全、可取”的写法。',
+        C: '<code>void</code> 没有返回值，<code>test01() = 1000;</code> 连类型都对不上，编译不过。',
+        D: '返回类型 <code>int&amp;</code> 让调用表达式成为左值；<code>static</code> 让 a 活到程序结束，所以赋值有明确、安全的写入对象。'
+      }
+    }
+  ];
+
+  var quizRoot = document.getElementById('quiz');
+  if (quizRoot) {
+    var cards = Array.prototype.slice.call(quizRoot.querySelectorAll('.q-card'));
+    var resultPanel = document.getElementById('quizResult');
+    var resultTitle = document.getElementById('resultTitle');
+    var resultText = document.getElementById('resultText');
+    var quizRedo = document.getElementById('quizRedo');
+    var solvedOut = document.getElementById('quizSolved');
+    var firstOut = document.getElementById('quizFirst');
+    var solvedCount = 0;
+    var firstCount = 0;
+    var quizState = cards.map(function () { return { attempts: 0, solved: false, firstCorrect: false }; });
+
+    function updateMeter() {
+      if (solvedOut) solvedOut.textContent = String(solvedCount);
+      if (firstOut) firstOut.textContent = String(firstCount);
+    }
+
+    function whyList(q) {
+      return '<div class="why-list">' + ['A', 'B', 'C', 'D'].map(function (key) {
+        var right = key === q.answer;
+        return '<div class="why-item' + (right ? ' is-right' : '') + '"><span class="why-key">' + key + '</span><span><b>' + (right ? '正确答案：' : '排除：') + '</b>' + q.why[key] + '</span></div>';
+      }).join('') + '</div>';
+    }
+
+    function showResult() {
+      if (!resultPanel) return;
+      var title;
+      var text;
+      if (firstCount === 5) {
+        title = '满分级通关！';
+        text = '五题首答全对——引用初始化、绑定后不改指向、别返回局部引用、引用返回值可作左值，这些直觉你都稳稳抓住了。';
+      } else if (firstCount === 4) {
+        title = '几乎满分，稳！';
+        text = '首答 4 / 5，只差一点点。错的那题现在也订正对了；回到对应的小节再读一遍，它就真正是你的了。';
+      } else if (firstCount === 3) {
+        title = '通过！还有两处要巩固';
+        text = '首答 3 / 5。五题现已全部订正正确，但别急着结束：重看“栈区陷阱”和“左值实验”，再做一遍，争取首答全对。';
+      } else {
+        title = '全部订正完成！';
+        text = '首答 ' + firstCount + ' / 5。五题现在都选对了，说明你已经知道正确答案；把错过的章节重读一遍，再做一次，看看能不能首答全对。';
+      }
+      if (resultTitle) resultTitle.textContent = title;
+      if (resultText) resultText.textContent = text;
+      resultPanel.hidden = false;
+      window.setTimeout(function () {
+        if (typeof resultPanel.scrollIntoView === 'function') {
+          resultPanel.scrollIntoView({ behavior: scrollBehavior, block: 'nearest' });
+        }
+      }, 120);
+    }
+
+    cards.forEach(function (card, idx) {
+      var q = QUIZ[idx];
+      var state = quizState[idx];
+      var opts = Array.prototype.slice.call(card.querySelectorAll('.q-opt'));
+      var fb = card.querySelector('.q-feedback');
+      var stateEl = card.querySelector('.q-state');
+      var titleEl = card.querySelector('.q-title');
+      if (titleEl) {
+        titleEl.id = 'q-title-' + idx;
+        card.setAttribute('aria-labelledby', titleEl.id);
+      }
+      opts.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (state.solved) return;
+          var key = btn.dataset.key;
+          if (key === q.answer) {
+            var firstTry = state.attempts === 0;
+            state.solved = true;
+            state.firstCorrect = firstTry;
+            state.attempts += 1;
+            solvedCount += 1;
+            if (firstTry) firstCount += 1;
+            updateMeter();
+
+            opts.forEach(function (o) {
+              var k = o.dataset.key;
+              o.disabled = true;
+              if (k === q.answer) {
+                o.classList.add('is-correct');
+                o.classList.remove('is-muted');
+              } else if (!o.classList.contains('is-wrong')) {
+                o.classList.add('is-muted');
+              }
+            });
+            card.classList.add('is-solved');
+            card.classList.remove('is-retry');
+            if (stateEl) stateEl.textContent = firstTry ? '✓ 首答正确' : '✓ 订正正确';
+            if (fb) {
+              fb.hidden = false;
+              fb.classList.remove('is-bad');
+              fb.innerHTML = '<p class="q-verdict">' + (firstTry ? '首答正确 · 漂亮！' : '订正成功 · 这次对了！') + '</p>'
+                + '<p class="q-explain"><b>' + (firstTry ? '为什么对：' : '正确思路：') + '</b>' + q.solve + '</p>'
+                + whyList(q);
+            }
+            if (solvedCount === cards.length) showResult();
+          } else {
+            if (state.attempts === 0) state.firstCorrect = false;
+            state.attempts += 1;
+            btn.classList.add('is-wrong');
+            btn.disabled = true;
+            card.classList.add('is-retry');
+            card.classList.remove('is-solved');
+            if (stateEl) stateEl.textContent = '再想想 · 可重选';
+            if (fb) {
+              fb.hidden = false;
+              fb.classList.add('is-bad');
+              fb.innerHTML = '<p class="q-verdict">还差一点 · 再想想</p>'
+                + '<p class="q-explain"><b>你选的 ' + key + ' 为什么不对：</b>' + q.why[key] + '</p>'
+                + '<p class="q-retry-tip">还有机会：换一个选项试试，选对后会展开全部解析。</p>';
+            }
+          }
+        });
+      });
+    });
+
+    function resetQuiz() {
+      solvedCount = 0;
+      firstCount = 0;
+      quizState.forEach(function (state) {
+        state.attempts = 0;
+        state.solved = false;
+        state.firstCorrect = false;
+      });
+      cards.forEach(function (card) {
+        card.classList.remove('is-solved', 'is-retry');
+        var stateEl = card.querySelector('.q-state');
+        if (stateEl) stateEl.textContent = '待作答';
+        var fb = card.querySelector('.q-feedback');
+        if (fb) {
+          fb.hidden = true;
+          fb.classList.remove('is-bad');
+          fb.innerHTML = '';
+        }
+        card.querySelectorAll('.q-opt').forEach(function (o) {
+          o.disabled = false;
+          o.classList.remove('is-correct', 'is-wrong', 'is-muted');
+        });
+      });
+      if (resultPanel) resultPanel.hidden = true;
+      updateMeter();
+      if (quizRoot.scrollIntoView) quizRoot.scrollIntoView({ behavior: scrollBehavior, block: 'start' });
+      var firstOpt = quizRoot.querySelector('.q-opt');
+      if (firstOpt) {
+        window.setTimeout(function () {
+          try { firstOpt.focus({ preventScroll: true }); } catch (e) { firstOpt.focus(); }
+        }, 60);
+      }
+    }
+    if (quizRedo) quizRedo.addEventListener('click', resetQuiz);
+    updateMeter();
+  }
+})();
+</script>
+</body>
+</html>

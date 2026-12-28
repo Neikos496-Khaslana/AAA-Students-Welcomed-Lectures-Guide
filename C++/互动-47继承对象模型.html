@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>看不见的 4 字节也在对象里｜继承中的对象模型 · 互动课件</title>
+<meta name="description" content="给 C++ 零基础初学者的互动课件：用 Son 对象内存 X 光片、模拟类布局报告和命令拆解，看懂继承中的对象模型——private 成员被隐藏访问，但依然在对象里。">
+<style>
+/* ============================================================
+   01 · 设计变量与基础
+   ============================================================ */
+:root{
+  --paper:#f3edde;
+  --paper-deep:#e9e0ca;
+  --cream:#fffaf0;
+  --white:#fffdf8;
+  --ink:#15261f;
+  --ink-soft:#2c4036;
+  --muted:#5c6b60;
+  --line:rgba(21,38,31,.14);
+  --line-strong:rgba(21,38,31,.28);
+  --teal:#0e6d5f;
+  --teal-deep:#0e3a32;
+  --forest:#0a241f;
+  --forest-2:#10362e;
+  --mint:#d7e7dc;
+  --mint-soft:#e8f1e9;
+  --coral:#e85d40;
+  --coral-deep:#a53c28;
+  --coral-soft:#f8ddd2;
+  --yellow:#f2c34e;
+  --butter:#f6e6b9;
+  --butter-soft:#fbf2d7;
+  --sky:#b9dadd;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"JetBrains Mono","Cascadia Code","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --font-serif:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+  --header-h:68px;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 22px);-webkit-text-size-adjust:100%;}
+body{
+  margin:0;background-color:var(--paper);
+  background-image:radial-gradient(rgba(21,38,31,.035) .6px,transparent .7px);
+  background-size:6px 6px;
+  color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.75;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:clip;
+}
+h1,h2,h3,h4,p,figure,blockquote,ul,ol{margin:0;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+ul,ol{padding:0;list-style:none;}
+a{color:inherit;}
+button{font:inherit;color:inherit;}
+button:not(:disabled){cursor:pointer;}
+svg{display:block;max-width:100%;}
+code,kbd,pre{font-family:var(--font-mono);}
+code{font-size:.9em;}
+strong{font-weight:800;}
+[hidden]{display:none !important;}
+::selection{background:var(--coral);color:var(--white);}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:8px;}
+.xray :focus-visible{outline-color:var(--yellow);}
+.wrap{width:min(1180px,calc(100% - 40px));margin-inline:auto;}
+p code,li code{background:rgba(14,109,95,.1);color:#0a493f;padding:.08em .36em;border-radius:5px;font-size:.88em;overflow-wrap:anywhere;}
+.skip-link{position:fixed;left:14px;top:-90px;z-index:1000;background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+.noscript{margin:12px auto 0;padding:9px 14px;border:1px dashed var(--line-strong);border-radius:10px;background:var(--butter-soft);font-size:12.5px;line-height:1.7;color:var(--ink-soft);text-align:center;}
+
+/* ============================================================
+   02 · 阅读进度 + 顶栏
+   ============================================================ */
+.read-progress{position:fixed;inset:0 0 auto 0;height:3px;background:rgba(21,38,31,.08);z-index:700;pointer-events:none;}
+#readbar{display:block;width:0;height:100%;border-radius:0 4px 4px 0;background:linear-gradient(90deg,var(--coral),var(--yellow));transition:width .1s linear;}
+.topbar{position:sticky;top:0;z-index:500;background:rgba(243,237,222,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(21,38,31,.12);}
+.topbar-in{min-height:var(--header-h);display:flex;align-items:center;gap:20px;}
+.brand{display:inline-flex;align-items:center;gap:11px;flex-shrink:0;text-decoration:none;color:var(--ink);}
+.brand-mark{width:38px;height:38px;flex-shrink:0;display:inline-grid;place-items:center;border-radius:11px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:19px;font-weight:900;letter-spacing:-.06em;box-shadow:2.5px 3px 0 var(--coral);transform:rotate(-4deg);}
+.brand-text{display:flex;flex-direction:column;line-height:1.12;}
+.brand-text strong{font-size:15.5px;font-weight:800;letter-spacing:.05em;white-space:nowrap;}
+.brand-text small{margin-top:4px;font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.1em;color:var(--muted);white-space:nowrap;}
+.nav{margin-left:auto;display:flex;align-items:center;gap:2px;}
+.nav a{display:inline-flex;align-items:center;gap:5px;padding:8px 12px;border-radius:999px;text-decoration:none;color:var(--ink-soft);font-size:13.5px;font-weight:700;white-space:nowrap;transition:background .2s,color .2s;}
+.nav a span{font-family:var(--font-mono);font-size:10px;font-weight:700;opacity:.55;}
+.nav a:hover{background:rgba(21,38,31,.07);}
+.nav a.is-active{background:var(--ink);color:var(--cream);}
+.nav a.is-active span{color:var(--yellow);opacity:1;}
+.top-tag{display:inline-flex;align-items:center;flex-shrink:0;padding:6px 11px;border:1px solid var(--line-strong);border-radius:999px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted);white-space:nowrap;}
+
+/* ============================================================
+   03 · HERO
+   ============================================================ */
+.hero{position:relative;overflow:clip;padding:clamp(42px,5.6vw,76px) 0 clamp(58px,7vw,92px);}
+.hero::before{content:"";position:absolute;width:640px;height:640px;right:-210px;top:-260px;border-radius:50%;background:radial-gradient(circle,rgba(242,195,78,.36),rgba(242,195,78,0) 66%);pointer-events:none;z-index:0;}
+.hero::after{content:"";position:absolute;right:-130px;bottom:-190px;width:480px;height:480px;border-radius:50%;border:1px dashed rgba(21,38,31,.16);pointer-events:none;z-index:0;}
+.hero-ruler{position:absolute;left:22px;top:130px;bottom:76px;width:40px;display:flex;flex-direction:column;justify-content:space-between;padding-left:10px;border-left:1px dashed rgba(21,38,31,.25);font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.05em;color:rgba(21,38,31,.38);pointer-events:none;z-index:0;}
+.hero-ruler::before{content:"";position:absolute;left:-1px;top:0;bottom:0;width:5px;background:repeating-linear-gradient(to bottom,var(--line-strong) 0 1px,transparent 1px 14px);}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(360px,.92fr);align-items:center;gap:clamp(28px,4.6vw,58px);}
+.hero-copy{min-width:0;}
+.kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 14px 7px 11px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(255,250,240,.7);font-size:12.5px;font-weight:700;letter-spacing:.03em;color:var(--teal-deep);}
+.pip{display:block;width:8px;height:8px;flex:0 0 auto;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(232,93,64,.15);}
+.hero-title{margin-top:22px;font-weight:900;line-height:1.08;letter-spacing:-.04em;font-size:clamp(36px,5.5vw,72px);}
+.hero-title .line{display:block;}
+.hero-title .hl{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.hero-title .hl::after{content:"";position:absolute;z-index:-1;left:-4px;right:-7px;bottom:.08em;height:.32em;border-radius:4px;background:var(--yellow);transform:rotate(-1.2deg);}
+.hero-title em{display:inline-block;padding:0 .03em;font-family:var(--font-serif);font-style:normal;font-weight:900;letter-spacing:-.01em;color:var(--coral);}
+.hero-lead{margin-top:24px;max-width:560px;font-size:clamp(16px,1.35vw,18.5px);font-weight:500;line-height:1.9;color:var(--ink-soft);}
+.hero-lead code{background:rgba(21,38,31,.08);color:var(--ink);padding:.06em .36em;border-radius:5px;font-size:.88em;font-weight:700;white-space:nowrap;}
+.hero-actions{margin-top:27px;display:flex;align-items:center;flex-wrap:wrap;gap:11px 20px;}
+.hero-meta{margin-top:24px;display:flex;align-items:center;flex-wrap:wrap;gap:5px 0;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.hero-meta li{display:inline-flex;align-items:center;}
+.hero-meta li + li::before{content:"";display:inline-block;width:5px;height:5px;margin:0 10px 1px 1px;background:var(--coral);transform:rotate(45deg);vertical-align:middle;}
+
+/* 按钮 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 22px;border:1.5px solid var(--ink);border-radius:999px;font-family:var(--font-body);font-size:14.5px;font-weight:700;line-height:1.4;text-decoration:none;cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s,background .2s,color .2s,border-color .2s,opacity .2s;}
+.btn-dark{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--coral);}
+.btn-dark:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral);}
+.btn-text{padding:10px 4px;min-height:46px;border:0;border-bottom:1.5px solid var(--ink);border-radius:0;background:none;}
+.btn-text:hover{color:var(--coral-deep);border-color:var(--coral);}
+.btn-yellow{background:var(--yellow);color:var(--ink);box-shadow:3px 4px 0 var(--ink);}
+.btn-yellow:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:5px 6px 0 var(--ink);}
+.btn-yellow:disabled{opacity:.58;cursor:default;box-shadow:none;transform:none;}
+.btn-ghost{background:transparent;color:var(--ink-soft);border:1.5px solid var(--line-strong);min-height:42px;padding:8px 14px;font-size:13px;font-weight:650;box-shadow:none;}
+.btn-ghost:hover:not(:disabled){background:rgba(21,38,31,.06);border-color:var(--ink);}
+.btn-ghost:disabled{opacity:.35;cursor:not-allowed;}
+
+/* HERO 胶片卡 */
+.hero-visual{position:relative;justify-self:end;width:100%;max-width:500px;min-width:0;}
+.film{position:relative;border:2px solid var(--ink);border-radius:22px;padding:17px 17px 15px;background:linear-gradient(158deg,#0b241f 0%,#113a31 58%,#0c2b25 100%);color:var(--cream);box-shadow:11px 12px 0 var(--ink),0 25px 46px rgba(10,36,30,.2);transform:rotate(1.2deg);overflow:hidden;}
+.film::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,250,240,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,250,240,.04) 1px,transparent 1px);background-size:30px 30px;-webkit-mask-image:radial-gradient(ellipse at 60% 35%,#000,transparent 78%);mask-image:radial-gradient(ellipse at 60% 35%,#000,transparent 78%);}
+.film>*{position:relative;z-index:1;}
+.film-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:11px;border-bottom:1px dashed rgba(255,250,240,.2);font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.11em;color:rgba(255,250,240,.5);white-space:nowrap;}
+.film-live{display:inline-flex;align-items:center;gap:6px;color:var(--yellow);}
+.film-live i{display:block;width:6px;height:6px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(232,93,64,.2);animation:pulse 2.2s ease-in-out infinite;}
+.film-patient{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:13px 2px 10px;}
+.film-patient small{display:block;font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.1em;color:rgba(255,250,240,.45);line-height:1.5;}
+.film-patient strong{display:block;margin-top:1px;font-family:var(--font-mono);font-size:34px;font-weight:800;line-height:1.1;letter-spacing:-.04em;color:#fff9ec;}
+.film-size{display:flex;flex-direction:column;align-items:flex-end;line-height:1.05;text-align:right;}
+.film-size b{display:block;font-family:var(--font-mono);font-size:38px;font-weight:800;line-height:1.05;letter-spacing:-.04em;color:var(--yellow);}
+.film-size b.is-revealed{animation:pop .5s var(--ease);}
+.film-size span{display:block;margin-top:4px;font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.1em;color:rgba(255,250,240,.48);}
+.film-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+.fcell{position:relative;min-width:0;padding:9px 8px 8px;border:1px solid rgba(255,250,240,.15);border-radius:12px;background:rgba(255,250,240,.05);overflow:hidden;}
+.fcell-off{display:block;font-family:var(--font-mono);font-size:8px;font-weight:600;letter-spacing:.04em;color:rgba(255,250,240,.4);line-height:1.5;}
+.fcell-name{display:block;font-family:var(--font-mono);font-size:16px;font-weight:800;line-height:1.35;letter-spacing:-.02em;color:#fff9ec;}
+.fcell-acc{display:block;margin-top:1px;font-family:var(--font-mono);font-size:7.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1.5;color:rgba(255,250,240,.42);}
+.fcell-a .fcell-acc{color:#9fd6bd;}
+.fcell-b .fcell-acc{color:var(--yellow);}
+.fcell-d{border-color:rgba(242,195,78,.42);background:rgba(242,195,78,.09);}
+.fcell-d .fcell-acc{color:var(--yellow);}
+.fcell-bytes{display:flex;gap:3px;margin-top:10px;}
+.fcell-bytes i{flex:1;min-width:0;height:30px;display:grid;place-items:center;border-radius:4px;background:rgba(255,250,240,.09);font-family:var(--font-mono);font-size:8.5px;font-style:normal;font-weight:600;line-height:1;color:rgba(255,250,240,.8);}
+.fcell-d .fcell-bytes i{background:rgba(242,195,78,.17);color:var(--yellow);}
+.fcell-bytes-wrap{position:relative;margin-top:10px;}
+.fcell-bytes-wrap .fcell-bytes{margin-top:0;}
+.fcell-c{border-color:rgba(232,93,64,.55);background:rgba(232,93,64,.1);}
+.fcell-c .fcell-acc{color:#ffb3a0;}
+.fcell-c .fcell-bytes{filter:blur(2.5px);opacity:.55;}
+.redact-tape{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;border:1px dashed rgba(255,166,143,.7);border-radius:5px;background:repeating-linear-gradient(135deg,rgba(7,24,20,.97) 0 5px,rgba(21,48,41,.97) 5px 10px);font-size:10px;font-weight:800;line-height:1.3;letter-spacing:0;color:#ffc6b6;text-align:center;white-space:nowrap;transform:rotate(-2deg);}
+.redact-tape::before{content:"PRIVATE";font-family:var(--font-mono);font-size:6.5px;font-weight:700;letter-spacing:.13em;color:rgba(255,198,182,.65);line-height:1.4;}
+.film-bracket{display:grid;grid-template-columns:3fr 1fr;gap:6px;margin-top:9px;}
+.film-bracket span{display:block;padding-top:6px;border-top:2px solid rgba(255,250,240,.2);font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.02em;color:rgba(255,250,240,.5);text-align:center;white-space:nowrap;}
+.film-bracket .fb-base{border-top-color:rgba(159,214,189,.65);color:#9fd6bd;}
+.film-bracket .fb-self{border-top-color:rgba(242,195,78,.7);color:var(--yellow);}
+.film-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding-top:11px;border-top:1px dashed rgba(255,250,240,.18);}
+.hero-stamp{display:inline-flex;align-items:center;padding:4px 9px;border:1px solid rgba(242,195,78,.5);border-radius:6px;background:rgba(242,195,78,.11);font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.01em;color:var(--yellow);white-space:nowrap;transform:rotate(-1.5deg);}
+.film-foot>span:last-child{font-size:11px;line-height:1.5;font-weight:600;color:rgba(255,250,240,.62);text-align:right;}
+.scan-beam{position:absolute !important;left:0;right:0;top:-50px;height:52px;z-index:3 !important;background:linear-gradient(to bottom,transparent,rgba(242,195,78,.13),transparent);border-bottom:1px solid rgba(242,195,78,.5);pointer-events:none;animation:scan 5.8s ease-in-out infinite;}
+.hero-sticker{position:absolute;left:-26px;bottom:-21px;z-index:4;display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border:1.5px solid var(--ink);border-radius:9px;background:var(--coral);color:#fff9ee;font-family:var(--font-mono);font-size:11px;font-weight:800;letter-spacing:.07em;box-shadow:3px 4px 0 var(--ink);transform:rotate(-5deg);white-space:nowrap;}
+.hero-sticker b{font-size:15px;line-height:1;color:var(--yellow);}
+
+/* ============================================================
+   04 · 通用 SECTION 标题
+   ============================================================ */
+.section{position:relative;padding:clamp(64px,7.6vw,104px) 0;}
+.sec-head{max-width:820px;margin-bottom:clamp(28px,3.8vw,44px);}
+.eyebrow{display:flex;align-items:center;gap:9px;font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.11em;color:var(--teal);text-transform:uppercase;}
+.eyebrow-no{display:inline-flex;align-items:center;justify-content:center;min-width:32px;padding:3px 7px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.04em;line-height:1.55;}
+.eyebrow::after{content:"";display:block;width:34px;height:1.5px;background:currentColor;opacity:.42;}
+.sec-title{margin-top:15px;font-size:clamp(30px,4vw,47px);font-weight:900;line-height:1.26;letter-spacing:-.028em;color:var(--ink);}
+.sec-title code{font-family:var(--font-mono);font-size:.82em;font-weight:700;letter-spacing:-.03em;background:rgba(14,109,95,.11);color:var(--teal-deep);padding:.04em .3em;border-radius:.26em;vertical-align:.05em;}
+.sec-lede{margin-top:16px;max-width:720px;font-size:clamp(15.5px,1.3vw,17px);line-height:1.9;color:var(--muted);}
+.sec-lede strong{color:var(--ink);font-weight:750;}
+.sec-lede code{background:rgba(14,109,95,.1);color:#0a493f;padding:.08em .36em;border-radius:5px;font-size:.88em;font-weight:600;white-space:nowrap;}
+.mini-label{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--teal);text-transform:uppercase;}
+.mini-label::before{content:"";display:block;width:14px;height:1.5px;background:currentColor;}
+
+/* ============================================================
+   05 · 谜题
+   ============================================================ */
+.puzzle{padding-top:clamp(48px,5.6vw,76px);}
+.puzzle-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px;align-items:stretch;}
+.code-card{display:flex;flex-direction:column;min-width:0;border:1.5px solid var(--ink);border-radius:22px;background:#0c1d18;color:#eae3d3;box-shadow:8px 9px 0 var(--ink);overflow:hidden;}
+.code-top{display:flex;align-items:center;gap:12px;padding:11px 15px;background:#0a1814;border-bottom:1px solid rgba(255,250,240,.1);}
+.traffic{display:flex;gap:6px;flex:0 0 auto;}
+.traffic i{display:block;width:9px;height:9px;border-radius:50%;background:var(--coral);}
+.traffic i:nth-child(2){background:var(--yellow);}
+.traffic i:nth-child(3){background:#7fb7a0;}
+.code-file{font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:.01em;color:rgba(234,227,211,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.copy-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;min-height:32px;margin-left:auto;padding:4px 11px;border:1px solid rgba(255,250,240,.22);border-radius:999px;background:transparent;color:rgba(255,250,240,.8);font-family:var(--font-body);font-size:11px;font-weight:650;line-height:1.4;white-space:nowrap;cursor:pointer;transition:background .2s,color .2s,border-color .2s;}
+.copy-btn:hover{background:rgba(255,250,240,.1);color:#fff;}
+.copy-btn.is-copied{border-color:var(--yellow);color:var(--yellow);}
+.copy-btn svg{width:12px;height:12px;flex:0 0 auto;}
+.code{flex:1;margin:0;padding:14px 0 10px;overflow-x:auto;background:linear-gradient(180deg,rgba(255,250,240,.022),transparent 42%);font-family:var(--font-mono);font-size:13px;line-height:1.82;counter-reset:ln;scrollbar-width:thin;scrollbar-color:rgba(255,250,240,.25) transparent;tab-size:4;}
+.code code{display:block;min-width:max-content;font-family:inherit;font-size:inherit;}
+.code .ln{display:block;padding:0 18px 0 0;border-left:3px solid transparent;white-space:pre;counter-increment:ln;}
+.code .ln::before{content:counter(ln);display:inline-block;width:38px;padding-right:13px;text-align:right;font-size:11px;color:rgba(234,227,211,.25);-webkit-user-select:none;user-select:none;}
+.code .ln.is-key{background:rgba(232,93,64,.085);border-left-color:rgba(232,93,64,.7);}
+.tok-kw{color:#ff9c84;font-weight:600;}
+.tok-type{color:#f3cb63;}
+.tok-fn{color:#8ed9c8;}
+.tok-str{color:#b9dd8a;}
+.tok-num{color:#f3cb63;}
+.tok-pre{color:#d7a6ef;}
+.tok-op{color:#ffb39f;}
+.tok-punc{color:rgba(234,227,211,.58);}
+.code-out{display:flex;align-items:center;flex-wrap:wrap;gap:7px 10px;padding:10px 16px;border-top:1px solid rgba(255,250,240,.1);background:rgba(242,195,78,.08);font-family:var(--font-mono);font-size:12px;line-height:1.6;color:rgba(234,227,211,.7);}
+.out-label{display:inline-flex;padding:2px 7px;border-radius:5px;background:rgba(242,195,78,.16);font-family:var(--font-body);font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--yellow);}
+.code-out code{background:transparent;color:#f5e9c9;padding:0;font-size:12px;font-weight:600;}
+.code-out b{display:inline-block;min-width:1.4em;color:var(--yellow);font-weight:800;font-size:13px;}
+.code-out.is-revealed b{animation:pop .45s var(--ease);color:#ffd985;}
+.out-hint{margin-left:auto;font-family:var(--font-body);font-size:10.5px;color:rgba(234,227,211,.42);white-space:nowrap;}
+.code-out.is-revealed .out-hint{color:rgba(242,195,78,.8);}
+
+.guess-panel{position:relative;display:flex;flex-direction:column;gap:13px;min-width:0;padding:clamp(20px,2.5vw,29px);border:1.5px solid var(--ink);border-radius:22px;background:var(--cream);box-shadow:8px 9px 0 var(--ink);}
+.guess-panel::before{content:"";position:absolute;inset:9px;border:1px dashed rgba(21,38,31,.15);border-radius:15px;pointer-events:none;}
+.guess-panel>*{position:relative;z-index:1;}
+.guess-head h3{margin-top:5px;font-family:var(--font-mono);font-size:clamp(22px,2.3vw,30px);font-weight:800;letter-spacing:-.035em;line-height:1.3;color:var(--ink);}
+.guess-head h3 span{color:var(--coral);}
+.guess-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;}
+.guess-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:92px;padding:12px 7px 10px;border:1.5px solid var(--ink);border-radius:14px;background:var(--white);box-shadow:3px 3px 0 var(--ink);text-align:center;cursor:pointer;transition:transform .16s var(--ease),box-shadow .16s,background .16s;}
+.guess-btn b{font-family:var(--font-mono);font-size:28px;font-weight:800;line-height:1.12;letter-spacing:-.04em;color:var(--ink);}
+.guess-btn span{font-size:10.5px;font-weight:600;line-height:1.45;color:var(--muted);}
+.guess-btn:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink);}
+.guess-btn.is-picked.is-right{background:var(--mint);}
+.guess-btn.is-picked.is-wrong{background:var(--coral-soft);}
+.guess-btn.is-picked.is-right:hover,.guess-btn.is-picked.is-wrong:hover{transform:translate(-2px,-2px);}
+.guess-result{min-height:126px;padding:14px 15px;border:1px dashed rgba(21,38,31,.25);border-radius:14px;background:var(--butter-soft);}
+.guess-placeholder{font-size:13px;line-height:1.82;color:var(--muted);}
+.guess-fb{display:flex;align-items:flex-start;gap:11px;animation:fbIn .3s var(--ease);}
+.g-stamp{flex:0 0 auto;display:inline-flex;align-items:center;padding:4px 9px;border:1px solid rgba(14,109,95,.3);border-radius:7px;background:var(--teal);color:var(--cream);font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.05em;line-height:1.5;white-space:nowrap;transform:rotate(-2deg);}
+.guess-fb.bad .g-stamp{background:var(--coral);border-color:rgba(165,60,40,.35);}
+.guess-fb h4{font-size:14.5px;font-weight:800;line-height:1.55;color:var(--ink);margin-bottom:3px;}
+.guess-fb p{font-size:13px;line-height:1.8;color:var(--ink-soft);}
+.why-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;}
+.why-pill{display:inline-flex;align-items:center;padding:4px 10px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(21,38,31,.04);font-size:11px;font-weight:650;line-height:1.6;color:var(--ink-soft);}
+.note-strip{display:flex;align-items:center;gap:13px;margin-top:25px;padding:14px 17px;border:1.5px dashed var(--line-strong);border-radius:16px;background:rgba(255,250,240,.55);}
+.note-mark{flex:0 0 auto;width:27px;height:27px;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:50%;background:var(--coral);color:var(--cream);font-family:var(--font-mono);font-size:13px;font-weight:800;box-shadow:2px 2px 0 var(--ink);transform:rotate(-8deg);}
+.note-strip p{flex:1;min-width:0;font-size:13.5px;line-height:1.75;color:var(--ink-soft);}
+.note-strip a{flex:0 0 auto;font-size:13px;font-weight:750;color:var(--teal-deep);text-decoration:underline;text-underline-offset:4px;white-space:nowrap;}
+.note-strip a:hover{color:var(--coral-deep);}
+
+/* ============================================================
+   06 · 内存透视仪
+   ============================================================ */
+.xray{position:relative;overflow:clip;padding:clamp(64px,7.6vw,104px) 0;color:var(--cream);background:radial-gradient(circle at 84% 5%,rgba(242,195,78,.17),transparent 30%),radial-gradient(circle at 7% 96%,rgba(232,93,64,.16),transparent 29%),linear-gradient(155deg,#071c18 0%,#0e332b 55%,#0a2822 100%);}
+.xray::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,250,240,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,250,240,.045) 1px,transparent 1px);background-size:46px 46px;-webkit-mask-image:radial-gradient(ellipse at 62% 28%,#000 5%,transparent 74%);mask-image:radial-gradient(ellipse at 62% 28%,#000 5%,transparent 74%);}
+.xray .wrap{position:relative;z-index:1;}
+.xray .sec-head{max-width:850px;}
+.xray .eyebrow{color:var(--yellow);}
+.xray .eyebrow-no{background:var(--yellow);color:var(--ink);}
+.sec-head-light .sec-title{color:#fff9ec;}
+.sec-head-light .sec-lede{color:rgba(255,250,240,.73);}
+.sec-head-light .sec-lede strong{color:var(--yellow);}
+.sec-head-light .sec-lede code,.xray .sec-lede code{background:rgba(255,250,240,.1);color:var(--butter);}
+.serif-yellow{font-family:var(--font-serif);font-weight:900;letter-spacing:-.01em;color:var(--yellow);white-space:nowrap;}
+.lab{margin-top:4px;padding:14px;border:1.5px solid rgba(255,250,240,.22);border-radius:28px;background:rgba(4,20,16,.42);box-shadow:0 30px 70px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,250,240,.08);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);}
+.lab-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px 12px;padding:6px 8px 13px;}
+.lab-title{display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.1em;color:rgba(255,250,240,.86);white-space:nowrap;}
+.lab-dot{display:block;width:7px;height:7px;flex:0 0 auto;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(232,93,64,.18);animation:pulse 2.4s ease-in-out infinite;}
+.lab-spec{color:rgba(255,250,240,.4);font-weight:500;letter-spacing:.03em;}
+.lab-steps{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+.lab-pip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid rgba(255,250,240,.15);border-radius:999px;font-family:var(--font-mono);font-size:9.5px;font-weight:600;line-height:1.55;color:rgba(255,250,240,.42);transition:background .25s,color .25s,border-color .25s,transform .25s;}
+.lab-pip::before{content:"";display:block;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.7;}
+.lab-pip.is-done{background:#8fd2bd;color:#092a23;border-color:transparent;}
+.lab-pip.is-current{background:var(--yellow);color:var(--ink);border-color:var(--yellow);font-weight:800;transform:translateY(-1px);}
+.lab-grid{display:grid;grid-template-columns:minmax(0,1.26fr) minmax(300px,.74fr);gap:14px;align-items:stretch;}
+.stage{position:relative;min-width:0;padding:14px 14px 11px;border:1px solid rgba(255,250,240,.1);border-radius:20px;background:#071b17;overflow:hidden;}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(255,250,240,.08) .6px,transparent .7px);background-size:12px 12px;opacity:.55;}
+.stage>*{position:relative;z-index:1;}
+.stage.is-scanning::after{content:"";position:absolute;left:0;right:0;top:0;height:60px;z-index:6;pointer-events:none;background:linear-gradient(to bottom,transparent,rgba(242,195,78,.15),transparent);border-bottom:1px solid rgba(242,195,78,.55);animation:stageScan .72s ease-out both;}
+.stage-top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;padding:0 4px 10px;font-family:var(--font-mono);font-size:9px;font-weight:600;letter-spacing:.07em;color:rgba(255,250,240,.38);}
+.film-object{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:8px;align-items:stretch;}
+.layer{min-width:0;padding:10px 10px 11px;border:1px solid transparent;border-radius:15px;}
+.base-zone{background:rgba(215,231,220,.045);border-color:rgba(215,231,220,.14);}
+.self-zone{display:flex;flex-direction:column;background:rgba(242,195,78,.06);border-color:rgba(242,195,78,.22);}
+.self-zone .member-row{flex:1;grid-template-columns:1fr;}
+.zone-cap{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 6px;margin-bottom:8px;padding:0 2px;}
+.zone-name{font-size:12px;font-weight:800;letter-spacing:.02em;line-height:1.5;color:var(--cream);}
+.base-zone .zone-name{color:#a9dcc8;}
+.self-zone .zone-name{color:var(--yellow);}
+.zone-sub{font-family:var(--font-mono);font-size:8px;font-weight:600;letter-spacing:.02em;line-height:1.5;color:rgba(255,250,240,.42);white-space:nowrap;}
+.member-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
+.slot{--slot-accent:rgba(255,250,240,.25);position:relative;display:flex;flex-direction:column;gap:3px;min-width:0;min-height:154px;padding:10px 8px 8px;border:1px solid rgba(255,250,240,.13);border-radius:12px;background:rgba(255,250,240,.03);transition:border-color .3s,background .3s,box-shadow .3s;}
+.slot::before{content:"";position:absolute;left:10px;right:10px;top:0;height:2px;border-radius:0 0 3px 3px;background:var(--slot-accent);opacity:.9;}
+.slot::after{content:"· · ·";position:absolute;left:0;right:0;top:54%;transform:translateY(-50%);text-align:center;font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;color:rgba(255,250,240,.26);pointer-events:none;}
+.slot-a{--slot-accent:#8fd2bd;}
+.slot-b{--slot-accent:var(--yellow);}
+.slot-c{--slot-accent:var(--coral);}
+.slot-d{--slot-accent:var(--yellow);}
+.slot-head{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:17px;}
+.slot-off{font-family:var(--font-mono);font-size:9px;font-weight:600;letter-spacing:.03em;color:rgba(255,250,240,.46);line-height:1.5;}
+.slot-tag{display:inline-flex;align-items:center;padding:2px 5px;border-radius:4px;background:rgba(215,231,220,.1);font-family:var(--font-mono);font-size:7px;font-weight:700;letter-spacing:.03em;line-height:1.5;color:#b9e2d1;opacity:0;transition:opacity .25s;}
+.slot-b .slot-tag{color:var(--yellow);background:rgba(242,195,78,.12);}
+.slot-c .slot-tag{color:#ffb5a1;background:rgba(232,93,64,.18);}
+.slot-d .slot-tag{color:var(--yellow);background:rgba(242,195,78,.16);}
+.slot-name{font-family:var(--font-mono);font-size:clamp(17px,1.55vw,21px);font-weight:800;line-height:1.25;letter-spacing:-.02em;color:#fff9ec;opacity:0;transform:translateY(4px);transition:opacity .3s,transform .3s;}
+.slot-foot{font-size:9.5px;line-height:1.5;color:rgba(255,250,240,.43);opacity:0;transition:opacity .3s;}
+.slot-bytes-wrap{position:relative;margin-top:1px;}
+.slot-bytes{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;padding:2px 0;opacity:0;transition:opacity .3s;}
+.slot-bytes i{flex:0 0 auto;width:19px;height:23px;display:grid;place-items:center;border:1px solid rgba(255,250,240,.06);border-radius:4px;background:rgba(255,250,240,.09);font-family:var(--font-mono);font-size:8.5px;font-style:normal;font-weight:600;line-height:1;color:rgba(255,250,240,.78);}
+.slot.is-active,.slot.is-scanned{border-color:rgba(255,250,240,.27);background:rgba(255,250,240,.055);}
+.slot.is-active::after,.slot.is-scanned::after{display:none;}
+.slot.is-active .slot-tag,.slot.is-active .slot-name,.slot.is-active .slot-foot,.slot.is-active .slot-bytes-wrap>.slot-bytes,
+.slot.is-scanned .slot-tag,.slot.is-scanned .slot-name,.slot.is-scanned .slot-foot,.slot.is-scanned .slot-bytes-wrap>.slot-bytes{opacity:1;transform:none;}
+.slot.is-active{border-color:var(--yellow);background:rgba(242,195,78,.085);box-shadow:0 0 0 1px rgba(242,195,78,.42),0 0 26px rgba(242,195,78,.12);}
+.slot-c .slot-bytes{filter:blur(3px);transition:filter .35s,opacity .3s;}
+.slot-c .redact{position:absolute;inset:1px 0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px;border:1px dashed rgba(255,154,128,.65);border-radius:6px;background:repeating-linear-gradient(135deg,rgba(7,25,21,.97) 0 5px,rgba(20,45,38,.97) 5px 10px);font-size:10.5px;font-weight:800;line-height:1.3;letter-spacing:.01em;color:#ffc3b3;text-align:center;white-space:nowrap;opacity:0;transform:scale(.96);pointer-events:none;transition:opacity .3s,transform .3s;}
+.slot-c .redact::before{content:"private";font-family:var(--font-mono);font-size:6.5px;font-weight:700;letter-spacing:.12em;color:rgba(255,195,179,.62);line-height:1.4;}
+.slot-c.is-active .redact,.slot-c.is-scanned .redact{opacity:1;transform:none;}
+.slot-c.is-revealed .redact{opacity:0;transform:scale(.96);}
+.slot-c.is-revealed .slot-bytes{filter:none;}
+.peek-btn{display:none;align-self:flex-start;align-items:center;gap:4px;min-height:28px;margin-top:3px;padding:4px 8px;border:1px solid rgba(255,195,179,.5);border-radius:999px;background:rgba(232,93,64,.15);color:#ffd0c4;font-family:var(--font-body);font-size:10px;font-weight:700;line-height:1.25;white-space:nowrap;cursor:pointer;transition:background .2s,color .2s;}
+.slot-c.is-active .peek-btn,.slot-c.is-scanned .peek-btn{display:inline-flex;}
+.peek-btn:hover{background:rgba(232,93,64,.32);color:#fff;}
+.stage-hint{margin-top:10px;padding:8px 11px;border-radius:10px;background:rgba(255,250,240,.05);font-size:11.5px;line-height:1.72;color:rgba(255,250,240,.62);}
+.stage-hint strong{color:var(--yellow);font-weight:750;}
+
+.counter{display:flex;flex-direction:column;min-width:0;padding:17px 17px 15px;border-radius:20px;background:var(--cream);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(21,38,31,.1);}
+.counter-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--teal);text-transform:uppercase;}
+.live-dot{display:inline-flex;align-items:center;gap:5px;font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--coral-deep);}
+.live-dot i{display:block;width:6px;height:6px;border-radius:50%;background:var(--coral);animation:pulse 2.2s ease-in-out infinite;}
+.counter-main{margin-top:9px;}
+.counter-label{display:block;font-family:var(--font-mono);font-size:9.5px;font-weight:650;letter-spacing:.08em;color:var(--muted);}
+.counter-num{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 6px;margin-top:3px;font-family:var(--font-mono);line-height:1;}
+#byteCount{display:inline-block;min-width:1.1em;font-size:clamp(56px,5.6vw,76px);font-weight:900;line-height:.92;letter-spacing:-.06em;color:var(--ink);}
+#byteCount.is-bump{animation:bump .46s var(--ease);}
+.counter-num span{font-size:19px;font-weight:700;color:var(--muted);letter-spacing:-.02em;}
+.counter-num em{margin-left:auto;font-family:var(--font-body);font-size:11px;font-style:normal;font-weight:650;color:var(--muted);align-self:flex-end;padding-bottom:5px;}
+.meter{position:relative;height:9px;margin-top:13px;border:1px solid rgba(21,38,31,.14);border-radius:999px;background:rgba(21,38,31,.08);overflow:hidden;}
+#meterFill{display:block;width:0;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--teal),#69aa95 42%,var(--yellow) 76%,var(--coral));transition:width .48s var(--ease);}
+.meter-scale{display:flex;justify-content:space-between;margin-top:4px;font-family:var(--font-mono);font-size:8px;font-weight:600;color:rgba(21,38,31,.42);}
+.ledger{margin-top:11px;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);}
+.ledger-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;padding:9px 0;border-bottom:1px dashed var(--line-strong);transition:background .25s;}
+.ledger-row.is-on{margin:0 -7px;padding-left:7px;padding-right:7px;border-radius:7px;background:rgba(242,195,78,.19);}
+.ledger-name b{display:block;font-size:12.5px;font-weight:800;line-height:1.5;color:var(--ink);}
+.ledger-name span{display:block;font-size:10px;line-height:1.5;color:var(--muted);}
+.ledger-val{font-family:var(--font-mono);font-size:12px;font-weight:700;line-height:1.5;color:var(--ink);white-space:nowrap;}
+.ledger-val span{color:var(--coral-deep);}
+.ledger-chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;}
+.ledger-chips i{display:inline-flex;align-items:center;padding:2px 6px;border:1px solid transparent;border-radius:5px;background:rgba(21,38,31,.07);font-family:var(--font-mono);font-size:9px;font-style:normal;font-weight:700;line-height:1.5;color:var(--muted);transition:background .25s,color .25s,border-color .25s,transform .25s;}
+.ledger-chips i.is-on{background:var(--teal);color:var(--cream);transform:translateY(-1px);}
+.ledger-chips i[data-chip="C"].is-on{background:var(--coral);}
+.ledger-chips i[data-chip="D"].is-on{background:var(--ink);color:var(--yellow);}
+.ledger-total{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0 2px;font-size:12px;font-weight:750;line-height:1.5;color:var(--ink);}
+.ledger-total b{font-family:var(--font-mono);font-size:17px;font-weight:800;letter-spacing:-.02em;}
+.lab-controls{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:12px;}
+.lab-controls .btn{min-height:42px;padding:8px 13px;font-size:13px;}
+.lab-controls #nextStep{flex:1;min-width:142px;justify-content:center;}
+.speak{min-height:92px;margin-top:10px;padding:10px 12px;border:1px dashed rgba(21,38,31,.26);border-radius:11px;background:var(--butter-soft);font-size:12.5px;line-height:1.76;color:var(--ink-soft);}
+.speak strong{color:var(--ink);font-weight:800;}
+.sp-tag{display:inline-block;margin-right:5px;font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.07em;color:var(--coral-deep);vertical-align:1px;}
+.lab-result{margin-top:13px;padding:15px 17px;display:flex;flex-direction:column;gap:9px;border:1px solid rgba(242,195,78,.42);border-radius:18px;background:linear-gradient(120deg,rgba(242,195,78,.15),rgba(232,93,64,.12));}
+.result-eq{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px 11px;}
+.eq-part{display:flex;flex-direction:column;align-items:center;min-width:88px;padding:6px 13px;border:1px solid rgba(255,250,240,.14);border-radius:12px;background:rgba(7,27,23,.6);}
+.eq-part small{font-size:9.5px;font-weight:600;letter-spacing:.04em;line-height:1.6;color:rgba(255,250,240,.58);}
+.eq-part b{font-family:var(--font-mono);font-size:28px;font-weight:800;line-height:1.15;letter-spacing:-.03em;color:var(--cream);}
+.eq-part b::after{content:" B";margin-left:2px;font-size:11px;font-weight:600;color:rgba(255,250,240,.5);}
+.eq-total{background:var(--yellow);border-color:var(--ink);box-shadow:2px 3px 0 var(--ink);transform:rotate(-1.5deg);}
+.eq-total small{color:rgba(21,38,31,.7);}
+.eq-total b{color:var(--ink);}
+.eq-total b::after{color:rgba(21,38,31,.6);}
+.eq-op{font-family:var(--font-mono);font-size:20px;font-weight:800;color:var(--yellow);}
+.lab-result p{font-size:12.5px;line-height:1.75;text-align:center;color:rgba(255,250,240,.78);}
+.lab-result p code{background:rgba(255,250,240,.11);color:#ffd9c9;padding:.05em .36em;border-radius:4px;font-size:.9em;}
+.result-link{align-self:center;font-size:12.5px;font-weight:750;line-height:1.6;color:var(--yellow);text-decoration:underline;text-underline-offset:4px;}
+.result-link:hover{color:#fff;}
+
+/* ============================================================
+   07 · 类布局报告
+   ============================================================ */
+.report{position:relative;overflow:clip;padding:clamp(64px,7.6vw,104px) 0;background:linear-gradient(180deg,#f6e7ba 0%,#f3e0a7 100%);border-top:1px solid rgba(21,38,31,.1);border-bottom:1px solid rgba(21,38,31,.1);}
+.report::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(21,38,31,.07) .7px,transparent .8px);background-size:11px 11px;opacity:.55;}
+.report .wrap{position:relative;z-index:1;}
+.report .sec-head{max-width:890px;}
+.report .eyebrow{color:var(--coral-deep);}
+.report-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:22px;align-items:start;}
+.terminal{min-width:0;border:1.5px solid var(--ink);border-radius:20px;background:#0a1b17;color:#eae3d3;box-shadow:9px 10px 0 var(--ink);overflow:hidden;}
+.term-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:10px 13px;background:#071410;border-bottom:1px solid rgba(255,250,240,.1);}
+.term-dots{display:flex;gap:5px;flex:0 0 auto;}
+.term-dots i{display:block;width:8px;height:8px;border-radius:50%;background:var(--coral);}
+.term-dots i:nth-child(2){background:var(--yellow);}
+.term-dots i:nth-child(3){background:#7fb7a0;}
+.term-title{flex:1;min-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-mono);font-size:9.5px;font-weight:600;letter-spacing:.01em;color:rgba(234,227,211,.48);}
+.rep-tabs{display:flex;gap:3px;flex:0 0 auto;margin-left:auto;padding:3px;border:1px solid rgba(255,250,240,.14);border-radius:999px;background:rgba(255,250,240,.04);}
+.rep-tabs button{display:inline-flex;align-items:center;gap:5px;min-height:29px;padding:4px 10px;border:0;border-radius:999px;background:transparent;color:rgba(234,227,211,.65);font-family:var(--font-mono);font-size:10.5px;font-weight:700;line-height:1.5;white-space:nowrap;cursor:pointer;transition:background .2s,color .2s;}
+.rep-tabs button span{font-size:8.5px;font-weight:600;opacity:.65;}
+.rep-tabs button[aria-selected="true"]{background:var(--yellow);color:var(--ink);}
+.rep-tabs button[aria-selected="true"] span{opacity:.75;}
+.rep-tabs button:hover:not([aria-selected="true"]){background:rgba(255,250,240,.09);color:#fff;}
+.term-body{padding:13px 15px 11px;overflow-x:auto;font-family:var(--font-mono);font-size:12.5px;line-height:1.8;scrollbar-width:thin;scrollbar-color:rgba(255,250,240,.25) transparent;}
+.term-cmdline{padding-bottom:5px;white-space:pre;color:#f5eedc;}
+.term-cmdline .prompt{color:#8fd4c0;}
+.term-cmdline #termCmd{color:#fff5d6;}
+.term-out{min-height:264px;padding:4px 0 7px;}
+.rline{min-width:max-content;padding:0 4px;border-radius:3px;line-height:1.82;white-space:pre;opacity:0;animation:lineIn .24s ease forwards;animation-delay:calc(var(--i,0) * 55ms);}
+.rline.r-cmd{color:rgba(234,227,211,.5);}
+.rline.r-class{color:#fff5d6;font-weight:700;}
+.rline.r-base{color:#a9e0cd;}
+.rline.r-private{background:rgba(232,93,64,.15);color:#ffad98;font-weight:700;}
+.rline.r-self{background:rgba(242,195,78,.07);color:#f4cd69;font-weight:700;}
+.r-note{display:inline-block;margin-left:16px;padding:1px 8px;border:1px dashed rgba(255,171,150,.5);border-radius:999px;background:rgba(232,93,64,.2);font-family:var(--font-body);font-size:10.5px;font-weight:700;line-height:1.7;letter-spacing:.01em;color:#ffc4b5;vertical-align:2px;white-space:nowrap;}
+.rline.r-self .r-note{border-color:rgba(242,195,78,.45);background:rgba(242,195,78,.15);color:var(--yellow);}
+.term-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px 12px;margin-top:1px;padding-top:9px;border-top:1px dashed rgba(255,250,240,.15);font-size:10.5px;line-height:1.6;color:rgba(234,227,211,.43);}
+.term-run{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:4px 11px;border:1px solid rgba(255,250,240,.22);border-radius:999px;background:transparent;color:rgba(255,250,240,.82);font-family:var(--font-body);font-size:11px;font-weight:650;line-height:1.4;white-space:nowrap;cursor:pointer;transition:background .2s,color .2s,border-color .2s;}
+.term-run:hover{background:rgba(255,250,240,.1);border-color:var(--yellow);color:#fff;}
+.report-notes{display:flex;flex-direction:column;gap:14px;min-width:0;}
+.read-card{padding:17px 18px 11px;border:1.5px solid var(--ink);border-radius:18px;background:var(--cream);box-shadow:5px 6px 0 var(--ink);}
+.read-card .mini-label{color:var(--coral-deep);}
+.read-list{margin-top:7px;}
+.read-list li{display:flex;flex-direction:column;gap:1px;padding:8px 0;border-top:1px solid var(--line);}
+.read-list li:first-child{border-top:0;}
+.rl-key{font-family:var(--font-mono);font-size:11.5px;font-weight:700;line-height:1.65;color:var(--ink);word-break:break-word;}
+.rl-key b{color:var(--coral-deep);}
+.read-list li>span:last-child{font-size:12.5px;line-height:1.7;color:var(--muted);}
+.report-callout{position:relative;padding:16px 18px 15px 20px;border:1.5px solid var(--ink);border-radius:18px;background:var(--coral);color:#fff9ee;box-shadow:5px 6px 0 var(--ink);transform:rotate(-.7deg);}
+.callout-stamp{display:inline-block;margin-bottom:7px;padding:3px 9px;border:1px solid rgba(255,250,240,.55);border-radius:5px;font-family:var(--font-mono);font-size:9.5px;font-weight:800;letter-spacing:.12em;line-height:1.5;transform:rotate(-2deg);}
+.report-callout p{font-size:13.5px;line-height:1.85;}
+.report-callout strong{color:#fff;}
+.report-callout code{padding:.06em .35em;border-radius:4px;background:rgba(21,38,31,.22);color:#fff6dd;font-size:.9em;}
+.report-bridge{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:7px 12px;margin-top:22px;padding:12px 3px 0;border-top:1px dashed rgba(21,38,31,.28);font-size:13px;}
+.report-bridge span{font-weight:750;color:var(--ink-soft);}
+.report-bridge a{font-weight:750;color:var(--coral-deep);text-decoration:underline;text-underline-offset:4px;}
+.report-bridge a:hover{color:var(--ink);}
+
+/* ============================================================
+   08 · 命令行实操
+   ============================================================ */
+.cli{position:relative;overflow:clip;}
+.cmd-builder{position:relative;margin-bottom:28px;padding:15px 17px 16px;border:1.5px solid var(--ink);border-radius:20px;background:var(--ink);color:var(--cream);box-shadow:7px 8px 0 var(--coral);overflow:hidden;}
+.cmd-builder::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(255,250,240,.09) .7px,transparent .8px);background-size:10px 10px;opacity:.5;}
+.cmd-builder>*{position:relative;z-index:1;}
+.cmd-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px 12px;margin-bottom:9px;}
+.cmd-head .mini-label{color:var(--yellow);}
+.cmd-tip{font-size:11px;line-height:1.5;color:rgba(255,250,240,.5);}
+.cmd-line{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:9px 10px;border:1px solid rgba(255,250,240,.14);border-radius:13px;background:rgba(3,16,13,.52);font-family:var(--font-mono);font-size:clamp(12px,1.25vw,14px);line-height:1.6;}
+.tok{padding:4px 8px;border:1px solid transparent;border-radius:7px;background:rgba(255,250,240,.07);font-family:inherit;font-size:inherit;font-weight:650;line-height:1.5;text-align:left;word-break:break-all;cursor:pointer;transition:transform .16s var(--ease),background .16s,border-color .16s,color .16s,box-shadow .16s;}
+.tok-cl{background:rgba(232,93,64,.2);color:#ffd1c4;}
+.tok-d1{background:rgba(242,195,78,.14);color:#ffe7a2;}
+.tok-sw{background:rgba(143,210,189,.13);color:#b9ecd9;}
+.tok-file{background:rgba(185,218,221,.1);color:#e6d9ff;}
+.tok:hover{transform:translateY(-2px);border-color:rgba(255,250,240,.38);}
+.tok.is-active{background:var(--yellow);border-color:var(--ink);color:var(--ink);box-shadow:0 3px 0 var(--coral);}
+.cmd-line .copy-btn{margin-left:auto;border-color:rgba(255,250,240,.28);background:rgba(255,250,240,.06);color:var(--cream);font-family:var(--font-body);font-size:11.5px;font-weight:650;min-height:34px;padding:5px 12px;}
+.cmd-line .copy-btn:hover{background:var(--cream);color:var(--ink);}
+.cmd-line .copy-btn.is-copied{border-color:var(--yellow);color:var(--yellow);}
+.tok-explain{min-height:80px;margin-top:10px;padding:10px 13px;border:1px dashed rgba(255,250,240,.2);border-radius:11px;background:rgba(255,250,240,.06);font-size:12.8px;line-height:1.82;color:rgba(255,250,240,.8);}
+.tok-explain b{color:var(--yellow);font-weight:750;}
+.tok-explain code{background:rgba(255,250,240,.12);color:#fff4d5;padding:.06em .36em;border-radius:4px;font-size:.88em;overflow-wrap:anywhere;}
+.tok-explain code.tok-quote{white-space:normal;}
+.cli-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:28px;align-items:start;}
+.steps{position:relative;}
+.steps::before{content:"";position:absolute;left:21px;top:28px;bottom:28px;width:1.5px;background:repeating-linear-gradient(to bottom,var(--line-strong) 0 4px,transparent 4px 9px);pointer-events:none;}
+.step{position:relative;display:flex;gap:15px;padding:0 0 20px;}
+.step:last-child{padding-bottom:0;}
+.step-num{position:relative;z-index:1;flex:0 0 auto;width:44px;height:44px;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:50%;background:var(--cream);box-shadow:2.5px 3px 0 var(--ink);font-family:var(--font-mono);font-size:11.5px;font-weight:800;line-height:1;color:var(--ink);letter-spacing:.02em;}
+.step:nth-child(4) .step-num{background:var(--yellow);}
+.step:nth-child(5) .step-num{background:var(--mint);}
+.step-body{flex:1;min-width:0;padding-top:3px;}
+.step-body h3{font-size:17px;font-weight:800;line-height:1.45;letter-spacing:-.01em;color:var(--ink);}
+.step-body p{margin-top:5px;font-size:13.5px;line-height:1.85;color:var(--ink-soft);}
+.step-body p code,.step-warn code{padding:.08em .36em;border-radius:5px;background:rgba(14,109,95,.1);color:#0a4a40;font-size:.88em;white-space:normal;overflow-wrap:anywhere;word-break:break-word;}
+.step-warn{display:flex;align-items:flex-start;gap:7px;margin-top:8px !important;padding:7px 10px;border:1px dashed var(--line-strong);border-radius:9px;background:var(--butter-soft);font-size:12px !important;line-height:1.7 !important;color:var(--ink-soft) !important;}
+.step-warn>span{flex:0 0 auto;width:16px;height:16px;display:inline-grid;place-items:center;margin-top:1px;border-radius:50%;background:var(--coral);color:#fff;font-family:var(--font-mono);font-size:10px;font-weight:800;line-height:1;}
+kbd{display:inline-block;padding:1px 6px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:5px;background:var(--white);font-family:var(--font-mono);font-size:10.5px;font-weight:600;line-height:1.5;color:var(--ink);white-space:nowrap;}
+.cli-aside{display:flex;flex-direction:column;gap:14px;min-width:0;}
+.aside-card{padding:19px 20px 17px;border:1.5px solid var(--ink);border-radius:18px;box-shadow:5px 6px 0 var(--ink);}
+.aside-warn{background:var(--coral-soft);transform:rotate(.6deg);}
+.aside-check{background:var(--cream);transform:rotate(-.5deg);}
+.aside-card .mini-label{margin-bottom:7px;color:var(--coral-deep);}
+.aside-card h3{font-size:17px;font-weight:800;line-height:1.5;letter-spacing:-.01em;color:var(--ink);}
+.aside-card h3 code{padding:.08em .35em;border-radius:5px;background:var(--ink);color:var(--yellow);font-size:.84em;white-space:nowrap;}
+.aside-card p{margin-top:8px;font-size:13px;line-height:1.82;color:var(--ink-soft);}
+.aside-card p code{padding:.06em .32em;border-radius:4px;background:rgba(21,38,31,.08);font-size:.86em;white-space:normal;overflow-wrap:anywhere;}
+.decode{display:flex;flex-wrap:wrap;align-items:center;gap:4px 5px;font-size:12px !important;}
+.decode code{padding:2px 6px !important;border-radius:5px !important;background:var(--ink) !important;color:var(--yellow) !important;font-size:11px !important;font-weight:700;white-space:nowrap !important;}
+.decode span{margin-right:5px;font-size:10.5px;color:var(--muted);}
+.aside-small{margin-top:10px !important;padding-top:9px;border-top:1px dashed var(--line-strong);font-size:11.5px !important;line-height:1.8 !important;color:var(--muted) !important;}
+
+/* ============================================================
+   09 · 生活类比 + 复习 + FAQ
+   ============================================================ */
+.life{position:relative;overflow:clip;padding:clamp(64px,7.6vw,104px) 0;background:linear-gradient(180deg,#dcebe1 0%,#e8f1e8 100%);border-top:1px solid rgba(21,38,31,.08);border-bottom:1px solid rgba(21,38,31,.08);}
+.life::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(90deg,rgba(21,38,31,.035) 1px,transparent 1px),linear-gradient(rgba(21,38,31,.035) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 78%);mask-image:linear-gradient(180deg,#000,transparent 78%);}
+.life .wrap{position:relative;z-index:1;}
+.life-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch;}
+.life-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:17px 17px 16px;border:1.5px solid var(--ink);border-radius:22px;background:var(--cream);box-shadow:6px 7px 0 var(--ink);transition:transform .22s var(--ease),box-shadow .22s;}
+.life-card:nth-child(1){transform:rotate(-.7deg);}
+.life-card:nth-child(2){transform:rotate(.6deg);}
+.life-card:nth-child(3){transform:rotate(-.4deg);}
+.life-card:nth-child(1):hover{transform:rotate(-.7deg) translate(-3px,-3px);}
+.life-card:nth-child(2):hover{transform:rotate(.6deg) translate(-3px,-3px);}
+.life-card:nth-child(3):hover{transform:rotate(-.4deg) translate(-3px,-3px);}
+.life-card:hover{box-shadow:9px 10px 0 var(--ink);}
+.lc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+.lc-no{padding:4px 9px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(255,250,240,.6);font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;line-height:1.6;color:var(--teal);white-space:nowrap;}
+.lc-art{position:relative;height:126px;display:flex;align-items:center;justify-content:center;margin:3px 0 1px;}
+.lc-art svg{width:min(100%,208px);height:auto;overflow:visible;}
+.art-badge{position:absolute;right:3px;bottom:0;padding:4px 9px;border:1.5px solid var(--ink);border-radius:8px;background:var(--yellow);box-shadow:2px 2px 0 var(--ink);font-size:11px;font-weight:800;line-height:1.5;color:var(--ink);white-space:nowrap;transform:rotate(2.5deg);}
+.life-card h3{margin-top:4px;font-size:22px;font-weight:900;line-height:1.35;letter-spacing:-.015em;color:var(--ink);}
+.life-card>p{margin-top:8px;font-size:13.5px;line-height:1.85;color:var(--ink-soft);}
+.life-card>p code{padding:.06em .34em;border-radius:5px;background:rgba(14,109,95,.1);color:#0a493f;font-size:.88em;}
+.lc-map{display:flex;flex-wrap:wrap;gap:5px;margin:11px 0 12px;}
+.lc-map span{display:inline-flex;align-items:center;gap:0;padding:4px 9px;border-radius:6px;background:rgba(14,109,95,.09);font-size:10.5px;font-weight:650;line-height:1.6;color:var(--teal-deep);}
+.lc-map b{margin-right:2px;font-weight:800;color:var(--coral-deep);}
+.life-card>p.lc-takeaway{margin-top:auto;padding-top:11px;border-top:1.5px dashed var(--line-strong);font-size:14px;font-weight:800;line-height:1.65;letter-spacing:-.005em;color:var(--ink);}
+
+.takeaway{position:relative;margin-top:27px;padding:clamp(20px,2.8vw,31px);border:1.5px solid var(--ink);border-radius:24px;background:var(--ink);color:var(--cream);box-shadow:8px 9px 0 var(--coral);overflow:hidden;}
+.takeaway::before{content:"TAKEAWAY";position:absolute;right:-8px;bottom:-26px;font-family:var(--font-mono);font-size:clamp(60px,10vw,120px);font-weight:900;letter-spacing:-.06em;line-height:1;color:transparent;-webkit-text-stroke:1px rgba(255,250,240,.09);pointer-events:none;-webkit-user-select:none;user-select:none;}
+.takeaway>*{position:relative;z-index:1;}
+.takeaway-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 12px;margin-bottom:12px;}
+.takeaway-head .mini-label{color:var(--yellow);}
+.takeaway-head h3{font-size:clamp(19px,2.3vw,25px);font-weight:850;line-height:1.4;letter-spacing:-.01em;color:#fff9ec;}
+.takeaway-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 26px;}
+.takeaway-list li{display:flex;gap:11px;min-width:0;padding:12px 0;border-top:1px dashed rgba(255,250,240,.2);}
+.takeaway-list li>span{flex:0 0 auto;margin-top:4px;font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--yellow);}
+.takeaway-list p{font-size:13.5px;line-height:1.85;color:rgba(255,250,240,.78);}
+.takeaway-list strong{color:#fff9ec;font-weight:750;}
+.takeaway-list code{padding:.05em .35em;border-radius:4px;background:rgba(255,250,240,.11);color:var(--yellow);font-size:.86em;overflow-wrap:anywhere;word-break:break-word;}
+
+.faq{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:26px;align-items:start;margin-top:28px;}
+.faq-intro .mini-label{color:var(--teal);}
+.faq-intro h3{margin-top:8px;font-size:clamp(21px,2.3vw,28px);font-weight:900;line-height:1.4;letter-spacing:-.015em;color:var(--ink);}
+.faq-intro p{margin-top:8px;font-size:13px;line-height:1.8;color:var(--muted);}
+.faq-list{display:flex;flex-direction:column;gap:8px;min-width:0;}
+.faq details{border:1.5px solid var(--ink);border-radius:14px;background:var(--cream);box-shadow:3px 4px 0 var(--ink);overflow:hidden;transition:background .2s,box-shadow .2s;}
+.faq details[open]{background:#fffdf8;box-shadow:4px 5px 0 var(--ink);}
+.faq summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;font-size:13.5px;font-weight:750;line-height:1.65;color:var(--ink);list-style:none;cursor:pointer;}
+.faq summary::-webkit-details-marker{display:none;}
+.faq summary .plus{flex:0 0 auto;width:22px;height:22px;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:50%;background:var(--yellow);font-family:var(--font-mono);font-size:14px;font-weight:700;line-height:1;color:var(--ink);transition:transform .2s,background .2s,color .2s;}
+.faq details[open] summary .plus{transform:rotate(45deg);background:var(--coral);color:var(--cream);}
+.faq details p{margin:0;padding:10px 14px 13px;border-top:1px dashed var(--line);font-size:13px;line-height:1.85;color:var(--ink-soft);}
+.faq details p code{padding:.06em .34em;border-radius:4px;background:rgba(14,109,95,.1);color:#0a493f;font-size:.88em;overflow-wrap:anywhere;}
+
+/* ============================================================
+   10 · 小测
+   ============================================================ */
+.quiz{position:relative;overflow:clip;}
+.quiz::before{content:"";position:absolute;right:-110px;top:50px;width:350px;height:350px;border-radius:50%;background:radial-gradient(circle,rgba(232,93,64,.15),transparent 68%);pointer-events:none;}
+.quiz .wrap{position:relative;z-index:1;}
+.quiz-head{display:flex;justify-content:space-between;align-items:flex-end;gap:22px;max-width:none;margin-bottom:24px;}
+.quiz-head>div:first-child{max-width:760px;min-width:0;}
+.score-card{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:166px;padding:12px 16px 10px;border:1.5px solid var(--ink);border-radius:18px;background:var(--ink);color:var(--cream);box-shadow:5px 6px 0 var(--coral);transform:rotate(1deg);}
+.score-label{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.12em;color:var(--yellow);line-height:1.6;}
+.score-num{display:flex;align-items:baseline;gap:4px;font-family:var(--font-mono);line-height:1;}
+.score-num b{font-size:38px;font-weight:900;letter-spacing:-.04em;color:#fff9ec;}
+.score-num>span{font-size:15px;font-weight:700;color:rgba(255,250,240,.55);}
+.score-pips{display:flex;gap:4px;margin:4px 0 4px;}
+.score-pips i{display:block;width:21px;height:5px;border-radius:99px;background:rgba(255,250,240,.18);transition:background .25s;}
+.score-pips i.is-on{background:var(--yellow);}
+.score-reset{min-height:26px;padding:3px 4px;border:0;background:transparent;color:rgba(255,250,240,.55);font-family:var(--font-body);font-size:10.5px;font-weight:600;line-height:1.5;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+.score-reset:hover{color:var(--yellow);}
+.quiz-list{display:flex;flex-direction:column;gap:16px;}
+.q-card{position:relative;min-width:0;padding:18px 22px 17px;border:1.5px solid var(--ink);border-radius:20px;background:var(--cream);box-shadow:6px 7px 0 var(--ink);transition:box-shadow .25s,background .25s;}
+.q-card.is-solved{background:#fbf7ea;box-shadow:6px 7px 0 var(--teal);}
+.q-card.is-shaking{animation:shake .32s ease;}
+.q-head{display:flex;align-items:center;flex-wrap:wrap;gap:7px 8px;margin-bottom:8px;}
+.q-num{display:inline-flex;align-items:center;justify-content:center;min-width:37px;padding:3px 8px;border:1.5px solid var(--ink);border-radius:8px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:800;letter-spacing:.04em;line-height:1.5;}
+.q-tag{display:inline-flex;align-items:center;padding:3px 9px;border:1px solid rgba(21,38,31,.12);border-radius:999px;background:var(--butter);font-size:10px;font-weight:700;letter-spacing:.03em;line-height:1.5;color:var(--ink-soft);}
+.q-state{margin-left:auto;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.07em;line-height:1.6;color:rgba(21,38,31,.35);white-space:nowrap;}
+.q-card.is-solved .q-state{color:var(--teal);}
+.q-title{font-size:clamp(16px,1.55vw,18.5px);font-weight:800;line-height:1.65;letter-spacing:-.01em;color:var(--ink);}
+.q-title code,.opt-text code{padding:.06em .36em;border-radius:5px;background:rgba(14,109,95,.1);color:#0a473e;font-size:.88em;font-weight:600;white-space:normal;overflow-wrap:anywhere;word-break:break-word;}
+.q-code{margin:10px 0 2px;padding:9px 13px;border-radius:11px;background:#0c1d18;color:#f5eedc;font-family:var(--font-mono);font-size:12px;line-height:1.8;overflow-x:auto;scrollbar-width:thin;}
+.q-code code{padding:0;background:transparent;color:inherit;font-family:inherit;font-size:inherit;}
+.q-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-top:12px;}
+.q-opt{display:flex;align-items:flex-start;gap:10px;width:100%;min-width:0;min-height:48px;padding:10px 12px;border:1.5px solid var(--line-strong);border-radius:12px;background:var(--white);font-family:var(--font-body);font-size:13.5px;line-height:1.66;text-align:left;color:var(--ink-soft);transition:border-color .18s,background .18s,transform .18s var(--ease),box-shadow .18s,opacity .2s;}
+.q-opt:hover:not(:disabled){border-color:var(--ink);background:#fffef9;transform:translateY(-1px);box-shadow:2px 3px 0 rgba(21,38,31,.14);}
+.opt-letter{flex:0 0 auto;width:24px;height:24px;display:grid;place-items:center;margin-top:1px;border:1.5px solid var(--ink);border-radius:50%;background:var(--paper);font-family:var(--font-mono);font-size:10.5px;font-weight:800;line-height:1;color:var(--ink);transition:background .18s,color .18s,border-color .18s;}
+.opt-text{min-width:0;overflow-wrap:anywhere;}
+.q-opt.is-correct{border-color:var(--teal);background:#e6f2eb;color:var(--ink);box-shadow:inset 0 0 0 1px var(--teal);opacity:1;}
+.q-opt.is-correct .opt-letter{border-color:var(--teal);background:var(--teal);color:var(--cream);}
+.q-opt.is-wrong{border-color:var(--coral);background:#fdebe5;color:var(--coral-deep);}
+.q-opt.is-wrong .opt-letter{border-color:var(--coral);background:var(--coral);color:var(--cream);}
+.q-opt.is-wrong .opt-text{opacity:.82;}
+.q-opt:disabled{cursor:default;}
+.q-opt:disabled:hover{transform:none;box-shadow:none;}
+.q-card.is-solved .q-opt:not(.is-correct){opacity:.46;}
+.q-feedback{margin-top:11px;padding:10px 13px;border:1px dashed var(--line-strong);border-radius:12px;background:var(--butter-soft);font-size:13px;line-height:1.82;color:var(--ink-soft);animation:fbIn .28s var(--ease);}
+.q-feedback.is-ok{border-color:rgba(14,109,95,.5);background:#e4f0e8;color:var(--ink);}
+.q-feedback.is-bad{border-color:rgba(232,93,64,.5);background:#fbe7df;color:#70311f;}
+.fb-head{display:flex;align-items:center;gap:7px;margin-bottom:3px;font-size:13.5px;font-weight:800;line-height:1.6;color:var(--ink);}
+.q-feedback.is-bad .fb-head{color:var(--coral-deep);}
+.fb-mark{flex:0 0 auto;width:20px;height:20px;display:inline-grid;place-items:center;border-radius:50%;background:var(--teal);color:var(--cream);font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1;font-style:normal;}
+.q-feedback.is-bad .fb-mark{background:var(--coral);}
+.q-feedback p{margin:0;}
+.q-feedback p code{padding:.05em .34em;border-radius:4px;background:rgba(21,38,31,.09);color:inherit;font-size:.88em;overflow-wrap:anywhere;}
+.quiz-complete{position:relative;margin-top:22px;padding:23px 25px 22px;border:1.5px solid var(--ink);border-radius:22px;background:var(--ink);color:var(--cream);box-shadow:8px 9px 0 var(--yellow);overflow:hidden;animation:fbIn .4s var(--ease);}
+.quiz-complete::before{content:"✓";position:absolute;right:12px;top:-34px;font-family:var(--font-mono);font-size:170px;font-weight:900;line-height:1;color:rgba(242,195,78,.1);pointer-events:none;}
+.quiz-complete>*{position:relative;z-index:1;}
+.qc-kicker{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.13em;line-height:1.6;color:var(--yellow);}
+.quiz-complete h3{margin-top:6px;font-size:clamp(22px,2.8vw,32px);font-weight:900;line-height:1.35;letter-spacing:-.02em;color:#fff9ec;}
+.quiz-complete p{margin-top:8px;max-width:780px;font-size:13.5px;line-height:1.85;color:rgba(255,250,240,.74);}
+.quiz-complete p strong{color:var(--yellow);font-weight:750;}
+.qc-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px;}
+.qc-actions .btn{min-height:42px;padding:8px 17px;font-size:13px;}
+.btn-outline-light{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:8px 17px;border:1.5px solid rgba(255,250,240,.4);border-radius:999px;font-size:13px;font-weight:700;line-height:1.4;color:var(--cream);text-decoration:none;transition:background .2s,border-color .2s,color .2s;}
+.btn-outline-light:hover{background:rgba(255,250,240,.12);border-color:var(--yellow);color:var(--yellow);}
+
+/* ============================================================
+   11 · 页脚
+   ============================================================ */
+.site-footer{position:relative;overflow:hidden;padding:27px 0 25px;background:var(--ink);color:var(--cream);}
+.footer-in{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px 26px;align-items:start;}
+.footer-brand{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:800;letter-spacing:.04em;line-height:1.5;color:#fff9ec;white-space:nowrap;}
+.footer-brand .brand-mark{width:32px;height:32px;border-radius:9px;font-size:16px;box-shadow:2.5px 3px 0 var(--yellow);}
+.footer-text{min-width:0;}
+.footer-text p{font-size:12px;line-height:1.8;color:rgba(255,250,240,.65);}
+.footer-text p+p{margin-top:3px;font-size:11px;color:rgba(255,250,240,.4);}
+.to-top{font-size:12px;font-weight:700;line-height:1.6;color:var(--yellow);text-decoration:none;border-bottom:1px solid rgba(242,195,78,.5);padding-bottom:2px;white-space:nowrap;}
+.to-top:hover{color:#fff;}
+
+/* ============================================================
+   12 · 动效
+   ============================================================ */
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+@keyframes scan{0%{top:-12%;opacity:0;}12%{opacity:1;}88%{opacity:1;}100%{top:106%;opacity:0;}}
+@keyframes stageScan{from{transform:translateY(-70px);opacity:0;}18%{opacity:1;}to{transform:translateY(430px);opacity:0;}}
+@keyframes pop{0%{transform:scale(.7);opacity:.3;}60%{transform:scale(1.16);}100%{transform:scale(1);opacity:1;}}
+@keyframes bump{0%{transform:translateY(0) scale(1);}36%{transform:translateY(-5px) scale(1.09);color:var(--coral-deep);}100%{transform:translateY(0) scale(1);}}
+@keyframes fbIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+@keyframes lineIn{from{opacity:0;transform:translateY(3px);}to{opacity:1;transform:none;}}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-4px);}75%{transform:translateX(4px);}}
+
+/* ============================================================
+   13 · 响应式
+   ============================================================ */
+@media (max-width:1220px){
+  .top-tag{display:none;}
+  .hero-ruler{display:none;}
+}
+@media (max-width:1080px){
+  .cli-grid{grid-template-columns:1fr;gap:22px;}
+  .cli-aside{display:grid;grid-template-columns:1fr 1fr;align-items:start;}
+}
+@media (max-width:980px){
+  .hero{padding-top:36px;}
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:38px;}
+  .hero-title{font-size:clamp(35px,8.8vw,64px);}
+  .hero-visual{justify-self:center;max-width:500px;}
+  .puzzle-grid{grid-template-columns:1fr;}
+  .lab-grid{grid-template-columns:1fr;}
+  .counter{max-width:none;}
+  .report-grid{grid-template-columns:1fr;}
+  .report-notes{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;}
+  .life-grid{grid-template-columns:1fr;max-width:640px;margin-inline:auto;}
+  .quiz-head{flex-direction:column;align-items:flex-start;}
+  .score-card{min-width:0;transform:none;}
+  .faq{grid-template-columns:1fr;gap:16px;}
+}
+@media (max-width:860px){
+  .topbar-in{flex-wrap:wrap;gap:2px 12px;padding-top:9px;}
+  .nav{order:3;width:100%;margin:0 -4px 6px;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+  .nav::-webkit-scrollbar{display:none;}
+  html{scroll-padding-top:124px;}
+  .sec-head{margin-bottom:27px;}
+}
+@media (max-width:720px){
+  .wrap{width:calc(100% - 28px);}
+  .section,.xray,.report,.life{padding-top:56px;padding-bottom:60px;}
+  .puzzle{padding-top:44px;}
+  .sec-title{font-size:clamp(28px,7.7vw,38px);}
+  .sec-lede{font-size:15px;line-height:1.82;}
+  .eyebrow{font-size:10px;letter-spacing:.08em;}
+  .note-strip{align-items:flex-start;flex-wrap:wrap;gap:9px 11px;padding:13px 14px;}
+  .note-strip p{flex-basis:calc(100% - 42px);}
+  .note-strip a{margin-left:38px;}
+  .code-top{padding:10px 12px;gap:8px;}
+  .code-file{font-size:10px;}
+  .copy-btn{font-size:10.5px;padding:4px 9px;min-height:30px;}
+  .code{font-size:11.5px;line-height:1.82;}
+  .code .ln{padding-right:10px;}
+  .code .ln::before{width:29px;padding-right:8px;font-size:10px;}
+  .code-out{padding:9px 12px;font-size:11px;}
+  .code-out code{font-size:11px;}
+  .guess-panel{padding:19px 16px 17px;}
+  .guess-options{gap:6px;}
+  .guess-btn{min-height:86px;padding:10px 4px 8px;}
+  .guess-btn b{font-size:24px;}
+  .guess-btn span{font-size:9.5px;line-height:1.4;}
+  .guess-result{min-height:118px;padding:12px 12px;}
+  .guess-fb{gap:8px;}
+  .g-stamp{font-size:8.5px;padding:3px 7px;}
+  .lab{padding:9px;border-radius:22px;}
+  .lab-bar{padding:5px 4px 10px;gap:7px;}
+  .lab-title{font-size:9.5px;}
+  .lab-pip{font-size:8.5px;padding:2px 7px;}
+  .stage{padding:11px 10px 10px;border-radius:17px;}
+  .film-object{grid-template-columns:1fr;}
+  .layer{padding:9px 8px 10px;}
+  .slot{min-height:138px;padding:9px 7px 7px;}
+  .slot-bytes{gap:2px;}
+  .slot-bytes i{width:16px;height:22px;font-size:8px;}
+  .slot-c .redact{font-size:10px;letter-spacing:0;}
+  .slot-d{min-height:122px;}
+  .counter{padding:14px 13px 13px;border-radius:17px;}
+  #byteCount{font-size:58px;}
+  .lab-controls .btn{padding:8px 11px;font-size:12.5px;min-height:42px;}
+  .lab-controls #nextStep{min-width:120px;}
+  .speak{font-size:12px;min-height:102px;}
+  .lab-result{padding:13px 11px;}
+  .eq-part{min-width:76px;padding:5px 10px;}
+  .eq-part b{font-size:25px;}
+  .eq-part small{font-size:9px;}
+  .report-notes{grid-template-columns:1fr;}
+  .report-callout{transform:none;}
+  .term-head{padding:9px 10px;gap:7px 8px;}
+  .term-title{flex:1 1 120px;}
+  .rep-tabs{margin-left:0;}
+  .term-body{padding:11px 10px 9px;font-size:11px;}
+  .term-out{min-height:250px;}
+  .rline{line-height:1.78;}
+  .r-note{margin-left:8px;font-size:9.5px;padding:1px 6px;}
+  .term-foot{font-size:10px;}
+  .cmd-builder{padding:14px 12px 13px;}
+  .cmd-line{gap:5px;padding:8px;font-size:12px;}
+  .tok{padding:3px 6px;}
+  .cmd-line .copy-btn{width:100%;margin-top:2px;}
+  .tok-explain{font-size:12px;}
+  .step{gap:11px;padding-bottom:18px;}
+  .step-num{width:38px;height:38px;font-size:10.5px;}
+  .steps::before{left:18px;}
+  .step-body{padding-top:1px;}
+  .step-body h3{font-size:16px;}
+  .step-body p{font-size:13px;}
+  .cli-aside{grid-template-columns:1fr;}
+  .aside-warn,.aside-check{transform:none;}
+  .takeaway{padding:20px 15px 16px;border-radius:20px;}
+  .takeaway-list{grid-template-columns:1fr;}
+  .takeaway-list li{padding:10px 0;}
+  .faq{margin-top:23px;}
+  .faq summary{font-size:13px;padding:10px 12px;}
+  .faq details p{font-size:12.5px;padding:9px 12px 12px;}
+  .q-card{padding:15px 13px 14px;border-radius:17px;box-shadow:4px 5px 0 var(--ink);}
+  .q-card.is-solved{box-shadow:4px 5px 0 var(--teal);}
+  .q-title{font-size:15.5px;line-height:1.68;}
+  .q-opts{grid-template-columns:1fr;gap:7px;}
+  .q-opt{padding:9px 10px;font-size:13px;}
+  .q-feedback{padding:9px 11px;font-size:12.5px;}
+  .score-card{flex-direction:row;flex-wrap:wrap;align-items:center;gap:5px 11px;width:100%;padding:9px 13px;text-align:left;}
+  .score-num b{font-size:29px;}
+  .score-pips{margin:0;}
+  .score-reset{margin-left:auto;}
+  .quiz-complete{padding:19px 16px 17px;}
+  .qc-actions{gap:8px;}
+  .footer-in{grid-template-columns:1fr;gap:11px;}
+  .to-top{justify-self:start;}
+}
+@media (max-width:520px){
+  .film{padding:13px 12px 12px;box-shadow:8px 9px 0 var(--ink);}
+  .film-head{font-size:8.5px;letter-spacing:.07em;padding-bottom:9px;}
+  .film-patient{padding:11px 1px 8px;}
+  .film-patient strong{font-size:29px;}
+  .film-size b{font-size:32px;}
+  .film-strip{gap:4px;}
+  .fcell{padding:7px 5px 6px;border-radius:9px;}
+  .fcell-name{font-size:14px;}
+  .fcell-acc{font-size:6.5px;}
+  .fcell-bytes{gap:2px;margin-top:8px;}
+  .fcell-bytes i{height:32px;font-size:7.5px;}
+  .fcell-bytes-wrap{margin-top:8px;}
+  .redact-tape{font-size:8.5px;line-height:1.2;letter-spacing:-.02em;white-space:normal;}
+  .redact-tape::before{font-size:5.5px;letter-spacing:.08em;}
+  .film-bracket span{font-size:7.5px;}
+  .film-foot{gap:7px;margin-top:8px;padding-top:9px;}
+  .hero-stamp{font-size:8.5px;padding:3px 6px;}
+  .film-foot>span:last-child{font-size:9.5px;}
+  .hero-sticker{left:-4px;bottom:-20px;font-size:10px;padding:6px 9px;gap:5px;}
+  .hero-sticker b{font-size:13px;}
+  .hero-actions{gap:9px 17px;}
+  .hero-actions .btn{padding:10px 19px;font-size:13.5px;}
+  .hero-actions .btn-text{font-size:13px;}
+  .hero-meta{font-size:11.5px;}
+  .lab-title .lab-spec{display:none;}
+  .stage-top{font-size:8px;padding-bottom:8px;}
+  .zone-sub{font-size:7.5px;}
+  .member-row{gap:5px;}
+  .slot{padding:8px 5px 6px;gap:2px;}
+  .slot-off{font-size:8px;}
+  .slot-tag{font-size:6px;padding:1px 4px;}
+  .slot-name{font-size:17px;}
+  .slot-bytes i{width:14px;height:21px;font-size:7.5px;}
+  .slot-c .redact{font-size:9px;}
+  .slot-c .redact::before{font-size:5.5px;letter-spacing:.06em;}
+  .peek-btn{font-size:9px;min-height:28px;padding:3px 6px;}
+  .stage-hint{font-size:10.5px;padding:7px 9px;}
+  .counter{padding:13px 11px 12px;}
+  #byteCount{font-size:52px;}
+  .counter-num span{font-size:16px;}
+  .lab-controls{gap:5px;}
+  .lab-controls .btn{padding:7px 9px;font-size:11.5px;}
+  .lab-controls #nextStep{min-width:106px;}
+  .ledger-row{gap:2px 6px;padding:8px 0;}
+  .ledger-name b{font-size:12px;}
+  .ledger-name span{font-size:9.5px;}
+  .eq-op{font-size:16px;}
+  .eq-part{min-width:70px;padding:5px 8px;}
+  .eq-part b{font-size:23px;}
+  .read-card{padding:15px 14px 9px;}
+  .report-callout{padding:14px 15px 13px 16px;}
+  .q-title{font-size:15px;}
+  .q-head{gap:6px;}
+  .q-state{font-size:8.5px;}
+  .q-code{font-size:11px;padding:8px 10px;}
+  .life-card{padding:15px 14px 14px;}
+  .life-card h3{font-size:20px;}
+  .lc-art{height:118px;}
+  .art-badge{font-size:10px;right:0;}
+}
+@media (max-width:380px){
+  .hero-title{font-size:34px;}
+  .hero-lead{font-size:15px;}
+  .slot-bytes i{width:13px;height:20px;font-size:7px;}
+  .slot{padding:7px 4px 6px;}
+  .slot-name{font-size:16px;}
+  .slot-c .redact{font-size:8.5px;}
+  .brand-text small{display:none;}
+  .brand-text strong{font-size:14.5px;}
+  .score-pips{display:none;}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;animation-delay:0s !important;transition-duration:.01ms !important;scroll-behavior:auto !important;}
+  .scan-beam{display:none !important;}
+}
+</style>
+<style>
+.back-hub { white-space: nowrap; }
+</style>
+</head>
+<body id="top">
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="read-progress" aria-hidden="true"><span id="readbar"></span></div>
+
+<header class="topbar">
+  <div class="topbar-in wrap">
+    <a class="brand" href="#top" aria-label="继承 X 光室，回到页面顶部">
+      <span class="brand-mark" aria-hidden="true">X</span>
+      <span class="brand-text"><strong>继承 X 光室</strong><small>C++ OBJECT MODEL · LESSON 047</small></span>
+    </a>
+    <nav class="nav" aria-label="本课导航">
+        <a href="index.html" class="back-hub" aria-label="返回 63 讲总目录">全部目录</a>
+      
+      <a href="#puzzle" data-spy="puzzle"><span>01</span>谜题</a>
+      <a href="#xray" data-spy="xray"><span>02</span>透视仪</a>
+      <a href="#report" data-spy="report"><span>03</span>布局报告</a>
+      <a href="#life" data-spy="life"><span>04</span>生活类比</a>
+      <a href="#quiz" data-spy="quiz"><span>05</span>过关小测</a>
+    </nav>
+    <span class="top-tag">零基础 · 互动 Lab</span>
+  </div>
+</header>
+
+<noscript><p class="noscript wrap">本页的「内存透视仪」、报告动画和小测需要启用 JavaScript；文字讲解和代码仍可正常阅读。所有互动都在本机浏览器内完成，不需要联网。</p></noscript>
+
+<main id="main">
+
+  <!-- ==========================================================
+       HERO
+       ========================================================== -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-ruler" aria-hidden="true"><span>0x00</span><span>0x04</span><span>0x08</span><span>0x0C</span><span>0x10</span></div>
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="kicker"><span class="pip" aria-hidden="true"></span>第 47 课 · 类和对象 · 继承中的对象模型</p>
+        <h1 class="hero-title" id="hero-title">
+          <span class="line">看不见的 <span class="hl">4 字节</span>，</span>
+          <span class="line">也在<em>对象</em>里。</span>
+        </h1>
+        <p class="hero-lead"><code>private</code> 成员被编译器“藏”了起来，可 <code>sizeof(Son)</code> 不会说谎。给 Son 拍一张 X 光片，把继承来的成员一格一格数出来。</p>
+        <div class="hero-actions">
+          <a class="btn btn-dark" href="#xray">给 Son 拍张 X 光片 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-text" href="#puzzle">先押一个 sizeof 答案</a>
+        </div>
+        <ul class="hero-meta" aria-label="本课信息">
+          <li>约 6 分钟</li>
+          <li>3 个生活类比</li>
+          <li>5 道带解析小测</li>
+        </ul>
+      </div>
+
+      <div class="hero-visual">
+        <div class="film hero-film" role="img" aria-label="Son 对象内存示意：四个 4 字节成员排成一行，依次是 m_A、m_B、m_C、m_D；其中 private 的 m_C 被遮罩，标注为在，但看不见。">
+          <div class="film-head"><span class="film-live"><i aria-hidden="true"></i>X-RAY · LIVE</span><span>SPECIMEN 047</span></div>
+          <div class="film-patient">
+            <div><small>检查对象 / TYPE</small><strong>Son</strong></div>
+            <div class="film-size"><small>SIZE / 待揭晓</small><b id="heroSize">?</b><span>bytes</span></div>
+          </div>
+          <div class="film-strip">
+            <div class="fcell fcell-a">
+              <span class="fcell-off">0x00</span><span class="fcell-name">m_A</span><span class="fcell-acc">public</span>
+              <div class="fcell-bytes" aria-hidden="true"><i>01</i><i>00</i><i>00</i><i>00</i></div>
+            </div>
+            <div class="fcell fcell-b">
+              <span class="fcell-off">0x04</span><span class="fcell-name">m_B</span><span class="fcell-acc">protected</span>
+              <div class="fcell-bytes" aria-hidden="true"><i>02</i><i>00</i><i>00</i><i>00</i></div>
+            </div>
+            <div class="fcell fcell-c">
+              <span class="fcell-off">0x08</span><span class="fcell-name">m_C</span><span class="fcell-acc">private</span>
+              <div class="fcell-bytes-wrap">
+                <div class="fcell-bytes" aria-hidden="true"><i>03</i><i>00</i><i>00</i><i>00</i></div>
+                <div class="redact-tape" aria-hidden="true">在，但看不见</div>
+              </div>
+            </div>
+            <div class="fcell fcell-d">
+              <span class="fcell-off">0x0C</span><span class="fcell-name">m_D</span><span class="fcell-acc">public</span>
+              <div class="fcell-bytes" aria-hidden="true"><i>04</i><i>00</i><i>00</i><i>00</i></div>
+            </div>
+          </div>
+          <div class="film-bracket" aria-hidden="true"><span class="fb-base">Base 子对象 · 12 B</span><span class="fb-self">自身 · 4 B</span></div>
+          <div class="film-foot"><span class="hero-stamp" id="heroStamp">sizeof(Son) = ?</span><span>private 只拦访问，<br>不拦内存。</span></div>
+          <div class="scan-beam" aria-hidden="true"></div>
+        </div>
+        <div class="hero-sticker" aria-hidden="true"><span>PRIVATE</span><b>≠</b><span>GONE</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       01 · 谜题
+       ========================================================== -->
+  <section class="section puzzle" id="puzzle" aria-labelledby="puzzle-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><span class="eyebrow-no">01</span>先猜一猜</p>
+        <h2 class="sec-title" id="puzzle-title">四个 <code>int</code>，<br>为什么会有三种答案？</h2>
+        <p class="sec-lede">看代码：<strong>Base</strong> 里有三个成员，<strong>Son</strong> 公共继承 Base，再添一个自己的 <code>m_D</code>。打印 <code>sizeof(Son)</code>，你押几？</p>
+      </header>
+
+      <div class="puzzle-grid">
+        <article class="code-card" aria-label="示例代码：Base 与 Son">
+          <div class="code-top">
+            <div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span class="code-file">03继承中的对象模型.cpp</span>
+            <button class="copy-btn" type="button" data-copy-target="source-code" data-copy-label="复制代码"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 3.5V3A1.5 1.5 0 0 0 9 1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>复制代码</span></button>
+          </div>
+          <pre class="code" id="source-code" tabindex="0" aria-label="C++ 示例代码"><code><span class="ln"><span class="tok-pre">#include</span> <span class="tok-str">&lt;iostream&gt;</span></span><span class="ln"><span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std<span class="tok-punc">;</span></span><span class="ln"> </span><span class="ln"><span class="tok-kw">class</span> Base</span><span class="ln"><span class="tok-punc">{</span></span><span class="ln"><span class="tok-kw">public</span><span class="tok-punc">:</span></span><span class="ln">    <span class="tok-type">int</span> m_A<span class="tok-punc">;</span></span><span class="ln"><span class="tok-kw">protected</span><span class="tok-punc">:</span></span><span class="ln">    <span class="tok-type">int</span> m_B<span class="tok-punc">;</span></span><span class="ln"><span class="tok-kw">private</span><span class="tok-punc">:</span></span><span class="ln is-key">    <span class="tok-type">int</span> m_C<span class="tok-punc">;</span></span><span class="ln"><span class="tok-punc">};</span></span><span class="ln"> </span><span class="ln"><span class="tok-kw">class</span> Son <span class="tok-punc">:</span> <span class="tok-kw">public</span> Base</span><span class="ln"><span class="tok-punc">{</span></span><span class="ln"><span class="tok-kw">public</span><span class="tok-punc">:</span></span><span class="ln">    <span class="tok-type">int</span> m_D<span class="tok-punc">;</span></span><span class="ln"><span class="tok-punc">};</span></span><span class="ln"> </span><span class="ln"><span class="tok-type">int</span> <span class="tok-fn">main</span><span class="tok-punc">()</span></span><span class="ln"><span class="tok-punc">{</span></span><span class="ln">    cout <span class="tok-op">&lt;&lt;</span> <span class="tok-str">"sizeof(Son) = "</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-kw">sizeof</span><span class="tok-punc">(</span>Son<span class="tok-punc">)</span> <span class="tok-op">&lt;&lt;</span> endl<span class="tok-punc">;</span></span><span class="ln">    <span class="tok-kw">return</span> <span class="tok-num">0</span><span class="tok-punc">;</span></span><span class="ln"><span class="tok-punc">}</span></span></code></pre>
+          <div class="code-out" id="codeOut"><span class="out-label">运行输出</span><code>sizeof(Son) = <b id="codeOutVal">?</b></code><span class="out-hint" id="outHint">先猜一猜</span></div>
+        </article>
+
+        <div class="guess-panel">
+          <div class="guess-head">
+            <span class="mini-label">你的直觉</span>
+            <h3>size<span>of</span>(Son) = ?</h3>
+          </div>
+          <div class="guess-options" role="group" aria-label="猜一猜 sizeof(Son) 的结果">
+            <button class="guess-btn" type="button" data-guess="4" aria-pressed="false"><b>4</b><span>只算自己的 m_D</span></button>
+            <button class="guess-btn" type="button" data-guess="12" aria-pressed="false"><b>12</b><span>漏掉 private 的 m_C</span></button>
+            <button class="guess-btn" type="button" data-guess="16" aria-pressed="false"><b>16</b><span>四个 int 一个都没漏</span></button>
+          </div>
+          <div class="guess-result" id="guess-result" aria-live="polite">
+            <p class="guess-placeholder">先凭直觉点一个数字。选错不扣分，答案会解释每种想法差在哪儿。</p>
+          </div>
+          <div class="why-row">
+            <span class="why-pill">int 占 4 字节</span>
+            <span class="why-pill">答案必定是 4 的倍数</span>
+            <span class="why-pill">sizeof 数的是整个对象</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="note-strip">
+        <span class="note-mark" aria-hidden="true">!</span>
+        <p><strong>先记住这个画面：</strong>你在代码里“点不到”的成员，不等于它没坐在对象的内存里。接下来，把 Son 放进 X 光机。</p>
+        <a href="#xray">直接透视 <span aria-hidden="true">↓</span></a>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       02 · 内存透视仪
+       ========================================================== -->
+  <section class="xray" id="xray" aria-labelledby="xray-title">
+    <div class="wrap">
+      <header class="sec-head sec-head-light">
+        <p class="eyebrow"><span class="eyebrow-no">02</span>核心互动 · 内存透视仪</p>
+        <h2 class="sec-title" id="xray-title">给 Son 拍一张 <span class="serif-yellow">X 光片</span></h2>
+        <p class="sec-lede">从偏移 <code>0</code> 开始，一格一格扫描这个对象。每扫到一个 <code>int</code>，计数器加 4；<strong>私有的 <code>m_C</code> 会先被打码，但它照样计数。</strong></p>
+      </header>
+
+      <div class="lab" id="xrayLab" data-step="0">
+        <div class="lab-bar">
+          <div class="lab-title"><span class="lab-dot" aria-hidden="true"></span><span>MEMORY X-RAY</span><span class="lab-spec">/ specimen: Son</span></div>
+          <div class="lab-steps" aria-hidden="true">
+            <span class="lab-pip">m_A</span><span class="lab-pip">m_B</span><span class="lab-pip">m_C</span><span class="lab-pip">m_D</span>
+          </div>
+        </div>
+
+        <div class="lab-grid">
+          <div class="stage" id="xrayStage">
+            <div class="stage-top"><span>对象起始地址 →</span><span>字节偏移 0x00 – 0x0F</span></div>
+            <div class="film-object">
+              <div class="layer base-zone">
+                <div class="zone-cap"><span class="zone-name">Base 子对象</span><span class="zone-sub">从父类继承 · 12 字节</span></div>
+                <div class="member-row">
+                  <div class="slot slot-a" data-slot="A" role="group" aria-label="偏移 0x00 到 0x03：m_A，public，占 4 字节">
+                    <div class="slot-head"><span class="slot-off">0x00</span><span class="slot-tag">public</span></div>
+                    <div class="slot-name">m_A</div>
+                    <div class="slot-bytes-wrap"><div class="slot-bytes" aria-hidden="true"><i>01</i><i>00</i><i>00</i><i>00</i></div></div>
+                    <div class="slot-foot">int · 4 字节</div>
+                  </div>
+                  <div class="slot slot-b" data-slot="B" role="group" aria-label="偏移 0x04 到 0x07：m_B，protected，占 4 字节">
+                    <div class="slot-head"><span class="slot-off">0x04</span><span class="slot-tag">protected</span></div>
+                    <div class="slot-name">m_B</div>
+                    <div class="slot-bytes-wrap"><div class="slot-bytes" aria-hidden="true"><i>02</i><i>00</i><i>00</i><i>00</i></div></div>
+                    <div class="slot-foot">int · 4 字节</div>
+                  </div>
+                  <div class="slot slot-c" data-slot="C" role="group" aria-label="偏移 0x08 到 0x0B：m_C，private，占 4 字节；被遮罩，但仍在内存中">
+                    <div class="slot-head"><span class="slot-off">0x08</span><span class="slot-tag">private</span></div>
+                    <div class="slot-name">m_C</div>
+                    <div class="slot-bytes-wrap">
+                      <div class="slot-bytes" aria-hidden="true"><i>03</i><i>00</i><i>00</i><i>00</i></div>
+                      <div class="redact" aria-hidden="true"><span>在，但看不见</span></div>
+                    </div>
+                    <div class="slot-foot">int · 4 字节</div>
+                    <button class="peek-btn" type="button" id="peekBtn" aria-pressed="false">揭开遮罩</button>
+                  </div>
+                </div>
+              </div>
+              <div class="layer self-zone">
+                <div class="zone-cap"><span class="zone-name">Son 自身</span><span class="zone-sub">自己新增 · 4 字节</span></div>
+                <div class="member-row member-row-single">
+                  <div class="slot slot-d" data-slot="D" role="group" aria-label="偏移 0x0C 到 0x0F：m_D，public，占 4 字节">
+                    <div class="slot-head"><span class="slot-off">0x0C</span><span class="slot-tag">public</span></div>
+                    <div class="slot-name">m_D</div>
+                    <div class="slot-bytes-wrap"><div class="slot-bytes" aria-hidden="true"><i>04</i><i>00</i><i>00</i><i>00</i></div></div>
+                    <div class="slot-foot">int · 4 字节</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p class="stage-hint" id="peekHint"><strong>提示：</strong>m_C 的遮罩只影响可见性，不影响计数。点「揭开遮罩」切换 X 光视角。</p>
+          </div>
+
+          <aside class="counter" aria-label="sizeof 计数板">
+            <div class="counter-head"><span>sizeof 计数板</span><span class="live-dot"><i aria-hidden="true"></i>LIVE</span></div>
+            <div class="counter-main">
+              <span class="counter-label">已数出 / COUNTED</span>
+              <div class="counter-num"><output id="byteCount">0</output><span>/ 16</span><em>字节 byte</em></div>
+            </div>
+            <div class="meter" aria-hidden="true"><span id="meterFill"></span></div>
+            <div class="meter-scale" aria-hidden="true"><span>0</span><span>4</span><span>8</span><span>12</span><span>16 B</span></div>
+            <div class="ledger">
+              <div class="ledger-row" id="ledgerBase">
+                <div class="ledger-name"><b>Base 层</b><span>父类的非静态成员</span></div>
+                <div class="ledger-val"><span id="baseCount">0</span> / 12 B</div>
+                <div class="ledger-chips"><i data-chip="A">m_A</i><i data-chip="B">m_B</i><i data-chip="C">m_C</i></div>
+              </div>
+              <div class="ledger-row" id="ledgerSelf">
+                <div class="ledger-name"><b>Son 自身层</b><span>子类新增的成员</span></div>
+                <div class="ledger-val"><span id="selfCount">0</span> / 4 B</div>
+                <div class="ledger-chips"><i data-chip="D">m_D</i></div>
+              </div>
+              <div class="ledger-total"><span>合计 sizeof(Son)</span><span><b id="totalCount">0</b> / 16 B</span></div>
+            </div>
+            <div class="lab-controls">
+              <button type="button" class="btn btn-yellow" id="nextStep">开始透视 <span aria-hidden="true">→</span></button>
+              <button type="button" class="btn btn-ghost" id="prevStep" disabled>← 上一处</button>
+              <button type="button" class="btn btn-ghost" id="resetStep">↺ 重新拍片</button>
+            </div>
+            <div class="speak" id="stepSpeak" aria-live="polite"><span class="sp-tag">READY</span>Son 对象还是密封的。按「开始透视」，从偏移 <strong>0x00</strong> 开始，一格一格扫描。</div>
+          </aside>
+        </div>
+
+        <div class="lab-result" id="labResult" hidden>
+          <div class="result-eq" aria-label="Base 层 12 字节，加上 Son 自身层 4 字节，等于 sizeof(Son) 16 字节">
+            <span class="eq-part"><small>Base 层</small><b>12</b></span><span class="eq-op" aria-hidden="true">+</span>
+            <span class="eq-part"><small>Son 自身层</small><b>4</b></span><span class="eq-op" aria-hidden="true">=</span>
+            <span class="eq-part eq-total"><small>sizeof(Son)</small><b>16</b></span>
+          </div>
+          <p>阴影里的 <code>m_C</code> 也贡献了 4 字节。它在，只是编译器不让你直接点名访问。</p>
+          <a class="result-link" href="#report">去看编译器的布局报告 <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       03 · 类布局报告
+       ========================================================== -->
+  <section class="section report" id="report" aria-labelledby="report-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><span class="eyebrow-no">03</span>让编译器自己交代</p>
+        <h2 class="sec-title" id="report-title">这张 X 光片，<br>编译器也拍得出来。</h2>
+        <p class="sec-lede">在 Visual Studio 的「开发人员命令提示工具」里，用 <code>cl /d1 reportSingleClassLayoutSon 文件名</code> 就能打印类布局。下面是根据本课示例模拟的报告，<strong><code>m_C</code> 大大方方写在里面</strong>。</p>
+      </header>
+
+      <div class="report-grid">
+        <article class="terminal" aria-label="模拟类布局报告">
+          <div class="term-head">
+            <div class="term-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span class="term-title">Developer Command Prompt for VS 2017</span>
+            <div class="rep-tabs" role="tablist" aria-label="选择要查看的类">
+              <button type="button" role="tab" id="tab-son" aria-selected="true" aria-controls="termBody" tabindex="0" data-class="Son">Son <span>16 B</span></button>
+              <button type="button" role="tab" id="tab-base" aria-selected="false" aria-controls="termBody" tabindex="-1" data-class="Base">Base <span>12 B</span></button>
+            </div>
+          </div>
+          <div class="term-body" id="termBody" role="tabpanel" aria-labelledby="tab-son" tabindex="0">
+            <div class="term-cmdline"><span class="prompt">F:\C++学习\03继承中的对象模型&gt;</span> <span id="termCmd">cl /d1 reportSingleClassLayoutSon "03继承中的对象模型.cpp"</span></div>
+            <div class="term-out" id="termOut" aria-label="布局报告输出"></div>
+            <div class="term-foot"><span>真实终端输出为单色；这里是加入配色与提示的示意版。</span><button type="button" class="term-run" id="runReport"><span aria-hidden="true">▶</span> 重新运行</button></div>
+          </div>
+        </article>
+
+        <aside class="report-notes" aria-label="报告阅读提示">
+          <div class="read-card">
+            <span class="mini-label">怎么读这张报告</span>
+            <ul class="read-list">
+              <li><span class="rl-key">class Son <b>size(16)</b></span><span>整个 Son 对象 = 16 字节。</span></li>
+              <li><span class="rl-key">(base class Base)</span><span>这三行来自父类 Base，共 12 字节。</span></li>
+              <li><span class="rl-key">m_A / m_B / m_C</span><span>偏移 0 / 4 / 8，各占 4 字节。</span></li>
+              <li><span class="rl-key">m_D</span><span>偏移 12，是 Son 自己新增的 4 字节。</span></li>
+            </ul>
+          </div>
+          <div class="report-callout">
+            <span class="callout-stamp">重点 / KEY POINT</span>
+            <p>报告里出现了 <code>m_C</code>：<strong>private 成员确实在 Son 对象里</strong>，偏移 8，占 4 字节。访问不到 ≠ 不存在。</p>
+          </div>
+        </aside>
+      </div>
+
+      <div class="report-bridge"><span>这条命令怎么敲？</span><a href="#cli">拆开来看，五步就会 <span aria-hidden="true">↓</span></a></div>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       04 · 命令行实操
+       ========================================================== -->
+  <section class="section cli" id="cli" aria-labelledby="cli-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><span class="eyebrow-no">04</span>动手查一查</p>
+        <h2 class="sec-title" id="cli-title">把 X 光机，<br>搬进你的命令行。</h2>
+        <p class="sec-lede">不用死背命令：先认识四块积木，再按五步走一遍。下面以 Visual Studio 2017 的<strong>开发人员命令提示工具</strong>为例，其他版本同样能找到它。</p>
+      </header>
+
+      <div class="cmd-builder" aria-label="命令拼装台">
+        <div class="cmd-head"><span class="mini-label">命令拼装台</span><span class="cmd-tip">点一块积木，看它负责什么</span></div>
+        <div class="cmd-line">
+          <button type="button" class="tok tok-cl is-active" data-tok="cl" aria-pressed="true">cl</button>
+          <button type="button" class="tok tok-d1" data-tok="d1" aria-pressed="false">/d1</button>
+          <button type="button" class="tok tok-sw" data-tok="switch" aria-pressed="false">reportSingleClassLayoutSon</button>
+          <button type="button" class="tok tok-file" data-tok="file" aria-pressed="false">"03继承中的对象模型.cpp"</button>
+          <button class="copy-btn" type="button" data-copy-text='cl /d1 reportSingleClassLayoutSon "03继承中的对象模型.cpp"' data-copy-label="复制整条命令"><span>复制整条命令</span></button>
+        </div>
+        <div class="tok-explain" id="tokExplain" aria-live="polite"><b>cl · 调用编译器</b>　cl 是 MSVC 的命令行编译器。只有打开 Visual Studio 的「开发人员命令提示工具」，编译环境才配好，cl 才能被找到并运行。</div>
+      </div>
+
+      <div class="cli-grid">
+        <ol class="steps" aria-label="查看类布局的五个步骤">
+          <li class="step">
+            <span class="step-num" aria-hidden="true">01</span>
+            <div class="step-body">
+              <h3>打开「对的门」</h3>
+              <p>开始菜单 → <strong>Visual Studio 2017</strong>（2013 / 2015 / 2017 等版本都有）→ <strong>开发人员命令提示工具</strong>。它会先帮你配置好 <code>cl</code> 需要的环境。</p>
+              <p class="step-warn"><span aria-hidden="true">!</span><span>普通 CMD / PowerShell 里直接敲 <code>cl</code>，可能提示“不是内部或外部命令”。</span></p>
+            </div>
+          </li>
+          <li class="step">
+            <span class="step-num" aria-hidden="true">02</span>
+            <div class="step-body">
+              <h3>先跳到文件所在的盘</h3>
+              <p>老师把文件放在 <strong>F 盘</strong>，所以打开后先输入 <code>F:</code> 再回车。文件在 C 盘就不用跳；在 D 盘、E 盘同理。</p>
+            </div>
+          </li>
+          <li class="step">
+            <span class="step-num" aria-hidden="true">03</span>
+            <div class="step-body">
+              <h3><code>cd</code> 进文件夹，<code>dir</code> 点个名</h3>
+              <p>在资源管理器地址栏按 <kbd>Ctrl</kbd>+<kbd>C</kbd> 复制所在文件夹路径（也可以右键复制），回到命令行敲 <code>cd </code> 后按 <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴，回车。再敲 <code>dir</code> 回车：看到 <code>03继承中的对象模型.cpp</code> 就对了。</p>
+            </div>
+          </li>
+          <li class="step">
+            <span class="step-num" aria-hidden="true">04</span>
+            <div class="step-body">
+              <h3>敲下查看命令</h3>
+              <p>输入 <code>cl /d1 reportSingleClassLayoutSon "03继承中的对象模型.cpp"</code> 回车。文件名可以只敲开头 <code>03</code>，再按 <kbd>Tab</kbd> 自动补全。</p>
+              <p class="step-warn"><span aria-hidden="true">!</span><span>看清楚：<code>/d1</code> 是字母 <strong>d</strong> + 数字 <strong>1</strong>，不是字母 l；类名 Son 直接紧贴在 Layout 后面。</span></p>
+            </div>
+          </li>
+          <li class="step">
+            <span class="step-num" aria-hidden="true">05</span>
+            <div class="step-body">
+              <h3>读报告，对偏移</h3>
+              <p>先找 <code>class Son size(16)</code>；再看 <code>(base class Base)</code> 里的 <code>m_A</code>、<code>m_B</code>、<code>m_C</code>；最后是外面的 <code>m_D</code>。偏移 0、4、8、12 各 4 字节，加起来正好 16。</p>
+            </div>
+          </li>
+        </ol>
+
+        <aside class="cli-aside" aria-label="命令补充说明">
+          <div class="aside-card aside-warn">
+            <span class="mini-label">别走错片场</span>
+            <h3><code>cl /d1 …</code> 是 MSVC 的“内部开关”</h3>
+            <p>它是 Visual Studio 自带编译器的专属用法，<strong>g++ / Clang / Dev-C++ 通常不认</strong>。想复现报告，请用 VS 的开发人员命令提示工具；换编译器看到不同输出，不代表继承规则变了。</p>
+          </div>
+          <div class="aside-card aside-check">
+            <span class="mini-label">命名解码</span>
+            <p class="decode"><code>report</code><span>报告</span><code>Single</code><span>单个</span><code>Class</code><span>类</span><code>Layout</code><span>布局</span><code>Son</code><span>类名</span></p>
+            <p class="aside-small">前缀 <code>report</code> 的 r 小写，Single / Class / Layout 首字母大写，类名紧贴最后。想看 Base，就换成 <code>reportSingleClassLayoutBase</code>。</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       05 · 生活类比 + 一页复习
+       ========================================================== -->
+  <section class="life" id="life" aria-labelledby="life-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><span class="eyebrow-no">05</span>换个脑子记</p>
+        <h2 class="sec-title" id="life-title">三个生活比喻，<br>记住「在，但看不见」。</h2>
+        <p class="sec-lede"><code>private</code> 不是“删掉”，而是“上锁”。下面三个场景里，东西一直都在。</p>
+      </header>
+
+      <div class="life-grid">
+        <article class="life-card">
+          <div class="lc-top"><span class="lc-no">比喻 01 / 房子</span></div>
+          <div class="lc-art">
+            <svg viewBox="0 0 210 126" aria-hidden="true" focusable="false">
+              <path d="M22 108h168" fill="none" stroke="#15261f" stroke-width="2" stroke-dasharray="2 7" opacity=".35"/>
+              <path d="M30 58 105 16l75 42v50H30Z" fill="#fffdf8" stroke="#15261f" stroke-width="3.5" stroke-linejoin="round"/>
+              <path d="M30 58h150" stroke="#15261f" stroke-width="3.5" stroke-linecap="round"/>
+              <rect x="56" y="62" width="52" height="46" rx="3" fill="#e85d40" stroke="#15261f" stroke-width="3.5"/>
+              <circle cx="81" cy="86" r="11" fill="#f2c34e" stroke="#15261f" stroke-width="3"/>
+              <path d="M84 86v8" stroke="#15261f" stroke-width="3" stroke-linecap="round"/>
+              <path d="M77.5 85v-4.5a3.5 3.5 0 0 1 7 0V85" fill="none" stroke="#15261f" stroke-width="3" stroke-linecap="round"/>
+              <rect x="128" y="66" width="28" height="26" rx="2" fill="#b9dadd" stroke="#15261f" stroke-width="3"/>
+              <path d="M142 66v26M128 79h28" stroke="#15261f" stroke-width="2.2"/>
+            </svg>
+            <span class="art-badge">4㎡ 照样算进总面积</span>
+          </div>
+          <h3>带锁的储藏间</h3>
+          <p>Son 买下了一整套房子：Base 层的三间房 <code>m_A</code>、<code>m_B</code>、<code>m_C</code> 都在。其中 <code>m_C</code> 上了锁，你没有钥匙、进不去，但它的 <strong>4㎡ 照样写进总面积</strong>。</p>
+          <div class="lc-map"><span><b>门锁</b> private 访问限制</span><span><b>面积</b> 内存里的字节</span></div>
+          <p class="lc-takeaway">门打不开，不等于房间不存在。</p>
+        </article>
+
+        <article class="life-card">
+          <div class="lc-top"><span class="lc-no">比喻 02 / 相册</span></div>
+          <div class="lc-art">
+            <svg viewBox="0 0 210 126" aria-hidden="true" focusable="false">
+              <rect x="65" y="4" width="80" height="118" rx="17" fill="#15261f" stroke="#15261f" stroke-width="3.5"/>
+              <rect x="73" y="16" width="64" height="92" rx="7" fill="#fffdf8"/>
+              <rect x="79" y="24" width="24" height="23" rx="4" fill="#b9dadd" stroke="#15261f" stroke-width="2.4"/>
+              <rect x="107" y="24" width="24" height="23" rx="4" fill="#f2c34e" stroke="#15261f" stroke-width="2.4"/>
+              <rect x="79" y="51" width="24" height="23" rx="4" fill="#f7e7b8" stroke="#15261f" stroke-width="2.4"/>
+              <rect x="107" y="51" width="24" height="23" rx="4" fill="#e85d40" stroke="#15261f" stroke-width="2.4"/>
+              <rect x="79" y="82" width="52" height="18" rx="4" fill="#15261f"/>
+              <rect x="84" y="87" width="8" height="8" rx="1.5" fill="#f2c34e"/>
+              <rect x="96" y="87" width="8" height="8" rx="1.5" fill="#d7e7dc"/>
+              <rect x="108" y="87" width="8" height="8" rx="1.5" fill="#e85d40"/>
+              <rect x="120" y="87" width="6" height="8" rx="1.5" fill="rgba(255,253,248,.35)"/>
+              <circle cx="141" cy="91" r="17" fill="#f2c34e" stroke="#15261f" stroke-width="3.5"/>
+              <rect x="133" y="91" width="16" height="13" rx="2.5" fill="#15261f"/>
+              <path d="M136.5 91v-4a4.5 4.5 0 0 1 9 0v4" fill="none" stroke="#15261f" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="141" cy="97" r="1.7" fill="#f2c34e"/>
+              <circle cx="105" cy="113" r="1.8" fill="rgba(255,253,248,.5)"/>
+            </svg>
+            <span class="art-badge">存储照样占着</span>
+          </div>
+          <h3>私密相册的保险箱</h3>
+          <p>相册里的照片被锁进保险箱：缩略图打了码，你也点不开。但在手机设置里，那几格存储空间依然被占着——<strong>不会因为看不见就变成 0</strong>。</p>
+          <div class="lc-map"><span><b>打码</b> 编译器隐藏访问</span><span><b>占用</b> 对象里的 4 字节</span></div>
+          <p class="lc-takeaway">看不见内容，不等于不占空间。</p>
+        </article>
+
+        <article class="life-card">
+          <div class="lc-top"><span class="lc-no">比喻 03 / 安检</span></div>
+          <div class="lc-art">
+            <svg viewBox="0 0 210 126" aria-hidden="true" focusable="false">
+              <rect x="16" y="10" width="178" height="106" rx="14" fill="#15261f" stroke="#15261f" stroke-width="3.5"/>
+              <rect x="26" y="20" width="158" height="86" rx="7" fill="#0d2c26" stroke="rgba(255,250,240,.3)" stroke-width="1.6"/>
+              <text x="35" y="33" font-family="Consolas, monospace" font-size="8" font-weight="700" letter-spacing="1.4" fill="rgba(255,250,240,.55)">SON · X-RAY</text>
+              <circle cx="172" cy="29" r="3" fill="#e85d40"/>
+              <path d="M30 38h150" stroke="#f2c34e" stroke-width="1.5" stroke-dasharray="5 5" opacity=".65"/>
+              <rect x="36" y="42" width="27" height="42" rx="5" fill="#d7e7dc" opacity=".82"/>
+              <rect x="68" y="42" width="27" height="42" rx="5" fill="#d7e7dc" opacity=".58"/>
+              <rect x="100" y="42" width="27" height="42" rx="5" fill="#e85d40" stroke="#ffeadf" stroke-width="1.8" stroke-dasharray="4 3"/>
+              <rect x="132" y="42" width="27" height="42" rx="5" fill="#f2c34e"/>
+              <text x="113.5" y="70" text-anchor="middle" font-family="Consolas, monospace" font-size="21" font-weight="800" fill="#fffaf0">?</text>
+              <path d="M32 95h146" stroke="rgba(255,250,240,.4)" stroke-width="1.6" stroke-dasharray="2 6"/>
+              <text x="36" y="107" font-family="Consolas, monospace" font-size="8" font-weight="600" fill="rgba(255,250,240,.5)">偏移 8</text>
+              <text x="70" y="107" font-family="Consolas, monospace" font-size="8" font-weight="600" fill="rgba(255,250,240,.5)">· m_C 一直在</text>
+            </svg>
+            <span class="art-badge">偏移 8，仍在！</span>
+          </div>
+          <h3>门禁与 X 光机</h3>
+          <p>门禁刷卡决定“你能不能进”，这是编译器的访问检查；X 光机不管权限，只照实体，这是布局报告。<code>m_C</code> 过不了门禁，却在 X 光片上露出一整格：<strong>偏移 8，占 4 字节</strong>。</p>
+          <div class="lc-map"><span><b>门禁</b> 编译器访问检查</span><span><b>X 光片</b> 类布局报告</span></div>
+          <p class="lc-takeaway">门禁管“能不能进”，X 光管“里面有什么”。</p>
+        </article>
+      </div>
+
+      <div class="takeaway">
+        <div class="takeaway-head">
+          <span class="mini-label">带走的 4 句话</span>
+          <h3>下课前，把这张便签揣兜里。</h3>
+        </div>
+        <ol class="takeaway-list">
+          <li><span>01</span><p><strong>父类的所有非静态成员属性都会被子类继承。</strong>不论 public、protected 还是 private，都会在子类对象里保留一份。</p></li>
+          <li><span>02</span><p><strong>private 只是被编译器隐藏了访问。</strong>你直接访问时它会报错；但成员本身没有被删掉。</p></li>
+          <li><span>03</span><p><strong>sizeof(Son) = 父类非静态成员 + 子类自己的非静态成员。</strong>本例：4 + 4 + 4 + 4 = 16 字节；16 也正是 4 的倍数。</p></li>
+          <li><span>04</span><p><strong>用开发人员命令提示工具看布局：</strong><code>cl /d1 reportSingleClassLayoutSon "文件名.cpp"</code>，报告里 <code>m_C</code> 就在偏移 8。</p></li>
+        </ol>
+      </div>
+
+      <div class="faq">
+        <div class="faq-intro">
+          <span class="mini-label">三问三答</span>
+          <h3>脑子里的三个小问号，顺手拆掉。</h3>
+          <p>点开每一个问题。它们刚好对应初学者最容易卡住的三处。</p>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary><span>既然 m_C 在对象里，为什么我不能访问？</span><span class="plus" aria-hidden="true">+</span></summary>
+            <p>访问权限由编译器检查。<code>private</code> 成员只对 Base 自己的成员函数（以及友元）开放，子类 Son 也不能直接点名。你写 <code>son.m_C</code> 时编译器报错，是在拦你的访问，并不是内存里没有这块数据。</p>
+          </details>
+          <details>
+            <summary><span>怎么用实验证明 m_C 真的占了 4 字节？</span><span class="plus" aria-hidden="true">+</span></summary>
+            <p>假设 m_C 不在，sizeof(Son) 应该只有 m_A + m_B + m_D = 12 字节。可程序实际打印 16，多出来的 4 字节只能来自 m_C；布局报告还直接把它列在偏移 8。字节数和报告互相印证。</p>
+          </details>
+          <details>
+            <summary><span>为什么 12 比 4 更迷惑人？</span><span class="plus" aria-hidden="true">+</span></summary>
+            <p>12 恰好等于 m_A（4）+ m_B（4）+ m_D（4）：把看得见、能算的成员都算了一遍，却偏偏漏掉 private 的 m_C——而它正是这节课的主角。记住：<strong>能不能访问，和它在不在对象里，是两件事。</strong></p>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       06 · 小测
+       ========================================================== -->
+  <section class="section quiz" id="quiz" aria-labelledby="quiz-title">
+    <div class="wrap">
+      <header class="sec-head quiz-head">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-no">06</span>过关小测</p>
+          <h2 class="sec-title" id="quiz-title">五道题，检验你的<br>「内存 X 光眼」。</h2>
+          <p class="sec-lede">选错会告诉你错在哪，可以继续改；全部答对，才算真的把 <code>private</code> 看透。</p>
+        </div>
+        <div class="score-card" aria-live="polite">
+          <span class="score-label">SCORE / 已答对</span>
+          <div class="score-num"><b id="scoreNow">0</b><span>/ <span id="scoreTotal">5</span></span></div>
+          <div class="score-pips" id="scorePips" aria-hidden="true"></div>
+          <button type="button" class="score-reset" id="resetQuiz">重新作答</button>
+        </div>
+      </header>
+
+      <div class="quiz-list" id="quizList"></div>
+
+      <div class="quiz-complete" id="quizComplete" hidden role="status" aria-live="polite">
+        <span class="qc-kicker">ALL CLEAR · 5 / 5</span>
+        <h3>5 道全对，X 光眼练成了。</h3>
+        <p>你现在能笃定地说：父类的非静态成员属性全都在 Son 对象里，<strong>private 的 m_C 也在</strong>；它只是被编译器隐藏了访问。sizeof 数的是整个对象：<strong>12 + 4 = 16</strong>。想再看一遍那把“看不见的 4 字节”，随时回到透视仪。</p>
+        <div class="qc-actions">
+          <button type="button" class="btn btn-yellow" id="quizAgain">再练一遍 <span aria-hidden="true">↻</span></button>
+          <a class="btn-outline-light" href="#xray">回到透视仪再看一眼 <span aria-hidden="true">↑</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-in">
+    <div class="footer-brand"><span class="brand-mark" aria-hidden="true">X</span><span>继承 X 光室</span></div>
+    <div class="footer-text">
+      <p>内容依据《黑马程序员匠心之作 C++ 教程》第 47 课「继承中的对象模型」课堂转写稿整理 · 仅作个人学习笔记</p>
+      <p>说明：sizeof 结果以 int 占 4 字节的常见环境为例；类布局报告为 VS 2017 风格示意，不同 VS 版本排版可能略有差异，请以本机实际输出为准。本页为独立创作，与课程官方无关。</p>
+    </div>
+    <a class="to-top" href="#top">回到顶部 ↑</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  /* ==========================================================
+     1 · 阅读进度 + 当前小节高亮
+     ========================================================== */
+  var readbar = document.getElementById('readbar');
+  var scrollTicking = false;
+  function updateReadProgress() {
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - window.innerHeight;
+    var y = window.scrollY || doc.scrollTop || 0;
+    var pct = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+    if (readbar) readbar.style.width = (pct * 100).toFixed(2) + '%';
+    scrollTicking = false;
+  }
+  window.addEventListener('scroll', function () {
+    if (!scrollTicking) {
+      scrollTicking = true;
+      window.requestAnimationFrame(updateReadProgress);
+    }
+  }, { passive: true });
+  window.addEventListener('resize', updateReadProgress, { passive: true });
+  updateReadProgress();
+
+  var navLinks = $$('.nav a[data-spy]');
+  function setActiveNav(id) {
+    navLinks.forEach(function (link) {
+      var on = link.dataset.spy === id;
+      link.classList.toggle('is-active', on);
+      if (on) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  if ('IntersectionObserver' in window) {
+    var spy = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) setActiveNav(entry.target.id);
+      });
+    }, { rootMargin: '-32% 0px -56% 0px', threshold: 0 });
+    ['puzzle', 'xray', 'report', 'cli', 'life', 'quiz'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) spy.observe(el);
+    });
+  }
+  navLinks.forEach(function (link) {
+    link.addEventListener('click', function () { setActiveNav(link.dataset.spy); });
+  });
+
+  /* ==========================================================
+     2 · 一键复制
+     ========================================================== */
+  var SRC_TEXT = [
+    '#include <iostream>',
+    'using namespace std;',
+    '',
+    'class Base',
+    '{',
+    'public:',
+    '    int m_A;',
+    'protected:',
+    '    int m_B;',
+    'private:',
+    '    int m_C;',
+    '};',
+    '',
+    'class Son : public Base',
+    '{',
+    'public:',
+    '    int m_D;',
+    '};',
+    '',
+    'int main()',
+    '{',
+    '    cout << "sizeof(Son) = " << sizeof(Son) << endl;',
+    '    return 0;',
+    '}'
+  ].join('\n');
+
+  function legacyCopy(text) {
+    var area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '-1000px';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.focus();
+    area.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+    document.body.removeChild(area);
+    return ok;
+  }
+  async function writeClipboard(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext !== false) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (err) { /* 继续尝试兼容方案 */ }
+    return legacyCopy(text);
+  }
+  $$('[data-copy-label]').forEach(function (btn) {
+    var original = btn.dataset.copyLabel || btn.textContent.trim();
+    var resetTimer = null;
+    btn.addEventListener('click', async function () {
+      var text = btn.dataset.copyText || '';
+      if (!text && btn.dataset.copyTarget === 'source-code') text = SRC_TEXT;
+      if (!text && btn.dataset.copyTarget) {
+        var el = document.getElementById(btn.dataset.copyTarget);
+        if (el) text = el.innerText || el.textContent || '';
+      }
+      var ok = await writeClipboard(text);
+      var label = btn.querySelector('span') || btn;
+      label.textContent = ok ? '已复制 ✓' : '请手动复制';
+      btn.classList.toggle('is-copied', ok);
+      if (resetTimer) window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(function () {
+        label.textContent = original;
+        btn.classList.remove('is-copied');
+      }, 1800);
+    });
+  });
+
+  /* ==========================================================
+     3 · 猜 sizeof(Son)
+     ========================================================== */
+  var GUESS = {
+    '4': {
+      kind: 'bad', stamp: '差一点', title: '只数了自己的 m_D？',
+      text: '4 字节只是 Son 自己新增的那一格。m_A、m_B、m_C 虽然是从 Base 继承来的，也实实在在住在 Son 对象里，都要算进 sizeof(Son)。'
+    },
+    '12': {
+      kind: 'bad', stamp: '最会骗人', title: '把 private 的 m_C 漏掉了？',
+      text: 'm_A + m_B + m_D = 12，看起来很有道理。但 m_C 只是被编译器藏起了访问，它仍在对象里，还要再 +4。'
+    },
+    '16': {
+      kind: 'good', stamp: '答对了', title: '一个都没漏：4 × 4 = 16。',
+      text: 'm_A、m_B、m_C、m_D 各占 4 字节，全都在 Son 对象里。哪 4 字节是“看不见”的？正是 m_C——下面用 X 光机把它找出来。'
+    }
+  };
+  var guessButtons = $$('.guess-btn');
+  var guessResult = document.getElementById('guess-result');
+  var codeOutVal = document.getElementById('codeOutVal');
+  var outHint = document.getElementById('outHint');
+  var heroSize = document.getElementById('heroSize');
+  var heroStamp = document.getElementById('heroStamp');
+  var heroFilm = $('.hero-film');
+  var guessRevealed = false;
+  guessButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var fb = GUESS[btn.dataset.guess];
+      if (!fb) return;
+      guessButtons.forEach(function (b) {
+        b.classList.remove('is-picked', 'is-right', 'is-wrong');
+        b.setAttribute('aria-pressed', 'false');
+      });
+      btn.classList.add('is-picked');
+      btn.classList.add(fb.kind === 'good' ? 'is-right' : 'is-wrong');
+      btn.setAttribute('aria-pressed', 'true');
+      guessResult.innerHTML = '<div class="guess-fb ' + fb.kind + '"><span class="g-stamp">' + fb.stamp + '</span><div><h4>' + fb.title + '</h4><p>' + fb.text + '</p></div></div>';
+      if (codeOutVal) codeOutVal.textContent = '16';
+      if (outHint) outHint.textContent = '运行结果';
+      if (!guessRevealed) {
+        guessRevealed = true;
+        if (heroSize) { heroSize.textContent = '16'; heroSize.classList.add('is-revealed'); }
+        if (heroStamp) heroStamp.textContent = 'sizeof(Son) = 16';
+        if (heroFilm) heroFilm.setAttribute('aria-label', 'Son 对象内存示意：sizeof(Son) 等于 16 字节。四个 4 字节成员依次是 m_A、m_B、m_C、m_D；其中 private 的 m_C 被遮罩，标注为在，但看不见。');
+      }
+    });
+  });
+
+  /* ==========================================================
+     4 · 模拟类布局报告（先定义，供透视仪联动）
+     ========================================================== */
+  var REPORT = {
+    Son: {
+      cmd: 'cl /d1 reportSingleClassLayoutSon "03继承中的对象模型.cpp"',
+      lines: [
+        { t: 'Microsoft (R) C/C++ Optimizing Compiler Version … for x64', c: 'r-cmd' },
+        { t: 'Copyright (C) Microsoft Corporation.  All rights reserved.', c: 'r-cmd' },
+        { t: '' },
+        { t: 'class Son size(16):', c: 'r-class' },
+        { t: '    +---' },
+        { t: ' 0  | +--- (base class Base)', c: 'r-base' },
+        { t: ' 0  | | m_A', c: 'r-base' },
+        { t: ' 4  | | m_B', c: 'r-base' },
+        { t: ' 8  | | m_C', c: 'r-private', note: '← private 也在！偏移 8，占 4 字节' },
+        { t: '    | +---' },
+        { t: '12  | m_D', c: 'r-self', note: '← Son 自己新增' },
+        { t: '    +---' },
+        { t: '' },
+        { t: '03继承中的对象模型.cpp' }
+      ]
+    },
+    Base: {
+      cmd: 'cl /d1 reportSingleClassLayoutBase "03继承中的对象模型.cpp"',
+      lines: [
+        { t: 'Microsoft (R) C/C++ Optimizing Compiler Version … for x64', c: 'r-cmd' },
+        { t: 'Copyright (C) Microsoft Corporation.  All rights reserved.', c: 'r-cmd' },
+        { t: '' },
+        { t: 'class Base size(12):', c: 'r-class' },
+        { t: '    +---' },
+        { t: ' 0  | m_A', c: 'r-base' },
+        { t: ' 4  | m_B', c: 'r-base' },
+        { t: ' 8  | m_C', c: 'r-private', note: '← private 也在！偏移 8，占 4 字节' },
+        { t: '    +---' },
+        { t: '' },
+        { t: '03继承中的对象模型.cpp' }
+      ]
+    }
+  };
+  var activeReportClass = 'Son';
+  var reportTabs = $$('.rep-tabs [role="tab"]');
+  var termOut = document.getElementById('termOut');
+  var termCmd = document.getElementById('termCmd');
+  var termBody = document.getElementById('termBody');
+
+  function renderReport(cls) {
+    var data = REPORT[cls];
+    if (!data) return;
+    activeReportClass = cls;
+    reportTabs.forEach(function (tab) {
+      var on = tab.dataset.class === cls;
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      tab.tabIndex = on ? 0 : -1;
+    });
+    if (termBody) termBody.setAttribute('aria-labelledby', 'tab-' + cls.toLowerCase());
+    if (termCmd) termCmd.textContent = data.cmd;
+    if (!termOut) return;
+    termOut.innerHTML = data.lines.map(function (line, i) {
+      var classes = 'rline' + (line.c ? ' ' + line.c : '');
+      var body = line.t ? escapeHtml(line.t) : '&nbsp;';
+      var note = line.note ? '<span class="r-note">' + line.note + '</span>' : '';
+      return '<div class="' + classes + '" style="--i:' + i + '">' + body + note + '</div>';
+    }).join('');
+  }
+  reportTabs.forEach(function (tab, i) {
+    tab.addEventListener('click', function () { renderReport(tab.dataset.class); });
+    tab.addEventListener('keydown', function (event) {
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      event.preventDefault();
+      var next = reportTabs[(i + (event.key === 'ArrowRight' ? 1 : reportTabs.length - 1)) % reportTabs.length];
+      renderReport(next.dataset.class);
+      next.focus();
+    });
+  });
+  var runReportBtn = document.getElementById('runReport');
+  if (runReportBtn) runReportBtn.addEventListener('click', function () { renderReport(activeReportClass); });
+  renderReport('Son');
+
+  /* ==========================================================
+     5 · 内存透视仪
+     ========================================================== */
+  (function initXray() {
+    var lab = document.getElementById('xrayLab');
+    if (!lab) return;
+    var slotKeys = ['A', 'B', 'C', 'D'];
+    var slots = {};
+    slotKeys.forEach(function (key) { slots[key] = lab.querySelector('[data-slot="' + key + '"]'); });
+    var pips = $$('.lab-pip', lab);
+    var ledgerChips = $$('.ledger-chips i', lab);
+    var byteCount = document.getElementById('byteCount');
+    var baseCount = document.getElementById('baseCount');
+    var selfCount = document.getElementById('selfCount');
+    var totalCount = document.getElementById('totalCount');
+    var meterFill = document.getElementById('meterFill');
+    var ledgerBase = document.getElementById('ledgerBase');
+    var ledgerSelf = document.getElementById('ledgerSelf');
+    var nextBtn = document.getElementById('nextStep');
+    var prevBtn = document.getElementById('prevStep');
+    var resetBtn = document.getElementById('resetStep');
+    var speak = document.getElementById('stepSpeak');
+    var labResult = document.getElementById('labResult');
+    var peekBtn = document.getElementById('peekBtn');
+    var hint = document.getElementById('peekHint');
+    var stage = document.getElementById('xrayStage');
+    var slotC = slots.C;
+
+    var HINT_DEFAULT = '<strong>提示：</strong>m_C 的遮罩只影响可见性，不影响计数。点「揭开遮罩」切换 X 光视角。';
+    var HINT_REVEALED = '<strong>X 光视角：</strong>m_C 就在偏移 <strong>0x08</strong>，示例值 3（字节 03 00 00 00）。private 只拦访问，不改变它在内存里的位置。';
+    var SPEAK = [
+      '<span class="sp-tag">READY</span>Son 对象还是密封的。按「开始透视」，从偏移 <strong>0x00</strong> 开始，一格一格扫描。',
+      '<span class="sp-tag">STEP 1 / 4</span>偏移 <strong>0x00–0x03</strong> · <strong>m_A</strong>（public）——从 Base 继承来的公开成员，占 4 字节。累计：<strong>4 / 16</strong>。',
+      '<span class="sp-tag">STEP 2 / 4</span>偏移 <strong>0x04–0x07</strong> · <strong>m_B</strong>（protected）——受保护的继承成员同样住在 Son 里，再占 4 字节。累计：<strong>8 / 16</strong>。',
+      '<span class="sp-tag">STEP 3 / 4</span>偏移 <strong>0x08–0x0B</strong> · <strong>m_C</strong>（private）——编译器不让你直接访问它，但 X 光片不会说谎：这 4 字节照样被占用。累计：<strong>12 / 16</strong>。试试「揭开遮罩」。',
+      '<span class="sp-tag">STEP 4 / 4</span>偏移 <strong>0x0C–0x0F</strong> · <strong>m_D</strong>（public）——Son 自己新增的成员，再 +4。Base 的 12 字节 + 自己的 4 字节 = <strong>16 字节</strong>。'
+    ];
+
+    var step = 0;
+    var revealed = false;
+    var scanTimer = null;
+    var autoReported = false;
+
+    function setPeekUI() {
+      if (peekBtn) {
+        peekBtn.textContent = revealed ? '盖回遮罩' : '揭开遮罩';
+        peekBtn.setAttribute('aria-pressed', revealed ? 'true' : 'false');
+      }
+      if (slotC) slotC.classList.toggle('is-revealed', revealed && step >= 3);
+      if (hint) hint.innerHTML = revealed ? HINT_REVEALED : HINT_DEFAULT;
+    }
+
+    function update(animate) {
+      lab.dataset.step = String(step);
+      if (step < 3 && revealed) revealed = false;
+
+      var baseBytes = Math.min(step, 3) * 4;
+      var selfBytes = step >= 4 ? 4 : 0;
+      var total = baseBytes + selfBytes;
+
+      byteCount.textContent = String(total);
+      baseCount.textContent = String(baseBytes);
+      selfCount.textContent = String(selfBytes);
+      totalCount.textContent = String(total);
+      meterFill.style.width = (total / 16 * 100) + '%';
+
+      ledgerBase.classList.toggle('is-on', baseBytes > 0 && step <= 3);
+      ledgerSelf.classList.toggle('is-on', step >= 4);
+
+      pips.forEach(function (pip, i) {
+        pip.classList.toggle('is-done', i < step);
+        pip.classList.toggle('is-current', i === step);
+      });
+      slotKeys.forEach(function (key, i) {
+        var s = slots[key];
+        if (!s) return;
+        s.classList.toggle('is-scanned', i < step - 1);
+        s.classList.toggle('is-active', i === step - 1);
+      });
+      ledgerChips.forEach(function (chip) {
+        chip.classList.toggle('is-on', slotKeys.indexOf(chip.dataset.chip) < step);
+      });
+
+      if (step >= 4) {
+        nextBtn.innerHTML = '扫描完成 <span aria-hidden="true">✓</span>';
+      } else if (step === 0) {
+        nextBtn.innerHTML = '开始透视 <span aria-hidden="true">→</span>';
+      } else {
+        nextBtn.innerHTML = '下一处：m_' + slotKeys[step] + ' <span aria-hidden="true">→</span>';
+      }
+      nextBtn.disabled = step >= 4;
+      prevBtn.disabled = step <= 0;
+
+      speak.innerHTML = SPEAK[step];
+      labResult.hidden = step < 4;
+      setPeekUI();
+
+      if (animate) {
+        byteCount.classList.remove('is-bump');
+        void byteCount.offsetWidth;
+        byteCount.classList.add('is-bump');
+        stage.classList.remove('is-scanning');
+        void stage.offsetWidth;
+        stage.classList.add('is-scanning');
+        if (scanTimer) window.clearTimeout(scanTimer);
+        scanTimer = window.setTimeout(function () { stage.classList.remove('is-scanning'); }, 780);
+      }
+
+      if (step >= 4 && !autoReported) {
+        autoReported = true;
+        renderReport('Son');
+      }
+    }
+
+    nextBtn.addEventListener('click', function () {
+      if (step >= 4) return;
+      step += 1;
+      update(true);
+    });
+    prevBtn.addEventListener('click', function () {
+      if (step <= 0) return;
+      step -= 1;
+      update(true);
+    });
+    resetBtn.addEventListener('click', function () {
+      step = 0;
+      revealed = false;
+      update(false);
+    });
+    if (peekBtn) {
+      peekBtn.addEventListener('click', function () {
+        if (step < 3) return;
+        revealed = !revealed;
+        setPeekUI();
+      });
+    }
+
+    update(false);
+  })();
+
+  /* ==========================================================
+     6 · 命令拼装台
+     ========================================================== */
+  var TOKEN_INFO = {
+    cl: {
+      label: 'cl · 调用编译器',
+      body: 'cl 是 MSVC 的命令行编译器。只有打开 Visual Studio 的「开发人员命令提示工具」，编译环境才配好，cl 才能被找到并运行；普通 CMD 里可能提示“不是内部或外部命令”。'
+    },
+    d1: {
+      label: '/d1 · 打开内部开关',
+      body: '斜杠 d1 让编译器接受后面的内部调试选项。它是「字母 d + 数字 1」，不是「字母 L + 字母 I」，d 和 1 之间也不要加空格。斜杠是正斜杠 /。'
+    },
+    'switch': {
+      label: 'reportSingleClassLayoutSon · 报告哪一类',
+      body: '把四个英文单词连起来：report（报告）+ Single（单个）+ Class（类）+ Layout（布局），最后紧贴类名 Son。开头 report 的 r 小写，Single / Class / Layout 的首字母大写；类名和 Layout 之间没有空格。想看 Base，就写 reportSingleClassLayoutBase。'
+    },
+    file: {
+      label: '源文件名 · 查哪个文件',
+      body: '空格后是定义了这个类的 .cpp 文件名，带双引号更不容易被中文或空格干扰。要先 cd 到文件所在文件夹；输入开头的 03 后按 Tab 可以自动补全。'
+    }
+  };
+  var tokButtons = $$('.tok');
+  var tokExplain = document.getElementById('tokExplain');
+  function selectToken(key) {
+    var info = TOKEN_INFO[key];
+    if (!info || !tokExplain) return;
+    tokButtons.forEach(function (btn) {
+      var on = btn.dataset.tok === key;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    tokExplain.innerHTML = '<b>' + info.label + '</b>　' + info.body;
+  }
+  tokButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () { selectToken(btn.dataset.tok); });
+  });
+  selectToken('cl');
+
+  /* ==========================================================
+     7 · 过关小测
+     ========================================================== */
+  var QUIZ = [
+    {
+      tag: '核心结论',
+      title: '本例中，<code>sizeof(Son)</code> 的结果是多少？',
+      code: 'class Base\n{\npublic:\n    int m_A;\nprotected:\n    int m_B;\nprivate:\n    int m_C;\n};\n\nclass Son : public Base\n{\npublic:\n    int m_D;\n};',
+      options: [
+        { html: '4', fb: '4 只是 Son 自己新增的 m_D。m_A、m_B、m_C 虽然是从 Base 继承来的，也在 Son 对象里，各占 4 字节，不能被漏掉。' },
+        { html: '12', fb: '12 = m_A + m_B + m_D，恰好漏掉了 private 的 m_C。它虽然不能直接访问，但仍在对象里，占 4 字节，所以还要再 +4。' },
+        { html: '16', fb: '答对了！m_A、m_B、m_C、m_D 各占 4 字节：4 × 4 = 16。哪 4 字节最容易漏？正是被编译器藏起访问的 m_C。' },
+        { html: '20', fb: '多算了 4 字节。本例只有 m_A、m_B、m_C、m_D 四个 int 成员，没有第五个；继承也不会把父类成员复制成两份。' }
+      ],
+      answer: 2
+    },
+    {
+      tag: 'private 的真相',
+      title: '关于 Base 的 private 成员 <code>m_C</code>，下列说法正确的是？',
+      options: [
+        { html: 'm_C 没有被继承，Son 对象里根本没有它。', fb: '如果 m_C 不在，sizeof(Son) 只会是 12（m_A、m_B、m_D）。可实际结果是 16——多出的 4 字节正是 m_C。' },
+        { html: 'm_C 被继承；编译器隐藏了对它的访问，但它仍占 Son 对象的 4 字节。', fb: '正确。private 挡住的是访问，不是继承，也不是内存空间。它在 Son 对象里有一份，位于偏移 8。' },
+        { html: 'm_C 被继承，所以在 Son 的成员函数里可以直接写 <code>m_C</code>。', fb: '不对。private 成员连子类的成员函数也不能直接访问；它只对 Base 自己的成员函数（以及友元）开放。想访问它，编译器会报错。' },
+        { html: '只有 public 继承时 m_C 才会被继承。', fb: '不对。父类的非静态成员属性都会被继承，包括 private 成员；继承方式影响的是访问权限，不会让已经在对象里的成员凭空消失。' }
+      ],
+      answer: 1
+    },
+    {
+      tag: '读布局报告',
+      title: '报告显示 <code>class Son size(16)</code>，<code>(base class Base)</code> 下有 <code>m_A</code>、<code>m_B</code>、<code>m_C</code>，外面是 <code>m_D</code>。Base 子对象和 Son 自己新增的部分各占多少字节？',
+      options: [
+        { html: 'Base 12 字节；Son 自己 4 字节', fb: '正确。Base 的三个 int 从偏移 0 开始排：m_A 在 0、m_B 在 4、m_C 在 8，共 12 字节；m_D 从偏移 12 开始，单独占 4 字节。12 + 4 = 16。' },
+        { html: 'Base 8 字节；Son 自己 8 字节', fb: '不对。报告里 Base 有三行成员：m_A 偏移 0、m_B 偏移 4、m_C 偏移 8，各 4 字节，共 12 字节；m_D 从偏移 12 开始，只占 4 字节。' },
+        { html: 'Base 4 字节；Son 自己 12 字节', fb: '不对。Base 有三个 int，不是只有一个；Son 自己新增的只有 m_D 一个 int，是 4 字节。' },
+        { html: 'Base 16 字节；Son 自己 0 字节', fb: '不对。Base 只占 12 字节（A、B、C 各 4）；m_D 在偏移 12 另外占 4 字节，并不是 0。' }
+      ],
+      answer: 0
+    },
+    {
+      tag: '敲命令',
+      title: '想只查看 <code>Son</code> 的类布局，在「开发人员命令提示工具」里应输入哪一条？',
+      options: [
+        { html: '<code>g++ /d1 reportSingleClassLayoutSon "03继承中的对象模型.cpp"</code>', fb: '不对。这个 /d1 开关是 MSVC 编译器的内部用法，g++ 通常不认；要查布局请用 Visual Studio 的开发人员命令提示工具。' },
+        { html: '<code>dir /d1 reportSingleClassLayoutSon</code>', fb: '不对。dir 只负责列目录；这条命令既用错了工具，也少了源文件名。' },
+        { html: '<code>cl /d1 reportSingleClassLayout "03继承中的对象模型.cpp"</code>', fb: '差一点！用 cl 和 /d1 是对的，但这条没有点名要查看哪个类。本课的写法是把类名紧贴在 Layout 后面：reportSingleClassLayoutSon。' },
+        { html: '<code>cl /d1 reportSingleClassLayoutSon "03继承中的对象模型.cpp"</code>', fb: '正确！cl 调用 MSVC 编译器，/d1 启用内部选项，reportSingleClassLayoutSon 指定报告 Son 的布局，空格后是源文件名。' }
+      ],
+      answer: 3
+    },
+    {
+      tag: '工具环境',
+      title: '打开普通命令提示符（CMD）输入 <code>cl</code>，却提示“不是内部或外部命令”。最应该怎么解决？',
+      options: [
+        { html: '重启电脑，再输入一次 cl。', fb: '重启通常没用。普通 CMD 没有加载 Visual Studio 的编译环境，系统在 PATH 里找不到 cl。' },
+        { html: '把源文件后缀改成 .txt，再用 cl 打开。', fb: '改后缀既不能让 cl 出现，也会让编译器找不到 .cpp 源文件，别这样做。' },
+        { html: '从开始菜单打开 Visual Studio 的「开发人员命令提示工具」，再输入命令。', fb: '正确。这个快捷方式会预先配好 cl、头文件和库的路径；在普通 CMD / PowerShell 里直接敲 cl，常常会找不到命令。' },
+        { html: '把 .cpp 文件拖进浏览器里运行。', fb: '浏览器不是 C++ 编译器，也运行不了这类 MSVC 内部布局报告命令。' }
+      ],
+      answer: 2
+    }
+  ];
+
+  var quizList = document.getElementById('quizList');
+  var scoreNow = document.getElementById('scoreNow');
+  var scoreTotal = document.getElementById('scoreTotal');
+  var scorePips = document.getElementById('scorePips');
+  var quizComplete = document.getElementById('quizComplete');
+  var quizState = { solved: QUIZ.map(function () { return false; }), score: 0 };
+  var LETTERS = 'ABCD';
+  if (scorePips) scorePips.innerHTML = QUIZ.map(function () { return '<i></i>'; }).join('');
+  if (scoreTotal) scoreTotal.textContent = String(QUIZ.length);
+
+  function renderQuiz() {
+    quizList.innerHTML = QUIZ.map(function (q, qi) {
+      return '<article class="q-card" data-q="' + qi + '" aria-labelledby="q' + qi + '-title">' +
+        '<div class="q-head"><span class="q-num">Q' + (qi + 1) + '</span><span class="q-tag">' + q.tag + '</span><span class="q-state">待作答</span></div>' +
+        '<h3 class="q-title" id="q' + qi + '-title">' + q.title + '</h3>' +
+        (q.code ? '<pre class="q-code" tabindex="0" aria-label="题目中的示例代码"><code>' + escapeHtml(q.code) + '</code></pre>' : '') +
+        '<div class="q-opts" role="group" aria-labelledby="q' + qi + '-title">' +
+          q.options.map(function (opt, oi) {
+            return '<button type="button" class="q-opt" data-opt="' + oi + '"><span class="opt-letter" aria-hidden="true">' + LETTERS[oi] + '</span><span class="opt-text">' + opt.html + '</span></button>';
+          }).join('') +
+        '</div>' +
+        '<div class="q-feedback" role="status" aria-live="polite" hidden></div>' +
+      '</article>';
+    }).join('');
+  }
+
+  function updateScore() {
+    if (scoreNow) scoreNow.textContent = String(quizState.score);
+    $$('#scorePips i').forEach(function (pip, i) { pip.classList.toggle('is-on', i < quizState.score); });
+    var done = quizState.score === QUIZ.length;
+    if (quizComplete) quizComplete.hidden = !done;
+    return done;
+  }
+
+  quizList.addEventListener('click', function (event) {
+    var target = event.target;
+    var btn = target && target.closest ? target.closest('.q-opt') : null;
+    if (!btn || !quizList.contains(btn)) return;
+    var card = btn.closest('.q-card');
+    if (!card) return;
+    var qi = Number(card.dataset.q);
+    var oi = Number(btn.dataset.opt);
+    if (quizState.solved[qi] || btn.disabled) return;
+    var q = QUIZ[qi];
+    var opt = q.options[oi];
+    var fb = card.querySelector('.q-feedback');
+    var stateLabel = card.querySelector('.q-state');
+    if (!fb || !stateLabel) return;
+
+    if (oi === q.answer) {
+      quizState.solved[qi] = true;
+      quizState.score += 1;
+      $$('.q-opt', card).forEach(function (b) {
+        b.disabled = true;
+        b.classList.remove('is-wrong');
+        var letter = b.querySelector('.opt-letter');
+        if (letter) letter.textContent = LETTERS[Number(b.dataset.opt)];
+      });
+      btn.classList.add('is-correct');
+      card.classList.add('is-solved');
+      stateLabel.textContent = '已答对 ✓';
+      fb.hidden = false;
+      fb.className = 'q-feedback is-ok';
+      fb.innerHTML = '<div class="fb-head"><span class="fb-mark" aria-hidden="true">✓</span><span>答对了！</span></div><p>' + opt.fb + '</p>';
+      var done = updateScore();
+      if (done) {
+        window.setTimeout(function () {
+          if (quizComplete && typeof quizComplete.scrollIntoView === 'function') {
+            try { quizComplete.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' }); } catch (err) { /* 忽略旧浏览器的参数不兼容 */ }
+          }
+        }, 280);
+      }
+    } else {
+      btn.classList.add('is-wrong');
+      btn.disabled = true;
+      stateLabel.textContent = '再想想';
+      fb.hidden = false;
+      fb.className = 'q-feedback is-bad';
+      fb.innerHTML = '<div class="fb-head"><span class="fb-mark" aria-hidden="true">×</span><span>还差一点 · 你选了 ' + LETTERS[oi] + '</span></div><p>' + opt.fb + '</p>';
+      card.classList.remove('is-shaking');
+      void card.offsetWidth;
+      card.classList.add('is-shaking');
+      window.setTimeout(function () { card.classList.remove('is-shaking'); }, 380);
+    }
+  });
+
+  function resetQuiz() {
+    quizState.solved = QUIZ.map(function () { return false; });
+    quizState.score = 0;
+    renderQuiz();
+    updateScore();
+    if (quizComplete) quizComplete.hidden = true;
+  }
+  var resetQuizBtn = document.getElementById('resetQuiz');
+  if (resetQuizBtn) {
+    resetQuizBtn.addEventListener('click', function () {
+      resetQuiz();
+      var first = quizList.querySelector('.q-opt');
+      if (first) { try { first.focus({ preventScroll: true }); } catch (err) { first.focus(); } }
+    });
+  }
+  var quizAgainBtn = document.getElementById('quizAgain');
+  if (quizAgainBtn) {
+    quizAgainBtn.addEventListener('click', function () {
+      resetQuiz();
+      var quizSection = document.getElementById('quiz');
+      if (quizSection && typeof quizSection.scrollIntoView === 'function') {
+        try { quizSection.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }); } catch (err) { /* 忽略旧浏览器 */ }
+      }
+      window.setTimeout(function () {
+        var first = quizList.querySelector('.q-opt');
+        if (first) { try { first.focus({ preventScroll: true }); } catch (err) { first.focus(); } }
+      }, reduceMotion ? 40 : 420);
+    });
+  }
+
+  renderQuiz();
+  updateScore();
+})();
+</script>
+</body>
+</html>

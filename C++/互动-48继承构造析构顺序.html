@@ -1,0 +1,1907 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>先有父，再有子。｜继承中的构造与析构顺序 · C++ 互动课</title>
+<meta name="description" content="给 C++ 零基础初学者的互动课件：用可正放、可倒放的装卸时序图，看懂继承中父类与子类的构造、析构顺序，含生活比喻、完整代码与随堂小测。">
+<style>
+/* ============================================================
+   01 · 设计变量与基础
+   ============================================================ */
+:root{
+  --paper:#f4efe1;
+  --paper-deep:#ebe3d0;
+  --cream:#fbf7ec;
+  --white:#fffdf7;
+  --ink:#14261f;
+  --ink-2:#2d3f36;
+  --muted:#58675d;
+  --line:rgba(20,38,31,.14);
+  --line-strong:rgba(20,38,31,.3);
+  --teal:#116b5b;
+  --teal-deep:#0b3a32;
+  --teal-dark:#082a24;
+  --mint:#d9e9df;
+  --mint-light:#eaf2e8;
+  --coral:#e95c3f;
+  --coral-deep:#a93c28;
+  --peach:#f8dfd2;
+  --yellow:#f4c64f;
+  --butter:#f8e9bd;
+  --sky:#b9dde0;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"JetBrains Mono","Cascadia Code","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --header-h:68px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 22px);-webkit-text-size-adjust:100%;}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:16px;line-height:1.75;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:clip;
+}
+h1,h2,h3,h4,p,figure,blockquote,ul,ol,dl,dd{margin:0;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+ul,ol{padding:0;list-style:none;}
+a{color:inherit;}
+button{font:inherit;color:inherit;}
+svg{display:block;max-width:100%;}
+code,kbd,pre{font-family:var(--font-mono);}
+[hidden]{display:none!important;}
+::selection{background:var(--coral);color:var(--ink);}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:8px;}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.wrap{width:min(1160px,calc(100% - 48px));margin-inline:auto;}
+p code,li code,h3 code{background:rgba(17,107,91,.1);color:#0b4d42;padding:.1em .36em;border-radius:5px;font-size:.88em;white-space:nowrap;}
+.hero-lead code{font-weight:700;}
+
+/* ============================================================
+   02 · 阅读进度、顶部导航
+   ============================================================ */
+.reading-progress{position:fixed;inset:0 0 auto 0;height:4px;z-index:900;pointer-events:none;}
+.reading-progress i{display:block;width:100%;height:100%;background:linear-gradient(90deg,var(--coral),var(--yellow));transform:scaleX(0);transform-origin:0 50%;will-change:transform;transition:transform .08s linear;}
+.site-header{position:sticky;top:0;z-index:800;background:rgba(244,239,225,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(20,38,31,.12);}
+.nav-shell{width:min(1220px,calc(100% - 40px));min-height:var(--header-h);margin-inline:auto;display:flex;align-items:center;gap:22px;}
+.brand{display:inline-flex;align-items:center;gap:10px;flex-shrink:0;text-decoration:none;color:var(--ink);}
+.brand-mark{width:36px;height:36px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1.5px solid var(--ink);border-radius:11px;background:var(--teal-deep);box-shadow:2px 2px 0 var(--ink);transform:rotate(-4deg);}
+.brand-mark i{display:block;height:4px;border-radius:2px;background:var(--cream);}
+.brand-mark i:nth-child(1){width:20px;background:var(--coral);}
+.brand-mark i:nth-child(2){width:15px;background:var(--yellow);}
+.brand-mark i:nth-child(3){width:9px;}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;}
+.brand-text strong{font-size:15px;font-weight:800;letter-spacing:.06em;white-space:nowrap;}
+.brand-text small{margin-top:4px;font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.14em;color:var(--muted);}
+.chapter-nav{margin-left:auto;display:flex;align-items:center;gap:2px;}
+.nav-link{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border-radius:999px;text-decoration:none;color:var(--ink-2);font-size:13px;font-weight:700;white-space:nowrap;transition:background .2s,color .2s;}
+.nav-link:hover{background:rgba(20,38,31,.07);}
+.nav-num{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.02em;opacity:.55;}
+.nav-link.is-active{background:var(--ink);color:var(--cream);}
+.nav-link.is-active .nav-num{color:var(--yellow);opacity:1;}
+.header-tag{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;padding:6px 12px;border:1px solid var(--line-strong);border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.02em;color:var(--ink-2);text-decoration:none;white-space:nowrap;transition:background .2s,color .2s,border-color .2s;}
+.header-tag:hover{background:var(--ink);color:var(--cream);border-color:var(--ink);}
+
+/* ============================================================
+   03 · 首屏 HERO
+   ============================================================ */
+.hero{position:relative;padding:clamp(42px,6vw,78px) 0 clamp(56px,7vw,92px);overflow:clip;}
+.hero::before{content:"";position:absolute;width:640px;height:640px;right:-200px;top:-270px;border-radius:50%;background:radial-gradient(circle,rgba(244,198,79,.38),rgba(244,198,79,0) 66%);pointer-events:none;z-index:0;}
+.hero::after{content:"先父后子";position:absolute;right:-18px;bottom:-74px;z-index:0;font-weight:900;font-size:clamp(118px,20vw,264px);line-height:1;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:1.2px rgba(20,38,31,.07);pointer-events:none;user-select:none;white-space:nowrap;}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(360px,.96fr);align-items:center;gap:clamp(28px,5vw,62px);}
+.hero-copy{min-width:0;}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 13px 7px 11px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(251,247,236,.78);font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--teal-deep);}
+.kicker-pip{display:block;width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(233,92,63,.15);}
+.kicker-slash{color:var(--line-strong);font-weight:400;}
+.kicker-code{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+.hero h1{margin-top:20px;font-weight:900;line-height:.94;letter-spacing:-.05em;}
+.hero-line{display:block;white-space:nowrap;}
+.hero-line + .hero-line{margin-top:4px;padding-left:.66em;}
+.hero-han{display:inline;}
+.hero-word{display:inline-block;position:relative;z-index:0;}
+.hero-word--pa{color:var(--coral);}
+.hero-word--zi{color:var(--teal);}
+.hero h1 .hero-han{font-size:clamp(68px,9.8vw,116px);line-height:.98;}
+.hero-sub{margin-top:20px;font-size:clamp(19px,2.05vw,26px);font-weight:800;line-height:1.55;letter-spacing:.015em;color:var(--ink);}
+.hs-key{display:inline-block;padding:0 .22em;border-radius:7px;line-height:1.45;transform:rotate(-1deg);}
+.hs-key--teal{background:var(--mint);color:var(--teal-deep);}
+.hs-key--coral{background:var(--peach);color:var(--coral-deep);transform:rotate(1deg);}
+.hero-lead{margin-top:17px;max-width:535px;font-size:clamp(15.5px,1.35vw,17px);line-height:1.9;color:var(--ink-2);}
+.hero-actions{margin-top:25px;display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:47px;padding:10px 21px;border:1.5px solid var(--ink);border-radius:999px;font-size:14.5px;font-weight:700;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background .2s,color .2s;}
+.btn-primary{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--coral);}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral);}
+.btn-primary .arrow{display:inline-block;transition:transform .2s;}
+.btn-primary:hover .arrow{transform:translateX(3px);}
+.btn-quiet{display:inline-flex;align-items:center;gap:6px;min-height:47px;padding:9px 5px;border-bottom:1.5px solid var(--ink);border-radius:0;font-size:14.5px;font-weight:700;text-decoration:none;color:var(--ink);transition:color .2s,border-color .2s;}
+.btn-quiet:hover{color:var(--coral-deep);border-color:var(--coral);}
+.hero-meta{margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.hero-meta li{display:inline-flex;align-items:center;}
+.hero-meta li + li::before{content:"✦";margin:0 10px;font-size:8px;color:var(--coral);}
+
+/* 首屏右侧：对象装配单 */
+.hero-art{position:relative;justify-self:end;width:100%;max-width:462px;padding:18px 8px 10px;}
+.hero-sheet{position:relative;background:var(--white);border:2px solid var(--ink);border-radius:24px;box-shadow:9px 10px 0 var(--ink);padding:32px 24px 20px;transform:rotate(1.2deg);}
+.hero-sheet::before{content:"";position:absolute;inset:11px;border:1px dashed rgba(20,38,31,.15);border-radius:16px;pointer-events:none;}
+.sheet-tape{position:absolute;top:-17px;left:50%;transform:translateX(-50%) rotate(-2.2deg);background:var(--yellow);border:1.5px solid var(--ink);padding:3px 15px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.12em;box-shadow:2px 2px 0 rgba(20,38,31,.22);white-space:nowrap;z-index:3;}
+.sheet-head{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;}
+.sheet-tag{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.14em;color:var(--muted);}
+.sheet-code{font-family:var(--font-mono);font-size:12px;font-weight:700;background:var(--ink);color:var(--yellow);padding:3px 9px;border-radius:6px;white-space:nowrap;}
+.sheet-stack{position:relative;z-index:1;display:flex;flex-direction:column;gap:10px;padding:6px 38px 8px;}
+.slab{position:relative;display:flex;align-items:center;gap:11px;min-height:74px;padding:12px 14px;border:1.5px solid var(--ink);border-radius:15px;}
+.slab--son{width:90%;align-self:flex-end;background:var(--coral);color:var(--ink);box-shadow:4px 4px 0 var(--ink);transform:rotate(-.8deg);}
+.slab--base{width:100%;background:var(--teal);color:var(--cream);box-shadow:4px 4px 0 var(--ink);transform:rotate(.5deg);}
+.slab-no{flex:0 0 auto;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;font-family:var(--font-mono);font-size:12px;font-weight:800;border:1.5px solid currentColor;}
+.slab--son .slab-no{background:var(--ink);color:var(--cream);border-color:var(--ink);}
+.slab--base .slab-no{background:var(--yellow);color:var(--ink);border-color:var(--ink);}
+.slab-main{display:flex;flex-direction:column;line-height:1.15;min-width:0;}
+.slab-main strong{font-family:var(--font-mono);font-size:22px;font-weight:800;letter-spacing:-.03em;}
+.slab-main small{margin-top:4px;font-size:10.5px;font-weight:700;letter-spacing:.04em;opacity:.86;}
+.slab-note{margin-left:auto;font-size:10.5px;font-weight:800;line-height:1.45;text-align:right;white-space:nowrap;}
+.rail{position:absolute;top:8px;bottom:10px;width:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.08em;}
+.rail::before{content:"";order:0;flex:0 0 16px;width:1.5px;background:currentColor;opacity:.32;border-radius:2px;}
+.rail--up{left:-7px;color:var(--teal);}
+.rail--down{right:-7px;color:var(--coral-deep);}
+.rail i{order:1;font-style:normal;font-family:var(--font-body);font-size:17px;font-weight:900;line-height:1;}
+.rail span{order:2;writing-mode:vertical-rl;letter-spacing:.16em;}
+.sheet-foot{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:15px;padding-top:12px;border-top:1px dashed rgba(20,38,31,.25);font-size:12px;font-weight:700;color:var(--ink-2);}
+.sheet-stamp{display:inline-block;padding:2px 8px;border:1.5px solid var(--coral-deep);border-radius:6px;color:var(--coral-deep);font-size:10.5px;font-weight:900;letter-spacing:.08em;transform:rotate(-4deg);}
+.hero-chip{position:absolute;z-index:2;padding:6px 11px;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 4px 0 var(--ink);font-family:var(--font-mono);font-size:10.5px;font-weight:700;white-space:nowrap;}
+.hero-chip--one{left:-20px;top:82px;background:var(--yellow);transform:rotate(-4deg);}
+.hero-chip--two{right:-14px;bottom:34px;background:var(--mint);transform:rotate(3deg);}
+
+/* ============================================================
+   04 · 通用 SECTION
+   ============================================================ */
+.section{position:relative;padding:clamp(64px,8vw,104px) 0;}
+.section-head{max-width:790px;margin-bottom:clamp(28px,4vw,46px);}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--teal);}
+.eyebrow-no{display:inline-flex;align-items:center;justify-content:center;min-width:31px;padding:3px 7px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.05em;line-height:1.5;}
+.section-title{margin-top:15px;font-size:clamp(30px,4.3vw,50px);font-weight:900;line-height:1.24;letter-spacing:-.025em;}
+.hl{background-image:linear-gradient(transparent 64%,var(--yellow) 64%,var(--yellow) 93%,transparent 93%);padding:0 .05em;-webkit-box-decoration-break:clone;box-decoration-break:clone;}
+.section-lede{margin-top:16px;max-width:700px;font-size:clamp(15.5px,1.35vw,17px);line-height:1.9;color:var(--muted);}
+.section-lede strong{color:var(--ink);font-weight:700;}
+
+/* 滚动显现（仅在 JS 正常时启用） */
+.reveal-on .reveal{opacity:0;transform:translateY(16px);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.7,.2,1);}
+.reveal-on .reveal.is-in{opacity:1;transform:none;}
+
+/* ============================================================
+   05 · 01 问题
+   ============================================================ */
+.ask{padding-top:clamp(54px,7vw,86px);}
+.ask::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--line-strong) 18%,var(--line-strong) 82%,transparent);}
+.ask-grid{display:grid;grid-template-columns:minmax(0,1.34fr) minmax(0,.66fr);gap:24px;align-items:stretch;}
+.ask-main{position:relative;background:var(--white);border:1.5px solid var(--ink);border-radius:24px;padding:clamp(20px,2.6vw,30px);box-shadow:6px 7px 0 var(--ink);min-width:0;}
+.label-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-bottom:16px;}
+.tag{display:inline-flex;align-items:center;gap:7px;padding:3px 10px;border-radius:999px;background:rgba(20,38,31,.07);font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--ink-2);}
+.tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--teal);}
+.mono-note{font-family:var(--font-mono);font-size:10.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.inherit-diagram{display:flex;align-items:center;gap:12px;padding:20px 18px;border:1px dashed var(--line-strong);border-radius:18px;background:var(--cream);}
+.inherit-card{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:1px;padding:13px 15px;border:1.5px solid var(--ink);border-radius:14px;}
+.inherit-card small{font-size:10px;font-weight:700;letter-spacing:.08em;opacity:.72;}
+.inherit-card strong{font-family:var(--font-mono);font-size:24px;font-weight:800;line-height:1.3;letter-spacing:-.03em;}
+.inherit-card span{font-size:11.5px;font-weight:600;line-height:1.6;opacity:.82;}
+.inherit-base{background:var(--teal);color:var(--cream);box-shadow:3px 4px 0 var(--ink);transform:rotate(-.8deg);}
+.inherit-son{background:var(--coral);color:var(--ink);box-shadow:3px 4px 0 var(--ink);transform:rotate(.8deg);}
+.inherit-link{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap;}
+.inherit-link i{font-style:normal;font-size:23px;font-weight:900;line-height:1;color:var(--ink);}
+.ask-answer{display:flex;align-items:flex-start;gap:13px;margin-top:17px;padding:14px 16px;border:1px solid rgba(17,107,91,.22);border-radius:16px;background:var(--mint-light);}
+.answer-mark{flex:0 0 auto;width:29px;height:29px;display:grid;place-items:center;margin-top:2px;border:1.5px solid var(--ink);border-radius:50%;background:var(--yellow);font-family:var(--font-mono);font-size:16px;font-weight:900;line-height:1;}
+.answer-kicker{margin-bottom:2px!important;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.12em;color:var(--teal);}
+.ask-answer p{font-size:13.5px;line-height:1.82;color:var(--ink-2);}
+.ask-answer strong{color:var(--ink);font-weight:800;}
+.guess-card{position:relative;display:flex;flex-direction:column;padding:28px 23px 22px;border:1.5px solid var(--ink);border-radius:20px;background:var(--butter);box-shadow:6px 7px 0 var(--ink);transform:rotate(1deg);}
+.guess-tape{position:absolute;top:-13px;left:22px;padding:3px 12px;background:var(--coral);border:1.5px solid var(--ink);border-radius:4px;color:var(--ink);font-size:10.5px;font-weight:800;letter-spacing:.03em;transform:rotate(-2deg);box-shadow:2px 2px 0 rgba(20,38,31,.2);white-space:nowrap;}
+.guess-card h3{font-size:23px;font-weight:900;line-height:1.3;letter-spacing:-.015em;}
+.guess-sub{margin-top:6px;font-size:12.5px;line-height:1.75;color:var(--ink-2);opacity:.82;}
+.guess-list{margin-top:11px;display:flex;flex-direction:column;}
+.guess-list li{display:flex;gap:11px;padding:13px 0;border-top:1px dashed rgba(20,38,31,.25);}
+.guess-list li:last-child{padding-bottom:4px;}
+.guess-no{flex:0 0 auto;display:inline-grid;place-items:center;min-width:29px;height:23px;padding:0 5px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1;}
+.guess-list strong{display:block;font-size:13.5px;font-weight:800;line-height:1.55;}
+.guess-options{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:5px;}
+.guess-options i{font-style:normal;font-family:var(--font-mono);font-size:11px;font-weight:700;padding:1px 8px;border:1.5px solid var(--ink);border-radius:6px;background:var(--white);line-height:1.6;}
+.guess-options em{font-style:normal;font-size:10px;font-weight:700;color:var(--muted);}
+.guess-stamp{align-self:flex-end;margin-top:auto;padding-top:12px;font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1.6;letter-spacing:.05em;color:var(--coral-deep);text-align:right;transform:rotate(-2deg);}
+
+/* ============================================================
+   06 · 02 装卸时序实验室（深色场）
+   ============================================================ */
+.lab-section{
+  position:relative;width:calc(100% - 28px);max-width:1440px;margin:0 auto;
+  padding:clamp(56px,8vw,96px) 0 clamp(46px,6vw,68px);
+  border-radius:clamp(26px,3.6vw,46px);overflow:clip;isolation:isolate;
+  background:
+    radial-gradient(ellipse 62% 48% at 88% 0%,rgba(244,198,79,.16),transparent 64%),
+    radial-gradient(ellipse 58% 54% at 0% 100%,rgba(233,92,63,.14),transparent 66%),
+    var(--teal-dark);
+  color:var(--cream);
+}
+.lab-section::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.35;pointer-events:none;background-image:linear-gradient(rgba(251,247,236,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(251,247,236,.055) 1px,transparent 1px);background-size:46px 46px;-webkit-mask-image:radial-gradient(ellipse at 50% 42%,#000 15%,transparent 78%);mask-image:radial-gradient(ellipse at 50% 42%,#000 15%,transparent 78%);}
+.lab-section .eyebrow{color:var(--yellow);}
+.lab-section .eyebrow-no{background:var(--yellow);color:var(--ink);}
+.lab-section .section-title{color:var(--cream);}
+.lab-section .section-lede{color:rgba(251,247,236,.76);}
+.lab-section .section-lede strong{color:var(--yellow);}
+.lab-section .hl{background-image:linear-gradient(transparent 68%,rgba(233,92,63,.85) 68%,rgba(233,92,63,.85) 94%,transparent 94%);color:var(--cream);}
+.lab-section p code,.lab-section li code{background:rgba(251,247,236,.12);color:var(--yellow);}
+.lab-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.75fr);gap:20px;align-items:stretch;}
+.lab-stage{min-width:0;display:flex;flex-direction:column;background:rgba(251,247,236,.055);border:1px solid rgba(251,247,236,.15);border-radius:25px;padding:11px;box-shadow:inset 0 1px 0 rgba(251,247,236,.08);}
+.lab-board{
+  flex:1;min-width:0;color:var(--ink);border-radius:18px;padding:clamp(14px,2vw,22px);
+  background-color:var(--cream);
+  background-image:radial-gradient(rgba(20,38,31,.075) 1px,transparent 1.4px);
+  background-size:17px 17px;
+}
+.lab-status{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-bottom:12px;}
+.status-pill{display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:999px;border:1px solid var(--line-strong);background:var(--white);color:var(--ink-2);font-size:11.5px;font-weight:800;line-height:1.5;letter-spacing:.02em;transition:background .25s,color .25s,border-color .25s;}
+.status-dot{width:8px;height:8px;border-radius:50%;background:#b9b3a3;flex:0 0 auto;transition:background .25s;}
+.status-pill[data-mode="construct"]{background:var(--teal);border-color:var(--teal);color:var(--cream);}
+.status-pill[data-mode="construct"] .status-dot{background:var(--yellow);}
+.status-pill[data-mode="destroy"]{background:var(--coral);border-color:var(--ink);color:var(--ink);}
+.status-pill[data-mode="destroy"] .status-dot{background:var(--ink);}
+.status-count{font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--muted);white-space:nowrap;}
+.status-count b{color:var(--ink);font-size:12px;}
+.machine{display:flex;flex-direction:column;padding:2px 3px 0;}
+.machine-cap{display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.09em;color:var(--muted);}
+.machine-cap span:last-child{font-family:var(--font-body);font-family:var(--font-body);letter-spacing:0;font-size:10px;font-weight:600;}
+.machine-row{display:flex;margin-top:13px;}
+.machine-row--top{justify-content:flex-end;padding-right:2%;}
+.machine-row--bottom{justify-content:flex-start;padding-left:2%;}
+.module-wrap{min-width:0;}
+.module-wrap--son{width:47%;}
+.module-wrap--base{width:57%;}
+.module-tag{display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px;margin-bottom:5px;padding:0 2px;font-size:10px;font-weight:700;line-height:1.5;color:var(--muted);white-space:nowrap;}
+.module-tag strong{font-family:var(--font-mono);font-size:10px;font-weight:800;color:var(--ink);background:var(--yellow);border:1px solid var(--ink);border-radius:4px;padding:0 5px;line-height:1.55;}
+.module-tag .mod-flag{margin-left:auto;font-size:9.5px;font-weight:700;color:var(--coral-deep);}
+.module{
+  position:relative;display:flex;align-items:center;gap:11px;min-height:140px;padding:18px 14px;
+  border:2px solid var(--ink);border-radius:17px;color:var(--muted);
+  background:#ded7c7;box-shadow:5px 5px 0 rgba(20,38,31,.32);
+  transition:background .38s ease,color .38s ease,box-shadow .38s ease;
+  overflow:hidden;isolation:isolate;
+}
+.module::after{content:"";position:absolute;inset:0;z-index:-1;opacity:0;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.085) 0 9px,transparent 9px 18px);transition:opacity .35s;pointer-events:none;}
+.module.is-on::after{opacity:1;}
+.module--base.is-on{background:var(--teal);color:var(--cream);box-shadow:5px 5px 0 var(--ink),0 16px 26px -12px rgba(17,107,91,.55);}
+.module--son.is-on{background:var(--coral);color:var(--ink);box-shadow:5px 5px 0 var(--ink),0 16px 26px -12px rgba(233,92,63,.55);}
+.module.is-pulsing{animation:module-pulse .6s cubic-bezier(.2,.8,.2,1);}
+.lamp{position:absolute;top:11px;right:11px;width:16px;height:16px;border-radius:50%;border:2px solid var(--ink);background:#b8b09f;box-shadow:inset 0 0 0 2px rgba(255,255,255,.22);transition:background .3s,box-shadow .3s;z-index:2;}
+.module.is-on .lamp{background:var(--yellow);box-shadow:0 0 0 4px rgba(244,198,79,.3),0 0 17px rgba(244,198,79,.95);}
+.module-ic{flex:0 0 auto;width:52px;height:52px;display:grid;place-items:center;border-radius:13px;background:rgba(20,38,31,.08);transition:background .35s,color .35s;}
+.module-ic svg{width:40px;height:40px;}
+.module--base.is-on .module-ic{background:rgba(255,255,255,.14);color:var(--cream);}
+.module--son.is-on .module-ic{background:rgba(20,38,31,.13);color:var(--ink);}
+.module-inf{min-width:0;display:flex;flex-direction:column;}
+.module-name{font-family:var(--font-mono);font-size:clamp(24px,2.8vw,32px);font-weight:800;line-height:1.1;letter-spacing:-.035em;}
+.module-sub{margin-top:4px;font-size:10px;font-weight:700;line-height:1.45;letter-spacing:.02em;opacity:.78;white-space:nowrap;}
+.module-state{margin-top:7px;display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;line-height:1.4;letter-spacing:.02em;}
+.module-state::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.7;}
+.module.is-on .state-off,.module:not(.is-on) .state-on{display:none;}
+.module.is-on .state-on{color:var(--yellow);}
+.module--son.is-on .state-on{color:var(--ink);}
+.module--son.is-on .state-on::before{background:var(--ink);}
+.build-arrow{position:relative;display:flex;align-items:center;justify-content:center;height:38px;margin:1px 0;}
+.build-arrow svg{width:42px;height:42px;overflow:visible;position:relative;left:-6%;}
+.arrow-main,.arrow-head{fill:none;stroke:var(--line-strong);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:stroke .3s;}
+.arrow-main{stroke-dasharray:3 6;}
+.arrow-main.is-live{stroke:var(--coral);stroke-dasharray:none;animation:arrow-nudge .5s ease;}
+.arrow-main.is-live + .arrow-head{stroke:var(--coral);}
+.build-arrow .arrow-tag{position:absolute;left:50%;top:50%;transform:translate(14px,-50%);font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.04em;color:var(--coral-deep);white-space:nowrap;}
+.machine-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:9px;padding:0 2px;font-size:10.5px;font-weight:600;line-height:1.65;color:var(--muted);}
+.machine-legend span{display:inline-flex;align-items:center;gap:5px;}
+.machine-legend b{font-family:var(--font-mono);font-weight:800;color:var(--ink);}
+.legend-up b{color:var(--teal);}
+.legend-down b{color:var(--coral-deep);}
+
+.timeline{margin-top:14px;padding:14px 2px 2px;border-top:1px dashed rgba(20,38,31,.22);}
+.timeline-cap{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding:0 3px;}
+.timeline-cap strong{font-size:12px;font-weight:800;letter-spacing:.02em;color:var(--ink);}
+.timeline-cap span{font-size:10px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.timeline-track{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));}
+.timeline-track::before{content:"";position:absolute;left:12.5%;right:12.5%;top:15px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--teal),var(--coral));opacity:.28;}
+.tl-step{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:5px;padding:0 1px;border:0;background:none;cursor:pointer;text-align:center;color:var(--muted);}
+.tl-dot{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--line-strong);background:var(--cream);color:var(--muted);font-family:var(--font-mono);font-size:12px;font-weight:800;line-height:1;transition:background .25s,color .25s,border-color .25s,box-shadow .25s,transform .25s;}
+.tl-label{font-family:var(--font-mono);font-size:11px;font-weight:700;line-height:1.4;white-space:nowrap;letter-spacing:-.02em;transition:color .25s;}
+.tl-step:hover .tl-dot{border-color:var(--ink);}
+.tl-step.is-done .tl-dot{border-color:var(--ink);background:var(--teal);color:var(--cream);}
+.tl-step--drop.is-done .tl-dot{background:var(--coral);color:var(--ink);}
+.tl-step.is-done .tl-label{color:var(--ink);}
+.tl-step.is-current .tl-dot{transform:scale(1.12);box-shadow:0 0 0 4px rgba(233,92,63,.22);}
+.tl-step.is-current .tl-label{text-decoration:underline;text-decoration-color:var(--coral);text-decoration-thickness:2px;text-underline-offset:4px;}
+
+.lab-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:15px;}
+.ctrl{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 13px;border:1.5px solid var(--ink);border-radius:12px;background:var(--white);color:var(--ink);font-size:12.5px;font-weight:800;line-height:1.3;white-space:nowrap;cursor:pointer;box-shadow:3px 3px 0 rgba(20,38,31,.85);transition:transform .15s,box-shadow .15s,background .2s,color .2s,opacity .2s;}
+.ctrl:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:4px 5px 0 rgba(20,38,31,.85);}
+.ctrl:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(20,38,31,.85);}
+.ctrl:disabled{opacity:.38;cursor:not-allowed;box-shadow:2px 2px 0 rgba(20,38,31,.45);}
+.ctrl--primary{background:var(--ink);color:var(--cream);box-shadow:3px 3px 0 var(--coral);}
+.ctrl--primary:hover:not(:disabled){box-shadow:4px 5px 0 var(--coral);}
+.ctrl--build{background:var(--teal);color:var(--cream);}
+.ctrl--drop{background:var(--peach);color:var(--ink);}
+.ctrl--reset{border-style:dashed;background:transparent;}
+.ctrl--ghost{min-height:36px;padding:5px 7px;border-color:transparent;background:transparent;box-shadow:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-weight:700;}
+.ctrl--ghost:hover:not(:disabled){color:var(--ink);transform:none;box-shadow:none;background:rgba(20,38,31,.06);}
+.ctrl .k{font-family:var(--font-mono);font-size:12px;line-height:1;}
+.ctrl .ctrl-count{display:inline-block;min-width:21px;padding:0 5px;border-radius:5px;background:rgba(255,255,255,.15);font-family:var(--font-mono);font-size:10px;text-align:center;line-height:1.7;}
+.ctrl--drop .ctrl-count,.ctrl--reset .ctrl-count{background:rgba(20,38,31,.1);}
+.ctrl--primary .ctrl-count{background:rgba(255,255,255,.14);}
+.lab-hint{margin-top:9px;padding:0 2px;font-size:11px;line-height:1.75;color:var(--muted);}
+.lab-hint kbd{display:inline-block;padding:0 5px;border:1px solid var(--line-strong);border-radius:4px;background:var(--white);font-size:10px;font-weight:700;line-height:1.55;box-shadow:0 1px 0 rgba(20,38,31,.2);}
+
+.console-panel{display:flex;flex-direction:column;min-width:0;padding:24px 21px 19px;border-radius:22px;background:var(--teal-dark);border:1px solid rgba(251,247,236,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 24px 42px -28px rgba(0,0,0,.65);color:var(--cream);}
+.console-bar{display:flex;align-items:center;gap:9px;margin-bottom:9px;}
+.console-dots{display:inline-flex;gap:5px;}
+.console-dots i{width:8px;height:8px;border-radius:50%;background:var(--coral);}
+.console-dots i:nth-child(2){background:var(--yellow);}
+.console-dots i:nth-child(3){background:#57b59a;}
+.console-shell{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.11em;color:rgba(251,247,236,.6);white-space:nowrap;}
+.console-file{margin-left:auto;font-family:var(--font-mono);font-size:9.5px;font-weight:600;color:rgba(251,247,236,.52);white-space:nowrap;}
+.console-panel h3{font-size:20px;font-weight:800;line-height:1.35;color:var(--cream);letter-spacing:.01em;}
+.console-sub{margin-top:4px;font-size:12px;line-height:1.75;color:rgba(251,247,236,.66);}
+.console-box{margin-top:14px;flex:1 1 auto;min-height:215px;padding:12px 13px 10px;border-radius:13px;background:rgba(2,15,12,.58);border:1px solid rgba(251,247,236,.13);display:flex;flex-direction:column;overflow:hidden;}
+.console-cmd{display:flex;align-items:center;gap:7px;padding-bottom:8px;margin-bottom:6px;border-bottom:1px dashed rgba(251,247,236,.16);font-family:var(--font-mono);font-size:11px;color:rgba(251,247,236,.65);white-space:nowrap;}
+.console-cmd .prompt{color:var(--yellow);font-weight:700;}
+.console-cmd .cmd-status{margin-left:auto;font-family:var(--font-body);font-size:10px;font-weight:700;color:rgba(251,247,236,.5);}
+.console-log{display:flex;flex-direction:column;gap:6px;padding:3px 2px 2px;min-height:118px;}
+.log-line{display:flex;align-items:baseline;gap:6px;font-family:var(--font-mono);font-size:12px;line-height:1.55;color:#f4d58d;animation:log-in .28s ease both;}
+.log-line .log-prefix{flex:0 0 auto;color:var(--coral);font-weight:700;user-select:none;}
+.log-line .log-text{overflow-wrap:anywhere;}
+.log-line--son{color:#ffb8a3;}
+.log-line--base{color:#f4d58d;}
+.log-line--idle{display:block;color:rgba(251,247,236,.52);font-family:var(--font-body);font-size:12px;font-weight:500;line-height:1.8;}
+.console-pending{margin-top:auto;padding-top:10px;min-height:42px;border-top:1px dashed rgba(251,247,236,.16);font-size:11.5px;line-height:1.7;color:rgba(251,247,236,.68);}
+.console-pending strong{color:var(--yellow);font-weight:800;}
+.console-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;margin-top:10px;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.02em;color:rgba(251,247,236,.48);}
+.copy-note{margin-top:11px;padding-top:11px;border-top:1px solid rgba(251,247,236,.14);font-size:12px;line-height:1.82;color:rgba(251,247,236,.76);}
+.copy-note strong{color:var(--yellow);font-weight:700;}
+.lab-section :focus-visible{outline-color:var(--yellow);}
+@keyframes log-in{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:none;}}
+@keyframes module-pulse{0%{transform:scale(1);}36%{transform:scale(1.035) rotate(-.5deg);}100%{transform:scale(1);}}
+@keyframes arrow-nudge{from{transform:translateY(-3px);opacity:.35;}to{transform:none;opacity:1;}}
+
+/* ============================================================
+   07 · 03 代码与两次试跑
+   ============================================================ */
+.code-section{position:relative;}
+.code-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(288px,.7fr);gap:22px;align-items:start;}
+.code-card{min-width:0;background:var(--teal-dark);border:1.5px solid var(--ink);border-radius:22px;box-shadow:7px 8px 0 var(--ink);overflow:hidden;color:var(--cream);}
+.code-bar{display:flex;align-items:center;gap:9px;padding:11px 14px;background:#0e342c;border-bottom:1px solid rgba(251,247,236,.12);}
+.code-dots{display:inline-flex;gap:5px;flex:0 0 auto;}
+.code-dots i{width:8px;height:8px;border-radius:50%;background:var(--coral);}
+.code-dots i:nth-child(2){background:var(--yellow);}
+.code-dots i:nth-child(3){background:#57b59a;}
+.code-filename{font-family:var(--font-mono);font-size:11px;font-weight:600;color:rgba(251,247,236,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.code-lang{flex:0 0 auto;margin-left:auto;font-family:var(--font-mono);font-size:9px;font-weight:800;letter-spacing:.09em;color:var(--teal-dark);background:var(--yellow);padding:2px 7px;border-radius:4px;line-height:1.6;}
+.copy-code{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border:1px solid rgba(251,247,236,.28);border-radius:8px;background:rgba(251,247,236,.06);color:var(--cream);font-size:11px;font-weight:700;line-height:1.5;cursor:pointer;transition:background .2s,color .2s,border-color .2s;}
+.copy-code:hover{background:rgba(251,247,236,.16);}
+.copy-code svg{width:13px;height:13px;}
+.copy-code.is-copied{background:var(--yellow);color:var(--ink);border-color:transparent;}
+.code-scroll{overflow-x:auto;padding:14px 0 17px;scrollbar-width:thin;scrollbar-color:rgba(251,247,236,.32) transparent;}
+.code-scroll::-webkit-scrollbar{height:8px;}
+.code-scroll::-webkit-scrollbar-thumb{background:rgba(251,247,236,.25);border-radius:8px;}
+.full-code{margin:0;min-width:max-content;font-family:var(--font-mono);font-size:13.5px;line-height:1.68;color:#f5f1e4;tab-size:4;white-space:normal;counter-reset:code-line;}
+.c-line{display:block;padding:0 20px 0 0;white-space:pre;scroll-margin-top:90px;counter-increment:code-line;}
+.c-line::before{content:counter(code-line, decimal-leading-zero);display:inline-block;width:46px;margin-right:18px;text-align:right;color:rgba(251,247,236,.29);font-size:11.5px;user-select:none;-webkit-user-select:none;}
+.c-line:target{background:rgba(244,198,79,.16);box-shadow:inset 3px 0 0 var(--yellow);}
+.c-line:target::before{color:var(--yellow);}
+.tok-kw{color:#ff927b;font-weight:600;}
+.tok-type{color:#94dfd2;}
+.tok-fn{color:#ffe08a;}
+.tok-var{color:#f5f1e4;}
+.tok-str{color:#c9e89a;}
+.tok-num{color:#ffbd8a;}
+.tok-op{color:#a9c7bd;}
+.tok-punc{color:#d6d0bf;}
+.tok-comment{color:#8ba99d;font-style:italic;}
+.code-figure{margin-top:11px;padding:0 4px;font-size:11px;line-height:1.7;color:var(--muted);}
+.code-side{display:flex;flex-direction:column;gap:16px;min-width:0;}
+.output-card{background:var(--white);border:1.5px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink);padding:17px 17px 15px;}
+.side-label{display:flex;align-items:center;gap:7px;margin-bottom:8px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.12em;color:var(--muted);}
+.side-label::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--coral);}
+.output-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px;}
+.output-head h3{font-size:18px;font-weight:900;line-height:1.3;letter-spacing:-.015em;}
+.output-head span{flex:0 0 auto;font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap;}
+.output-screen{padding:11px 12px;border-radius:11px;background:var(--teal-dark);color:#f4d58d;font-family:var(--font-mono);font-size:12px;line-height:1.9;overflow-x:auto;}
+.output-screen span{display:block;white-space:nowrap;}
+.output-screen .out-son{color:#ffb8a3;}
+.output-legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;margin-top:10px;font-size:11px;font-weight:600;line-height:1.65;color:var(--ink-2);}
+.output-legend i{font-style:normal;}
+.output-legend b{font-weight:800;color:var(--teal-deep);}
+.output-legend .b-son{color:var(--coral-deep);}
+.note-card{background:var(--butter);border:1.5px solid var(--ink);border-radius:18px;padding:16px 17px;box-shadow:5px 5px 0 var(--ink);transform:rotate(-.6deg);}
+.note-card h3{font-size:17px;font-weight:900;line-height:1.4;letter-spacing:-.01em;}
+.note-card p{margin-top:6px;font-size:12.5px;line-height:1.85;color:var(--ink-2);}
+.note-card strong{color:var(--ink);}
+
+.trials{margin-top:34px;}
+.trials-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:7px 20px;margin-bottom:14px;}
+.trials-title{font-size:clamp(20px,2.4vw,25px);font-weight:900;line-height:1.3;letter-spacing:-.02em;}
+.trials-title small{display:block;margin-bottom:4px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.14em;color:var(--teal);}
+.trials-sub{max-width:530px;font-size:12.5px;line-height:1.75;color:var(--muted);}
+.trials-grid{display:grid;grid-template-columns:minmax(0,1fr) 46px minmax(0,1.38fr);gap:12px;align-items:stretch;}
+.trial{display:flex;flex-direction:column;min-width:0;background:var(--white);border:1.5px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:4px 5px 0 var(--ink);}
+.trial--a{transform:rotate(-.4deg);}
+.trial--b{background:#fff9e8;}
+.trial-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 13px;background:var(--paper-deep);border-bottom:1px solid var(--line);font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.06em;color:var(--muted);}
+.trial-bar strong{flex:0 0 auto;padding:1px 9px;border:1px solid var(--line-strong);border-radius:999px;background:var(--white);color:var(--ink);font-family:var(--font-body);font-size:11px;font-weight:800;letter-spacing:0;line-height:1.6;white-space:nowrap;}
+.trial-body{flex:1;display:flex;flex-direction:column;gap:9px;padding:13px 14px 12px;}
+.trial h3{font-size:15.5px;font-weight:900;line-height:1.5;letter-spacing:-.01em;}
+.trial h3 code{display:inline-block;padding:.06em .35em;border-radius:5px;background:rgba(20,38,31,.08);color:var(--ink);font-family:var(--font-mono);font-size:.9em;font-weight:700;white-space:nowrap;}
+.trial pre{margin:0;padding:9px 11px;border-radius:10px;background:var(--teal-dark);color:#f5f1e4;font-size:11.5px;line-height:1.75;overflow-x:auto;}
+.trial pre .kw{color:#ff927b;font-weight:600;}
+.trial pre .typename{color:#94dfd2;}
+.trial pre .fn{color:#ffe08a;}
+.trial-out{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px dashed var(--line-strong);border-radius:10px;background:var(--cream);font-family:var(--font-mono);font-size:11.5px;line-height:1.78;color:var(--ink-2);}
+.trial-out > span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.trial-out .to-tag{font-family:var(--font-body);font-weight:700;color:var(--muted);}
+.trial-out .to-son{color:var(--coral-deep);}
+.trial-out .to-arrow{color:var(--coral-deep);font-weight:700;}
+.trial-verdict{margin-top:auto;padding-top:8px;border-top:1px dashed var(--line);font-size:12.5px;line-height:1.8;color:var(--ink-2);}
+.trial-verdict strong{color:var(--ink);}
+.trial-plus{align-self:center;justify-self:center;width:37px;height:37px;display:grid;place-items:center;border-radius:50%;background:var(--yellow);border:1.5px solid var(--ink);box-shadow:2px 3px 0 var(--ink);font-family:var(--font-mono);font-size:20px;font-weight:800;line-height:1;transform:rotate(4deg);}
+.trials-takeaway{margin-top:14px;padding-left:13px;border-left:3px solid var(--coral);font-size:13px;line-height:1.85;color:var(--ink-2);}
+.trials-takeaway strong{color:var(--ink);}
+
+/* ============================================================
+   08 · 04 三个生活比喻
+   ============================================================ */
+.analogies{position:relative;overflow:clip;}
+.analogies::before{content:"";position:absolute;z-index:-1;width:540px;height:540px;right:-230px;top:40px;border-radius:50%;background:radial-gradient(circle,rgba(185,221,224,.5),rgba(185,221,224,0) 67%);pointer-events:none;}
+.an-grid{display:grid;grid-template-columns:1.55fr .92fr 1.2fr;gap:17px;align-items:stretch;}
+.an-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:21px 20px 19px;border:1.5px solid var(--ink);border-radius:22px;box-shadow:5px 6px 0 var(--ink);overflow:hidden;}
+.an-card--home{background:var(--white);}
+.an-card--mirror{background:var(--teal);color:var(--cream);}
+.an-card--jacket{background:var(--peach);}
+.an-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;}
+.an-no{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;opacity:.66;}
+.an-tag{display:inline-flex;align-items:center;padding:1px 9px;border:1px solid currentColor;border-radius:999px;font-size:10px;font-weight:700;line-height:1.65;white-space:nowrap;opacity:.86;}
+.an-card h3{font-size:clamp(20px,2vw,24px);font-weight:900;line-height:1.32;letter-spacing:-.02em;}
+.an-card--mirror h3{color:var(--cream);}
+.an-card p{margin-top:8px;font-size:13px;line-height:1.85;color:var(--ink-2);}
+.an-card--mirror p{color:rgba(251,247,236,.82);}
+.an-visual{flex:1 1 auto;display:flex;align-items:center;justify-content:center;margin:14px 0 13px;}
+.house{width:100%;max-width:285px;}
+.house svg{width:100%;height:auto;}
+.house-cap{margin-top:2px;font-family:var(--font-mono);font-size:9.5px;font-weight:600;line-height:1.6;letter-spacing:.01em;text-align:center;color:var(--muted);}
+.an-steps{display:flex;flex-direction:column;gap:7px;width:100%;}
+.an-step{display:flex;align-items:center;gap:7px;padding:8px 10px;border:1.5px solid rgba(251,247,236,.42);border-radius:11px;background:rgba(251,247,236,.07);font-size:12px;font-weight:700;line-height:1.45;color:var(--cream);}
+.an-step b{flex:0 0 auto;display:inline-grid;place-items:center;width:21px;height:21px;border-radius:6px;background:var(--yellow);color:var(--ink);font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1;}
+.an-step small{margin-left:auto;font-family:var(--font-mono);font-size:9px;font-weight:600;opacity:.64;white-space:nowrap;}
+.an-step--reverse{border-style:dashed;background:transparent;border-color:rgba(251,247,236,.34);}
+.an-step--reverse b{background:var(--coral);}
+.an-mirror{display:flex;align-items:center;justify-content:center;gap:7px;padding:1px 0;font-size:10px;font-weight:700;letter-spacing:.04em;color:rgba(251,247,236,.65);}
+.an-mirror i{display:block;flex:1 1 auto;height:1px;background:rgba(251,247,236,.24);}
+.jacket{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;max-width:252px;}
+.jk-row{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;}
+.jk-op{flex:0 0 25px;font-family:var(--font-mono);font-size:9px;font-weight:700;line-height:1.45;color:var(--coral-deep);text-align:center;}
+.jk-layer{flex:1 1 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;min-height:42px;padding:7px 12px;border:1.5px solid var(--ink);border-radius:11px;box-shadow:3px 3px 0 rgba(20,38,31,.76);font-size:12.5px;font-weight:800;line-height:1.4;}
+.jk-layer small{font-size:9px;font-weight:700;opacity:.72;white-space:nowrap;letter-spacing:.01em;}
+.jk-son{width:92%;margin-left:0;background:var(--coral);color:var(--ink);transform:rotate(1.3deg);}
+.jk-base{width:82%;background:var(--teal);color:var(--cream);transform:rotate(-.7deg);}
+.jk-skin{width:94%;border-style:dashed;background:var(--white);box-shadow:2px 2px 0 rgba(20,38,31,.28);color:var(--ink);}
+.jacket-cap{margin-top:3px;font-size:10.5px;font-weight:600;line-height:1.7;text-align:center;color:var(--ink-2);}
+.an-foot{display:flex;align-items:flex-start;gap:12px;margin-top:20px;padding:14px 17px;border:1px dashed var(--line-strong);border-radius:16px;background:rgba(251,247,236,.58);}
+.an-foot-mark{flex:0 0 auto;display:inline-grid;place-items:center;width:30px;height:30px;border:1.5px solid var(--ink);border-radius:9px;background:var(--yellow);font-family:var(--font-mono);font-size:15px;font-weight:800;line-height:1;transform:rotate(-4deg);}
+.an-foot p{font-size:13px;line-height:1.85;color:var(--ink-2);}
+.an-foot strong{color:var(--ink);font-weight:800;}
+
+/* ============================================================
+   09 · 05 面试三连问
+   ============================================================ */
+.check-section{position:relative;padding-top:clamp(36px,5vw,58px);}
+.check-section .section-head{margin-bottom:clamp(24px,3.2vw,34px);}
+.check-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch;}
+.q-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:19px 18px 16px;border:1.5px solid var(--ink);border-radius:20px;background:var(--white);box-shadow:5px 6px 0 var(--ink);}
+.q-card--trap{background:#fff8e5;}
+.q-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;}
+.q-no{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--coral-deep);}
+.q-tag{padding:1px 8px;border-radius:999px;background:var(--ink);color:var(--cream);font-size:9.5px;font-weight:700;line-height:1.65;letter-spacing:.03em;white-space:nowrap;}
+.q-card h3{font-size:18.5px;font-weight:900;line-height:1.48;letter-spacing:-.015em;}
+.q-card h3 code{white-space:normal;padding:.04em .3em;border-radius:5px;background:rgba(20,38,31,.08);color:var(--ink);font-size:.88em;font-weight:700;}
+.q-sub{margin-top:5px;font-size:12px;line-height:1.75;color:var(--muted);}
+.q-list{margin-top:11px;display:flex;flex-direction:column;gap:6px;}
+.q-list li{display:flex;gap:7px;font-size:13px;font-weight:600;line-height:1.7;color:var(--ink-2);}
+.q-list li::before{content:"→";flex:0 0 auto;font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--coral);}
+.q-list code{white-space:normal;font-size:.86em;}
+.q-answer{margin-top:auto;padding-top:13px;}
+.q-answer summary{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;padding:7px 11px;border:1px dashed var(--line-strong);border-radius:10px;cursor:pointer;font-size:12px;font-weight:700;line-height:1.6;color:var(--ink-2);user-select:none;transition:background .2s;}
+.q-answer summary::-webkit-details-marker{display:none;}
+.q-answer summary:hover{background:rgba(20,38,31,.05);}
+.q-answer summary .sum-hint{font-family:var(--font-mono);font-size:9px;font-weight:600;letter-spacing:.06em;color:var(--muted);}
+.q-answer summary::after{content:"+";flex:0 0 auto;font-family:var(--font-mono);font-size:16px;font-weight:700;line-height:1;color:var(--coral-deep);}
+.q-answer[open] summary::after{content:"−";}
+.q-answer[open] summary .sum-hint{display:none;}
+.q-answer-body{padding:11px 3px 1px;font-size:12.5px;line-height:1.85;color:var(--ink-2);}
+.q-answer-body strong{color:var(--ink);}
+.q-answer-body .ans-line{display:block;padding:6px 9px;margin-bottom:7px;border-left:3px solid var(--coral);border-radius:0 7px 7px 0;background:rgba(233,92,63,.08);font-family:var(--font-mono);font-size:11.5px;font-weight:600;line-height:1.65;}
+.q-card :focus-visible{outline-color:var(--coral);}
+
+/* ============================================================
+   10 · 06 随堂小测
+   ============================================================ */
+.quiz-section{position:relative;padding-bottom:clamp(66px,8vw,104px);}
+.quiz-shell{position:relative;padding:clamp(19px,3.4vw,34px);border:2px solid var(--ink);border-radius:28px;background:var(--white);box-shadow:8px 9px 0 var(--ink);overflow:hidden;}
+.quiz-shell::before{content:"";position:absolute;inset:0;background-image:repeating-linear-gradient(0deg,transparent 0 31px,rgba(20,38,31,.052) 31px 32px);pointer-events:none;}
+.quiz-head{position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px 20px;margin-bottom:18px;}
+.quiz-title{margin-top:10px;font-size:clamp(25px,3.4vw,36px);font-weight:900;line-height:1.3;letter-spacing:-.025em;}
+.quiz-intro{margin-top:7px;max-width:620px;font-size:13px;line-height:1.82;color:var(--muted);}
+.quiz-score{flex:0 0 auto;display:flex;align-items:baseline;gap:4px;padding:7px 14px;border:1.5px solid var(--ink);border-radius:14px;background:var(--ink);color:var(--cream);font-family:var(--font-mono);font-size:12px;font-weight:700;line-height:1.4;white-space:nowrap;box-shadow:3px 3px 0 var(--coral);transition:background .3s,box-shadow .3s;}
+.quiz-score b{font-size:24px;font-weight:800;line-height:1;color:var(--yellow);}
+.quiz-score small{font-size:11px;font-weight:600;opacity:.72;}
+.quiz-score.is-full{background:var(--teal);box-shadow:3px 3px 0 var(--yellow);}
+.quiz-list{position:relative;z-index:1;display:flex;flex-direction:column;gap:13px;}
+.quiz-item{border:1.5px solid var(--ink);border-radius:18px;background:var(--cream);padding:15px 16px 13px;transition:background .25s,border-color .25s;}
+.quiz-item.is-solved{background:var(--mint-light);}
+.quiz-item.is-missed{background:#fff4e8;}
+.quiz-q{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px;}
+.q-index{flex:0 0 auto;display:inline-grid;place-items:center;width:28px;height:28px;margin-top:1px;border:1.5px solid var(--ink);border-radius:8px;background:var(--yellow);font-family:var(--font-mono);font-size:12px;font-weight:800;line-height:1;}
+.quiz-q h3{font-size:clamp(15.5px,1.6vw,17.5px);font-weight:800;line-height:1.58;letter-spacing:-.005em;color:var(--ink);}
+.quiz-q h3 code{white-space:normal;padding:.04em .3em;border-radius:5px;background:rgba(20,38,31,.08);color:var(--ink);font-size:.9em;}
+.quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.quiz-opt{display:flex;align-items:center;gap:9px;width:100%;min-height:45px;padding:8px 11px;border:1.5px solid var(--line-strong);border-radius:11px;background:var(--white);color:var(--ink);font-size:13.5px;font-weight:600;line-height:1.5;text-align:left;cursor:pointer;transition:transform .15s,border-color .2s,background .2s,box-shadow .2s,color .2s,opacity .2s;}
+.quiz-opt:hover:not(:disabled){border-color:var(--ink);transform:translate(-1px,-1px);box-shadow:2px 3px 0 var(--line-strong);}
+.quiz-opt:disabled{cursor:default;}
+.opt-key{flex:0 0 auto;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:rgba(20,38,31,.08);color:var(--ink-2);font-family:var(--font-mono);font-size:11px;font-weight:800;line-height:1;}
+.opt-text{min-width:0;overflow-wrap:anywhere;}
+.opt-mark{flex:0 0 auto;margin-left:auto;font-family:var(--font-mono);font-size:16px;font-weight:800;line-height:1;opacity:0;transform:scale(.6);transition:opacity .2s,transform .2s;}
+.quiz-opt.is-correct{border-color:var(--teal);background:var(--mint-light);color:var(--teal-deep);}
+.quiz-opt.is-correct .opt-key{background:var(--teal);color:var(--cream);}
+.quiz-opt.is-correct .opt-mark{opacity:1;transform:none;color:var(--teal);}
+.quiz-opt.is-correct .opt-mark::before{content:"✓";}
+.quiz-opt.is-wrong{border-color:var(--coral);background:var(--peach);color:#682318;animation:shake .32s ease;}
+.quiz-opt.is-wrong .opt-key{background:var(--coral);color:var(--ink);}
+.quiz-opt.is-wrong .opt-mark{opacity:1;transform:none;color:var(--coral-deep);}
+.quiz-opt.is-wrong .opt-mark::before{content:"✕";}
+.quiz-opt.is-dimmed{opacity:.5;}
+.quiz-opt.is-dimmed .opt-mark{display:none;}
+.quiz-feedback{display:flex;align-items:flex-start;gap:8px;margin-top:9px;padding:10px 12px;border:1px solid transparent;border-radius:11px;font-size:13px;line-height:1.82;animation:feedback-in .28s ease both;}
+.fb-mark{flex:0 0 auto;display:inline-grid;place-items:center;width:22px;height:22px;margin-top:2px;border:1.5px solid currentColor;border-radius:50%;font-family:var(--font-mono);font-size:12px;font-weight:800;line-height:1;}
+.fb-body{min-width:0;}
+.fb-body strong{font-weight:800;}
+.fb-body p{margin:0;}
+.quiz-feedback code{white-space:normal;padding:.06em .32em;border-radius:4px;background:rgba(20,38,31,.08);color:var(--ink);font-size:.88em;font-weight:700;}
+.quiz-feedback.is-correct{background:var(--mint-light);border-color:rgba(17,107,91,.28);color:var(--teal-deep);}
+.quiz-feedback.is-correct .fb-mark{background:var(--teal);border-color:var(--teal);color:var(--cream);}
+.quiz-feedback.is-wrong{background:#fff3e8;border-color:rgba(233,92,63,.38);color:#6f2b1e;}
+.quiz-feedback.is-wrong .fb-mark{background:var(--coral);border-color:var(--ink);color:var(--ink);}
+.quiz-done{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px 14px;margin-top:15px;padding-top:13px;border-top:1px dashed var(--line-strong);font-size:13px;font-weight:700;line-height:1.7;color:var(--ink-2);}
+.quiz-done strong{color:var(--ink);font-weight:900;}
+.btn-reset{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:5px 13px;border:1.5px solid var(--ink);border-radius:999px;background:var(--butter);color:var(--ink);font-size:12px;font-weight:800;line-height:1.4;white-space:nowrap;cursor:pointer;box-shadow:2px 3px 0 var(--ink);transition:transform .15s,box-shadow .15s;}
+.btn-reset:hover{transform:translate(-1px,-1px);box-shadow:3px 4px 0 var(--ink);}
+.quiz-shell :focus-visible{outline-color:var(--coral);}
+
+/* ============================================================
+   11 · 页脚
+   ============================================================ */
+.site-footer{position:relative;padding:30px 0 38px;border-top:1px solid var(--line);color:var(--muted);}
+.footer-inner{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:15px 28px;}
+.footer-brand{display:inline-flex;align-items:center;gap:9px;color:var(--ink);font-size:13px;font-weight:800;line-height:1.4;}
+.footer-brand .brand-mark{width:29px;height:29px;border-radius:9px;box-shadow:2px 2px 0 var(--ink);}
+.footer-brand .brand-mark i:nth-child(1){width:16px;}
+.footer-brand .brand-mark i:nth-child(2){width:12px;}
+.footer-brand .brand-mark i:nth-child(3){width:7px;}
+.footer-copy{max-width:580px;font-size:11.5px;line-height:1.9;}
+.footer-copy strong{color:var(--ink-2);font-weight:700;}
+.footer-copy code{padding:.04em .3em;border-radius:4px;background:rgba(20,38,31,.07);font-family:var(--font-mono);font-size:.92em;}
+.footer-meta{flex:0 0 auto;font-family:var(--font-mono);font-size:9.5px;font-weight:600;letter-spacing:.05em;line-height:1.9;text-align:right;color:var(--muted);}
+.footer-meta b{color:var(--ink-2);font-weight:700;}
+.footer-back{display:inline-block;margin-top:4px;color:var(--ink-2);font-family:var(--font-body);font-size:11.5px;font-weight:700;text-decoration:none;border-bottom:1px solid var(--line-strong);}
+.footer-back:hover{color:var(--coral-deep);border-color:var(--coral);}
+@keyframes feedback-in{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:none;}}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-4px);}75%{transform:translateX(4px);}}
+
+/* ============================================================
+   12 · 响应式
+   ============================================================ */
+@media (max-width:1140px){
+  .header-tag{display:none;}
+  .nav-link{padding:8px 9px;font-size:12.5px;}
+  .nav-shell{gap:14px;}
+}
+@media (max-width:1000px){
+  .hero-grid{grid-template-columns:minmax(0,1.06fr) minmax(300px,.94fr);gap:26px;}
+  .lab-layout{grid-template-columns:1fr;}
+  .console-panel{padding:20px 20px 17px;}
+  .console-box{min-height:0;}
+  .console-log{min-height:110px;}
+  .code-layout{grid-template-columns:1fr;}
+  .code-side{display:grid;grid-template-columns:1fr 1fr;align-items:start;}
+  .an-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .an-card--jacket{grid-column:1 / -1;}
+  .an-card--jacket .an-visual{margin:8px 0 10px;}
+  .jacket{max-width:380px;}
+  .jacket-cap{max-width:380px;}
+  .check-grid{grid-template-columns:1fr;}
+  .q-card h3{font-size:19.5px;}
+}
+@media (max-width:880px){
+  .chapter-nav{display:none;}
+  .nav-shell{justify-content:space-between;}
+  .hero{padding-top:38px;}
+  .hero-grid{grid-template-columns:1fr;gap:36px;}
+  .hero-art{justify-self:start;max-width:470px;margin-top:0;}
+  .hero h1 .hero-han{font-size:clamp(68px,15vw,114px);}
+  .hero::after{display:none;}
+  .ask-grid{grid-template-columns:1fr;}
+  .guess-card{transform:none;max-width:560px;}
+  .trials-grid{grid-template-columns:1fr;}
+  .trial-plus{transform:rotate(90deg);}
+  .trial--a{transform:none;}
+  .an-grid{grid-template-columns:1fr;}
+  .an-card--jacket{grid-column:auto;}
+  .an-card--home{max-width:none;}
+  .house{max-width:300px;}
+  .quiz-options{grid-template-columns:1fr;}
+}
+@media (max-width:640px){
+  :root{--header-h:60px;}
+  .wrap{width:calc(100% - 32px);}
+  .nav-shell{width:calc(100% - 28px);min-height:60px;}
+  .brand-mark{width:32px;height:32px;}
+  .brand-text strong{font-size:14px;}
+  .brand-text small{display:none;}
+  .hero{padding:34px 0 50px;}
+  .hero h1 .hero-han{font-size:clamp(58px,17.4vw,96px);}
+  .hero-line + .hero-line{padding-left:.48em;margin-top:2px;}
+  .hero-sub{margin-top:16px;font-size:18.5px;}
+  .hero-lead{margin-top:13px;font-size:15px;line-height:1.85;}
+  .hero-actions{margin-top:20px;gap:9px 15px;}
+  .hero-meta{margin-top:18px;font-size:11.5px;}
+  .hero-art{padding:14px 6px 10px;}
+  .hero-sheet{padding:30px 14px 17px;border-radius:20px;box-shadow:6px 7px 0 var(--ink);}
+  .hero-chip--one{left:-2px;top:74px;}
+  .hero-chip--two{right:-2px;bottom:27px;}
+  .hero-chip{font-size:9px;padding:4px 7px;border-radius:8px;box-shadow:2px 3px 0 var(--ink);}
+  .rail--up{left:-14px;}
+  .rail--down{right:-14px;}
+  .rail span{font-size:8px;}
+  .sheet-stack{padding:5px 24px 7px;}
+  .slab{min-height:66px;padding:10px 10px;gap:8px;}
+  .slab-main strong{font-size:20px;}
+  .slab-note{font-size:9.5px;}
+  .sheet-foot{font-size:11px;}
+  .section{padding:54px 0;}
+  .section-head{margin-bottom:26px;}
+  .section-title{font-size:clamp(28px,7.8vw,38px);}
+  .section-lede{font-size:15px;line-height:1.82;}
+  .ask-main{padding:18px 13px;border-radius:20px;box-shadow:4px 5px 0 var(--ink);}
+  .inherit-diagram{padding:14px 10px;gap:7px;}
+  .inherit-card{padding:10px 9px;border-radius:11px;gap:0;}
+  .inherit-card small{font-size:8.5px;letter-spacing:.03em;}
+  .inherit-card strong{font-size:20px;}
+  .inherit-card span{font-size:10px;line-height:1.55;}
+  .inherit-link{font-size:9px;letter-spacing:0;}
+  .inherit-link i{font-size:19px;}
+  .ask-answer{padding:12px 11px;gap:9px;}
+  .answer-mark{width:25px;height:25px;font-size:14px;}
+  .ask-answer p{font-size:13px;}
+  .guess-card{padding:27px 16px 19px;border-radius:18px;}
+  .guess-card h3{font-size:21px;}
+  .lab-section{width:calc(100% - 16px);border-radius:24px;padding:48px 0 34px;}
+  .lab-section>.wrap{width:calc(100% - 24px);}
+  .lab-stage{padding:7px;border-radius:21px;}
+  .lab-board{padding:13px 11px;border-radius:15px;}
+  .machine-row--top{padding-right:0;}
+  .machine-row--bottom{padding-left:0;}
+  .module-wrap--son{width:56%;}
+  .module-wrap--base{width:66%;}
+  .module{min-height:124px;padding:15px 10px;gap:8px;border-radius:15px;box-shadow:4px 4px 0 rgba(20,38,31,.4);}
+  .module.is-on{box-shadow:4px 4px 0 var(--ink);}
+  .module-ic{width:41px;height:41px;border-radius:11px;}
+  .module-ic svg{width:32px;height:32px;}
+  .module-name{font-size:27px;}
+  .module-sub{font-size:9px;white-space:normal;line-height:1.35;}
+  .module-state{font-size:10.5px;}
+  .module-tag{font-size:9px;gap:2px 4px;}
+  .module-tag .mod-flag{display:none;}
+  .build-arrow{height:34px;}
+  .build-arrow svg{left:-13%;width:38px;height:38px;}
+  .build-arrow .arrow-tag{display:none;}
+  .machine-legend{font-size:10px;gap:3px 10px;}
+  .timeline{margin-top:12px;padding-top:12px;}
+  .timeline-track{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 6px;}
+  .timeline-track::before{display:none;}
+  .tl-step{flex-direction:row;justify-content:flex-start;gap:7px;text-align:left;padding:0 2px;}
+  .tl-dot{flex:0 0 auto;width:27px;height:27px;font-size:11px;}
+  .tl-label{font-size:11.5px;}
+  .lab-controls{gap:7px;margin-top:13px;}
+  .ctrl{min-height:42px;padding:7px 11px;font-size:12px;gap:5px;border-radius:11px;}
+  .ctrl--ghost{width:100%;justify-content:flex-start;min-height:32px;padding:2px 2px 0;}
+  .lab-hint{font-size:10.5px;}
+  .console-panel{padding:18px 13px 15px;border-radius:19px;}
+  .console-file{display:none;}
+  .console-panel h3{font-size:18px;}
+  .console-box{padding:11px 10px 9px;}
+  .log-line{font-size:11.5px;gap:5px;}
+  .console-cmd{font-size:10.5px;}
+  .code-card{border-radius:18px;box-shadow:5px 6px 0 var(--ink);}
+  .code-bar{padding:10px 11px;gap:6px;}
+  .code-dots{display:none;}
+  .code-filename{font-size:10px;}
+  .code-lang{display:none;}
+  .copy-code{font-size:10.5px;padding:4px 8px;}
+  .code-scroll{padding:12px 0 14px;}
+  .full-code{font-size:12.5px;line-height:1.66;}
+  .ln{width:32px;margin-right:11px;font-size:10.5px;}
+  .c-line{padding-right:14px;}
+  .code-side{grid-template-columns:1fr;gap:14px;}
+  .output-card,.note-card{padding:15px 14px;border-radius:16px;}
+  .note-card{transform:none;}
+  .trials{margin-top:28px;}
+  .trials-title{font-size:22px;}
+  .trial-body{padding:13px 12px 11px;}
+  .an-card{padding:18px 15px 16px;border-radius:19px;box-shadow:4px 5px 0 var(--ink);}
+  .an-foot{padding:12px 12px;gap:9px;}
+  .an-foot p{font-size:12.5px;}
+  .check-section{padding-top:26px;}
+  .q-card{padding:17px 14px 13px;border-radius:18px;box-shadow:4px 5px 0 var(--ink);}
+  .q-card h3{font-size:18px;}
+  .quiz-shell{padding:17px 11px 14px;border-radius:22px;box-shadow:5px 7px 0 var(--ink);}
+  .quiz-head{gap:11px;margin-bottom:14px;}
+  .quiz-title{font-size:26px;}
+  .quiz-score{padding:5px 11px;border-radius:11px;}
+  .quiz-score b{font-size:21px;}
+  .quiz-item{padding:13px 11px 11px;border-radius:15px;}
+  .quiz-q{gap:8px;}
+  .quiz-q h3{font-size:15.5px;line-height:1.6;}
+  .q-index{width:25px;height:25px;font-size:11px;border-radius:7px;}
+  .quiz-opt{font-size:13px;padding:8px 9px;gap:7px;}
+  .quiz-feedback{font-size:12.5px;padding:9px 10px;gap:7px;}
+  .footer-inner{gap:12px 20px;}
+  .footer-meta{text-align:left;}
+  .footer-copy{max-width:none;}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important;}
+  .reveal-on .reveal{opacity:1!important;transform:none!important;}
+}
+@media print{
+  .site-header,.reading-progress,.hero-actions,.lab-controls,.copy-code,.btn-reset,.footer-back{display:none!important;}
+  body{background:#fff;}
+  .hero::after,.analogies::before{display:none;}
+  .hero-sheet,.ask-main,.code-card,.guess-card,.an-card,.q-card,.quiz-shell,.note-card{box-shadow:none;}
+  .reveal-on .reveal{opacity:1!important;transform:none!important;}
+  .section,.lab-section{padding:24px 0;}
+  .lab-section{width:100%;border-radius:0;}
+  .an-card--mirror,.code-card,.lab-section{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+}
+/* UI-CSS-END */
+</style>
+</head>
+<body id="top">
+<div class="reading-progress" aria-hidden="true"><i id="readingBar"></i></div>
+
+<header class="site-header" id="siteHeader">
+  <div class="nav-shell">
+    <a class="brand" href="#top" aria-label="继承装配间，回到页面顶部">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-text"><strong>继承装配间</strong><small>C++ OBJECT LAB · LESSON 48</small></span>
+    </a>
+    <nav class="chapter-nav" aria-label="章节导航">
+      <a class="nav-link" href="index.html">全部目录</a>
+      
+      <a class="nav-link" href="#ask" data-nav="ask"><span class="nav-num">01</span>问题</a>
+      <a class="nav-link" href="#lab" data-nav="lab"><span class="nav-num">02</span>时序实验</a>
+      <a class="nav-link" href="#code" data-nav="code"><span class="nav-num">03</span>看代码</a>
+      <a class="nav-link" href="#analogies" data-nav="analogies"><span class="nav-num">04</span>打比喻</a>
+      <a class="nav-link" href="#check" data-nav="check"><span class="nav-num">05</span>三问</a>
+      <a class="nav-link" href="#quiz" data-nav="quiz"><span class="nav-num">06</span>小测</a>
+    </nav>
+    <a class="header-tag" href="#quiz">随堂小测 <span aria-hidden="true">↘</span></a>
+  </div>
+</header>
+
+<main>
+<!-- ============================================================
+     首屏
+     ============================================================ -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="hero-kicker"><span class="kicker-pip" aria-hidden="true"></span>C++ 零基础互动课<span class="kicker-slash" aria-hidden="true">/</span><span>第 48 课 · 继承</span><span class="kicker-code">PLAYGROUND 04</span></p>
+      <h1 id="hero-title">
+        <span class="hero-line"><span class="hero-han">先有</span><span class="hero-word hero-word--pa">父</span><span class="hero-han">，</span></span>
+        <span class="hero-line"><span class="hero-han">再有</span><span class="hero-word hero-word--zi">子</span><span class="hero-han">。</span></span>
+      </h1>
+      <p class="hero-sub">看懂<span class="hs-key hs-key--teal">构造</span>与<span class="hs-key hs-key--coral">析构</span>的镜像顺序</p>
+      <p class="hero-lead">创建一个子类对象时，父类会先“醒”一次，子类才接着上场；等到退场，又轮到子类先走。<code>Son s;</code> 这一行背后到底发生了什么？我们把它拆成<strong>四格慢动作</strong>，一格一格看。</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#lab">进车间看时序 <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn-quiet" href="#code">先看完整代码 <span aria-hidden="true">↘</span></a>
+      </div>
+      <ul class="hero-meta" aria-label="本课信息">
+        <li>零基础友好</li>
+        <li>约 12 分钟</li>
+        <li>1 张时序图 · 3 个比喻 · 4 道小测</li>
+      </ul>
+    </div>
+
+    <div class="hero-art" aria-hidden="true">
+      <span class="hero-chip hero-chip--one">第一行输出 = Base</span>
+      <div class="hero-sheet">
+        <div class="sheet-tape">对象装配单 · OBJECT SLIP</div>
+        <div class="sheet-head"><span class="sheet-tag">RUN / test01()</span><span class="sheet-code">Son s;</span></div>
+        <div class="sheet-stack">
+          <div class="rail rail--up"><i>↑</i><span>构造</span></div>
+          <div class="rail rail--down"><i>↓</i><span>析构</span></div>
+          <div class="slab slab--son">
+            <span class="slab-no">2</span>
+            <span class="slab-main"><strong>Son</strong><small>子类 · 后上场</small></span>
+            <span class="slab-note">新装零件</span>
+          </div>
+          <div class="slab slab--base">
+            <span class="slab-no">1</span>
+            <span class="slab-main"><strong>Base</strong><small>父类 · 先打底</small></span>
+            <span class="slab-note">借来地基</span>
+          </div>
+        </div>
+        <div class="sheet-foot"><span>① Base 先亮 → ② Son 后亮</span><span class="sheet-stamp">顺序不可交换</span></div>
+      </div>
+      <span class="hero-chip hero-chip--two">最后离场 = Base</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     01 问题
+     ============================================================ -->
+<section class="section ask" id="ask" data-spy="ask" aria-labelledby="ask-title">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow"><span class="eyebrow-no">01</span>先问为什么</p>
+      <h2 class="section-title" id="ask-title">没有爸爸，<span class="hl">哪来的儿子？</span></h2>
+      <p class="section-lede">写下一行 <strong><code>Son s;</code></strong>，看起来只创建了一个对象。可 Son 身上还带着从 Base 继承来的成员——这些“家底”什么时候准备，又该什么时候交代？先别翻答案，凭直觉猜一猜。</p>
+    </div>
+
+    <div class="ask-grid reveal">
+      <div class="ask-main">
+        <div class="label-row"><span class="tag">本课代码关系</span><span class="mono-note">class Son : public Base</span></div>
+        <div class="inherit-diagram" role="group" aria-label="Son 公有继承 Base 的类关系图">
+          <div class="inherit-card inherit-base"><small>BASE / 父类</small><strong>Base</strong><span>老底子 · 先准备好</span></div>
+          <div class="inherit-link" aria-hidden="true"><span>继承自</span><i>←</i><span>Son : public Base</span></div>
+          <div class="inherit-card inherit-son"><small>SON / 子类</small><strong>Son</strong><span>新成员 · 后接着装</span></div>
+        </div>
+        <div class="ask-answer">
+          <span class="answer-mark" aria-hidden="true">!</span>
+          <div>
+            <p class="answer-kicker">THE BIG QUESTION</p>
+            <p><strong>先有父，再有子。</strong>创建一个 Son 对象时，会不会也创建父类那一部分？会——没有它，继承来的成员就没有着落。编译器会先调用父类的构造函数，再执行子类自己的构造函数。那对象离开作用域、准备销毁时，又该谁先谁后？</p>
+          </div>
+        </div>
+      </div>
+
+      <aside class="guess-card" aria-label="凭直觉猜一猜">
+        <span class="guess-tape">先猜再看，印象更深</span>
+        <h3>如果构造是<br>父 → 子，</h3>
+        <p class="guess-sub">析构会接着往下走，还是原路返回？</p>
+        <ol class="guess-list">
+          <li>
+            <span class="guess-no">A</span>
+            <div><strong>顺着来</strong><span class="guess-options"><i>Base 构造</i><em>→</em><i>Son 构造</i><em>→</em><i>Base 析构</i><em>→</em><i>Son 析构</i></span></div>
+          </li>
+          <li>
+            <span class="guess-no">B</span>
+            <div><strong>倒着走</strong><span class="guess-options"><i>Base 构造</i><em>→</em><i>Son 构造</i><em>→</em><i>Son 析构</i><em>→</em><i>Base 析构</i></span></div>
+          </li>
+          <li>
+            <span class="guess-no">C</span>
+            <div><strong>只走一半</strong><span class="guess-options"><i>Base 构造</i><em>→</em><i>Son 构造</i><em>→</em><i>Son 析构</i></span></div>
+          </li>
+        </ol>
+        <span class="guess-stamp">把答案先记在心里，去 02 车间验证 ↑</span>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     02 装卸时序实验室
+     ============================================================ -->
+<section class="section lab-section" id="lab" data-spy="lab" aria-labelledby="lab-title">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow"><span class="eyebrow-no">02</span>核心实验 · 装卸时序</p>
+      <h2 class="section-title" id="lab-title">把 <span class="hl">Son s;</span> 拆成四格慢动作</h2>
+      <p class="section-lede">左边是对象装配台，右边是控制台的实时输出。点<strong>下一步</strong>一步步装、一步步拆；也可以<strong>正向 / 倒放</strong>自动播放，或点时间轴任意跳转。留意每一格的<strong>灯</strong>、<strong>箭头</strong>和<strong>日志</strong>——它们说的是同一件事。</p>
+    </div>
+
+    <div class="lab-layout reveal">
+      <div class="lab-stage">
+        <div class="lab-board" role="group" aria-label="对象装配台与时间轴">
+          <div class="lab-status">
+            <span class="status-pill" id="statusPill" data-mode="idle"><span class="status-dot" aria-hidden="true"></span><span id="statusText">待机 · 等待 test01()</span></span>
+            <span class="status-count" id="stepCount">STEP <b>0</b> / 4</span>
+          </div>
+
+          <div class="machine" aria-hidden="true">
+            <div class="machine-cap"><span>ASSEMBLY / 装配台</span><span>灯亮 = 构造完成 · 灯灭 = 已析构</span></div>
+
+            <div class="machine-row machine-row--top">
+              <div class="module-wrap module-wrap--son">
+                <div class="module-tag"><strong>SON</strong><span>子类 · 新零件</span><span class="mod-flag">后装先拆</span></div>
+                <div class="module module--son" id="module-son">
+                  <span class="lamp"></span>
+                  <span class="module-ic">
+                    <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="16" width="20" height="18" rx="3"/><path d="M7 22h20"/><path d="M12 16v-5h9v5"/><path d="M31 7v10M26 12h10"/></svg>
+                  </span>
+                  <span class="module-inf">
+                    <span class="module-name">Son</span>
+                    <span class="module-sub">自己新增的成员</span>
+                    <span class="module-state"><span class="state-off">未就位</span><span class="state-on">已就位</span></span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="build-arrow">
+              <svg viewBox="0 0 44 42" fill="none"><path class="arrow-main" id="arrowMain" d="M32 4 C32 18 12 18 12 32"/><path class="arrow-head" d="M5 27 L12 34 L19 27"/></svg>
+              <span class="arrow-tag">Son 站在 Base 上</span>
+            </div>
+
+            <div class="machine-row machine-row--bottom">
+              <div class="module-wrap module-wrap--base">
+                <div class="module-tag"><strong>BASE</strong><span>父类 · 老底子</span><span class="mod-flag">先装后拆</span></div>
+                <div class="module module--base" id="module-base">
+                  <span class="lamp"></span>
+                  <span class="module-ic">
+                    <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 31h28"/><path d="M9 31V24h22v7"/><path d="M14 24v-6h12v6"/><path d="M18 18v-5h4v5"/><path d="M6 34h28"/></svg>
+                  </span>
+                  <span class="module-inf">
+                    <span class="module-name">Base</span>
+                    <span class="module-sub">被继承的老成员</span>
+                    <span class="module-state"><span class="state-off">未就位</span><span class="state-on">已就位</span></span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="machine-legend" aria-hidden="true">
+            <span class="legend-up"><b>Base</b> 先装后拆</span>
+            <span class="legend-down"><b>Son</b> 后装先拆</span>
+            <span><b>↓</b> 子类站在父类打好的地基上</span>
+          </div>
+
+          <div class="timeline">
+            <div class="timeline-cap"><strong>时间轴 · 点任意一格直达</strong><span>前两格装配，后两格拆卸</span></div>
+            <div class="timeline-track" id="timelineTrack" role="group" aria-label="四格时间轴，点任意一步跳转">
+              <button type="button" class="tl-step tl-step--build" data-step="1" aria-label="跳到第 1 步：Base 构造"><span class="tl-dot">1</span><span class="tl-label">Base 构造</span></button>
+              <button type="button" class="tl-step tl-step--build" data-step="2" aria-label="跳到第 2 步：Son 构造"><span class="tl-dot">2</span><span class="tl-label">Son 构造</span></button>
+              <button type="button" class="tl-step tl-step--drop" data-step="3" aria-label="跳到第 3 步：Son 析构"><span class="tl-dot">3</span><span class="tl-label">Son 析构</span></button>
+              <button type="button" class="tl-step tl-step--drop" data-step="4" aria-label="跳到第 4 步：Base 析构"><span class="tl-dot">4</span><span class="tl-label">Base 析构</span></button>
+            </div>
+          </div>
+
+          <div class="lab-controls" role="group" aria-label="时序播放控制">
+            <button type="button" class="ctrl ctrl--primary" id="btnNext">下一步 <span class="k" aria-hidden="true">→</span></button>
+            <button type="button" class="ctrl" id="btnPrev"><span class="k" aria-hidden="true">←</span> 上一步</button>
+            <button type="button" class="ctrl ctrl--build" id="btnAutoPlay" aria-pressed="false">▶ 自动正放 <span class="ctrl-count" id="autoPlayCount">1×</span></button>
+            <button type="button" class="ctrl ctrl--drop" id="btnAutoReverse" aria-pressed="false">◀ 自动倒放 <span class="ctrl-count" id="autoReverseCount">1×</span></button>
+            <button type="button" class="ctrl ctrl--reset" id="btnReset" aria-label="重置到第 0 步"><span class="k" aria-hidden="true">↺</span> 重置</button>
+          </div>
+          <p class="lab-hint">点时间轴的 <strong>1–4</strong> 可以直接跳到那一格；自动播放时再点一次按钮，或按 <kbd>Esc</kbd>，就会停在当前格。点过本区的按钮后，键盘 <kbd>←</kbd> <kbd>→</kbd> 也可以单步走。</p>
+        </div>
+      </div>
+
+      <aside class="console-panel" aria-label="控制台输出与旁白">
+        <div class="console-bar"><span class="console-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="console-shell">CONSOLE / OUTPUT</span><span class="console-file">lesson_48.cpp</span></div>
+        <h3>控制台同步输出</h3>
+        <p class="console-sub">每亮一次灯，就多一行 <code>cout</code>；倒放和回退时，日志会同步收回。</p>
+        <div class="console-box" id="consoleBox">
+          <div class="console-cmd"><span class="prompt">$</span><span>./lesson_48</span><span class="cmd-status" id="cmdStatus">等待运行</span></div>
+          <div class="console-log" id="logLines" role="log" aria-live="polite" aria-label="按当前步累积的控制台日志">
+            <p class="log-line log-line--idle">（还没有输出）</p>
+          </div>
+          <p class="console-pending" id="pendingLine">点“下一步”，从第一步开始。</p>
+        </div>
+        <div class="console-foot"><span id="footLeft">当前日志：0 行</span><span>每一格只做一件事</span></div>
+        <p class="copy-note" id="storyLine" aria-live="polite"><strong>还没开始。</strong>在装配台上点“下一步”，看 Base 先醒来。</p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     03 完整代码与运行结果
+     ============================================================ -->
+<section class="section code-section" id="code" data-spy="code" aria-labelledby="code-title">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow"><span class="eyebrow-no">03</span>把动画落回代码</p>
+      <h2 class="section-title" id="code-title">整节课，就这 <span class="hl">33 行</span>。</h2>
+      <p class="section-lede">语法不认识也没关系：先盯住两个名字——<strong>Base</strong> 是父类，<strong>Son</strong> 是子类；构造函数的名字和类名相同，析构函数在名字前多一个 <strong><code>~</code></strong>。阅读顺序建议：先看 <code>main</code>，再看 <code>test01</code>，最后回到两个类里找 <code>cout</code>。</p>
+    </div>
+
+    <div class="code-layout reveal">
+      <figure class="code-card" aria-label="lesson_48.cpp 完整示例代码">
+        <div class="code-bar">
+          <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="code-filename">lesson_48.cpp</span>
+          <span class="code-lang">C++</span>
+          <button type="button" class="copy-code" id="copyCode" aria-label="复制完整示例代码">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5V3.6A1.6 1.6 0 0 0 8.9 2H3.6A1.6 1.6 0 0 0 2 3.6v5.3a1.6 1.6 0 0 0 1.6 1.6h1.9"/></svg>
+            <span id="copyLabel">复制代码</span>
+          </button>
+        </div>
+        <div class="code-scroll" tabindex="0" role="region" aria-label="可横向滚动的 C++ 代码">
+<pre class="full-code" id="fullCode" aria-label="lesson_48.cpp 完整代码"><span class="c-line" id="L01"><span class="tok-kw">#include</span> <span class="tok-punc">&lt;</span><span class="tok-type">iostream</span><span class="tok-punc">&gt;</span></span>
+<span class="c-line" id="L02"><span class="tok-kw">using namespace</span> <span class="tok-type">std</span><span class="tok-punc">;</span></span>
+<span class="c-line" id="L03"></span>
+<span class="c-line" id="L04"><span class="tok-comment">// 父类：Base</span></span>
+<span class="c-line" id="L05"><span class="tok-kw">class</span> <span class="tok-type">Base</span> <span class="tok-punc">{</span></span>
+<span class="c-line" id="L06"><span class="tok-kw">public</span><span class="tok-punc">:</span></span>
+<span class="c-line" id="L07">    <span class="tok-fn">Base</span><span class="tok-punc">()</span> <span class="tok-punc">{</span></span>
+<span class="c-line" id="L08">        <span class="tok-var">cout</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-str">"Base的构造函数"</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-var">endl</span><span class="tok-punc">;</span></span>
+<span class="c-line" id="L09">    <span class="tok-punc">}</span></span>
+<span class="c-line" id="L10">    <span class="tok-op">~</span><span class="tok-fn">Base</span><span class="tok-punc">()</span> <span class="tok-punc">{</span></span>
+<span class="c-line" id="L11">        <span class="tok-var">cout</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-str">"Base的析构函数"</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-var">endl</span><span class="tok-punc">;</span></span>
+<span class="c-line" id="L12">    <span class="tok-punc">}</span></span>
+<span class="c-line" id="L13"><span class="tok-punc">};</span></span>
+<span class="c-line" id="L14"></span>
+<span class="c-line" id="L15"><span class="tok-comment">// 子类：Son 公有继承 Base</span></span>
+<span class="c-line" id="L16"><span class="tok-kw">class</span> <span class="tok-type">Son</span> <span class="tok-op">:</span> <span class="tok-kw">public</span> <span class="tok-type">Base</span> <span class="tok-punc">{</span></span>
+<span class="c-line" id="L17"><span class="tok-kw">public</span><span class="tok-punc">:</span></span>
+<span class="c-line" id="L18">    <span class="tok-fn">Son</span><span class="tok-punc">()</span> <span class="tok-punc">{</span></span>
+<span class="c-line" id="L19">        <span class="tok-var">cout</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-str">"Son的构造函数"</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-var">endl</span><span class="tok-punc">;</span></span>
+<span class="c-line" id="L20">    <span class="tok-punc">}</span></span>
+<span class="c-line" id="L21">    <span class="tok-op">~</span><span class="tok-fn">Son</span><span class="tok-punc">()</span> <span class="tok-punc">{</span></span>
+<span class="c-line" id="L22">        <span class="tok-var">cout</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-str">"Son的析构函数"</span> <span class="tok-op">&lt;&lt;</span> <span class="tok-var">endl</span><span class="tok-punc">;</span></span>
+<span class="c-line" id="L23">    <span class="tok-punc">}</span></span>
+<span class="c-line" id="L24"><span class="tok-punc">};</span></span>
+<span class="c-line" id="L25"></span>
+<span class="c-line" id="L26"><span class="tok-kw">void</span> <span class="tok-fn">test01</span><span class="tok-punc">()</span> <span class="tok-punc">{</span></span>
+<span class="c-line" id="L27">    <span class="tok-type">Son</span> <span class="tok-var">s</span><span class="tok-punc">;</span>  <span class="tok-comment">// 在栈上创建子类对象</span></span>
+<span class="c-line" id="L28"><span class="tok-punc">}</span>  <span class="tok-comment">// 离开作用域：s 自动析构，先 Son 后 Base</span></span>
+<span class="c-line" id="L29"></span>
+<span class="c-line" id="L30"><span class="tok-kw">int</span> <span class="tok-fn">main</span><span class="tok-punc">()</span> <span class="tok-punc">{</span></span>
+<span class="c-line" id="L31">    <span class="tok-fn">test01</span><span class="tok-punc">();</span></span>
+<span class="c-line" id="L32">    <span class="tok-kw">return</span> <span class="tok-num">0</span><span class="tok-punc">;</span></span>
+<span class="c-line" id="L33"><span class="tok-punc">}</span></span></pre>
+        </div>
+      </figure>
+
+      <div class="code-side">
+        <div class="output-card">
+          <p class="side-label">ACTUAL OUTPUT</p>
+          <div class="output-head"><h3>运行结果</h3><span>g++ 实测 · 4 行</span></div>
+          <div class="output-screen" role="figure" aria-label="程序实际输出四行：Base的构造函数，Son的构造函数，Son的析构函数，Base的析构函数">
+            <span>Base的构造函数</span>
+            <span class="out-son">Son的构造函数</span>
+            <span class="out-son">Son的析构函数</span>
+            <span>Base的析构函数</span>
+          </div>
+          <div class="output-legend">
+            <i><b>①</b> Base 先来</i>
+            <i><b>②</b> Son 跟上</i>
+            <i><b class="b-son">③</b> <span class="b-son">Son 先撤</span></i>
+            <i><b class="b-son">④</b> <span class="b-son">Base 收尾</span></i>
+          </div>
+        </div>
+        <div class="note-card">
+          <h3>为什么不能反过来？</h3>
+          <p>Base 先构造，Son 才有完整的“地基”可用；析构时若 Base 先没了，Son 还没拆完，就可能碰到已经不存在的父类部分。</p>
+          <p>所以：<strong>构造像栈一样压入，析构按逆序弹出。</strong></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="trials reveal">
+      <div class="trials-head">
+        <h3 class="trials-title"><small>TWICE THE TEST / 多试一次</small>把 Son s; 换成 Base b;，输出少了一半？</h3>
+        <p class="trials-sub">原课里，老师先试了只创建 Base 对象，再改成 Son 对象。两次对照，正好看清“多出来的两行”是从哪儿来的。</p>
+      </div>
+      <div class="trials-grid">
+        <article class="trial trial--a">
+          <div class="trial-bar"><span>SCENARIO 01</span><strong>只创建父类对象</strong></div>
+          <div class="trial-body">
+            <h3>把 <code>test01()</code> 里换成 <code>Base b;</code></h3>
+            <pre><span class="kw">void</span> <span class="fn">test01</span>() {
+    <span class="typename">Base</span> b;
+}</pre>
+            <div class="trial-out" aria-label="只有 Base 对象时的输出">
+              <span class="to-tag">输出只有 2 行：</span>
+              <span>Base的构造函数</span>
+              <span>Base的析构函数</span>
+            </div>
+            <p class="trial-verdict"><strong>只造了 Base，就只走 Base。</strong>没有子类对象，自然没有 Son 的构造和析构。</p>
+          </div>
+        </article>
+
+        <div class="trial-plus" aria-hidden="true">+</div>
+
+        <article class="trial trial--b">
+          <div class="trial-bar"><span>SCENARIO 02</span><strong>换回子类对象</strong></div>
+          <div class="trial-body">
+            <h3>换回 <code>Son s;</code>，多出来的两行是谁？</h3>
+            <pre><span class="kw">void</span> <span class="fn">test01</span>() {
+    <span class="typename">Son</span> s;
+}</pre>
+            <div class="trial-out" aria-label="创建 Son 对象时的四行输出">
+              <span class="to-tag">输出变成 4 行：</span>
+              <span>Base的构造函数</span>
+              <span class="to-son">Son的构造函数</span>
+              <span class="to-son">Son的析构函数</span>
+              <span>Base的析构函数</span>
+              <span class="to-tag">↑ 多出来的两行，都姓 Son</span>
+            </div>
+            <p class="trial-verdict"><strong>多出的两行都姓 Son。</strong>子类对象里先造父类部分、再造子类部分；离开作用域时，先拆子类部分、再拆父类部分。</p>
+          </div>
+        </article>
+      </div>
+      <p class="trials-takeaway"><strong>再送一个记忆形状：</strong>四行输出里，Son 的构造和析构总是挨在一起；Base 像一对括号，把 Son 夹在中间——<code>Base 构造</code>，<code>Son 构造</code>，<code>Son 析构</code>，<code>Base 析构</code>。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     04 三个生活比喻
+     ============================================================ -->
+<section class="section analogies" id="analogies" data-spy="analogies" aria-labelledby="analogies-title">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow"><span class="eyebrow-no">04</span>换个说法，就懂了</p>
+      <h2 class="section-title" id="analogies-title">三个生活比喻，<span class="hl">把顺序焊进脑子</span></h2>
+      <p class="section-lede">先记住最直白的那句：<strong>先有父亲，后有孩子。</strong>再把代码里的“父类、子类、作用域”换成小楼、镜子、衣服，画面一下就顺了。三个比喻轮流用，哪个顺手记哪个。</p>
+    </div>
+
+    <div class="an-grid reveal">
+      <article class="an-card an-card--home">
+        <div class="an-top"><span class="an-no">METAPHOR / 01</span><span class="an-tag">先打底，再往上</span></div>
+        <h3>先打地基，再盖二楼</h3>
+        <p>盖楼得从底层开始：先把一层（Base）立稳，二楼（Son）才接得上去。拆楼就得反过来——先卸二楼，再拆一层，否则上面那层往哪儿站？构造和析构，就是同一栋楼的“盖”与“拆”。</p>
+        <div class="an-visual">
+          <div class="house">
+            <svg viewBox="0 0 280 172" role="img" aria-label="两层小楼示意：底层 Base 先就位，上层 Son 后接上去">
+              <ellipse cx="142" cy="157" rx="112" ry="7" fill="rgba(20,38,31,.1)"/>
+              <line x1="14" y1="154" x2="266" y2="154" stroke="#14261f" stroke-width="2" stroke-linecap="round"/>
+              <rect x="194" y="14" width="20" height="40" rx="3" fill="#fbf7ec" stroke="#14261f" stroke-width="2.5"/>
+              <rect x="44" y="91" width="196" height="60" rx="9" fill="#116b5b" stroke="#14261f" stroke-width="2.5"/>
+              <rect x="57" y="46" width="170" height="45" rx="8" fill="#e95c3f" stroke="#14261f" stroke-width="2.5"/>
+              <path d="M42 48 L142 10 L239 48 Z" fill="#f4c64f" stroke="#14261f" stroke-width="2.5" stroke-linejoin="round"/>
+              <circle cx="82" cy="67" r="6.5" fill="#fbf7ec" stroke="#14261f" stroke-width="2"/>
+              <circle cx="202" cy="67" r="6.5" fill="#fbf7ec" stroke="#14261f" stroke-width="2"/>
+              <text x="142" y="76" text-anchor="middle" font-family="Consolas, 'JetBrains Mono', monospace" font-size="25" font-weight="800" fill="#14261f" letter-spacing="-1">Son</text>
+              <rect x="70" y="105" width="20" height="17" rx="3" fill="#d9e9df" stroke="#14261f" stroke-width="2"/>
+              <rect x="190" y="105" width="20" height="17" rx="3" fill="#d9e9df" stroke="#14261f" stroke-width="2"/>
+              <text x="142" y="130" text-anchor="middle" font-family="Consolas, 'JetBrains Mono', monospace" font-size="25" font-weight="800" fill="#fbf7ec" letter-spacing="-1">Base</text>
+              <path d="M224 108 l13 7 l-13 7" fill="none" stroke="#f4c64f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <p class="house-cap">盖：Base 先 → Son 后　·　拆：Son 先 → Base 后</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="an-card an-card--mirror">
+        <div class="an-top"><span class="an-no">METAPHOR / 02</span><span class="an-tag">照镜子 · 反着来</span></div>
+        <h3>顺序像照镜子</h3>
+        <p>把构造的顺序写在纸上，再倒着念一遍，就是析构。镜像不是“差不多”，而是关键处必须完全相反：<strong style="color:var(--yellow);font-weight:800;">谁后上来，谁先下去。</strong></p>
+        <div class="an-visual">
+          <div class="an-steps" role="group" aria-label="小楼装配与拆除的镜像顺序">
+            <div class="an-step"><b>装</b> 一层先立好<small>Base</small></div>
+            <div class="an-step"><b>装</b> 二层再接上<small>Son</small></div>
+            <div class="an-mirror" aria-hidden="true"><i></i>顺序反转<i></i></div>
+            <div class="an-step an-step--reverse"><b>拆</b> 二层先撤走<small>Son</small></div>
+            <div class="an-step an-step--reverse"><b>拆</b> 一层才收尾<small>Base</small></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="an-card an-card--jacket">
+        <div class="an-top"><span class="an-no">METAPHOR / 03</span><span class="an-tag">从里往外，再从外往里</span></div>
+        <h3>穿三层，脱三层</h3>
+        <p>把 <code>test01()</code> 的栈帧想成你的身体：函数执行期间，它一直都在。Base 像贴身的底衫，Son 像套在外面的外套。穿时从里往外，脱时从外往里；Son 和 Base 都脱完，才离开 <code>test01()</code>，回到 <code>main</code>。</p>
+        <div class="an-visual">
+          <div class="jacket" role="group" aria-label="三层衣服示意：外层 Son 先脱，中层 Base 再脱，最内层 test01 的栈帧在函数执行期间一直都在">
+            <div class="jk-row"><span class="jk-op">先脱</span><div class="jk-layer jk-son"><span>Son 外套</span><small>最外层 · 最后穿</small></div></div>
+            <div class="jk-row"><span class="jk-op">再脱</span><div class="jk-layer jk-base"><span>Base 底衫</span><small>中间层 · 最先穿</small></div></div>
+            <div class="jk-row"><span class="jk-op">最后走</span><div class="jk-layer jk-skin"><span>test01 的栈帧</span><small>最里层 · 函数在，它就在</small></div></div>
+            <p class="jacket-cap">进 test01：Base → Son　·　出 test01：Son → Base</p>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="an-foot reveal">
+      <span class="an-foot-mark" aria-hidden="true">≈</span>
+      <p><strong>先有父亲，后有孩子；三个比喻，其实都在说同一件事：</strong>小楼讲“层次”，镜子讲“方向”，衣服讲“谁先来、谁后走”。回到 C++，只有一条规则——<strong>同一对父子，构造与析构严格相反。</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     05 面试三连问
+     ============================================================ -->
+<section class="section check-section" id="check" data-spy="check" aria-labelledby="check-title">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow"><span class="eyebrow-no">05</span>面试三连问 · 自测</p>
+      <h2 class="section-title" id="check-title">先别急着看答案，<span class="hl">在心里答一遍</span></h2>
+      <p class="section-lede">这三问是课堂上最容易卡住的地方。每题先自己想 5 秒，再点开“答案 &amp; 解释”对照。</p>
+    </div>
+
+    <div class="check-grid reveal">
+      <article class="q-card">
+        <div class="q-head"><span class="q-no">Q / 01</span><span class="q-tag">为什么</span></div>
+        <h3>为什么非要是“父 → 子”？</h3>
+        <p class="q-sub">Son 是“站在 Base 身上”的，这是类层面的继承关系。</p>
+        <ul class="q-list">
+          <li><code>Son</code> 的成员里，有一部分是从 <code>Base</code> 继承来的。</li>
+          <li>这部分得先有规矩，Son 自己的成员才能接着初始化。</li>
+        </ul>
+        <details class="q-answer">
+          <summary><span>答案 &amp; 解释</span><span class="sum-hint">先想 5 秒</span></summary>
+          <div class="q-answer-body">
+            <span class="ans-line">Base 构造 → Son 构造</span>
+            <p><strong>父类部分先准备好。</strong>Son 对象由“继承来的 Base 部分”和“Son 自己新增的部分”组成。先调用父类构造函数，再执行子类构造函数，才能保证子类登场时，脚下的地基已经就位。</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="q-card">
+        <div class="q-head"><span class="q-no">Q / 02</span><span class="q-tag">反过来</span></div>
+        <h3>构造父 → 子，析构也要父 → 子吗？</h3>
+        <p class="q-sub">把“谁先来、谁先走”连成一条时间线，试试倒着念。</p>
+        <ul class="q-list">
+          <li>构造：先来的是 Base，后来的是 Son。</li>
+          <li>如果析构也让父先走，Son 拆到一半时，Base 已经不在了。</li>
+        </ul>
+        <details class="q-answer">
+          <summary><span>答案 &amp; 解释</span><span class="sum-hint">先想 5 秒</span></summary>
+          <div class="q-answer-body">
+            <span class="ans-line">Son 析构 → Base 析构（与构造相反）</span>
+            <p><strong>后进先出，像拆积木。</strong>先构造的父类部分要留到最后再销毁，保证子类析构时仍能用到完整的“地基”。一句话：<strong>析构顺序与构造顺序相反。</strong></p>
+          </div>
+        </details>
+      </article>
+
+      <article class="q-card q-card--trap">
+        <div class="q-head"><span class="q-no">Q / 03</span><span class="q-tag">动手试跑</span></div>
+        <h3>把 <code>Son s;</code> 换成 <code>Base b;</code>，输出会怎样？</h3>
+        <p class="q-sub">同一段程序，只改 <code>test01()</code> 里的这一行。</p>
+        <ul class="q-list">
+          <li>这一次只创建了父类对象。</li>
+          <li>没有 Son 对象参与构造和析构。</li>
+        </ul>
+        <details class="q-answer">
+          <summary><span>答案 &amp; 解释</span><span class="sum-hint">先想 5 秒</span></summary>
+          <div class="q-answer-body">
+            <span class="ans-line">只剩 2 行：Base 构造 → Base 析构</span>
+            <p><strong>因为根本没有 Son 对象出生。</strong>不要把“类写在代码里”当成“对象已经出现”。实例化谁，才构造谁；谁被构造，才轮到谁析构。</p>
+          </div>
+        </details>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     06 随堂小测
+     ============================================================ -->
+<section class="section quiz-section" id="quiz" data-spy="quiz" aria-labelledby="quiz-title">
+  <div class="wrap">
+    <div class="quiz-shell reveal">
+      <div class="quiz-head">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-no">06</span>随堂小测 · 选择题</p>
+          <h2 class="quiz-title" id="quiz-title">4 道题，检验你的<span class="hl">“镜像记忆”</span></h2>
+          <p class="quiz-intro">每题选一个答案，立刻看到解释——答对、答错都会告诉你为什么。计分只记第一次选择；想再练一轮，点底部“重做小测”。</p>
+        </div>
+        <div class="quiz-score" id="quizScore" role="status" aria-live="polite" aria-label="已答对 0 题，共 4 题"><b id="quizScoreNum">0</b><span>/ 4</span><small>已答对</small></div>
+      </div>
+
+      <div class="quiz-list" id="quizList">
+        <article class="quiz-item" data-quiz="1">
+          <div class="quiz-q"><span class="q-index" aria-hidden="true">01</span><h3 id="q1-title">运行上面的完整程序，四行输出的顺序是？</h3></div>
+          <div class="quiz-options" role="group" aria-labelledby="q1-title">
+            <button type="button" class="quiz-opt" data-q="1" data-opt="A"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">Base 构造 → Son 构造 → Son 析构 → Base 析构</span><span class="opt-mark" aria-hidden="true"></span></button>
+            <button type="button" class="quiz-opt" data-q="1" data-opt="B"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">Son 构造 → Base 构造 → Base 析构 → Son 析构</span><span class="opt-mark" aria-hidden="true"></span></button>
+            <button type="button" class="quiz-opt" data-q="1" data-opt="C"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">Base 构造 → Son 构造 → Base 析构 → Son 析构</span><span class="opt-mark" aria-hidden="true"></span></button>
+            <button type="button" class="quiz-opt" data-q="1" data-opt="D"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">Son 构造 → Base 构造 → Son 析构 → Base 析构</span><span class="opt-mark" aria-hidden="true"></span></button>
+          </div>
+          <div class="quiz-feedback" id="fb-1" role="status" aria-live="polite" hidden></div>
+        </article>
+
+        <article class="quiz-item" data-quiz="2">
+          <div class="quiz-q"><span class="q-index" aria-hidden="true">02</span><h3 id="q2-title">把 <code>test01()</code> 里的 <code>Son s;</code> 换成 <code>Base b;</code>，程序输出是？</h3></div>
+          <div class="quiz-options" role="group" aria-labelledby="q2-title">
+            <button type="button" class="quiz-opt" data-q="2" data-opt="A"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">只有两行：Base 构造 → Base 析构</span><span class="opt-mark" aria-hidden="true"></span></button>
+            <button type="button" class="quiz-opt" data-q="2" data-opt="B"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">四行不变：Base 构造 → Son 构造 → Son 析构 → Base 析构</span><span class="opt-mark" aria-hidden="true"></span></button>
+            <button type="button" class="quiz-opt" data-q="2" data-opt="C"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">只有两行：Son 构造 → Son 析构</span><span class="opt-mark" aria-hidden="true"></span></button>
+            <button type="button" class="quiz-opt" data-q="2" data-opt="D"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">只有一行：Base 构造</span><span class="opt-mark" aria-hidden="true"></span></button>
+          </div>
+          <div class="quiz-feedback" id="fb-2" role="status" aria-live="polite" hidden></div>
+        </article>
+
+        <article class="quiz-item" data-quiz="3">
+          <div class="quiz-q"><span class="q-index" aria-hidden="true">03</span><h3 id="q3-title">析构为什么是 <code>Son → Base</code>，而不是反过来？</h3></div>
+          <div class="quiz-options" role="group" aria-labelledby="q3-title">
+            <button type="button" class="quiz-opt" data-q="3" data-opt="A"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text">因为 <code>~Son</code> 的代码写在 <code>~Base</code> 前面，所以先执行。</span><span class="opt-mark" aria-hidden="true"></span></button>
+            <button type="button" class="quiz-opt" data-q="3" data-opt="B"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text">因为 <code>~Son</code> 的函数体里必须先手动调用一次 <code>~Base()</code>。</span><span class="opt-mark" aria-hidden="true"></span></button>
+            <button type="button" class="quiz-opt" data-q="3" data-opt="C"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text">因为构造时先父后子，析构正好相反：后构造的 Son 部分先销毁，Base 留到最后。</span><span class="opt-mark" aria-hidden="true"></span></button>
+            <button type="button" class="quiz-opt" data-q="3" data-opt="D"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text">因为 <code>return 0</code> 只触发子类析构，父类析构要程序退出后才执行。</span><span class="opt-mark" aria-hidden="true"></span></button>
+          </div>
+          <div class="quiz-feedback" id="fb-3" role="status" aria-live="polite" hidden></div>
+        </article>
+
+        <article class="quiz-item" data-quiz="4">
+          <div class="quiz-q"><span class="q-index" aria-hidden="true">04</span><h3 id="q4-title">程序正常跑完，控制台最后一行输出是？</h3></div>
+          <div class="quiz-options" role="group" aria-labelledby="q4-title">
+            <button type="button" class="quiz-opt" data-q="4" data-opt="A"><span class="opt-key" aria-hidden="true">A</span><span class="opt-text"><code>Base的析构函数</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+            <button type="button" class="quiz-opt" data-q="4" data-opt="B"><span class="opt-key" aria-hidden="true">B</span><span class="opt-text"><code>Son的析构函数</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+            <button type="button" class="quiz-opt" data-q="4" data-opt="C"><span class="opt-key" aria-hidden="true">C</span><span class="opt-text"><code>Base的构造函数</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+            <button type="button" class="quiz-opt" data-q="4" data-opt="D"><span class="opt-key" aria-hidden="true">D</span><span class="opt-text"><code>main的析构函数</code></span><span class="opt-mark" aria-hidden="true"></span></button>
+          </div>
+          <div class="quiz-feedback" id="fb-4" role="status" aria-live="polite" hidden></div>
+        </article>
+      </div>
+
+      <div class="quiz-done">
+        <p id="quizProgress"><strong>4 道题</strong>，一道一道来，选完马上看解释。</p>
+        <button type="button" class="btn-reset" id="quizReset">↺ 重做小测</button>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <div class="footer-brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>继承装配间 · 把 C++ 拆开看</div>
+      <p class="footer-copy" style="margin-top:10px;"><strong>个人学习整理。</strong>本页依据黑马程序员 C++ 入门课第 48 课「继承-04-继承中的构造和析构顺序」视频转写稿整理，示例代码与输出已对照核对，转写中的同音错字按上下文修正。仅作学习交流，如需系统学习请支持原课程。</p>
+    </div>
+    <div class="footer-meta">
+      <div><b>LESSON 48</b> · 继承中的构造和析构顺序</div>
+      <div>零基础互动课件 · 单文件 · 离线可读</div>
+      <a class="footer-back" href="#top">↑ 回到页首</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   LESSON 48 · 交互脚本
+   全部原生 JS，无任何依赖。模块之间互不阻塞，出错只影响自身。
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var $ = function (sel, scope) { return (scope || document).querySelector(sel); };
+  var $$ = function (sel, scope) { return Array.prototype.slice.call((scope || document).querySelectorAll(sel)); };
+  var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* ----------------------------------------------------------
+     01 / 阅读进度条 + 导航高亮
+     ---------------------------------------------------------- */
+  (function initReadingUI() {
+    var bar = $('#readingBar');
+    var sections = $$('main section[id][data-spy]');
+    var links = $$('.nav-link[data-nav]');
+    var ticking = false;
+
+    function paint() {
+      ticking = false;
+      var scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+      var doc = document.documentElement;
+      var max = Math.max(0, doc.scrollHeight - window.innerHeight);
+      var ratio = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+      if (bar) bar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+
+      var probe = scrollY + Math.min(window.innerHeight * 0.38, 340);
+      var active = '';
+      sections.forEach(function (sec) {
+        var top = sec.getBoundingClientRect().top + scrollY;
+        if (top <= probe) active = sec.id;
+      });
+      links.forEach(function (link) {
+        var on = link.getAttribute('data-nav') === active;
+        link.classList.toggle('is-active', on);
+        if (on) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      });
+    }
+
+    function requestPaint() {
+      if (ticking) return;
+      ticking = true;
+      if (window.requestAnimationFrame) window.requestAnimationFrame(paint);
+      else window.setTimeout(paint, 40);
+    }
+
+    window.addEventListener('scroll', requestPaint, { passive: true });
+    window.addEventListener('resize', requestPaint, { passive: true });
+    window.addEventListener('load', requestPaint);
+    paint();
+  })();
+
+  /* ----------------------------------------------------------
+     02 / 装卸时序实验室
+     0 待机 → 1 Base 构造 → 2 Son 构造 → 3 Son 析构 → 4 Base 析构
+     ---------------------------------------------------------- */
+  var STEPS = [
+    {
+      mode: '',
+      status: '待机 · 等待 test01()',
+      cmd: '等待运行',
+      pending: '点“下一步”，从第一步开始。',
+      story: '<strong>还没开始。</strong>在装配台上点“下一步”，看 Base 先醒来。'
+    },
+    {
+      mode: 'construct',
+      status: '构造中 · Base 先打底',
+      cmd: '运行中 · 构造',
+      pending: '<strong>Base 构造完成</strong>：地基先打好，Son 还没上场。',
+      story: '<strong>第 1 步 · Base 构造。</strong>先造父零件——Son 还暗着，Base 先亮灯。',
+      log: 'Base的构造函数',
+      logClass: 'log-line--base'
+    },
+    {
+      mode: 'construct',
+      status: '构造中 · Son 接着装',
+      cmd: '运行中 · 构造',
+      pending: '<strong>Son 构造完成</strong>：子类就位，构造部分到此结束。',
+      story: '<strong>第 2 步 · Son 构造。</strong>Base 已经就位，Son 才能接上去——父 → 子。',
+      log: 'Son的构造函数',
+      logClass: 'log-line--son'
+    },
+    {
+      mode: 'destroy',
+      status: '析构中 · Son 先退场',
+      cmd: '运行中 · 析构',
+      pending: '<strong>Son 析构完成</strong>：最后装上的，先拆走。',
+      story: '<strong>第 3 步 · Son 析构。</strong>镜像开始：Son 先灭灯，Base 还站着——子 → 父。',
+      log: 'Son的析构函数',
+      logClass: 'log-line--son'
+    },
+    {
+      mode: 'destroy',
+      status: '析构中 · Base 收尾',
+      cmd: '运行结束 · exit 0',
+      pending: '<strong>Base 析构完成</strong>：四步走完，test01() 结束，没有对象遗留。',
+      story: '<strong>第 4 步 · Base 析构。</strong>最后熄灭的是 Base——构造与析构，刚好相反。',
+      log: 'Base的析构函数',
+      logClass: 'log-line--base'
+    }
+  ];
+
+  (function initLab() {
+    var statusPill = $('#statusPill');
+    var statusText = $('#statusText');
+    var stepCount = $('#stepCount');
+    var moduleBase = $('#module-base');
+    var moduleSon = $('#module-son');
+    var arrowMain = $('#arrowMain');
+    var timelineTrack = $('#timelineTrack');
+    var timelineSteps = timelineTrack ? $$('.tl-step', timelineTrack) : [];
+    var btnNext = $('#btnNext');
+    var btnPrev = $('#btnPrev');
+    var btnAutoPlay = $('#btnAutoPlay');
+    var btnAutoReverse = $('#btnAutoReverse');
+    var btnReset = $('#btnReset');
+    var consoleBox = $('#consoleBox');
+    var logLines = $('#logLines');
+    var cmdStatus = $('#cmdStatus');
+    var pendingLine = $('#pendingLine');
+    var footLeft = $('#footLeft');
+    var storyLine = $('#storyLine');
+
+    if (!moduleBase || !moduleSon || !logLines || !btnNext || !btnPrev) return;
+
+    var step = 0;
+    var mode = null;          // null | 'play' | 'reverse'
+    var timer = null;
+    var pulseTimer = null;
+    var logCount = 0;
+    var AUTO_STEP_MS = 1500;
+    var AUTO_FIRST_DELAY = 520;
+    var IDLE_LINE = '<p class="log-line log-line--idle">（还没有输出）</p>';
+
+    function stopAuto() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      mode = null;
+    }
+
+    function setAutoLabel(btn, active, idleText, activeText) {
+      if (!btn) return;
+      if (btn.firstChild && btn.firstChild.nodeType === 3) {
+        btn.firstChild.nodeValue = active ? activeText : idleText;
+      }
+    }
+
+    function updateLogs() {
+      if (step === 0) {
+        logLines.innerHTML = IDLE_LINE;
+        logCount = 0;
+        return;
+      }
+      var idle = logLines.querySelector('.log-line--idle');
+      if (idle) idle.remove();
+      while (logCount > step) {
+        var last = logLines.lastElementChild;
+        if (!last) break;
+        last.remove();
+        logCount -= 1;
+      }
+      for (var i = logCount; i < step; i += 1) {
+        var info = STEPS[i + 1];
+        var line = document.createElement('p');
+        line.className = 'log-line ' + info.logClass;
+        var prefix = document.createElement('span');
+        prefix.className = 'log-prefix';
+        prefix.setAttribute('aria-hidden', 'true');
+        prefix.textContent = '›';
+        var text = document.createElement('span');
+        text.className = 'log-text';
+        text.textContent = info.log;
+        line.appendChild(prefix);
+        line.appendChild(text);
+        logLines.appendChild(line);
+      }
+      logCount = step;
+    }
+
+    function render(animatePulse) {
+      var info = STEPS[step];
+      var baseOn = step >= 1 && step <= 3;   // 第 1 步点亮，第 4 步熄灭
+      var sonOn = step === 2;               // 第 2 步点亮，第 3 步熄灭
+
+      moduleBase.classList.toggle('is-on', baseOn);
+      moduleSon.classList.toggle('is-on', sonOn);
+
+      // 脉冲只落在“本步操作”的模块上：1、4 是 Base，2、3 是 Son
+      clearTimeout(pulseTimer);
+      moduleBase.classList.remove('is-pulsing');
+      moduleSon.classList.remove('is-pulsing');
+      if (animatePulse && !reduceMotion && step > 0) {
+        var target = (step === 2 || step === 3) ? moduleSon : moduleBase;
+        // 强制回流，确保连续两次经过同一步时动画也会重新播放
+        void target.offsetWidth;
+        target.classList.add('is-pulsing');
+        pulseTimer = window.setTimeout(function () { target.classList.remove('is-pulsing'); }, 680);
+      }
+
+      // 小箭头只在 Son 正站在 Base 上的那一步亮起
+      if (arrowMain) arrowMain.classList.toggle('is-live', step === 2);
+
+      if (statusPill) statusPill.setAttribute('data-mode', info.mode || 'idle');
+      if (statusText) statusText.textContent = info.status;
+      if (stepCount) stepCount.innerHTML = 'STEP <b>' + step + '</b> / 4';
+      if (cmdStatus) cmdStatus.textContent = info.cmd;
+      if (pendingLine) pendingLine.innerHTML = info.pending;
+      if (footLeft) footLeft.textContent = '当前日志：' + step + ' 行';
+      if (storyLine) storyLine.innerHTML = info.story;
+      if (consoleBox) {
+        consoleBox.setAttribute('data-step', String(step));
+        consoleBox.setAttribute('data-mode', info.mode || 'idle');
+      }
+
+      updateLogs();
+
+      timelineSteps.forEach(function (btn) {
+        var n = Number(btn.getAttribute('data-step'));
+        btn.classList.toggle('is-done', step > 0 && n <= step);
+        btn.classList.toggle('is-current', step > 0 && n === step);
+        if (step > 0 && n === step) btn.setAttribute('aria-current', 'step');
+        else btn.removeAttribute('aria-current');
+      });
+
+      var playing = mode === 'play';
+      var reversing = mode === 'reverse';
+      btnPrev.disabled = step === 0;
+      btnNext.disabled = step === 4;
+      if (btnReset) btnReset.disabled = step === 0 && !mode;
+      if (btnAutoPlay) {
+        btnAutoPlay.disabled = (step === 4 && !playing);
+        btnAutoPlay.setAttribute('aria-pressed', playing ? 'true' : 'false');
+        setAutoLabel(btnAutoPlay, playing, '▶ 自动正放 ', '⏸ 停止正放 ');
+      }
+      if (btnAutoReverse) {
+        btnAutoReverse.disabled = (step === 0 && !reversing);
+        btnAutoReverse.setAttribute('aria-pressed', reversing ? 'true' : 'false');
+        setAutoLabel(btnAutoReverse, reversing, '◀ 自动倒放 ', '⏸ 停止倒放 ');
+      }
+    }
+
+    function setStep(next, animate) {
+      var n = Math.max(0, Math.min(4, Number(next) || 0));
+      if (n === step) { render(false); return; }
+      step = n;
+      render(!!animate);
+    }
+
+    function scheduleNext(delay) {
+      if (timer) clearTimeout(timer);
+      timer = window.setTimeout(tick, typeof delay === 'number' ? delay : AUTO_STEP_MS);
+    }
+
+    function tick() {
+      timer = null;
+      if (!mode) return;
+      var dir = mode;
+      var next = step + (dir === 'play' ? 1 : -1);
+      if (next < 0 || next > 4) { stopAuto(); render(false); return; }
+      var reachedEnd = (dir === 'play' && next === 4) || (dir === 'reverse' && next === 0);
+      if (reachedEnd) stopAuto();   // 到达端点即停在端点上，按钮恢复为单步可用状态
+      setStep(next, true);
+      if (!reachedEnd) scheduleNext(AUTO_STEP_MS);
+    }
+
+    function startAuto(dir) {
+      // 再点一次正在播放的方向 → 暂停在当前格
+      if (mode === dir) { stopAuto(); render(false); return; }
+      var canGo = dir === 'play' ? step < 4 : step > 0;
+      if (!canGo) return;
+      stopAuto();
+      mode = dir;
+      render(false);
+      scheduleNext(AUTO_FIRST_DELAY);
+    }
+
+    if (btnNext) btnNext.addEventListener('click', function () {
+      stopAuto();
+      if (step < 4) setStep(step + 1, true);
+    });
+    if (btnPrev) btnPrev.addEventListener('click', function () {
+      stopAuto();
+      if (step > 0) setStep(step - 1, true);
+    });
+    if (btnAutoPlay) btnAutoPlay.addEventListener('click', function () { startAuto('play'); });
+    if (btnAutoReverse) btnAutoReverse.addEventListener('click', function () { startAuto('reverse'); });
+    if (btnReset) btnReset.addEventListener('click', function () {
+      stopAuto();
+      setStep(0, false);
+    });
+    if (timelineTrack) timelineTrack.addEventListener('click', function (event) {
+      var btn = event.target.closest ? event.target.closest('.tl-step') : null;
+      if (!btn) return;
+      var target = Number(btn.getAttribute('data-step'));
+      stopAuto();
+      setStep(target, true);
+    });
+
+    var labRoot = $('#lab');
+    document.addEventListener('keydown', function (event) {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      var t = event.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      if (event.key === 'Escape') {
+        if (mode) { stopAuto(); render(false); event.preventDefault(); }
+        return;
+      }
+      // ← → 只在焦点位于本实验区时生效，避免抢走页面正常的上下滚动。
+      if (!labRoot || !(labRoot.contains(document.activeElement) || labRoot.contains(t))) return;
+      if (event.key === 'ArrowRight') {
+        stopAuto();
+        if (step < 4) { setStep(step + 1, true); event.preventDefault(); }
+      } else if (event.key === 'ArrowLeft') {
+        stopAuto();
+        if (step > 0) { setStep(step - 1, true); event.preventDefault(); }
+      }
+    });
+
+    // 点“自动正放 / 自动倒放”播放途中再按一次即停；Esc 也会停。
+    render(false);
+  })();
+
+  /* ----------------------------------------------------------
+     03 / 复制示例代码（支持 file:// 下无 Clipboard API 的兜底）
+     ---------------------------------------------------------- */
+  (function initCopyCode() {
+    var copyBtn = $('#copyCode');
+    var copyLabel = $('#copyLabel');
+    var codeEl = $('#fullCode');
+    if (!copyBtn || !copyLabel || !codeEl) return;
+    var copyResetTimer = null;
+
+    function codeText() {
+      return $$('.c-line', codeEl).map(function (line) { return line.textContent; }).join('\n');
+    }
+
+    function fallbackCopy(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.setAttribute('aria-hidden', 'true');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+      copyBtn.focus({ preventScroll: true });
+      if (!ok) throw new Error('copy failed');
+    }
+
+    function noteCopied(ok) {
+      clearTimeout(copyResetTimer);
+      copyBtn.classList.toggle('is-copied', ok);
+      copyLabel.textContent = ok ? '已复制' : '请全选后复制';
+      copyBtn.setAttribute('aria-label', ok ? '代码已复制' : '复制失败，请手动全选代码');
+      copyResetTimer = window.setTimeout(function () {
+        copyBtn.classList.remove('is-copied');
+        copyLabel.textContent = '复制代码';
+        copyBtn.setAttribute('aria-label', '复制完整示例代码');
+      }, ok ? 1900 : 2600);
+    }
+
+    copyBtn.addEventListener('click', function () {
+      var text = codeText();
+      var tryNative = (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext)
+        ? navigator.clipboard.writeText(text)
+        : Promise.reject(new Error('clipboard unavailable'));
+      tryNative.then(function () { noteCopied(true); }).catch(function () {
+        try { fallbackCopy(text); noteCopied(true); } catch (e) { noteCopied(false); }
+      });
+    });
+  })();
+
+  /* ----------------------------------------------------------
+     04 / 随堂小测
+     ---------------------------------------------------------- */
+  (function initQuiz() {
+    var quizData = {
+      '1': {
+        answer: 'A',
+        notes: {
+          A: '完全正确。构造先父后子，析构先子后父，就像照镜子一样反过来。',
+          B: '两次都反了：构造必须先 <code>Base</code> 再 <code>Son</code>；析构必须是 <code>Son</code> 先走、<code>Base</code> 收尾。选项把两头都倒过来了。',
+          C: '构造对了，析构错了。<code>Son</code> 是后装上去的，必须先拆 <code>Son</code>；<code>Base</code> 要留到最后收尾，不能先走。',
+          D: '构造反了，析构对了。构造必须从 <code>Base</code> 开始，不是 <code>Son</code>；析构确实是先 <code>Son</code> 后 <code>Base</code>。'
+        }
+      },
+      '2': {
+        answer: 'A',
+        notes: {
+          A: '正确。这次只创建了 <code>Base</code> 对象：构造它、析构它，<code>Son</code> 全程没有出场。',
+          B: '这次压根没有 <code>Son</code> 对象，<code>Son</code> 的构造函数和析构函数都不会被调用。类写在代码里，不等于对象已经出生。',
+          C: '创建的是 <code>Base</code> 对象，不是 <code>Son</code> 对象；<code>Son</code> 没有被实例化，更不会出场。',
+          D: '少算了析构。<code>b</code> 是 <code>test01()</code> 里的局部对象，离开作用域时一定会执行 <code>~Base()</code>。'
+        }
+      },
+      '3': {
+        answer: 'C',
+        notes: {
+          A: '执行顺序由对象生命周期决定，不是由两个函数在代码里谁写在前决定。',
+          B: '不用手动调用。执行完 <code>~Son</code> 的函数体后，编译器会自动调用父类析构；自己再写一遍反而可能造成重复析构。',
+          C: '正确。构造与析构严格镜像：先构造的 <code>Base</code> 部分要最后销毁，所以先析构 <code>Son</code>，再析构 <code>Base</code>。',
+          D: '<code>return 0</code> 在 <code>main()</code> 里；而局部对象 <code>s</code> 在 <code>test01()</code> 返回前就已析构完，<code>Son</code> 和 <code>Base</code> 的析构都在这时发生。'
+        }
+      },
+      '4': {
+        answer: 'A',
+        notes: {
+          A: '正确。四步的最后一格是 <code>Base</code> 析构：先构造的 <code>Base</code> 最后才析构，像最后拆掉底层。',
+          B: '<code>Son</code> 析构是第三步，不是最后一步；它先退场，<code>Base</code> 殿后。',
+          C: '构造发生在最前面，不会出现在结尾。',
+          D: '<code>main</code> 是函数，不是类，没有析构函数。<code>main</code> 结束前，局部对象 <code>s</code> 已经完成析构。'
+        }
+      }
+    };
+
+    var quizList = $('#quizList');
+    var items = $$('.quiz-item');
+    if (!quizList || !items.length) return;
+    var scoreEl = $('#quizScore');
+    var scoreNum = $('#quizScoreNum');
+    var progressEl = $('#quizProgress');
+    var resetBtn = $('#quizReset');
+    var TOTAL = items.length;
+    var state = { answered: 0, correct: 0 };
+
+    function paintScore() {
+      if (scoreNum) scoreNum.textContent = String(state.correct);
+      if (scoreEl) {
+        scoreEl.classList.toggle('is-full', state.correct === TOTAL);
+        scoreEl.setAttribute('aria-label', '已答对 ' + state.correct + ' 题，共 ' + TOTAL + ' 题');
+      }
+    }
+
+    function paintProgress() {
+      if (!progressEl) return;
+      if (state.answered === 0) {
+        progressEl.innerHTML = '<strong>' + TOTAL + ' 道题</strong>，一道一道来，选完马上看解释。';
+      } else if (state.answered < TOTAL) {
+        progressEl.innerHTML = '<strong>已答对 ' + state.correct + ' / ' + TOTAL + ' 题。</strong> 还有 ' + (TOTAL - state.answered) + ' 题，继续。';
+      } else if (state.correct === TOTAL) {
+        progressEl.innerHTML = '<strong>全对！</strong> 四格时序已经刻进脑子里了，点“重做小测”还能再练一轮。';
+      } else {
+        progressEl.innerHTML = '<strong>' + state.correct + ' / ' + TOTAL + ' 答对。</strong> 把没答对的解释再读一遍，然后点“重做小测”来一遍。';
+      }
+    }
+
+    function onAnswer(event) {
+      var btn = event.target.closest ? event.target.closest('.quiz-opt') : null;
+      if (!btn || !quizList.contains(btn)) return;
+      var item = btn.closest('.quiz-item');
+      if (!item || item.getAttribute('data-answered') === 'true') return;
+      var qKey = btn.getAttribute('data-q');
+      var picked = btn.getAttribute('data-opt');
+      var data = quizData[qKey];
+      if (!data) return;
+
+      var isRight = picked === data.answer;
+      item.setAttribute('data-answered', 'true');
+      item.classList.add(isRight ? 'is-solved' : 'is-missed');
+
+      $$('.quiz-opt', item).forEach(function (opt) {
+        var letter = opt.getAttribute('data-opt');
+        opt.disabled = true;
+        if (letter === data.answer) opt.classList.add('is-correct');
+        else if (letter === picked) opt.classList.add('is-wrong');
+        else opt.classList.add('is-dimmed');
+      });
+
+      var fb = $('.quiz-feedback', item);
+      if (fb) {
+        fb.hidden = false;
+        fb.className = 'quiz-feedback ' + (isRight ? 'is-correct' : 'is-wrong');
+        var lead = isRight ? '答对了！' : '这题正确答案是 ' + data.answer + '。';
+        var mark = isRight ? '✓' : '✕';
+        fb.innerHTML = '<span class="fb-mark" aria-hidden="true">' + mark + '</span>' +
+          '<div class="fb-body"><strong>' + lead + '</strong><p>' + data.notes[picked] + '</p></div>';
+      }
+
+      state.answered += 1;
+      if (isRight) state.correct += 1;
+      paintScore();
+      paintProgress();
+    }
+
+    quizList.addEventListener('click', onAnswer);
+
+    if (resetBtn) resetBtn.addEventListener('click', function () {
+      items.forEach(function (item) {
+        item.removeAttribute('data-answered');
+        item.classList.remove('is-solved', 'is-missed');
+        $$('.quiz-opt', item).forEach(function (opt) {
+          opt.disabled = false;
+          opt.classList.remove('is-correct', 'is-wrong', 'is-dimmed');
+        });
+        var fb = $('.quiz-feedback', item);
+        if (fb) { fb.hidden = true; fb.className = 'quiz-feedback'; fb.innerHTML = ''; }
+      });
+      state.answered = 0;
+      state.correct = 0;
+      paintScore();
+      paintProgress();
+    });
+
+    paintScore();
+    paintProgress();
+  })();
+
+  /* ----------------------------------------------------------
+     05 / 入场揭示（支持时启用；不支持或出错时内容照常显示）
+     ---------------------------------------------------------- */
+  (function initReveal() {
+    var els = $$('.reveal');
+    if (!els.length || !('IntersectionObserver' in window)) return;
+    try {
+      document.documentElement.classList.add('reveal-on');
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-in');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { rootMargin: '0px 0px -7% 0px', threshold: 0.06 });
+      els.forEach(function (el) { io.observe(el); });
+    } catch (e) {
+      document.documentElement.classList.remove('reveal-on');
+    }
+  })();
+})();
+</script>
+</body>
+</html>

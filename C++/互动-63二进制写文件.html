@@ -1,0 +1,2122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>二进制写文件 · 把整个 Person 原样寄进文件｜C++ 互动课</title>
+<meta name="description" content="给零基础初学者的 C++ 文件操作互动课：用字节块打包台看懂 ofstream、ios::binary、write 两个参数、const char* 强转、sizeof(Person) 与结构体内存布局。">
+<style>
+/* ============================================================
+   01 · 设计变量与基础
+   ============================================================ */
+:root{
+  --paper:#f3eddf;
+  --paper-deep:#eae1cc;
+  --cream:#fbf7ec;
+  --white:#fffdf6;
+  --ink:#15251f;
+  --ink-2:#2b3d35;
+  --muted:#586a60;
+  --line:rgba(21,37,31,.14);
+  --line-strong:rgba(21,37,31,.28);
+  --forest:#0d332c;
+  --forest-2:#15463d;
+  --teal:#0d6f62;
+  --teal-ink:#0a4a41;
+  --mint:#dcebe1;
+  --mint-light:#eef5ef;
+  --coral:#e65b3e;
+  --coral-deep:#a83c27;
+  --blush:#f8dfd4;
+  --yellow:#f0c24f;
+  --butter:#f8e9bd;
+  --sky:#cfe4e1;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"Cascadia Code","JetBrains Mono","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --font-serif:Georgia,"Times New Roman","Songti SC","STSong","SimSun",serif;
+  --shadow-sm:4px 5px 0 var(--ink);
+  --shadow-md:7px 8px 0 var(--ink);
+  --header-h:68px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 22px);-webkit-text-size-adjust:100%;}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:16px;line-height:1.75;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:clip;
+}
+h1,h2,h3,h4,p,figure,blockquote,ol,ul{margin:0;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+a{color:inherit;}
+button{font:inherit;color:inherit;}
+svg{display:block;max-width:100%;}
+code,kbd,pre{font-family:var(--font-mono);}
+code{font-size:.9em;}
+[hidden]{display:none !important;}
+::selection{background:var(--coral);color:var(--white);}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:8px;}
+.sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.wrap{width:min(1160px,calc(100% - 48px));margin-inline:auto;}
+
+/* 行内 code：浅纸面上 */
+p code,li code,.quiz-question code,.option code,.section-lede code,.fact-card code,.name-choice code,.analogy-card code{background:rgba(13,111,97,.1);color:var(--teal-ink);padding:.08em .36em;border-radius:5px;font-size:.88em;overflow-wrap:anywhere;}
+p code{white-space:normal;}
+
+.skip-link{position:fixed;left:14px;top:-84px;z-index:1200;background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+
+/* ============================================================
+   02 · 阅读进度、吸顶导航
+   ============================================================ */
+.scroll-progress{position:fixed;inset:0 0 auto 0;height:3px;background:rgba(21,37,31,.07);z-index:700;pointer-events:none;}
+#progressBar{display:block;width:0;height:100%;border-radius:0 4px 4px 0;background:linear-gradient(90deg,var(--coral),var(--yellow));transition:width .08s linear;}
+.site-header{position:sticky;top:0;z-index:600;background:rgba(243,237,223,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(21,37,31,.12);}
+.nav-shell{width:min(1220px,calc(100% - 40px));min-height:var(--header-h);margin-inline:auto;display:flex;align-items:center;gap:20px;}
+.brand{display:inline-flex;align-items:center;gap:10px;flex-shrink:0;text-decoration:none;color:var(--ink);}
+.brand-mark{width:36px;height:36px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--ink);border-radius:10px;background:var(--forest);color:var(--yellow);box-shadow:2px 2px 0 var(--ink);transform:rotate(-3deg);}
+.brand-mark svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;}
+.brand-text strong{font-size:15px;font-weight:850;letter-spacing:.06em;white-space:nowrap;}
+.brand-text small{margin-top:3px;font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.14em;color:var(--muted);white-space:nowrap;}
+.chapter-nav{margin-left:auto;display:flex;align-items:center;gap:2px;}
+.nav-link{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border-radius:999px;text-decoration:none;color:var(--ink-2);font-size:13px;font-weight:650;white-space:nowrap;transition:background .2s,color .2s;}
+.nav-link:hover{background:rgba(21,37,31,.07);}
+.nav-num{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.02em;opacity:.54;}
+.nav-link.is-active{background:var(--ink);color:var(--cream);}
+.nav-link.is-active .nav-num{color:var(--yellow);opacity:1;}
+.header-tag{display:inline-flex;align-items:center;flex-shrink:0;padding:6px 10px;border:1px solid var(--line-strong);border-radius:999px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--muted);white-space:nowrap;}
+
+/* ============================================================
+   03 · 首屏 HERO
+   ============================================================ */
+.hero{position:relative;padding:clamp(42px,5.8vw,78px) 0 clamp(60px,7vw,102px);overflow:clip;}
+.hero::before{content:"";position:absolute;width:660px;height:660px;right:-210px;top:-260px;border-radius:50%;background:radial-gradient(circle,rgba(240,194,79,.36),rgba(240,194,79,0) 66%);pointer-events:none;z-index:0;}
+.hero::after{content:"WRITE";position:absolute;left:-18px;bottom:-44px;z-index:0;font-family:var(--font-mono);font-size:clamp(110px,22vw,290px);font-weight:800;line-height:1;letter-spacing:-.09em;color:transparent;-webkit-text-stroke:1px rgba(21,37,31,.06);pointer-events:none;user-select:none;white-space:nowrap;}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.06fr) minmax(350px,.94fr);align-items:center;gap:clamp(28px,5vw,64px);}
+.hero-copy{min-width:0;}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 14px 7px 11px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(251,247,236,.76);font-size:12.5px;font-weight:700;letter-spacing:.04em;color:var(--teal-ink);}
+.kicker-pip{display:block;width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(230,91,62,.14);}
+.kicker-slash{color:var(--line-strong);font-weight:400;}
+.kicker-lesson{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+.hero-title{margin-top:20px;font-weight:900;line-height:.95;letter-spacing:-.045em;}
+.hero-title .line{display:block;}
+.hero-title .mark{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.hero-title .mark::after{content:"";position:absolute;z-index:-1;left:-5px;right:-8px;bottom:.055em;height:.36em;border-radius:3px;background:var(--yellow);transform:rotate(-1.2deg);}
+.hero-title .dot{color:var(--coral);}
+.hero-han{display:block;font-size:clamp(72px,9.4vw,132px);line-height:1.01;}
+.hero-subline{margin-top:14px;font-size:clamp(23px,2.75vw,35px);font-weight:850;line-height:1.38;letter-spacing:.005em;color:var(--ink);}
+.hero-subline em{font-style:normal;color:var(--coral-deep);}
+.hero-lead{margin-top:17px;max-width:550px;font-size:clamp(15.5px,1.35vw,18px);line-height:1.9;color:var(--ink-2);}
+.hero-lead code{font-weight:700;background:rgba(21,37,31,.075);padding:.06em .35em;border-radius:5px;white-space:nowrap;}
+.hero-actions{margin-top:25px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 21px;border:1.5px solid var(--ink);border-radius:999px;font-size:14.5px;font-weight:700;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background .2s,color .2s,opacity .2s;}
+.btn-primary{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--coral);}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral);}
+.btn-primary:active{transform:translate(1px,1px);box-shadow:2px 3px 0 var(--coral);}
+.btn-primary .arrow{display:inline-block;transition:transform .2s;}
+.btn-primary:hover .arrow{transform:translateX(3px);}
+.btn-quiet{display:inline-flex;align-items:center;gap:7px;min-height:48px;padding:9px 5px;border-bottom:1.5px solid var(--ink);border-radius:0;text-decoration:none;font-size:14.5px;font-weight:700;color:var(--ink);transition:color .2s,border-color .2s;}
+.btn-quiet:hover{color:var(--coral-deep);border-color:var(--coral);}
+.hero-meta{margin-top:23px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.hero-meta span{display:inline-flex;align-items:center;}
+.hero-meta span + span::before{content:"✦";margin:0 10px;font-size:8px;color:var(--coral);}
+
+/* 首屏右侧：包裹面单 */
+.hero-art-wrap{position:relative;min-width:0;justify-self:end;width:100%;max-width:525px;padding:26px 12px 22px;}
+.hero-art-back{position:absolute;inset:42px 16px 28px 24px;border-radius:30px;background:var(--butter);border:1.5px solid var(--ink);transform:rotate(4deg);box-shadow:8px 9px 0 var(--ink);}
+.hero-art-back::after{content:"";position:absolute;inset:12px;border:1px dashed rgba(21,37,31,.25);border-radius:22px;}
+.parcel{position:relative;z-index:2;width:100%;background:var(--white);border:2px solid var(--ink);border-radius:22px;padding:24px 24px 19px;box-shadow:9px 10px 0 var(--ink);transform:rotate(-1.6deg);}
+.parcel::before{content:"";position:absolute;left:50%;top:-15px;width:112px;height:28px;transform:translateX(-50%) rotate(-2.2deg);background:repeating-linear-gradient(90deg,rgba(240,194,79,.95) 0 12px,rgba(248,233,189,.95) 12px 24px);border:1px solid rgba(21,37,31,.32);}
+.parcel-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:11px;border-bottom:1.5px dashed var(--line-strong);font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--muted);}
+.parcel-no{color:var(--coral-deep);}
+.parcel-title{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:13px;}
+.parcel-title strong{font-size:clamp(48px,5vw,70px);font-weight:900;line-height:.95;letter-spacing:-.05em;}
+.parcel-title span{font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.1em;color:var(--muted);text-align:right;line-height:1.6;}
+.parcel-block{margin-top:15px;display:grid;gap:9px;}
+.p-block{border:1.5px solid var(--ink);border-radius:13px;padding:9px 11px 10px;min-width:0;}
+.p-block-name{background:var(--mint);}
+.p-block-age{background:var(--blush);}
+.p-block-label{display:flex;justify-content:space-between;gap:8px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;color:var(--ink-2);letter-spacing:.01em;}
+.p-block-label span:last-child{opacity:.6;white-space:nowrap;}
+.p-name-visual{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:7px;}
+.p-name-visual b{display:inline-flex;width:27px;height:31px;align-items:center;justify-content:center;background:var(--white);border:1.5px solid var(--ink);border-radius:7px;font-size:15px;font-weight:800;}
+.p-name-visual .zeros{font-family:var(--font-mono);font-size:10.5px;font-weight:600;color:var(--muted);margin-left:3px;}
+.p-name-visual .zeros i{font-style:normal;color:var(--teal-ink);font-weight:700;}
+.p-age-visual{display:flex;align-items:center;gap:5px;margin-top:7px;font-family:var(--font-mono);}
+.p-age-visual .age-dec{font-size:17px;font-weight:800;margin-right:2px;}
+.p-age-visual .age-arrow{font-size:12px;color:var(--muted);margin-right:2px;}
+.p-age-visual .byte{display:inline-flex;height:27px;min-width:31px;padding:0 4px;align-items:center;justify-content:center;border:1.5px solid var(--ink);border-radius:7px;background:var(--white);font-size:11px;font-weight:800;letter-spacing:.02em;}
+.p-age-visual .byte:first-of-type{background:var(--yellow);}
+.parcel-call{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:13px;padding:8px 10px;border-radius:12px;background:var(--ink);color:var(--cream);font-family:var(--font-mono);font-size:10.5px;font-weight:600;}
+.parcel-call .call-fn{color:var(--yellow);}
+.parcel-call .call-arrow{color:var(--coral);}
+.parcel-barcode{height:19px;margin-top:12px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 5px,var(--ink) 5px 6px,transparent 6px 9px,var(--ink) 9px 12px,transparent 12px 14px);opacity:.78;}
+.parcel-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.06em;color:var(--muted);}
+.parcel-stamp{position:absolute;right:18px;bottom:38px;width:80px;height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2.5px solid var(--coral);border-radius:50%;color:var(--coral-deep);background:rgba(255,253,246,.92);transform:rotate(-9deg);line-height:1;box-shadow:0 0 0 2px rgba(255,253,246,.92),0 0 0 3.5px rgba(230,91,62,.5);}
+.parcel-stamp span{font-size:10px;font-weight:800;letter-spacing:.15em;margin-bottom:2px;}
+.parcel-stamp strong{font-family:var(--font-mono);font-size:24px;font-weight:800;letter-spacing:-.04em;}
+.parcel-stamp small{font-size:10px;margin-left:1px;}
+.float-tag{position:absolute;z-index:4;display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1.5px solid var(--ink);border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;line-height:1.3;}
+.float-tag i{display:block;width:6px;height:6px;border-radius:50%;background:var(--yellow);flex-shrink:0;}
+.tag-a{right:-4px;top:2px;background:var(--ink);color:var(--cream);box-shadow:3px 4px 0 var(--yellow);transform:rotate(2deg);animation:floaty 6s ease-in-out infinite;}
+.tag-b{left:-10px;bottom:2px;background:var(--cream);color:var(--ink);box-shadow:3px 4px 0 var(--ink);transform:rotate(-2deg);animation:floaty 7s ease-in-out -2.5s infinite;}
+.tag-b i{background:var(--coral);}
+@keyframes floaty{0%,100%{translate:0 0;}50%{translate:0 -5px;}}
+
+/* ============================================================
+   04 · 通用 SECTION
+   ============================================================ */
+.section{position:relative;padding:clamp(64px,8.2vw,106px) 0;}
+.section-head{max-width:780px;margin-bottom:clamp(28px,3.8vw,46px);}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--teal);}
+.eyebrow-no{display:inline-flex;align-items:center;justify-content:center;min-width:30px;padding:3px 7px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.05em;line-height:1.5;}
+.eyebrow-label{padding-top:1px;}
+.section-title{margin-top:15px;font-size:clamp(30px,3.9vw,48px);font-weight:850;line-height:1.3;letter-spacing:-.022em;}
+.section-title .hl{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.section-title .hl::after{content:"";position:absolute;z-index:-1;left:-2px;right:-3px;bottom:.06em;height:.36em;border-radius:2px;background:var(--yellow);transform:rotate(-1deg);}
+.section-lede{margin-top:16px;max-width:690px;font-size:clamp(15px,1.28vw,16.5px);line-height:1.92;color:var(--muted);}
+.section-lede strong{color:var(--ink);font-weight:750;}
+.section-rule{height:1px;background:linear-gradient(90deg,transparent,var(--line-strong) 18%,var(--line-strong) 82%,transparent);}
+
+/* ============================================================
+   05 · 01 先懂概念
+   ============================================================ */
+.idea-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;}
+.compare-card{position:relative;overflow:hidden;display:flex;flex-direction:column;min-width:0;padding:clamp(22px,2.6vw,30px);border:1.5px solid var(--ink);border-radius:24px;box-shadow:var(--shadow-sm);}
+.compare-text{background:var(--white);}
+.compare-bin{background:var(--mint);}
+.compare-bin::before{content:"";position:absolute;right:-110px;top:-130px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(240,194,79,.5),rgba(240,194,79,0) 68%);pointer-events:none;}
+.compare-card > *{position:relative;z-index:1;}
+.compare-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;}
+.mode-label{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(255,253,246,.55);font-size:11.5px;font-weight:700;letter-spacing:.03em;color:var(--ink-2);}
+.mode-label i{display:block;width:7px;height:7px;border-radius:50%;background:var(--coral);}
+.compare-bin .mode-label{background:var(--ink);border-color:var(--ink);color:var(--cream);}
+.compare-bin .mode-label i{background:var(--yellow);}
+.compare-tagline{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted);}
+.compare-card h3{margin-top:14px;font-size:clamp(21px,2.2vw,28px);font-weight:850;line-height:1.4;letter-spacing:-.012em;}
+.compare-desc{margin-top:8px;font-size:14px;line-height:1.86;color:var(--ink-2);}
+.mini-flow{display:flex;align-items:stretch;flex-wrap:wrap;gap:9px;margin-top:18px;}
+.flow-box{flex:1;min-width:128px;display:flex;flex-direction:column;gap:3px;padding:11px 13px;border:1.5px solid var(--ink);border-radius:13px;background:var(--cream);}
+.flow-box small{font-size:10.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);line-height:1.5;}
+.flow-val{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-family:var(--font-mono);font-size:17px;font-weight:800;line-height:1.5;color:var(--ink);}
+.flow-val .byte{display:inline-flex;height:25px;min-width:29px;padding:0 4px;align-items:center;justify-content:center;border-radius:6px;background:var(--ink);color:var(--yellow);font-size:10.5px;font-weight:700;letter-spacing:.01em;}
+.flow-val .char-cell{display:inline-flex;height:25px;min-width:27px;align-items:center;justify-content:center;border-radius:6px;background:var(--white);border:1px solid var(--line-strong);font-size:12px;font-weight:700;color:var(--ink);}
+.compare-bin .flow-box{background:rgba(255,253,246,.72);}
+.compare-bin .flow-val .byte{background:var(--teal);color:var(--white);}
+.flow-arrow{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;font-size:18px;color:var(--muted);font-weight:700;}
+.compare-code{display:inline-block;align-self:flex-start;margin-top:15px;padding:5px 10px;border-radius:8px;background:var(--ink);color:var(--cream);font-family:var(--font-mono);font-size:11.5px;font-weight:600;line-height:1.6;overflow-wrap:anywhere;}
+.compare-code b{color:var(--yellow);font-weight:600;}
+.compare-foot{margin-top:12px;font-size:12.5px;line-height:1.8;color:var(--muted);}
+
+.ability-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:20px;}
+.ability-card{display:flex;align-items:flex-start;gap:15px;min-width:0;padding:20px 21px;border:1.5px solid var(--ink);border-radius:19px;box-shadow:var(--shadow-sm);}
+.ability-builtin{background:var(--butter);}
+.ability-custom{background:var(--sky);}
+.ability-icon{flex:0 0 auto;width:48px;height:48px;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--ink);border-radius:12px;background:var(--white);box-shadow:2px 3px 0 var(--ink);font-family:var(--font-mono);font-size:11px;font-weight:800;transform:rotate(-2deg);}
+.ability-card:nth-child(2) .ability-icon{transform:rotate(2deg);}
+.ability-body{min-width:0;}
+.ability-body h3{font-size:17px;font-weight:850;line-height:1.45;}
+.ability-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.ability-chips span{display:inline-flex;padding:2px 8px;border-radius:6px;background:var(--ink);color:var(--cream);font-family:var(--font-mono);font-size:10.5px;font-weight:600;line-height:1.65;}
+.ability-chips span.hot{background:var(--coral-deep);color:var(--white);}
+.ability-body p{margin-top:8px;font-size:13px;line-height:1.8;color:var(--ink-2);}
+
+.calm-banner{display:flex;align-items:center;gap:17px;margin-top:22px;padding:18px 22px;border:1.5px solid var(--ink);border-radius:19px;background:var(--butter);box-shadow:var(--shadow-sm);}
+.calm-stamp{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;padding:8px 13px;border:1.5px solid var(--ink);border-radius:10px;background:var(--coral);color:var(--white);font-size:14px;font-weight:850;letter-spacing:.04em;transform:rotate(-2deg);box-shadow:2px 3px 0 var(--ink);white-space:nowrap;}
+.calm-banner p{font-size:14px;line-height:1.85;color:var(--ink-2);}
+.calm-banner strong{font-weight:800;color:var(--ink);}
+
+/* ============================================================
+   06 · 02 五步与示例代码
+   ============================================================ */
+.steps{background:linear-gradient(180deg,rgba(255,253,246,.45),rgba(255,253,246,0) 24%);border-top:1px solid var(--line);}
+.step-track{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;}
+.step-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:18px 17px 17px;border:1.5px solid var(--ink);border-radius:18px;background:var(--white);box-shadow:3px 4px 0 var(--ink);}
+.step-card.is-core{background:var(--blush);}
+.step-card.is-core::after{content:"本课重点";position:absolute;right:11px;top:-11px;padding:2px 7px;border:1px solid var(--ink);border-radius:999px;background:var(--coral);color:var(--white);font-size:9.5px;font-weight:700;letter-spacing:.03em;line-height:1.6;transform:rotate(2deg);}
+.step-no{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.13em;color:var(--teal);}
+.step-card h3{margin-top:7px;font-size:17px;font-weight:850;line-height:1.4;letter-spacing:-.005em;}
+.step-card code{display:inline-block;align-self:flex-start;margin-top:9px;padding:3px 7px;border-radius:7px;background:var(--ink);color:var(--yellow);font-size:10.8px;line-height:1.65;white-space:normal;overflow-wrap:anywhere;max-width:100%;}
+.step-card p{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line-strong);font-size:12.5px;line-height:1.76;color:var(--muted);}
+.step-card.is-core p{color:var(--ink-2);}
+
+.code-layout{display:grid;grid-template-columns:minmax(0,1.43fr) minmax(272px,.7fr);gap:22px;align-items:start;margin-top:26px;}
+.code-card{min-width:0;overflow:hidden;border:2px solid var(--ink);border-radius:22px;background:#0b1b17;color:#eae5d6;box-shadow:var(--shadow-md);}
+.code-bar{display:flex;align-items:center;gap:11px;min-height:46px;padding:0 17px;background:#091612;border-bottom:1px solid rgba(251,247,236,.12);font-family:var(--font-mono);font-size:10.5px;letter-spacing:.04em;color:rgba(234,229,214,.5);}
+.code-dots{display:flex;gap:5px;flex:0 0 auto;}
+.code-dots i{display:block;width:9px;height:9px;border-radius:50%;background:var(--coral);}
+.code-dots i:nth-child(2){background:var(--yellow);}
+.code-dots i:nth-child(3){background:#72b79f;}
+.code-file{color:rgba(234,229,214,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.code-badge{margin-left:auto;flex:0 0 auto;padding:2px 7px;border:1px solid rgba(240,194,79,.32);border-radius:5px;color:var(--yellow);font-size:9px;font-weight:700;letter-spacing:.06em;background:rgba(240,194,79,.1);}
+.code-body{padding:13px 0 17px;overflow-x:auto;font-family:var(--font-mono);font-size:12.6px;line-height:1.83;scrollbar-width:thin;scrollbar-color:rgba(251,247,236,.25) transparent;}
+.code-line{display:flex;align-items:baseline;width:max-content;min-width:100%;padding:0 22px 0 0;border-left:3px solid transparent;white-space:pre;}
+.code-line.is-core{background:rgba(240,194,79,.11);border-left-color:var(--yellow);}
+.code-line .ln{flex:0 0 41px;width:41px;padding-right:12px;text-align:right;font-size:10px;color:rgba(234,229,214,.28);user-select:none;-webkit-user-select:none;}
+.code-line .lc{white-space:pre;}
+.tok-kw{color:#ff9b82;}
+.tok-type{color:#84d6c4;}
+.tok-fn{color:#f2d17a;}
+.tok-str{color:#b9d99f;}
+.tok-num{color:#f3b25b;}
+.tok-com{color:#829b91;font-style:italic;}
+.tok-pre{color:#f0c24f;}
+.tok-op{color:#d7c9ad;}
+.code-caption{padding:10px 18px 12px;border-top:1px solid rgba(251,247,236,.1);background:#091612;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.03em;color:rgba(234,229,214,.42);display:flex;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;}
+.code-caption b{color:var(--yellow);font-weight:600;}
+
+.code-side{display:flex;flex-direction:column;gap:15px;min-width:0;}
+.side-card{padding:19px 20px;border:1.5px solid var(--ink);border-radius:18px;background:var(--white);box-shadow:3px 4px 0 var(--ink);}
+.side-card.is-yellow{background:var(--butter);}
+.side-card.is-mint{background:var(--mint);}
+.side-label{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--teal);text-transform:uppercase;}
+.side-label::before{content:"";display:block;width:7px;height:7px;border-radius:50%;background:var(--coral);}
+.side-card h3{margin-top:6px;font-size:18px;font-weight:850;line-height:1.42;letter-spacing:-.008em;}
+.side-card p{margin-top:8px;font-size:13px;line-height:1.82;color:var(--ink-2);}
+.snippet{display:block;margin-top:10px;padding:10px 11px;border-radius:10px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:11.3px;line-height:1.72;white-space:pre-wrap;overflow-wrap:anywhere;}
+.snippet .dim{color:rgba(251,247,236,.62);}
+.side-card p code{background:rgba(21,37,31,.07);color:var(--ink);}
+
+/* ============================================================
+   07 · 03 字节块打包台（深色实验区）
+   ============================================================ */
+.lab-section{position:relative;overflow:clip;color:var(--cream);background:radial-gradient(circle at 84% 6%,rgba(240,194,79,.17),transparent 28%),radial-gradient(circle at 6% 94%,rgba(230,91,62,.15),transparent 27%),linear-gradient(158deg,#0b2b25 0%,#113a32 58%,#0b2d27 100%);}
+.lab-section::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,247,236,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,247,236,.045) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 64% 24%,#000 4%,transparent 72%);mask-image:radial-gradient(ellipse at 64% 24%,#000 4%,transparent 72%);}
+.lab-section .wrap{position:relative;z-index:1;}
+.lab-section .eyebrow{color:var(--yellow);}
+.lab-section .eyebrow-no{background:var(--yellow);color:var(--ink);}
+.lab-section .section-title{color:#fff8e9;}
+.lab-section .section-title .hl::after{height:.3em;background:var(--coral);opacity:.95;}
+.lab-section .section-lede{color:rgba(251,247,236,.76);}
+.lab-section .section-lede strong{color:var(--yellow);font-weight:650;}
+.lab-section .section-lede code{background:rgba(251,247,236,.12);color:var(--yellow);font-weight:600;}
+
+.lab-shell{position:relative;border:2px solid #061713;border-radius:26px;background:var(--cream);color:var(--ink);box-shadow:10px 11px 0 var(--yellow),0 28px 70px rgba(0,0,0,.3);overflow:hidden;}
+.lab-chrome{display:flex;align-items:center;gap:13px;min-height:44px;padding:0 18px;background:var(--ink);color:var(--cream);border-bottom:2px solid #061713;}
+.window-dots{display:flex;gap:6px;flex:0 0 auto;}
+.window-dots i{display:block;width:10px;height:10px;border-radius:50%;background:var(--coral);}
+.window-dots i:nth-child(2){background:var(--yellow);}
+.window-dots i:nth-child(3){background:#78b59f;}
+.lab-file{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:.03em;color:rgba(251,247,236,.88);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.lab-file::before{content:"LAB";font-size:8px;letter-spacing:.08em;color:var(--yellow);padding:1px 5px;border:1px solid rgba(240,194,79,.35);border-radius:4px;background:rgba(240,194,79,.13);}
+.lab-file .sep{opacity:.4;}
+.lab-status{margin-left:auto;display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;font-size:11px;color:rgba(251,247,236,.72);white-space:nowrap;}
+.lab-status i{display:block;width:7px;height:7px;border-radius:50%;background:#7fc4a3;box-shadow:0 0 0 4px rgba(127,196,163,.14);transition:background .25s,box-shadow .25s;}
+.lab-shell[data-state="packing"] .lab-status i{background:var(--yellow);box-shadow:0 0 0 4px rgba(240,194,79,.18);animation:statusPulse 1s ease-in-out infinite;}
+.lab-shell[data-state="done"] .lab-status i{background:var(--yellow);box-shadow:0 0 0 4px rgba(240,194,79,.18);}
+@keyframes statusPulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+
+.lab-top{display:flex;align-items:center;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;padding:15px 22px;background:var(--cream);border-bottom:1px dashed var(--line-strong);}
+.mode-switch{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px;padding:4px;border:1.5px solid var(--ink);border-radius:999px;background:var(--white);}
+.mode-btn{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border:0;border-radius:999px;background:transparent;color:var(--ink-2);font-size:12.5px;font-weight:700;line-height:1.5;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,opacity .2s;}
+.mode-btn:hover:not(:disabled):not(.is-active){background:rgba(21,37,31,.07);}
+.mode-btn.is-active{background:var(--ink);color:var(--cream);}
+.mode-btn[data-mode="text"].is-active{background:var(--coral-deep);color:var(--white);}
+.mode-btn:disabled{cursor:default;opacity:.72;}
+.mode-ico{font-size:13px;line-height:1;}
+.lab-tip{font-size:12.5px;line-height:1.7;color:var(--muted);max-width:480px;}
+
+.phase-track{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:9px 22px;background:var(--cream);border-bottom:1px dashed var(--line-strong);}
+.phase{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;line-height:1.6;color:var(--muted);white-space:nowrap;border:1px solid transparent;transition:background .2s,color .2s,border-color .2s;}
+.phase + .phase::before{content:"›";margin-right:2px;color:var(--line-strong);font-family:var(--font-mono);font-weight:400;}
+.phase i{display:block;width:6px;height:6px;border-radius:50%;background:var(--line-strong);flex-shrink:0;}
+.phase.is-done{color:var(--teal-ink);}
+.phase.is-done i{background:var(--teal);}
+.phase.is-active{background:var(--ink);color:var(--cream);border-color:var(--ink);}
+.phase.is-active::before{color:var(--line-strong);}
+.phase.is-active i{background:var(--yellow);}
+
+.lab-stage{position:relative;display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,.84fr);align-items:start;gap:20px;padding:22px;background:radial-gradient(rgba(21,37,31,.085) .8px,transparent .8px) 0 0/14px 14px,#eee6d4;}
+.stage-panel{position:relative;z-index:1;min-width:0;padding:20px;border:1.5px solid var(--ink);border-radius:19px;background:var(--white);box-shadow:4px 5px 0 var(--ink);}
+.file-panel{background:var(--cream);}
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.panel-kicker{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.11em;color:var(--teal);line-height:1.6;}
+.file-panel .panel-kicker{color:var(--coral-deep);}
+.panel-head h3{font-family:var(--font-mono);font-size:clamp(19px,1.9vw,23px);font-weight:800;line-height:1.38;letter-spacing:-.025em;color:var(--ink);}
+.panel-sub{font-family:var(--font-body);font-size:12px;font-weight:600;letter-spacing:0;color:var(--muted);white-space:nowrap;}
+.addr-badge{display:inline-flex;align-items:center;min-height:29px;padding:4px 10px;border-radius:999px;border:1.5px solid var(--ink);background:var(--mint);color:var(--teal-ink);font-family:var(--font-mono);font-size:10.5px;font-weight:700;line-height:1.5;white-space:nowrap;transition:background .25s,color .25s,transform .25s,box-shadow .25s;}
+.lab-stage[data-mode="text"] .addr-badge{background:var(--butter);color:var(--ink);}
+.lab-stage[data-mode="binary"][data-phase="1"] .addr-badge,
+.lab-stage[data-mode="binary"][data-phase="2"] .addr-badge,
+.lab-stage[data-mode="binary"][data-phase="3"] .addr-badge{background:var(--ink);color:var(--yellow);box-shadow:0 0 0 3px rgba(240,194,79,.35);transform:translateY(-1px);}
+.mem-summary{display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;margin-top:11px;font-size:11.5px;color:var(--muted);line-height:1.7;}
+.mem-summary code{background:rgba(21,37,31,.06);color:var(--ink);padding:.07em .34em;border-radius:5px;font-size:.92em;}
+.mem-summary strong{font-family:var(--font-mono);font-size:13px;color:var(--ink);}
+.summary-dot{display:block;width:3px;height:3px;border-radius:50%;background:var(--line-strong);}
+.mem-group{min-width:0;margin-top:13px;}
+.mem-group-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:10.5px;line-height:1.6;color:var(--muted);}
+.mem-group-head code{background:var(--ink);color:var(--yellow);padding:2px 7px;border-radius:6px;font-size:10.8px;font-weight:600;letter-spacing:.01em;}
+.mem-group-head > span:last-child{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.01em;white-space:nowrap;}
+.byte-grid{display:grid;gap:3px;min-width:0;}
+.name-grid{grid-template-columns:repeat(16,minmax(0,1fr));}
+.age-grid{grid-template-columns:repeat(4,minmax(0,1fr));max-width:210px;}
+.mem-cell{display:flex;align-items:center;justify-content:center;min-width:0;height:39px;padding:0;border:1px solid rgba(21,37,31,.22);border-radius:7px;font-family:var(--font-mono);font-size:clamp(8px,1vw,10.5px);font-weight:700;line-height:1;letter-spacing:-.02em;color:var(--ink);background:var(--white);position:relative;transition:transform .2s,box-shadow .2s,background .2s,color .2s,opacity .2s;}
+.mem-cell.is-text{background:var(--mint);border-color:rgba(13,111,98,.45);color:var(--teal-ink);}
+.mem-cell.is-zero{background:#f2eee0;border-color:rgba(21,37,31,.15);color:#7a857d;font-weight:600;}
+.mem-cell.is-age{background:var(--blush);border-color:rgba(168,60,39,.42);color:var(--coral-deep);height:41px;font-size:clamp(8.5px,1.05vw,11px);}
+.mem-cell.is-age.is-low{background:var(--yellow);border-color:var(--ink);color:var(--ink);}
+.mem-cell:hover{transform:translateY(-2px);box-shadow:0 3px 0 rgba(21,37,31,.18);}
+.age-row{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-top:0;}
+.age-row .mem-group{flex:0 1 auto;}
+.endian-note{flex:1;min-width:185px;margin-top:13px;padding:9px 11px;border:1px dashed var(--line-strong);border-radius:11px;background:var(--butter);}
+.endian-tag{display:inline-block;margin-bottom:3px;padding:1px 6px;border-radius:5px;background:var(--coral-deep);color:var(--white);font-size:9.5px;font-weight:700;letter-spacing:.05em;line-height:1.6;}
+.endian-note p{font-size:10.8px;line-height:1.72;color:var(--ink-2);}
+.endian-note code{background:rgba(255,253,246,.6);color:var(--ink);padding:.02em .26em;border-radius:4px;font-size:.92em;white-space:nowrap;}
+
+.mem-legend{list-style:none;margin:13px 0 0;padding:10px 0 0;border-top:1px dashed var(--line-strong);display:flex;flex-direction:column;gap:4px;}
+.mem-legend li{display:flex;align-items:flex-start;gap:7px;font-size:10.5px;line-height:1.65;color:var(--muted);}
+.mem-legend strong{color:var(--ink);font-weight:750;}
+.dot{flex:0 0 auto;display:block;width:8px;height:8px;margin-top:4px;border-radius:3px;border:1px solid rgba(21,37,31,.25);}
+.dot-name{background:var(--mint);}
+.dot-zero{background:#e6dfcd;}
+.dot-age{background:var(--blush);}
+.align-note{display:flex;align-items:flex-start;gap:9px;margin-top:11px;padding:10px 11px;border:1.5px solid var(--ink);border-radius:12px;background:var(--mint-light);}
+.align-badge{flex:0 0 auto;display:inline-block;padding:2px 6px;border-radius:5px;background:var(--teal);color:var(--white);font-size:9.5px;font-weight:700;letter-spacing:.02em;line-height:1.65;white-space:nowrap;}
+.align-note p{font-size:10.8px;line-height:1.75;color:var(--ink-2);}
+.align-note code{background:rgba(13,111,97,.09);color:var(--teal-ink);padding:.03em .26em;border-radius:4px;font-size:.92em;}
+
+.file-count{display:inline-flex;align-items:center;min-height:29px;padding:4px 10px;border-radius:999px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:700;line-height:1.5;white-space:nowrap;}
+.file-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin-top:11px;}
+.file-mode-tag{font-family:var(--font-mono);font-size:10px;font-weight:600;color:var(--teal-ink);background:rgba(13,111,97,.09);padding:2px 7px;border-radius:5px;line-height:1.65;overflow-wrap:anywhere;}
+.file-size-note{font-size:10.5px;color:var(--muted);line-height:1.6;}
+.file-grid{display:flex;flex-direction:column;gap:5px;margin-top:12px;min-height:180px;}
+.file-row{display:flex;align-items:center;gap:7px;min-width:0;}
+.file-off{flex:0 0 20px;font-family:var(--font-mono);font-size:8.5px;font-weight:600;color:var(--muted);letter-spacing:.01em;line-height:1;user-select:none;}
+.file-cells{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;flex:1;min-width:0;}
+.file-cell{display:flex;align-items:center;justify-content:center;min-width:0;height:28px;border:1px dashed rgba(21,37,31,.3);border-radius:6px;background:rgba(255,253,246,.52);font-family:var(--font-mono);font-size:9.5px;font-weight:700;line-height:1;color:rgba(21,37,31,.28);transition:background .2s,border-color .2s,color .2s;}
+.file-cell.is-filled{border-style:solid;border-color:var(--ink);background:var(--white);color:var(--ink);animation:cellPop .28s cubic-bezier(.25,.7,.35,1.3) both;animation-delay:calc(var(--j) * 9ms);}
+.file-cell.is-name-byte.is-filled{background:var(--mint);border-color:rgba(13,111,98,.55);color:var(--teal-ink);}
+.file-cell.is-age-byte.is-filled{background:var(--blush);border-color:rgba(168,60,39,.5);color:var(--coral-deep);}
+.file-cell.is-age-byte.is-low.is-filled{background:var(--yellow);border-color:var(--ink);color:var(--ink);}
+.file-cell.is-char-filled.is-filled{background:var(--butter);border-color:var(--ink);color:var(--ink);}
+.file-grid.is-text-mode{min-height:0;}
+@keyframes cellPop{0%{transform:scale(.55);opacity:.3;}60%{transform:scale(1.1);opacity:1;}100%{transform:scale(1);opacity:1;}}
+
+.preview-card{margin-top:13px;border:1.5px solid var(--ink);border-radius:13px;overflow:hidden;background:var(--white);}
+.preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 11px;border-bottom:1px solid var(--line-strong);background:var(--paper-deep);font-size:10px;font-weight:700;letter-spacing:.02em;color:var(--ink-2);}
+.preview-tag{display:inline-flex;padding:1px 6px;border-radius:999px;background:rgba(21,37,31,.08);color:var(--muted);font-size:9px;font-weight:700;line-height:1.65;}
+.preview-tag.is-done{background:var(--coral);color:var(--white);}
+.lab-shell[data-mode="text"] .preview-tag.is-done{background:var(--teal);}
+.preview-text{min-height:48px;display:flex;align-items:center;flex-wrap:wrap;gap:0 2px;padding:10px 12px;font-family:var(--font-mono);font-size:16px;font-weight:600;line-height:1.7;color:var(--ink);overflow-wrap:anywhere;}
+.preview-empty{font-family:var(--font-body);font-size:12px;font-weight:500;color:var(--muted);}
+.pv-name{font-weight:800;color:var(--ink);}
+.pv-garble{margin-left:3px;font-family:var(--font-mono);font-size:14px;letter-spacing:1px;color:#b84530;user-select:none;line-height:1.4;}
+.pv-ellipsis{color:var(--muted);font-size:14px;margin-left:2px;}
+.pv-space{display:inline-block;width:.62em;height:1.15em;align-self:center;margin:0 1px;border-bottom:2px dashed var(--coral);background:rgba(240,194,79,.55);vertical-align:baseline;line-height:1;}
+.pv-age{font-weight:800;color:var(--coral-deep);}
+.preview-note{padding:0 12px 10px;font-size:10.8px;line-height:1.75;color:var(--muted);}
+.file-footnote{margin-top:11px;padding-top:10px;border-top:1px dashed var(--line-strong);font-size:10.5px;line-height:1.75;color:var(--muted);}
+
+@keyframes cellTick{0%{transform:translateY(0);box-shadow:none;}35%{transform:translateY(-3px);box-shadow:0 3px 0 rgba(240,194,79,.85);background:var(--yellow);color:var(--ink);}100%{transform:translateY(0);box-shadow:none;}}
+.lab-stage[data-mode="binary"][data-phase="2"] .mem-cell{animation:cellTick .42s ease both;animation-delay:calc(var(--i) * 3.5ms);}
+.lab-stage[data-mode="binary"][data-phase="1"] .mem-panel{box-shadow:0 0 0 3px var(--yellow),4px 5px 0 var(--ink);}
+.lab-stage[data-mode="binary"][data-phase="3"] .mem-panel{box-shadow:0 0 0 2px rgba(240,194,79,.7),4px 5px 0 var(--ink);}
+.lab-stage[data-mode="text"][data-phase="1"] .mem-cell.is-text,
+.lab-stage[data-mode="text"][data-phase="2"] .mem-cell.is-age,
+.lab-stage[data-mode="text"][data-phase="3"] .mem-cell.is-text{background:var(--yellow);border-color:var(--ink);color:var(--ink);}
+.lab-stage[data-mode="text"][data-phase="1"] .mem-cell.is-age,
+.lab-stage[data-mode="text"][data-phase="2"] .mem-cell.is-text{opacity:.5;}
+.lab-stage[data-phase="4"] .file-panel{box-shadow:0 0 0 3px var(--yellow),4px 5px 0 var(--ink);}
+.lab-stage[data-phase="5"] .file-panel{box-shadow:0 0 0 3px rgba(13,111,98,.55),4px 5px 0 var(--ink);}
+
+.packet{position:absolute;left:0;top:0;z-index:8;width:222px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:14px 16px 12px;border:2px solid var(--ink);border-radius:15px;background:var(--yellow);color:var(--ink);box-shadow:5px 6px 0 var(--ink);opacity:0;visibility:hidden;pointer-events:none;will-change:transform,opacity;overflow:hidden;}
+.packet.is-flying{visibility:visible;opacity:1;}
+.packet::before{content:"";position:absolute;right:10px;top:10px;width:36px;height:36px;border:2px solid rgba(21,37,31,.24);border-radius:50%;}
+.packet::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:repeating-linear-gradient(90deg,var(--ink) 0 10px,transparent 10px 15px,var(--coral) 15px 22px,transparent 22px 27px);opacity:.75;}
+.packet-kicker{font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.12em;color:var(--coral-deep);line-height:1.5;}
+.packet strong{font-size:20px;font-weight:900;line-height:1.35;letter-spacing:-.02em;}
+.packet-sub{font-size:10.5px;font-weight:600;opacity:.78;line-height:1.5;}
+.packet-hex{margin-top:6px;font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:-.01em;color:rgba(21,37,31,.68);line-height:1.5;white-space:nowrap;}
+
+.lab-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:13px 20px;padding:16px 22px;background:var(--forest);color:var(--cream);border-top:1.5px solid var(--ink);}
+.step-display{display:flex;align-items:flex-start;gap:11px;flex:1;min-width:min(100%,300px);}
+.step-pill{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:27px;padding:3px 10px;border-radius:8px;background:var(--yellow);color:var(--ink);font-size:11.5px;font-weight:800;line-height:1.5;white-space:nowrap;transform:rotate(-1deg);}
+.step-display p{font-size:13px;line-height:1.8;color:rgba(251,247,236,.88);padding-top:1px;}
+.lab-buttons{display:flex;align-items:center;flex-wrap:wrap;gap:8px 11px;flex:0 0 auto;}
+.btn-lab{min-height:43px;padding:9px 18px;border:1.5px solid var(--ink);border-radius:999px;background:var(--yellow);color:var(--ink);font-size:13.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:7px;box-shadow:3px 4px 0 var(--coral);transition:transform .2s,box-shadow .2s,opacity .2s;}
+.btn-lab:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:5px 6px 0 var(--coral);}
+.btn-lab:active:not(:disabled){transform:translate(1px,1px);box-shadow:1px 2px 0 var(--coral);}
+.btn-lab:disabled{cursor:progress;opacity:.68;}
+.btn-ico{font-size:10px;line-height:1;}
+.btn-ghost{min-height:39px;padding:7px 13px;border:1px solid rgba(251,247,236,.36);border-radius:999px;background:transparent;color:rgba(251,247,236,.86);font-size:12px;font-weight:700;cursor:pointer;transition:background .2s,border-color .2s,color .2s;}
+.btn-ghost:hover{background:rgba(251,247,236,.12);border-color:rgba(251,247,236,.65);color:var(--white);}
+
+.lab-footnote{margin-top:17px;max-width:920px;font-size:12px;line-height:1.9;color:rgba(251,247,236,.6);}
+.lab-footnote code{background:rgba(251,247,236,.1);color:rgba(251,247,236,.86);padding:.04em .33em;border-radius:4px;font-size:.92em;}
+
+/* 对照表 */
+.comparison-card{margin-top:30px;padding:23px 25px 19px;border:1.5px solid var(--ink);border-radius:22px;background:var(--cream);color:var(--ink);box-shadow:7px 8px 0 rgba(240,194,79,.88);}
+.comparison-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:8px 18px;margin-bottom:13px;}
+.comparison-head h3{font-size:clamp(20px,2.1vw,26px);font-weight:850;line-height:1.4;letter-spacing:-.012em;}
+.comparison-head span{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--muted);white-space:nowrap;}
+.table-scroll{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;border:1px solid var(--line-strong);border-radius:13px;}
+.compare-table{width:100%;min-width:760px;border-collapse:collapse;font-size:13px;line-height:1.75;}
+.compare-table th,.compare-table td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);}
+.compare-table tr:last-child td{border-bottom:0;}
+.compare-table thead th{background:var(--ink);color:var(--cream);font-size:11.5px;font-weight:700;letter-spacing:.02em;vertical-align:middle;border-bottom:0;}
+.compare-table thead th:first-child{border-top-left-radius:10px;}
+.compare-table thead th:last-child{border-top-right-radius:10px;}
+.compare-table thead th span{display:block;margin-top:1px;font-family:var(--font-mono);font-size:9px;font-weight:500;letter-spacing:.03em;opacity:.65;}
+.compare-table tbody th{width:16%;font-size:11.5px;font-weight:750;color:var(--ink-2);white-space:nowrap;background:rgba(21,37,31,.035);}
+.compare-table td{width:42%;color:var(--ink-2);}
+.compare-table td.t-bin{background:rgba(220,235,225,.52);}
+.compare-table td.t-text{background:rgba(248,233,189,.42);}
+.compare-table td code{font-size:.87em;background:rgba(13,111,97,.08);color:var(--teal-ink);padding:.06em .32em;border-radius:4px;white-space:normal;overflow-wrap:anywhere;}
+.compare-table td.is-good{font-weight:650;color:var(--ink);}
+.compare-table .t-warn{color:var(--coral-deep);font-weight:650;}
+
+/* ============================================================
+   08 · 04 拆解 write 与姓名存法
+   ============================================================ */
+.write-board{border:1.5px solid var(--ink);border-radius:24px;background:var(--white);box-shadow:var(--shadow-sm);overflow:hidden;}
+.write-line{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 0;padding:25px 18px 19px;background:var(--ink);color:var(--cream);font-family:var(--font-mono);font-size:clamp(16px,2.45vw,29px);font-weight:600;letter-spacing:-.035em;line-height:1.7;text-align:center;overflow-x:auto;}
+.write-line .wl-fn{color:var(--yellow);font-weight:700;}
+.write-line .arg{display:inline-block;padding:1px 8px;border-radius:8px;color:var(--ink);letter-spacing:-.03em;white-space:nowrap;margin:3px 0;}
+.write-line .arg-a{background:var(--mint);}
+.write-line .arg-b{background:var(--blush);}
+.write-legend{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 22px;padding:10px 18px;background:#091612;color:rgba(251,247,236,.7);font-size:11.5px;line-height:1.6;}
+.write-legend span{display:inline-flex;align-items:center;gap:7px;}
+.swatch{display:inline-block;width:11px;height:11px;border-radius:4px;flex:0 0 auto;}
+.swatch-a{background:var(--mint);}
+.swatch-b{background:var(--blush);}
+.param-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+.param-card{padding:25px 25px 23px;border-right:1px solid var(--line);min-width:0;}
+.param-card:last-child{border-right:0;}
+.param-index{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.11em;color:var(--coral-deep);}
+.param-index::before{content:"";display:block;width:8px;height:8px;border-radius:3px;background:var(--coral);}
+.param-card:nth-child(2) .param-index{color:var(--teal-ink);}
+.param-card:nth-child(2) .param-index::before{background:var(--teal);}
+.param-card h3{margin-top:6px;font-size:clamp(21px,2.2vw,27px);font-weight:850;line-height:1.35;letter-spacing:-.015em;}
+.param-code{display:block;margin:12px 0 10px;padding:10px 12px;border:1px dashed var(--line-strong);border-radius:11px;background:var(--paper);font-family:var(--font-mono);font-size:clamp(13px,1.5vw,17px);font-weight:700;line-height:1.6;overflow-x:auto;white-space:nowrap;color:var(--ink);}
+.param-code .cm{color:var(--muted);font-family:var(--font-body);font-size:.7em;font-weight:500;margin-left:4px;}
+.param-list{list-style:none;margin:9px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;}
+.param-list li{position:relative;padding-left:15px;font-size:13.5px;line-height:1.82;color:var(--ink-2);}
+.param-list li::before{content:"";position:absolute;left:0;top:.73em;width:5px;height:5px;border-radius:50%;background:var(--coral);}
+.param-list code{background:rgba(13,111,97,.09);color:var(--teal-ink);padding:.04em .3em;border-radius:4px;white-space:normal;overflow-wrap:anywhere;}
+.param-list .no{color:var(--coral-deep);font-weight:750;}
+.write-extra{display:flex;align-items:flex-start;gap:12px;padding:16px 25px;background:var(--butter);border-top:1px solid var(--line);}
+.extra-plus{flex:0 0 auto;width:27px;height:27px;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--ink);border-radius:9px;background:var(--white);font-family:var(--font-mono);font-size:17px;font-weight:800;box-shadow:2px 2px 0 var(--ink);transform:rotate(-2deg);}
+.write-extra p{font-size:13px;line-height:1.85;color:var(--ink-2);}
+.write-extra code{background:rgba(255,253,246,.62);color:var(--ink);padding:.03em .3em;border-radius:4px;font-size:.9em;white-space:normal;overflow-wrap:anywhere;}
+.write-extra strong{font-weight:800;color:var(--ink);}
+
+.name-choice{margin-top:28px;}
+.name-choice-head{max-width:780px;margin-bottom:17px;}
+.mini-label{display:inline-block;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.13em;color:var(--teal);}
+.name-choice-head h3{margin-top:5px;font-size:clamp(22px,2.7vw,32px);font-weight:850;line-height:1.38;letter-spacing:-.018em;}
+.name-choice-head h3 code{font-size:.83em;background:var(--ink);color:var(--yellow);padding:.04em .32em;border-radius:6px;vertical-align:.08em;white-space:normal;}
+.name-choice-head p{margin-top:8px;font-size:14px;line-height:1.85;color:var(--muted);}
+.name-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;}
+.name-card{padding:22px 23px 22px;border:1.5px solid var(--ink);border-radius:21px;box-shadow:var(--shadow-sm);min-width:0;}
+.name-card.favorable{background:var(--white);}
+.name-card.risky{background:#fcf1e9;}
+.name-card-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;}
+.good-pill,.warn-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;line-height:1.65;letter-spacing:.02em;}
+.good-pill{background:var(--teal);color:var(--white);}
+.warn-pill{background:var(--coral-deep);color:var(--white);}
+.mono-tag{font-family:var(--font-mono);font-size:10px;font-weight:700;color:var(--muted);}
+.frame-art,.string-art{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:14px 0 12px;}
+.frame-icon{display:flex;gap:3px;padding:7px;border:1.5px solid var(--ink);border-radius:12px;background:var(--mint);box-shadow:2px 3px 0 var(--ink);}
+.frame-icon span,.frame-icon i{display:inline-flex;width:26px;height:29px;align-items:center;justify-content:center;border:1px solid rgba(21,37,31,.3);border-radius:6px;background:var(--cream);font-size:13px;font-weight:800;font-style:normal;}
+.frame-icon i{background:var(--butter);font-family:var(--font-mono);font-size:9.5px;font-weight:600;color:var(--muted);}
+.frame-tag{font-size:11px;font-weight:700;line-height:1.5;color:var(--teal-ink);}
+.ptr-icon,.heap-icon{display:flex;flex-direction:column;gap:1px;padding:7px 10px;border:1.5px solid var(--ink);border-radius:11px;line-height:1.5;}
+.ptr-icon{background:var(--butter);box-shadow:2px 3px 0 var(--ink);}
+.ptr-icon span,.heap-icon span{font-size:9px;font-weight:700;letter-spacing:.02em;color:var(--muted);}
+.ptr-icon b{font-family:var(--font-mono);font-size:10px;font-weight:700;color:var(--ink);}
+.heap-icon{background:var(--blush);}
+.heap-icon b{font-size:12px;font-weight:800;color:var(--ink);}
+.ptr-arrow{font-size:17px;font-weight:800;color:var(--coral-deep);}
+.name-card h4{font-size:17.5px;font-weight:850;line-height:1.45;}
+.name-card p{margin-top:6px;font-size:13.3px;line-height:1.85;color:var(--ink-2);}
+.name-card p code{background:rgba(21,37,31,.07);color:var(--ink);padding:.04em .3em;border-radius:4px;}
+
+/* ============================================================
+   09 · 05 生活比喻
+   ============================================================ */
+.analogies{position:relative;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(240,194,79,.11),rgba(240,194,79,.055) 55%,rgba(240,194,79,.1));}
+.analogy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;}
+.analogy-card{position:relative;overflow:hidden;display:flex;flex-direction:column;min-width:0;min-height:238px;padding:24px 25px 20px;border:1.5px solid var(--ink);border-radius:22px;box-shadow:var(--shadow-sm);}
+.analogy-card:nth-child(4n+1){background:var(--yellow);}
+.analogy-card:nth-child(4n+2){background:var(--white);}
+.analogy-card:nth-child(4n+3){background:var(--mint);}
+.analogy-card:nth-child(4n+4){background:var(--sky);}
+.analogy-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px 10px;}
+.analogy-id{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.13em;color:var(--ink-2);}
+.analogy-badge{display:inline-flex;padding:3px 9px;border:1px solid var(--ink);border-radius:999px;background:rgba(255,253,246,.55);font-size:10.5px;font-weight:700;line-height:1.65;color:var(--ink);white-space:nowrap;}
+.analogy-card h3{position:relative;z-index:1;margin-top:10px;font-size:clamp(20px,2.1vw,27px);font-weight:850;line-height:1.36;letter-spacing:-.015em;}
+.analogy-card h3 em{font-style:normal;color:var(--coral-deep);}
+.analogy-card:nth-child(4n+1) h3 em{color:var(--ink);text-decoration:underline;text-decoration-color:rgba(255,253,246,.85);text-decoration-thickness:4px;text-underline-offset:4px;text-decoration-skip-ink:none;}
+.analogy-say{position:relative;z-index:1;margin-top:9px;font-size:13.5px;line-height:1.9;color:var(--ink-2);}
+.analogy-say code{background:rgba(255,253,246,.6);color:var(--ink);padding:.05em .3em;border-radius:4px;font-size:.9em;white-space:normal;overflow-wrap:anywhere;}
+.analogy-link{position:relative;z-index:1;margin-top:auto;padding-top:11px;border-top:1px dashed rgba(21,37,31,.3);font-size:12px;line-height:1.75;color:var(--ink-2);font-weight:600;}
+.analogy-link code{background:rgba(255,253,246,.52);color:var(--ink);padding:.02em .3em;border-radius:4px;font-size:.9em;}
+.analogy-deco{position:absolute;right:-8px;bottom:-30px;z-index:0;font-size:120px;font-weight:900;line-height:1;color:rgba(21,37,31,.055);pointer-events:none;user-select:none;}
+
+/* ============================================================
+   10 · 06 避坑清单
+   ============================================================ */
+.pitfall-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:16px 24px;}
+.pitfall-stamp{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;margin-bottom:clamp(28px,3.8vw,46px);padding:8px 14px;border:2px solid var(--coral-deep);border-radius:10px;color:var(--coral-deep);font-family:var(--font-mono);font-size:10px;font-weight:800;letter-spacing:.12em;background:rgba(248,223,212,.55);transform:rotate(-2deg);white-space:nowrap;}
+.pitfall-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
+.pitfall{display:flex;align-items:flex-start;gap:16px;min-width:0;padding:20px 21px;border:1.5px solid var(--ink);border-radius:19px;background:var(--white);box-shadow:3px 4px 0 var(--ink);}
+.pitfall:last-child:nth-child(odd){grid-column:1/-1;}
+.pitfall-no{flex:0 0 auto;width:51px;height:51px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border:1.5px solid var(--ink);border-radius:13px;background:var(--blush);color:var(--coral-deep);font-family:var(--font-mono);font-size:8px;font-weight:800;letter-spacing:.08em;line-height:1.3;transform:rotate(-2deg);box-shadow:2px 2px 0 var(--ink);}
+.pitfall:nth-child(2n) .pitfall-no{background:var(--butter);color:#6d5420;transform:rotate(2deg);}
+.pitfall-no b{font-size:17px;letter-spacing:-.02em;line-height:1.2;}
+.pitfall-body{min-width:0;}
+.pitfall h3{font-size:17px;font-weight:850;line-height:1.48;letter-spacing:-.005em;}
+.pitfall p{margin-top:6px;font-size:13px;line-height:1.84;color:var(--ink-2);}
+.pitfall p code{background:rgba(13,111,97,.09);color:var(--teal-ink);padding:.04em .3em;border-radius:4px;font-size:.9em;white-space:normal;overflow-wrap:anywhere;}
+.pitfall .bad{color:var(--coral-deep);font-weight:750;}
+.pitfall .good{color:var(--teal-ink);font-weight:750;}
+
+/* ============================================================
+   11 · 07 随堂测验
+   ============================================================ */
+.quiz{background:var(--cream);border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.quiz-head-row{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:18px 26px;}
+.quiz-head-row .section-head{margin-bottom:0;}
+.quiz-score{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-bottom:4px;padding:11px 16px;border:1.5px solid var(--ink);border-radius:16px;background:var(--white);box-shadow:3px 4px 0 var(--ink);font-size:12px;font-weight:650;color:var(--muted);}
+.quiz-score b{font-family:var(--font-mono);font-size:13px;color:var(--ink);}
+.quiz-score .score-sep{width:1px;height:17px;background:var(--line-strong);}
+.quiz-reset{border:0;border-bottom:1.5px solid currentColor;background:none;color:var(--teal-ink);font-size:12px;font-weight:750;padding:2px 0;cursor:pointer;line-height:1.5;}
+.quiz-reset:hover{color:var(--coral-deep);}
+.quiz-list{display:flex;flex-direction:column;gap:18px;margin-top:28px;}
+.quiz-card{padding:23px 25px 22px;border:1.5px solid var(--ink);border-radius:22px;background:var(--white);box-shadow:3px 4px 0 var(--ink);transition:background .25s,border-color .25s,box-shadow .25s;}
+.quiz-card.is-correct{background:var(--mint-light);border-color:var(--teal);box-shadow:3px 4px 0 var(--teal);}
+.quiz-card.is-wrong{background:#fdf2ec;border-color:var(--coral-deep);box-shadow:3px 4px 0 var(--coral-deep);}
+.quiz-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:9px;}
+.quiz-no{display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:800;letter-spacing:.04em;line-height:1.65;}
+.quiz-topic{font-size:10.5px;font-weight:750;letter-spacing:.1em;color:var(--teal);}
+.quiz-question{font-size:clamp(16.5px,1.65vw,19.5px);font-weight:800;line-height:1.7;letter-spacing:-.005em;}
+.quiz-question code{background:rgba(13,111,97,.1);color:var(--teal-ink);padding:.06em .34em;border-radius:5px;font-size:.88em;white-space:normal;overflow-wrap:anywhere;}
+.quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:15px;}
+.option{display:flex;align-items:flex-start;gap:10px;min-width:0;height:100%;padding:12px 13px;border:1.5px solid var(--line-strong);border-radius:14px;background:var(--cream);color:var(--ink);text-align:left;font-size:13.6px;line-height:1.78;cursor:pointer;transition:border-color .2s,background .2s,transform .2s,opacity .2s,box-shadow .2s;}
+.option:hover:not(:disabled){border-color:var(--ink);background:var(--white);transform:translateY(-2px);box-shadow:0 3px 0 rgba(21,37,31,.13);}
+.option:disabled{cursor:default;opacity:1;}
+.opt-key{flex:0 0 auto;width:24px;height:24px;margin-top:1px;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--line-strong);border-radius:50%;background:var(--white);font-family:var(--font-mono);font-size:10.5px;font-weight:800;line-height:1;}
+.opt-text{min-width:0;}
+.option code{font-size:.88em;background:rgba(21,37,31,.07);color:var(--ink);padding:.03em .3em;border-radius:4px;white-space:normal;overflow-wrap:anywhere;}
+.option.is-correct{border-color:var(--teal);background:var(--mint);box-shadow:inset 0 0 0 1px var(--teal);}
+.option.is-correct .opt-key{background:var(--teal);border-color:var(--teal);color:var(--white);}
+.option.is-wrong{border-color:var(--coral);background:var(--blush);box-shadow:inset 0 0 0 1px var(--coral);}
+.option.is-wrong .opt-key{background:var(--coral);border-color:var(--coral);color:var(--white);}
+.option.is-muted{opacity:.48;}
+.quiz-feedback{margin-top:13px;padding:13px 15px;border:1px dashed var(--line-strong);border-radius:13px;background:var(--cream);font-size:13px;line-height:1.86;color:var(--ink-2);}
+.quiz-feedback.is-correct{background:rgba(220,235,225,.62);border-color:rgba(13,111,98,.45);}
+.quiz-feedback.is-wrong{background:rgba(248,223,212,.6);border-color:rgba(168,60,39,.42);}
+.fb-title{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:850;line-height:1.6;color:var(--ink);margin-bottom:3px;}
+.quiz-feedback.is-correct .fb-title{color:var(--teal-ink);}
+.quiz-feedback.is-wrong .fb-title{color:var(--coral-deep);}
+.fb-body strong{font-weight:800;color:var(--ink);}
+.fb-body code{background:rgba(21,37,31,.07);color:var(--ink);padding:.04em .3em;border-radius:4px;font-size:.9em;white-space:normal;overflow-wrap:anywhere;}
+.quiz-result{display:none;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px;padding:14px 18px;border:1.5px solid var(--ink);border-radius:16px;background:var(--butter);font-size:13.5px;font-weight:650;line-height:1.8;color:var(--ink);}
+.quiz-result.is-visible{display:flex;}
+.quiz-result.is-perfect{background:var(--mint);}
+.quiz-result b{font-family:var(--font-mono);font-size:14px;}
+
+/* ============================================================
+   12 · 08 一页带走 + 页脚
+   ============================================================ */
+.takeaway{position:relative;overflow:clip;color:var(--cream);background:radial-gradient(circle at 88% 8%,rgba(240,194,79,.17),transparent 28%),radial-gradient(circle at 5% 94%,rgba(230,91,62,.15),transparent 26%),linear-gradient(155deg,#0c2d27 0%,#123c34 58%,#0c2b25 100%);}
+.takeaway::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,247,236,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,247,236,.045) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 60% 24%,#000 4%,transparent 74%);mask-image:radial-gradient(ellipse at 60% 24%,#000 4%,transparent 74%);}
+.takeaway .wrap{position:relative;z-index:1;}
+.takeaway .eyebrow{color:var(--yellow);}
+.takeaway .eyebrow-no{background:var(--yellow);color:var(--ink);}
+.takeaway .section-title{color:#fff8e9;}
+.takeaway .section-title .hl::after{background:var(--coral);opacity:.95;}
+.takeaway .section-lede{color:rgba(251,247,236,.75);}
+.takeaway .section-lede strong{color:var(--yellow);}
+.takeaway .section-lede code{background:rgba(251,247,236,.12);color:var(--yellow);font-weight:600;}
+.takeaway-board{display:grid;grid-template-columns:minmax(0,1.07fr) minmax(0,.93fr);gap:20px;align-items:stretch;}
+.cheat-card{padding:26px 27px 24px;border:1.5px solid var(--ink);border-radius:24px;background:var(--cream);color:var(--ink);box-shadow:8px 9px 0 var(--yellow);min-width:0;}
+.cheat-tag{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.12em;color:var(--coral-deep);}
+.cheat-tag::before{content:"";display:block;width:7px;height:7px;border-radius:50%;background:var(--coral);}
+.cheat-card h3{margin-top:7px;font-size:clamp(26px,3.1vw,39px);font-weight:900;line-height:1.32;letter-spacing:-.03em;}
+.cheat-card h3 em{font-style:normal;color:var(--coral-deep);}
+.cheat-formula{margin-top:7px;font-size:13px;line-height:1.8;color:var(--muted);}
+.cheat-code{margin:14px 0 0;padding:13px 15px;border-radius:14px;background:var(--ink);color:#eae5d6;font-family:var(--font-mono);font-size:11.6px;line-height:1.85;overflow-x:auto;white-space:pre;scrollbar-width:thin;scrollbar-color:rgba(251,247,236,.22) transparent;}
+.cheat-code .tok-kw{color:#ff9b82;}
+.cheat-code .tok-type{color:#84d6c4;}
+.cheat-code .tok-fn{color:#f2d17a;}
+.cheat-code .tok-str{color:#b9d99f;}
+.cheat-code .tok-num{color:#f3b25b;}
+.cheat-code .tok-com{color:#829b91;font-style:italic;}
+.cheat-code .tok-pre{color:#f0c24f;}
+.cheat-code .tok-op{color:#d7c9ad;}
+.cheat-foot{margin-top:11px;font-size:11.5px;line-height:1.75;color:var(--muted);}
+.check-card{padding:25px 26px 23px;border:1px solid rgba(251,247,236,.26);border-radius:24px;background:rgba(251,247,236,.065);min-width:0;}
+.check-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+.check-head h3{font-size:20px;font-weight:850;line-height:1.4;color:#fff8e9;}
+.check-seal{padding:2px 8px;border:1px solid rgba(240,194,79,.5);border-radius:999px;color:var(--yellow);font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.1em;line-height:1.7;white-space:nowrap;}
+.check-list{list-style:none;margin:15px 0 0;padding:0;display:flex;flex-direction:column;gap:11px;}
+.check-list li{display:flex;align-items:flex-start;gap:11px;font-size:13.5px;line-height:1.8;color:rgba(251,247,236,.86);}
+.check-list li code{background:rgba(251,247,236,.1);color:var(--yellow);padding:.04em .32em;border-radius:4px;font-size:.9em;white-space:normal;overflow-wrap:anywhere;}
+.check-mark{flex:0 0 auto;width:20px;height:20px;margin-top:2px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;border:1px solid rgba(240,194,79,.55);background:rgba(240,194,79,.12);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:800;line-height:1;transform:rotate(-2deg);}
+.check-list li:nth-child(2n) .check-mark{transform:rotate(2deg);}
+.next-stop{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin-top:22px;padding:17px 21px;border:1px dashed rgba(251,247,236,.35);border-radius:18px;background:rgba(251,247,236,.045);}
+.next-tag{flex:0 0 auto;display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;background:var(--coral);color:var(--white);font-size:11.5px;font-weight:800;letter-spacing:.03em;line-height:1.65;transform:rotate(-1.5deg);}
+.next-stop p{flex:1;min-width:220px;font-size:13.5px;line-height:1.85;color:rgba(251,247,236,.82);}
+.next-stop p strong{color:var(--yellow);font-weight:750;}
+
+.site-footer{background:#081d19;color:rgba(251,247,236,.56);padding:22px 0;font-size:11.5px;line-height:1.8;}
+.footer-inner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 18px;}
+.footer-inner strong{color:rgba(251,247,236,.86);font-weight:650;letter-spacing:.02em;}
+.footer-meta{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 0;}
+.footer-meta span + span::before{content:"·";margin:0 8px;opacity:.5;}
+.to-top{position:fixed;right:22px;bottom:22px;z-index:500;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--ink);border-radius:50%;background:var(--yellow);color:var(--ink);font-family:var(--font-mono);font-size:17px;font-weight:800;line-height:1;box-shadow:3px 4px 0 var(--ink);cursor:pointer;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .25s,transform .25s,visibility .25s,background .2s;padding:0;}
+.to-top.is-visible{opacity:1;visibility:visible;transform:translateY(0);}
+.to-top:hover{background:var(--cream);}
+
+/* ============================================================
+   13 · 响应式
+   ============================================================ */
+@media (max-width:1100px){
+  .header-tag{display:none;}
+  .nav-link{padding:8px 9px;font-size:12.5px;}
+  .nav-shell{gap:14px;}
+}
+@media (max-width:1000px){
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:34px;}
+  .hero-copy{max-width:720px;}
+  .hero-art-wrap{justify-self:center;max-width:500px;margin-inline:auto;width:100%;}
+  .hero::after{bottom:-30px;}
+  .code-layout{grid-template-columns:minmax(0,1fr);}
+  .code-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;}
+  .code-side .side-card:last-child{grid-column:1/-1;}
+  .step-track{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .step-card:nth-child(4),.step-card:nth-child(5){min-height:150px;}
+  .takeaway-board{grid-template-columns:minmax(0,1fr);}
+}
+@media (max-width:900px){
+  .chapter-nav{display:none;}
+  .lab-stage{grid-template-columns:minmax(0,1fr);}
+  .file-grid{min-height:0;}
+  .name-grid{grid-template-columns:repeat(16,minmax(0,1fr));}
+  .age-grid{max-width:240px;}
+  .lab-shell{box-shadow:7px 8px 0 var(--yellow),0 24px 50px rgba(0,0,0,.28);}
+}
+@media (max-width:820px){
+  .idea-grid,.analogy-grid,.name-grid,.pitfall-list{grid-template-columns:minmax(0,1fr);}
+  .pitfall:last-child:nth-child(odd){grid-column:auto;}
+  .ability-grid{grid-template-columns:minmax(0,1fr);}
+  .param-grid{grid-template-columns:minmax(0,1fr);}
+  .param-card{border-right:0;border-bottom:1px solid var(--line);}
+  .param-card:last-child{border-bottom:0;}
+  .quiz-options{grid-template-columns:minmax(0,1fr);}
+  .compare-table{min-width:720px;}
+}
+@media (max-width:700px){
+  .wrap{width:calc(100% - 32px);}
+  .nav-shell{width:calc(100% - 28px);min-height:60px;}
+  :root{--header-h:60px;}
+  .hero{padding-top:32px;padding-bottom:58px;}
+  .hero-art-wrap{padding:24px 8px 22px;}
+  .parcel{padding:21px 18px 17px;box-shadow:6px 7px 0 var(--ink);}
+  .hero-art-back{inset:38px 8px 24px 14px;box-shadow:6px 7px 0 var(--ink);}
+  .float-tag{font-size:10.5px;padding:7px 10px;}
+  .tag-a{right:0;top:0;}
+  .tag-b{left:-2px;bottom:0;}
+  .hero-lead{max-width:none;}
+  .section{padding:56px 0;}
+  .step-track{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .step-card:nth-child(4),.step-card:nth-child(5){min-height:0;}
+  .step-card:last-child{grid-column:1/-1;}
+  .code-bar{padding:0 12px;gap:8px;}
+  .code-body{font-size:11.8px;}
+  .code-line .ln{flex-basis:34px;width:34px;padding-right:9px;}
+  .code-side{grid-template-columns:minmax(0,1fr);}
+  .code-side .side-card:last-child{grid-column:auto;}
+  .calm-banner{align-items:flex-start;flex-direction:column;gap:10px;padding:16px 17px;}
+  .lab-chrome{padding:0 13px;gap:9px;}
+  .lab-top{padding:13px 14px;}
+  .phase-track{padding:8px 14px;gap:2px;}
+  .phase{padding:3px 7px;font-size:10.5px;}
+  .phase + .phase::before{margin-right:0;}
+  .lab-stage{padding:14px;gap:15px;}
+  .stage-panel{padding:16px 14px 15px;box-shadow:3px 4px 0 var(--ink);border-radius:16px;}
+  .panel-head h3{font-size:19px;}
+  .mem-cell{height:35px;border-radius:6px;}
+  .mem-cell.is-age{height:37px;}
+  .lab-controls{padding:14px 15px;}
+  .lab-buttons{width:100%;justify-content:space-between;}
+  .btn-lab{flex:1;justify-content:center;}
+  .lab-buttons .btn-ghost{flex:0 0 auto;}
+  .comparison-card{padding:17px 15px 14px;box-shadow:5px 6px 0 rgba(240,194,79,.88);}
+  .write-line{padding:19px 11px 14px;justify-content:flex-start;}
+  .param-card{padding:20px 18px;}
+  .write-extra{padding:14px 18px;}
+  .name-card{padding:19px 17px 18px;}
+  .analogy-card{padding:20px 19px 17px;min-height:0;}
+  .analogy-deco{font-size:100px;}
+  .pitfall{padding:17px 15px;gap:13px;}
+  .pitfall-no{width:44px;height:44px;}
+  .quiz-card{padding:19px 16px 17px;}
+  .cheat-card,.check-card{padding:21px 18px 19px;}
+  .to-top{right:14px;bottom:14px;width:41px;height:41px;}
+  .footer-inner{align-items:flex-start;flex-direction:column;gap:4px;}
+}
+@media (max-width:560px){
+  .name-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;}
+  .mem-cell{height:33px;font-size:9.2px;}
+  .mem-cell.is-age{height:35px;font-size:9.6px;}
+  .age-grid{max-width:168px;}
+  .file-cells{gap:3px;}
+  .file-cell{height:27px;font-size:9px;}
+  .file-grid{gap:4px;}
+  .file-off{flex-basis:18px;font-size:8px;}
+  .step-track{grid-template-columns:minmax(0,1fr);}
+  .step-card:last-child{grid-column:auto;}
+  .step-card{padding:16px 15px 15px;}
+  .step-card p{font-size:12.5px;}
+  .hero-han{font-size:clamp(64px,19vw,92px);}
+  .hero-art-wrap{padding-inline:0;}
+  .parcel{border-radius:19px;}
+  .parcel-stamp{width:67px;height:67px;right:13px;bottom:35px;}
+  .parcel-stamp strong{font-size:20px;}
+  .parcel-foot{font-size:7.5px;}
+  .float-tag{position:relative;display:inline-flex;margin-top:8px;box-shadow:2px 3px 0 var(--yellow);}
+  .float-tag.tag-b{box-shadow:2px 3px 0 var(--ink);}
+  .float-tag{animation:none;}
+  .hero-art-wrap{display:flex;flex-direction:column;align-items:center;}
+  .parcel{width:100%;}
+  .tag-a{right:auto;top:0;align-self:flex-end;transform:rotate(2deg);}
+  .tag-b{left:auto;bottom:auto;align-self:flex-start;transform:rotate(-2deg);}
+  .write-line{font-size:15.5px;justify-content:flex-start;}
+  .write-line .arg{padding:1px 5px;}
+  .quiz-score{width:100%;justify-content:space-between;}
+  .opt-key{width:22px;height:22px;}
+  .quiz-question{font-size:16px;}
+  .lab-file{font-size:10px;}
+  .lab-status{font-size:10px;}
+  .preview-text{font-size:15px;}
+  .step-display p{font-size:12.5px;}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;}
+  .float-tag{translate:none;}
+}
+</style>
+</head>
+
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="scroll-progress" aria-hidden="true"><span id="progressBar"></span></div>
+
+<header class="site-header">
+  <div class="nav-shell">
+    <a class="brand" href="#top" aria-label="字节打包课 · 回到开头">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 3 4.5 7v10L12 21l7.5-4V7L12 3Z"/><path d="M4.5 7 12 11l7.5-4M12 11v10"/></svg>
+      </span>
+      <span class="brand-text"><strong>字节打包课</strong><small>CPP · LESSON 063</small></span>
+    </a>
+    <nav class="chapter-nav" aria-label="本课目录">
+      <a class="nav-link" href="index.html">全部目录</a>
+      
+      <a class="nav-link" href="#steps"><span class="nav-num">02</span>五步写法</a>
+      <a class="nav-link" href="#lab"><span class="nav-num">03</span>打包台</a>
+      <a class="nav-link" href="#details"><span class="nav-num">04</span>关键细节</a>
+      <a class="nav-link" href="#pitfalls"><span class="nav-num">06</span>避坑</a>
+      <a class="nav-link" href="#quiz"><span class="nav-num">07</span>随堂测</a>
+    </nav>
+    <span class="header-tag">约 12 分钟</span>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ============================================================
+       首屏
+       ============================================================ -->
+  <section class="hero" id="top" aria-labelledby="heroTitle">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="hero-kicker"><span class="kicker-pip" aria-hidden="true"></span>C++ 文件操作<span class="kicker-slash">/</span><span class="kicker-lesson">LESSON 063 · BINARY WRITE</span></p>
+        <h1 class="hero-title" id="heroTitle">
+          <span class="hero-han line">二进制</span>
+          <span class="hero-han line"><span class="mark">写文件</span><span class="dot">。</span></span>
+        </h1>
+        <p class="hero-subline">别逐字抄，把整个 <em>Person</em> 整块寄走。</p>
+        <p class="hero-lead">用 <code>ofstream</code> 写文件时加上 <code>ios::binary</code>，再用 <code>write()</code> 把内存里的原始字节按指定长度搬进文件。姓名、年龄、空位……一个都不翻译。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#lab">去打包台看看 <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn-quiet" href="#steps">先看五步写法</a>
+        </div>
+        <p class="hero-meta"><span>零基础友好</span><span>1 个核心动作</span><span>含动画实验与 5 题小测</span></p>
+      </div>
+
+      <div class="hero-art-wrap" aria-hidden="true">
+        <div class="hero-art-back"></div>
+        <div class="parcel">
+          <div class="parcel-head"><span>EXPRESS · RAW BYTES</span><span class="parcel-no">NO. 063</span></div>
+          <div class="parcel-title">
+            <strong>Person</strong>
+            <span>TO: person.txt<br>FROM: 内存</span>
+          </div>
+          <div class="parcel-block">
+            <div class="p-block p-block-name">
+              <div class="p-block-label"><span>char m_Name[64]</span><span>0 – 63</span></div>
+              <div class="p-name-visual"><b>张</b><b>三</b><span class="zeros">+ 58 × <i>00</i></span></div>
+            </div>
+            <div class="p-block p-block-age">
+              <div class="p-block-label"><span>int m_Age</span><span>64 – 67</span></div>
+              <div class="p-age-visual"><span class="age-dec">18</span><span class="age-arrow">→</span><span class="byte">12</span><span class="byte">00</span><span class="byte">00</span><span class="byte">00</span></div>
+            </div>
+          </div>
+          <div class="parcel-call"><span>ofs</span><span class="call-fn">.write()</span><span class="call-arrow">⟶</span><span>person.txt</span></div>
+          <div class="parcel-barcode"></div>
+          <div class="parcel-foot"><span>START: &amp;p</span><span>LEN: sizeof(Person)</span><span>68 B</span></div>
+          <div class="parcel-stamp"><span>整块</span><strong>68<small>B</small></strong></div>
+        </div>
+        <span class="float-tag tag-a"><i></i>不翻译，不截断</span>
+        <span class="float-tag tag-b"><i></i>内存里什么样，文件里什么样</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       01 先懂概念
+       ============================================================ -->
+  <section class="section idea" id="idea" aria-labelledby="ideaTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">01</span><span class="eyebrow-label">先懂概念</span></p>
+        <h2 class="section-title" id="ideaTitle">二进制写入：<span class="hl">不翻译</span>，只搬字节</h2>
+        <p class="section-lede">同样是写文件，<strong>文本方式</strong>把数据变成人看得懂的字符；<strong>二进制方式</strong>把内存里的原始字节原样送进文件。用二进制方式操作文件时，还要在打开方式里加上 <code>ios::binary</code>。</p>
+      </header>
+
+      <div class="idea-grid">
+        <article class="compare-card compare-text">
+          <div class="compare-top"><span class="mode-label"><i aria-hidden="true"></i>文本方式</span><span class="compare-tagline">像逐字抄写</span></div>
+          <h3>把数据翻译成字，再写给人看</h3>
+          <p class="compare-desc">用 <code>&lt;&lt;</code> 输出时，程序先把年龄 18 变成字符 <code>'1'</code>、<code>'8'</code>，再写进文件。记事本一眼就能读懂。</p>
+          <div class="mini-flow" aria-hidden="true">
+            <div class="flow-box"><small>内存里的 age</small><span class="flow-val">18</span></div>
+            <span class="flow-arrow">→</span>
+            <div class="flow-box"><small>翻译成字符（ASCII 示意）</small><span class="flow-val"><span class="char-cell">'1'</span><span class="char-cell">'8'</span><span class="byte">31</span><span class="byte">38</span></span></div>
+          </div>
+          <code class="compare-code">ofs &lt;&lt; p.m_Name &lt;&lt; <b>" "</b> &lt;&lt; p.m_Age;</code>
+          <p class="compare-foot">可读、方便人看；但字符个数会变，还可以自己加空格、换行。</p>
+        </article>
+
+        <article class="compare-card compare-bin">
+          <div class="compare-top"><span class="mode-label"><i aria-hidden="true"></i>二进制方式</span><span class="compare-tagline">像整箱搬运</span></div>
+          <h3>内存里长什么样，就写什么</h3>
+          <p class="compare-desc">用 <code>write()</code> 时，程序不翻译，把 <code>&amp;p</code> 开始的 <code>sizeof(Person)</code> 个字节整块写走——包括空位和非打印字节。</p>
+          <div class="mini-flow" aria-hidden="true">
+            <div class="flow-box"><small>内存里的 age（4 字节 int）</small><span class="flow-val">18</span></div>
+            <span class="flow-arrow">→</span>
+            <div class="flow-box"><small>原样写入（小端示意）</small><span class="flow-val"><span class="byte">12</span><span class="byte">00</span><span class="byte">00</span><span class="byte">00</span></span></div>
+          </div>
+          <code class="compare-code">ofs.<b>write</b>((const char *)&amp;p, <b>sizeof(Person)</b>);</code>
+          <p class="compare-foot">不增不减、原样搬运；文本编辑器打开可能“乱码”，但按布局读回来能原样还原。</p>
+        </article>
+      </div>
+
+      <div class="ability-grid">
+        <article class="ability-card ability-builtin">
+          <span class="ability-icon" aria-hidden="true">01</span>
+          <div class="ability-body">
+            <h3>内置类型？能写。</h3>
+            <div class="ability-chips"><span>int</span><span>float</span><span>double</span><span>…</span></div>
+            <p>整数、浮点数都能把地址和字节数交给 <code>write</code>，整块写进文件。</p>
+          </div>
+        </article>
+        <article class="ability-card ability-custom">
+          <span class="ability-icon" aria-hidden="true">02</span>
+          <div class="ability-body">
+            <h3>自定义类型？也能写。</h3>
+            <div class="ability-chips"><span class="hot">class Person</span><span>struct</span><span>数组</span></div>
+            <p>这正是二进制写入强大的地方：不只是内置类型，结构体等自定义数据类型也能整块操作。</p>
+          </div>
+        </article>
+      </div>
+
+      <div class="calm-banner">
+        <span class="calm-stamp">先别慌</span>
+        <p><strong>用文本编辑器打开，看到乱码很正常。</strong>二进制文件保存的是原始字节，不是给人读的句子。老师给的判断标准就一条：<strong>写进去，之后能用二进制方式正确读回来，就可以。</strong>下节课就读回来。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       02 五步写法
+       ============================================================ -->
+  <section class="section steps" id="steps" aria-labelledby="stepsTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">02</span><span class="eyebrow-label">五步写法</span></p>
+        <h2 class="section-title" id="stepsTitle">写文件，按这<span class="hl">五步</span>走</h2>
+        <p class="section-lede">不管用不用二进制，写文件都是这条路线：<strong>包含头文件 → 创建输出流对象 → 打开文件 → 写文件 → 关闭文件</strong>。其中第 4 步的 <code>write()</code> 是整节课的核心。</p>
+      </header>
+
+      <ol class="step-track">
+        <li class="step-card">
+          <span class="step-no">STEP 01</span>
+          <h3>包含头文件</h3>
+          <code>#include &lt;fstream&gt;</code>
+          <p>不论文本还是二进制，操作文件前都要先请出 <code>fstream</code>。</p>
+        </li>
+        <li class="step-card">
+          <span class="step-no">STEP 02</span>
+          <h3>创建输出流对象</h3>
+          <code>ofstream ofs;</code>
+          <p>用输出流 <code>ofstream</code>，告诉程序：接下来要往文件里写。</p>
+        </li>
+        <li class="step-card">
+          <span class="step-no">STEP 03</span>
+          <h3>打开文件</h3>
+          <code>ios::out | ios::binary</code>
+          <p><code>out</code> 表示写，<code>binary</code> 表示二进制方式；用 <code>|</code> 组合。</p>
+        </li>
+        <li class="step-card is-core">
+          <span class="step-no">STEP 04</span>
+          <h3>写文件</h3>
+          <code>ofs.write((const char *)&amp;p, sizeof(Person));</code>
+          <p>告诉 <code>write</code> 两件事：从哪个地址开始读、一次读多少个字节。</p>
+        </li>
+        <li class="step-card">
+          <span class="step-no">STEP 05</span>
+          <h3>关闭文件</h3>
+          <code>ofs.close();</code>
+          <p>写完关闭文件，让数据妥善落盘，也养成好习惯。</p>
+        </li>
+      </ol>
+
+      <div class="code-layout">
+        <div class="code-card">
+          <div class="code-bar">
+            <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="code-file">lesson63_write.cpp</span>
+            <span class="code-badge">C++</span>
+          </div>
+          <div class="code-body" id="lessonCode" role="group" aria-label="二进制写文件的课堂示例代码，核心是第 20 行的 write 调用">
+            <div class="code-line"><span class="ln" aria-hidden="true">01</span><span class="lc"><span class="tok-pre">#include &lt;iostream&gt;</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">02</span><span class="lc"><span class="tok-kw">using</span> <span class="tok-kw">namespace</span> <span class="tok-type">std</span><span class="tok-op">;</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">03</span><span class="lc"><span class="tok-pre">#include &lt;fstream&gt;</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">04</span><span class="lc"> </span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">05</span><span class="lc"><span class="tok-kw">class</span> <span class="tok-type">Person</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">06</span><span class="lc"><span class="tok-op">{</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">07</span><span class="lc"><span class="tok-kw">public</span><span class="tok-op">:</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">08</span><span class="lc">    <span class="tok-kw">char</span> m_Name<span class="tok-op">[</span><span class="tok-num">64</span><span class="tok-op">];</span>   <span class="tok-com">// 姓名：C 风格字符数组</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">09</span><span class="lc">    <span class="tok-kw">int</span> m_Age<span class="tok-op">;</span>        <span class="tok-com">// 年龄</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">10</span><span class="lc"><span class="tok-op">};</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">11</span><span class="lc"> </span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">12</span><span class="lc"><span class="tok-kw">void</span> <span class="tok-fn">test01</span><span class="tok-op">()</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">13</span><span class="lc"><span class="tok-op">{</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">14</span><span class="lc">    <span class="tok-com">// 1. 包含头文件 &lt;fstream&gt;</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">15</span><span class="lc">    <span class="tok-com">// 2 + 3. 创建输出流对象，并在创建时打开文件</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">16</span><span class="lc">    <span class="tok-type">ofstream</span> ofs<span class="tok-op">(</span><span class="tok-str">"person.txt"</span>, ios<span class="tok-op">::</span>out <span class="tok-op">|</span> ios<span class="tok-op">::</span>binary<span class="tok-op">);</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">17</span><span class="lc"> </span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">18</span><span class="lc">    <span class="tok-com">// 4. 写文件</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">19</span><span class="lc">    <span class="tok-type">Person</span> p <span class="tok-op">=</span> <span class="tok-op">{</span><span class="tok-str">"张三"</span>, <span class="tok-num">18</span><span class="tok-op">};</span></span></div>
+            <div class="code-line is-core"><span class="ln" aria-hidden="true">20</span><span class="lc">    ofs<span class="tok-op">.</span><span class="tok-fn">write</span><span class="tok-op">((</span><span class="tok-kw">const</span> <span class="tok-kw">char</span> <span class="tok-op">*)&amp;</span>p, <span class="tok-kw">sizeof</span><span class="tok-op">(</span><span class="tok-type">Person</span><span class="tok-op">));</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">21</span><span class="lc"> </span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">22</span><span class="lc">    <span class="tok-com">// 5. 关闭文件</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">23</span><span class="lc">    ofs<span class="tok-op">.</span><span class="tok-fn">close</span><span class="tok-op">();</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">24</span><span class="lc"><span class="tok-op">}</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">25</span><span class="lc"> </span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">26</span><span class="lc"><span class="tok-kw">int</span> <span class="tok-fn">main</span><span class="tok-op">()</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">27</span><span class="lc"><span class="tok-op">{</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">28</span><span class="lc">    <span class="tok-fn">test01</span><span class="tok-op">();</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">29</span><span class="lc">    <span class="tok-kw">return</span> <span class="tok-num">0</span><span class="tok-op">;</span></span></div>
+            <div class="code-line"><span class="ln" aria-hidden="true">30</span><span class="lc"><span class="tok-op">}</span></span></div>
+          </div>
+          <div class="code-caption"><span><b>▲ 核心</b> 第 20 行：一次 write，整块搬走</span><span>课堂示例 · 转写错字已校正</span></div>
+        </div>
+
+        <aside class="code-side" aria-label="示例代码补充说明">
+          <article class="side-card is-yellow">
+            <span class="side-label">MERGE · 两步并一步</span>
+            <h3>构造函数里，顺手把文件打开</h3>
+            <code class="snippet">ofstream ofs("person.txt", ios::out | ios::binary);</code>
+            <p>把路径和打开方式直接交给构造函数，第 2、3 步就合成了一句。本课的示例和动画都用这种写法。</p>
+          </article>
+          <article class="side-card">
+            <span class="side-label">OR · 分开写</span>
+            <h3>先创建对象，再 <code>open()</code></h3>
+            <code class="snippet">ofstream ofs;
+ofs.<span class="dim">open</span>("person.txt", ios::out | ios::binary);</code>
+            <p>老师也演示了这种写法：先 <code>ofstream ofs;</code>，再 <code>ofs.open(...)</code>，同时指定打开方式。两种都可以，愿意用哪个就用哪个。</p>
+          </article>
+          <article class="side-card is-mint">
+            <span class="side-label">RUN · 运行之后</span>
+            <h3>屏幕没输出？很正常</h3>
+            <p>数据写进了磁盘，不是打印到黑窗口。程序和文件在同一工作目录时，去工程目录里找 <code>person.txt</code>；打开看到“张三”后面跟着乱码或方框，也先别慌——下一课会用二进制方式读回来核对。</p>
+          </article>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       03 字节块打包台
+       ============================================================ -->
+  <section class="section lab-section" id="lab" aria-labelledby="labTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">03</span><span class="eyebrow-label">核心实验 · 字节块打包台</span></p>
+        <h2 class="section-title" id="labTitle">点一下「写入」，看 68 字节<span class="hl">整块搬家</span></h2>
+        <p class="section-lede">左边是内存里的 <code>Person p</code>，右边是 <code>person.txt</code> 的字节格。选一种写法，按下按钮：看 <strong>&amp;p → const char* → sizeof → write()</strong> 怎样把整块字节送进文件。也可以切到「文本方式」对照看看，同样一个 Person 会被写成什么。</p>
+      </header>
+
+      <div class="lab-shell" id="packLab" data-mode="binary" data-state="idle" data-phase="0">
+        <div class="lab-chrome">
+          <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="lab-file">PACKING STATION <span class="sep">/</span> person.txt</span>
+          <span class="lab-status" role="status"><i aria-hidden="true"></i><span id="labStatusText">待写入</span></span>
+        </div>
+
+        <div class="lab-top">
+          <div class="mode-switch" role="group" aria-label="选择写入方式">
+            <button type="button" class="mode-btn is-active" id="modeBinary" data-mode="binary" aria-pressed="true"><span class="mode-ico" aria-hidden="true">▦</span>二进制整块写入</button>
+            <button type="button" class="mode-btn" id="modeText" data-mode="text" aria-pressed="false"><span class="mode-ico" aria-hidden="true">✎</span>文本方式对照</button>
+          </div>
+          <p class="lab-tip" id="modeHint">本课主角：把 68 个原始字节原样搬进文件。</p>
+        </div>
+
+        <div class="phase-track" id="phaseTrack" aria-hidden="true">
+          <span class="phase"><i></i>取地址</span>
+          <span class="phase"><i></i>量长度</span>
+          <span class="phase"><i></i>装箱</span>
+          <span class="phase"><i></i>入档</span>
+          <span class="phase"><i></i>完成</span>
+        </div>
+
+        <div class="lab-stage" id="labStage" data-mode="binary" data-phase="0">
+          <section class="stage-panel mem-panel" aria-labelledby="memTitle">
+            <div class="panel-head">
+              <div>
+                <p class="panel-kicker">SOURCE · 内存</p>
+                <h3 id="memTitle">Person p <span class="panel-sub">= {"张三", 18}</span></h3>
+              </div>
+              <span class="addr-badge" id="addrBadge">&amp;p → const char*</span>
+            </div>
+            <p class="mem-summary"><span>起始地址 <code>&amp;p</code></span><span class="summary-dot" aria-hidden="true"></span><span><code>sizeof(Person)</code> = <strong id="memSizeLabel">68</strong> 字节</span></p>
+
+            <div class="mem-group">
+              <div class="mem-group-head"><span><code>char m_Name[64]</code></span><span>偏移 0–63 · 64 字节</span></div>
+              <div class="byte-grid name-grid" id="nameGrid" role="img" aria-label="姓名成员 m_Name 的 64 个字节格：张三的 UTF-8 编码 E5 BC A0 E4 B8 89，随后是 58 个 00"></div>
+            </div>
+
+            <div class="age-row">
+              <div class="mem-group">
+                <div class="mem-group-head"><span><code>int m_Age</code></span><span>偏移 64–67 · 4 字节</span></div>
+                <div class="byte-grid age-grid" id="ageGrid" role="img" aria-label="年龄成员 m_Age 的 4 个字节格：小端序 12 00 00 00，表示 18"></div>
+              </div>
+              <div class="endian-note">
+                <span class="endian-tag">小端序示意</span>
+                <p><strong>18 = 0x00000012</strong>，低位字节 <code>12</code> 放在低地址 → <code>12 00 00 00</code>。常见 x86 环境如此；大端机器会把 <code>12</code> 放在最后。</p>
+              </div>
+            </div>
+
+            <ul class="mem-legend">
+              <li><i class="dot dot-name" aria-hidden="true"></i><span><strong>6 字节</strong>：张三的 UTF-8 编码（E5 BC A0 E4 B8 89）</span></li>
+              <li><i class="dot dot-zero" aria-hidden="true"></i><span><strong>58 个 00</strong>：字符串结束符 \0 + 姓名区没用到的空位，也一起写走</span></li>
+              <li><i class="dot dot-age" aria-hidden="true"></i><span><strong>4 字节</strong>：年龄 18 的小端表示（12 00 00 00）</span></li>
+            </ul>
+
+            <div class="align-note">
+              <span class="align-badge">对齐 / 补齐</span>
+              <p>以常见 64 位环境、4 字节 <code>int</code> 为例：<code>m_Age</code> 从偏移 64 开始，正好对齐；总大小 68 也是 4 的倍数，所以本例<strong>没有额外尾部填充</strong>。换个反例，<code>struct S { char c; int n; };</code> 的 <code>c</code> 后常要补 3 个空字节。编译器插入的填充也会算进 <code>sizeof(Person)</code>，别手写死 68。</p>
+            </div>
+          </section>
+
+          <section class="stage-panel file-panel" aria-labelledby="fileTitle">
+            <div class="panel-head">
+              <div>
+                <p class="panel-kicker">DESTINATION · 文件</p>
+                <h3 id="fileTitle">person.txt</h3>
+              </div>
+              <span class="file-count" id="fileCount">0 / 68 B</span>
+            </div>
+            <div class="file-toolbar">
+              <span class="file-mode-tag" id="fileModeTag">ios::out | ios::binary</span>
+              <span class="file-size-note" id="fileSizeNote">空文件 · 0 B</span>
+            </div>
+            <div class="file-grid" id="fileGrid" role="img" aria-label="person.txt 的字节格，共 68 格，尚未写入"></div>
+
+            <div class="preview-card">
+              <div class="preview-head"><span>用记事本打开 · 示意</span><span class="preview-tag" id="previewTag">未写入</span></div>
+              <div class="preview-text" id="filePreview"><span class="preview-empty">还没有内容</span></div>
+              <p class="preview-note" id="previewNote">先按下「打包并写入」。</p>
+            </div>
+            <p class="file-footnote" id="fileFootnote">字节按从左到右、从上到下的顺序排；偏移 64–67 是年龄的 4 个字节。</p>
+          </section>
+
+          <div class="packet" id="packet" aria-hidden="true">
+            <span class="packet-kicker" id="packetKicker">BYTE BLOCK · &amp;p</span>
+            <strong id="packetLabel">整块 68 B</strong>
+            <span class="packet-sub" id="packetSub">原始内存字节 · 不翻译</span>
+            <span class="packet-hex" id="packetHex">E5 BC A0 E4 B8 89 … 12 00 00 00</span>
+          </div>
+        </div>
+
+        <div class="lab-controls">
+          <div class="step-display">
+            <span class="step-pill" id="stepPill">准备</span>
+            <p id="stepText" aria-live="polite" aria-atomic="true">点「打包并写入」，看 Person 的 68 个字节被整块搬进文件。</p>
+          </div>
+          <div class="lab-buttons">
+            <button type="button" class="btn-lab" id="writeBtn"><span class="btn-ico" aria-hidden="true">▶</span><span id="writeBtnLabel">打包并写入</span></button>
+            <button type="button" class="btn-ghost" id="resetBtn">重置实验</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="lab-footnote">示意采用常见 64 位环境（4 字节 <code>int</code>、小端序）与 UTF-8 源码编码：「张三」占 6 字节，所以 <code>sizeof(Person) = 68</code>。若你的编译器改用 GBK 等编码，或对齐规则不同，姓名字节与总大小可能不同；程序里请始终交给 <code>sizeof(Person)</code>，并以本机实际读回为准。</p>
+
+      <div class="comparison-card">
+        <div class="comparison-head">
+          <h3>同样写一个 Person：两条路，各写了什么？</h3>
+          <span>BINARY write × TEXT &lt;&lt;</span>
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="二进制方式与文本方式对比表，可横向滚动">
+          <table class="compare-table">
+            <colgroup><col style="width:16%"><col style="width:42%"><col style="width:42%"></colgroup>
+            <thead>
+              <tr>
+                <th scope="col">对比项</th>
+                <th scope="col">二进制 write（本课）<span>原样搬运 · 给程序读</span></th>
+                <th scope="col">文本方式 &lt;&lt;<span>转成字符 · 给人看</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">写法</th>
+                <td class="t-bin"><code>ofs.write((const char *)&amp;p, sizeof(Person));</code></td>
+                <td class="t-text"><code>ofs &lt;&lt; p.m_Name &lt;&lt; " " &lt;&lt; p.m_Age;</code></td>
+              </tr>
+              <tr>
+                <th scope="row">写进的是</th>
+                <td class="t-bin">内存原始字节：张三的 UTF-8 字节 + 58 个 <code>00</code> + 年龄的 <code>12 00 00 00</code></td>
+                <td class="t-text">可读字符：张三的编码字节 + <code>20</code>（空格）+ <code>31 38</code>（字符“18”）</td>
+              </tr>
+              <tr>
+                <th scope="row">本例大小</th>
+                <td class="t-bin is-good">68 B，由 <code>sizeof(Person)</code> 决定（含空位，可能含对齐填充）</td>
+                <td class="t-text">9 B（UTF-8 示意）：姓名 6 + 空格 1 + “18” 2</td>
+              </tr>
+              <tr>
+                <th scope="row">记事本打开</th>
+                <td class="t-bin t-warn">前面“张三”可读，后面可能是一串方框或乱码</td>
+                <td class="t-text is-good">清楚可读：<code>张三 18</code>（中间那个空格也是真写进去的）</td>
+              </tr>
+              <tr>
+                <th scope="row">之后怎么读回</th>
+                <td class="t-bin">下节用二进制 <code>read</code>，按同样的结构体布局整块读回</td>
+                <td class="t-text">用 <code>&gt;&gt;</code> 等文本方式按格式读；不能直接当 Person 的内存块</td>
+              </tr>
+              <tr>
+                <th scope="row">更适合</th>
+                <td class="t-bin">结构体、内置类型，原样保存整块数据</td>
+                <td class="t-text">配置、日志等直接给人看的文本</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <noscript><p class="lab-footnote">注：打包台动画需要启用 JavaScript；上面的图例与对照表仍可帮助理解。</p></noscript>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       04 关键细节
+       ============================================================ -->
+  <section class="section details" id="details" aria-labelledby="detailsTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">04</span><span class="eyebrow-label">关键细节</span></p>
+        <h2 class="section-title" id="detailsTitle">把 <span class="hl">write()</span> 这一行拆开看</h2>
+        <p class="section-lede">课堂上最核心的一行，其实只交代了两件事：<strong>从哪儿开始读，一共读多少个字节</strong>。强转、<code>sizeof</code> 都在为这两个答案服务。</p>
+      </header>
+
+      <div class="write-board">
+        <div class="write-line" aria-label="ofs.write((const char *)&amp;p, sizeof(Person));"><span>ofs.</span><span class="wl-fn">write</span><span>(</span><span class="arg arg-a">(const char *)&amp;p</span><span>, </span><span class="arg arg-b">sizeof(Person)</span><span>);</span></div>
+        <div class="write-legend" aria-hidden="true"><span><i class="swatch swatch-a"></i>参数 1 · 从哪儿开始读</span><span><i class="swatch swatch-b"></i>参数 2 · 一共搬多少字节</span></div>
+        <div class="param-grid">
+          <article class="param-card">
+            <span class="param-index">参数 1 · 起点</span>
+            <h3>从哪儿开始读？</h3>
+            <code class="param-code">(const char *)&amp;p</code>
+            <ul class="param-list">
+              <li><code>&amp;p</code>：取 <code>p</code> 的起始地址，类型本来是 <code>Person *</code>。</li>
+              <li><code>(const char *)</code>：换一种“按字节看”的方式。write 要的是 <code>const char *</code>，强转不会改动 p 里的数据。</li>
+              <li><span class="no">不是</span>把 Person 变成字符串，也不是复制一份；只是告诉 write 从哪儿看起。</li>
+            </ul>
+          </article>
+          <article class="param-card">
+            <span class="param-index">参数 2 · 长度</span>
+            <h3>一共搬多少字节？</h3>
+            <code class="param-code">sizeof(Person)</code>
+            <ul class="param-list">
+              <li>它数的是整个结构体的大小：<code>m_Name</code> 的 64 字节 + <code>m_Age</code> 的 4 字节；常见 64 位环境里恰好是 68。</li>
+              <li>空位、字符串结束符 <code>\0</code>、编译器可能插入的对齐填充，都算在内。</li>
+              <li><span class="no">别写成</span> <code>sizeof(&amp;p)</code>（那只是指针的大小）或 <code>strlen(p.m_Name)</code>（只数到姓名结束）。</li>
+            </ul>
+          </article>
+        </div>
+        <div class="write-extra">
+          <span class="extra-plus" aria-hidden="true">＋</span>
+          <p><strong>不只结构体。</strong><code>int</code>、<code>float</code>、<code>double</code> 这些内置类型也能整块写：把 <code>&amp;p</code> 换成 <code>&amp;n</code>，把 <code>sizeof(Person)</code> 换成 <code>sizeof(n)</code> 就可以。<code>write</code> 只认“起始地址 + 长度”，不挑数据类型。</p>
+        </div>
+      </div>
+
+      <div class="name-choice">
+        <div class="name-choice-head">
+          <span class="mini-label">NAME · 姓名怎么存</span>
+          <h3>为什么是 <code>char m_Name[64]</code>，不是 <code>std::string</code>？</h3>
+          <p>这不是“char 只能存英文”的问题，而是“<strong>姓名本身住在哪里</strong>”的问题。老师提醒：这里最好别用 C++ 的 <code>std::string</code>，直接用 C 风格字符数组。</p>
+        </div>
+        <div class="name-grid">
+          <article class="name-card favorable">
+            <div class="name-card-top"><span class="good-pill">老师的建议 · 本课采用</span><span class="mono-tag">char m_Name[64]</span></div>
+            <div class="frame-art" aria-hidden="true">
+              <div class="frame-icon"><span>张</span><span>三</span><i>\0</i><i>·</i><i>·</i><i>…</i></div>
+              <span class="frame-tag">64 格的“相框”嵌在 Person 里</span>
+            </div>
+            <h4>字符直接住在对象里</h4>
+            <p>姓名、结束符、空位都在 Person 自身的内存里，整块写走时，姓名自然就在包里。64 格中要给结束符 <code>\0</code> 留一格，所以最多放 63 个字节的内容；“张三”的 UTF-8 编码只占 6 格。</p>
+          </article>
+          <article class="name-card risky">
+            <div class="name-card-top"><span class="warn-pill">不建议直接写对象</span><span class="mono-tag">std::string</span></div>
+            <div class="string-art" aria-hidden="true">
+              <div class="ptr-icon"><span>string 对象</span><b>指针 · 长度 · 容量</b></div>
+              <span class="ptr-arrow">→</span>
+              <div class="heap-icon"><span>堆上的字符</span><b>“张三”</b></div>
+            </div>
+            <h4>对象里常常只是一张“取货单”</h4>
+            <p>直接按字节写 <code>std::string</code> 对象，通常只带走了指针等内部信息，字符本体还留在堆上；到了文件里，这个地址换了进程或环境就不可靠。所以本课按老师建议用 C 风格字符数组。</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       05 生活比喻
+       ============================================================ -->
+  <section class="section analogies" id="analogies" aria-labelledby="analogiesTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">05</span><span class="eyebrow-label">生活翻译</span></p>
+        <h2 class="section-title" id="analogiesTitle">用生活的话，<span class="hl">再说一遍</span></h2>
+        <p class="section-lede">如果代码还没在脑子里变成画面，就记住下面四个场景。它们分别解释了：为什么整块搬、强转在做什么、姓名为什么放字符数组、长度为什么交给 <code>sizeof</code>。</p>
+      </header>
+
+      <div class="analogy-grid">
+        <article class="analogy-card">
+          <div class="analogy-top"><span class="analogy-id">ANALOGY 01</span><span class="analogy-badge">整箱 vs 抄写</span></div>
+          <h3>整箱发货，还是<em>逐字抄写</em>？</h3>
+          <p class="analogy-say">二进制 <code>write()</code> 像把按固定规格装好的 68 格货物，<strong>整箱</strong>推进文件，不拆、不换、不添字；文本 <code>&lt;&lt;</code> 更像拆开箱子，把姓名和年龄重新<strong>抄到信纸上</strong>，还顺手添了个空格。</p>
+          <p class="analogy-link">一个保留原始字节，一个生成可读字符——长度当然可能不一样。</p>
+          <span class="analogy-deco" aria-hidden="true">箱</span>
+        </article>
+        <article class="analogy-card">
+          <div class="analogy-top"><span class="analogy-id">ANALOGY 02</span><span class="analogy-badge">复印件 · 换眼镜</span></div>
+          <h3>复印件：<em>从哪儿印，印多少格</em></h3>
+          <p class="analogy-say"><code>&amp;p</code> 是原件的起始位置；<code>(const char *)</code> 只是换一副“按字节看”的眼镜，并没有改动 Person；<code>sizeof(Person)</code> 是告诉 write：“从这一格开始，连续复印 68 格。”</p>
+          <p class="analogy-link">强转不是把数据变成字符串，它只是让 write 按字节读这块内存。</p>
+          <span class="analogy-deco" aria-hidden="true">印</span>
+        </article>
+        <article class="analogy-card">
+          <div class="analogy-top"><span class="analogy-id">ANALOGY 03</span><span class="analogy-badge">固定相框 vs 取货单</span></div>
+          <h3>姓名：<em>嵌在箱里的相框</em>，不是取货单</h3>
+          <p class="analogy-say"><code>char m_Name[64]</code> 像嵌在 Person 里的固定相框，姓名本身就装在箱内；<code>std::string</code> 更像一张取货单，只记着“字符放在堆上的哪个位置”。取货单寄到别处，可就不一定取得出货了。</p>
+          <p class="analogy-link">这就是老师提醒用 C 风格字符数组、别直接用 std::string 的原因。</p>
+          <span class="analogy-deco" aria-hidden="true">框</span>
+        </article>
+        <article class="analogy-card">
+          <div class="analogy-top"><span class="analogy-id">ANALOGY 04</span><span class="analogy-badge">按整柜算，不按内容算</span></div>
+          <h3>68 格是<em>箱子的尺寸</em>，不是姓名长度</h3>
+          <p class="analogy-say">姓名区是 <code>char[64]</code>，不管实际写了几个字，整柜 64 格都随箱子走；再加上 <code>int</code> 年龄的 4 格。空位、结束符 <code>\0</code>，甚至编译器可能补上的对齐填充，都算进 <code>sizeof(Person)</code>。</p>
+          <p class="analogy-link">所以长度交给 <code>sizeof(Person)</code>，别用 <code>strlen(p.m_Name)</code> 凭感觉估。</p>
+          <span class="analogy-deco" aria-hidden="true">量</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       06 避坑清单
+       ============================================================ -->
+  <section class="section pitfalls" id="pitfalls" aria-labelledby="pitfallsTitle">
+    <div class="wrap">
+      <div class="pitfall-head">
+        <header class="section-head">
+          <p class="eyebrow"><span class="eyebrow-no">06</span><span class="eyebrow-label">避坑清单</span></p>
+          <h2 class="section-title" id="pitfallsTitle">写之前，先绕开这<span class="hl">五个坑</span></h2>
+          <p class="section-lede">这五个地方最容易让初学者“明明照着写了，结果却不对”。每个坑都配上错误的做法和正确的改法，写完回来核对一遍。</p>
+        </header>
+        <span class="pitfall-stamp" aria-hidden="true">PACKING CHECKLIST · 先核对再寄</span>
+      </div>
+
+      <ol class="pitfall-list">
+        <li class="pitfall">
+          <span class="pitfall-no" aria-hidden="true"><span>PITFALL</span><b>01</b></span>
+          <div class="pitfall-body">
+            <h3>打开方式写成 <code>||</code>，或者忘了 <code>ios::binary</code></h3>
+            <p><span class="bad">错误：</span><code>ios::out || ios::binary</code>，或者只写默认的 <code>ofstream ofs("person.txt");</code>。<br><span class="good">改法：</span>用 <code>ios::out | ios::binary</code>。组合标志位要用按位或 <code>|</code>；<code>||</code> 是逻辑或，只会得到 true / false。少了 <code>ios::binary</code> 就不是本课的二进制打开方式。</p>
+          </div>
+        </li>
+        <li class="pitfall">
+          <span class="pitfall-no" aria-hidden="true"><span>PITFALL</span><b>02</b></span>
+          <div class="pitfall-body">
+            <h3>结构体里直接塞了 <code>std::string</code></h3>
+            <p><span class="bad">风险：</span>直接按字节写 <code>std::string</code> 对象，通常只带走指针、长度、容量等信息，字符本体还在堆上。<br><span class="good">改法：</span>照老师建议用 C 风格字符数组 <code>char m_Name[64]</code>，把字符直接存进结构体。</p>
+          </div>
+        </li>
+        <li class="pitfall">
+          <span class="pitfall-no" aria-hidden="true"><span>PITFALL</span><b>03</b></span>
+          <div class="pitfall-body">
+            <h3>长度凭感觉：用 <code>strlen</code> 或 <code>sizeof(&amp;p)</code></h3>
+            <p><span class="bad">错误：</span><code>ofs.write((const char *)&amp;p, strlen(p.m_Name));</code> 只写姓名，不带年龄；<code>sizeof(&amp;p)</code> 只是指针的大小。<br><span class="good">改法：</span>用 <code>sizeof(Person)</code> 写整个结构体。<code>write</code> 只按你给的长度搬，遇到 <code>\0</code> 不会停。</p>
+          </div>
+        </li>
+        <li class="pitfall">
+          <span class="pitfall-no" aria-hidden="true"><span>PITFALL</span><b>04</b></span>
+          <div class="pitfall-body">
+            <h3>忘记把 <code>&amp;p</code> 强转成 <code>const char *</code></h3>
+            <p><span class="bad">错误：</span><code>ofs.write(&amp;p, sizeof(Person));</code> 类型对不上，编译不通过。<br><span class="good">改法：</span>写 <code>(const char *)&amp;p</code>；换成现代写法 <code>reinterpret_cast&lt;const char *&gt;(&amp;p)</code> 意思相同。</p>
+          </div>
+        </li>
+        <li class="pitfall">
+          <span class="pitfall-no" aria-hidden="true"><span>PITFALL</span><b>05</b></span>
+          <div class="pitfall-body">
+            <h3>看到乱码就以为失败，或用记事本改完保存</h3>
+            <p>二进制文件不是给人直接读的：打开看到方框、乱码很正常，不能当作写入失败的证据；正确判据是之后按二进制读回来数据对得上。写完后按步骤 <code>ofs.close()</code>；也别用记事本改它再保存，以免改坏原始字节。</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       07 随堂测验
+       ============================================================ -->
+  <section class="section quiz" id="quiz" aria-labelledby="quizTitle">
+    <div class="wrap">
+      <div class="quiz-head-row">
+        <header class="section-head">
+          <p class="eyebrow"><span class="eyebrow-no">07</span><span class="eyebrow-label">随堂小测 · 5 题</span></p>
+          <h2 class="section-title" id="quizTitle">你真的会「<span class="hl">打包</span>」了吗？</h2>
+          <p class="section-lede">点选一个答案，立刻看解析。答错会说明错在哪，答对也会讲清为什么；做完可以点「重新测验」再来一次。</p>
+        </header>
+        <div class="quiz-score" aria-live="polite">
+          <span>已答 <b id="scoreAnswered">0 / 5</b></span><span class="score-sep" aria-hidden="true"></span><span>答对 <b id="scoreCorrect">0 / 5</b></span>
+          <button type="button" class="quiz-reset" id="quizReset">重新测验</button>
+        </div>
+      </div>
+      <div class="quiz-list" id="quizList"></div>
+      <p class="quiz-result" id="quizResult" role="status" aria-live="polite" hidden></p>
+      <noscript><p class="section-lede">随堂测验需要启用 JavaScript。</p></noscript>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       08 一页带走
+       ============================================================ -->
+  <section class="section takeaway" id="takeaway" aria-labelledby="takeawayTitle">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">08</span><span class="eyebrow-label">一页带走</span></p>
+        <h2 class="section-title" id="takeawayTitle">记住这一句：<span class="hl">起点加长度</span>，原样搬。</h2>
+        <p class="section-lede">二进制写文件不神秘：<strong>打开时加 <code>ios::binary</code>，写时给 write 一个起点和一个长度</strong>，剩下的交给它整块搬运。</p>
+      </header>
+
+      <div class="takeaway-board">
+        <div class="cheat-card">
+          <span class="cheat-tag">CHEAT SHEET · 核心四句</span>
+          <h3>起点 + 长度，<em>原样搬。</em></h3>
+          <p class="cheat-formula">把这四行存进脑子，下次写文件先想到它。</p>
+          <pre class="cheat-code" aria-label="二进制写文件核心代码"><span class="tok-type">ofstream</span> ofs<span class="tok-op">(</span><span class="tok-str">"person.txt"</span>, ios<span class="tok-op">::</span>out <span class="tok-op">|</span> ios<span class="tok-op">::</span>binary<span class="tok-op">);</span>
+<span class="tok-type">Person</span> p <span class="tok-op">=</span> <span class="tok-op">{</span><span class="tok-str">"张三"</span>, <span class="tok-num">18</span><span class="tok-op">};</span>
+ofs<span class="tok-op">.</span><span class="tok-fn">write</span><span class="tok-op">((</span><span class="tok-kw">const</span> <span class="tok-kw">char</span> <span class="tok-op">*)&amp;</span>p, <span class="tok-kw">sizeof</span><span class="tok-op">(</span><span class="tok-type">Person</span><span class="tok-op">));</span>
+ofs<span class="tok-op">.</span><span class="tok-fn">close</span><span class="tok-op">();</span></pre>
+          <p class="cheat-foot">文本方式对照：<code>ofs &lt;&lt; p.m_Name &lt;&lt; " " &lt;&lt; p.m_Age;</code> 写的是可读字符，不是结构体的原始内存块。</p>
+        </div>
+
+        <div class="check-card">
+          <div class="check-head"><h3>寄件前，核对这 5 项</h3><span class="check-seal">CHECK BEFORE SHIP</span></div>
+          <ul class="check-list">
+            <li><span class="check-mark" aria-hidden="true">01</span><span>包含 <code>&lt;fstream&gt;</code>，输出流对象用 <code>ofstream</code>。</span></li>
+            <li><span class="check-mark" aria-hidden="true">02</span><span>打开时指定 <code>ios::out | ios::binary</code>，或分开 <code>ofs.open(...)</code>；别把 <code>|</code> 写成 <code>||</code>。</span></li>
+            <li><span class="check-mark" aria-hidden="true">03</span><span>姓名用 <code>char m_Name[64]</code>，不直接往结构体里放 <code>std::string</code>。</span></li>
+            <li><span class="check-mark" aria-hidden="true">04</span><span>用 <code>ofs.write((const char *)&amp;p, sizeof(Person));</code> 整块写：起点是 <code>&amp;p</code>，长度是整个结构体。</span></li>
+            <li><span class="check-mark" aria-hidden="true">05</span><span>写完 <code>ofs.close()</code>；打开看到乱码不等于失败，读回正确才算数。</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="next-stop">
+        <span class="next-tag">下一课预告</span>
+        <p>这 68 个字节已经躺进 <strong>person.txt</strong>。下节课：用二进制方式<strong>读回来</strong>，把这整块字节重新装回 <strong>Person</strong> —— 写出去、读得回，才算真的成功。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <strong>二进制写文件 · 把整个 Person 原样寄进文件</strong>
+    <span class="footer-meta"><span>C++ 从 0 到 1 · 第 63 课</span><span>个人学习整理</span><span>据课堂转写稿校正整理</span></span>
+  </div>
+</footer>
+
+<button type="button" class="to-top" id="toTop" aria-label="回到页面顶部" title="回到顶部">↑</button>
+
+<script>
+/* 互动-63 二进制写文件 · 全内联行为脚本（无任何外部依赖） */
+(function () {
+  'use strict';
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var reduceMotion = false;
+  try {
+    reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  } catch (err) { reduceMotion = false; }
+
+  function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+  function hex(byte) { return byte.toString(16).toUpperCase().padStart(2, '0'); }
+  function raf(fn) {
+    if (typeof window.requestAnimationFrame === 'function') { return window.requestAnimationFrame(fn); }
+    return setTimeout(fn, 16);
+  }
+  function scrollTopNow() {
+    return window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+  }
+
+  /* =========================================================
+     01 · 滚动进度 / 导航高亮 / 回到顶部
+     ========================================================= */
+  (function initPageChrome() {
+    var progress = $('#progressBar');
+    var navLinks = $$('.nav-links a');
+    var sections = $$('main section[id]');
+    var toTop = $('#toTop');
+    var ticking = false;
+
+    function update() {
+      ticking = false;
+      var y = scrollTopNow();
+      var doc = document.documentElement;
+      var max = Math.max(doc.scrollHeight - window.innerHeight, 0);
+      var pct = max > 0 ? Math.min(100, Math.max(0, (y / max) * 100)) : 0;
+      if (progress) { progress.style.width = pct.toFixed(1) + '%'; }
+      if (toTop) { toTop.classList.toggle('is-visible', y > 680); }
+
+      var currentId = '';
+      var line = window.innerHeight * 0.38;
+      sections.forEach(function (sec) {
+        if (sec.getBoundingClientRect().top <= line) { currentId = sec.id; }
+      });
+      navLinks.forEach(function (link) {
+        var on = !!currentId && link.getAttribute('href') === '#' + currentId;
+        link.classList.toggle('is-active', on);
+        if (on) { link.setAttribute('aria-current', 'true'); } else { link.removeAttribute('aria-current'); }
+      });
+    }
+    function onScroll() {
+      if (!ticking) { ticking = true; raf(update); }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
+
+    if (toTop) {
+      toTop.addEventListener('click', function () {
+        try {
+          window.scrollTo({ top: 0, left: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+        } catch (err) { window.scrollTo(0, 0); }
+      });
+    }
+  })();
+
+  /* =========================================================
+     02 · 字节块打包台
+     ========================================================= */
+  var BIN_BYTES = [0xE5, 0xBC, 0xA0, 0xE4, 0xB8, 0x89].concat(new Array(58).fill(0), [0x12, 0x00, 0x00, 0x00]);
+  var TEXT_BYTES = [0xE5, 0xBC, 0xA0, 0xE4, 0xB8, 0x89, 0x20, 0x31, 0x38];
+
+  var MODES = {
+    binary: {
+      key: 'binary',
+      bytes: BIN_BYTES,
+      hint: '本课主角：把 68 个原始字节原样搬进文件。',
+      addrBadge: '&p → const char*',
+      fileModeTag: 'ios::out | ios::binary',
+      footnote: '字节按从左到右、从上到下的顺序排；偏移 65–67 是年龄的高位 00 字节。',
+      phaseNames: ['取地址', '量长度', '装箱', '入档', '完成'],
+      idlePill: '准备',
+      idleText: '点「打包并写入」，看 Person 的 68 个字节被整块搬进文件。',
+      steps: [
+        { pill: '① 取地址', text: '取结构体的起始地址 &p：cookies 盒子的第一格在哪里。变成 const char* 后，后面 68 个字节被看成一长串字节。' },
+        { pill: '② 量长度', text: 'sizeof(Person) = 68 字节：64 字节姓名区（用 6 字节，余 58 字节为 00）+ 4 字节 int 年龄。长度给足，连空位一起搬。' },
+        { pill: '③ 装箱 · 二进制', text: 'write 不翻译字符，不遇到 00 就停；它按长度原样拷贝内存字节：E5 BC A0 E4 B8 89 → 58 个 00 → 12 00 00 00。' },
+        { pill: '④ 入档', text: '整块字节依次进入 person.txt。注意：是包先到、格子后亮——不是一个个字符打印进文件，而是一次性整块写入。' },
+        { pill: '⑤ 完成', text: '68 字节写完，关闭文件。用二进制方式读回时，按同样的 Person 布局就能还原“张三”和 18。' }
+      ],
+      buttonIdle: '打包并写入',
+      buttonBusy: '正在打包…',
+      buttonDone: '再搬一次',
+      statusIdle: '待写入',
+      statusBusy: '正在打包…',
+      statusDone: '已写入 · 68 B',
+      sizeNoteIdle: '空文件 · 0 B',
+      sizeNoteDone: '文件大小 68 B',
+      previewTagIdle: '未写入',
+      previewTagDone: '可能显示乱码',
+      previewNoteIdle: '先按下「打包并写入」。',
+      previewNoteDone: '“张三”后面的方框，来自 58 个 00、年龄的 12 00 00 00 等非打印字节。用记事本直接打开二进制文件，本来就可能这样。',
+      previewDone: '<span class="pv-name">张三</span><span class="pv-garble" aria-hidden="true">▯▯▯▯▯▯▯▯▯▯▯▯</span><span class="pv-ellipsis">…</span>',
+      previewAriaDone: '模拟文本编辑器：张三后面还有 62 个非打印字节，可能显示成方框或乱码。',
+      fileGridAriaIdle: 'person.txt 的字节格，共 68 格，尚未写入',
+      fileGridAriaDone: 'person.txt 已写入 68 字节：E5 BC A0 E4 B8 89，随后 58 个 00，以及 12 00 00 00。',
+      packet: { kicker: 'BYTE BLOCK · &p', label: '整块 68 B', sub: '原始内存字节 · 不翻译', hex: 'E5 BC A0 E4 B8 89 … 12 00 00 00' }
+    },
+    text: {
+      key: 'text',
+      bytes: TEXT_BYTES,
+      hint: '对照：同样写 Person，文本方式会变成可读字符，中间带一个空格。',
+      addrBadge: '读字段，不用取地址',
+      fileModeTag: 'ofs << p.m_Name << " " << p.m_Age',
+      footnote: '字节按从左到右、从上到下的顺序排；这里只写了 9 个字节，不是 Person 的内存布局。',
+      phaseNames: ['读字段', '转字符', '逐字抄', '入档', '完成'],
+      idlePill: '对照',
+      idleText: '点「对照写入」，看文本方式把同一个 Person 写成可读的“张三 18”。',
+      steps: [
+        { pill: '① 读字段', text: '文本方式不搬结构体的整块内存，而是读取 p.m_Name、p.m_Age 的值。' },
+        { pill: '② 转字符', text: '年龄 18 被格式化成字符 1 和 8（0x31 0x38），不再是内存里的 12 00 00 00；姓名也按字符编码输出。' },
+        { pill: '③ 逐字抄', text: '<< 按顺序写出字符，中间还明确写了一个空格 " "（0x20）。这是“逐字抄写”，不是“整箱搬运”。' },
+        { pill: '④ 入档', text: '文件里只有 9 个字节：张三的 UTF-8 字节 + 0x20 空格 + 0x31 0x38。记事本能一眼读出来。' },
+        { pill: '⑤ 完成', text: 'ofs.close()。文本适合给人看；但它不是 Person 的原始内存块，之后不能用二进制 read 直接倒回结构体。' }
+      ],
+      buttonIdle: '对照写入',
+      buttonBusy: '正在逐字抄…',
+      buttonDone: '再对照一次',
+      statusIdle: '待写入',
+      statusBusy: '正在抄写…',
+      statusDone: '对照完成 · 9 B',
+      sizeNoteIdle: '空文件 · 0 B',
+      sizeNoteDone: '文件大小 9 B',
+      previewTagIdle: '未写入',
+      previewTagDone: '清晰可读',
+      previewNoteIdle: '先按下「对照写入」，看看文本方式写了什么。',
+      previewNoteDone: '空格是真的写进文件的 1 个字节（0x20，下方用高亮标出）；18 是字符“1”“8”，不是 4 字节的小端整数。',
+      previewDone: '<span class="pv-name">张三</span><span class="pv-space" title="空格字节 0x20"> </span><span class="pv-age">18</span>',
+      previewAriaDone: '模拟文本编辑器：张三 18，张三和 18 之间有一个空格。',
+      fileGridAriaIdle: 'person.txt 的字节格，共 9 格，尚未写入',
+      fileGridAriaDone: 'person.txt 用文本方式写入 9 字节：E5 BC A0 E4 B8 89 20 31 38。',
+      packet: { kicker: 'TEXT COPY · <<', label: '文本 9 B', sub: '逐字抄写 · 带一个空格', hex: '张三 + 20 + 31 38' }
+    }
+  };
+
+  var modeKey = 'binary';
+  var labBusy = false;
+  var runToken = 0;
+  var flightAnimation = null;
+
+  function currentCfg() { return MODES[modeKey]; }
+
+  function cancelFlight() {
+    if (flightAnimation) {
+      try { flightAnimation.cancel(); } catch (err) { /* 已结束的动画忽略 */ }
+      flightAnimation = null;
+    }
+    var packet = $('#packet');
+    if (packet) { packet.classList.remove('is-flying'); }
+  }
+
+  function buildMemory() {
+    var nameGrid = $('#nameGrid');
+    var ageGrid = $('#ageGrid');
+    if (!nameGrid || !ageGrid) { return; }
+    var nameFrag = document.createDocumentFragment();
+    var ageFrag = document.createDocumentFragment();
+    for (var i = 0; i < 68; i++) {
+      var byte = BIN_BYTES[i];
+      var cell = document.createElement('span');
+      cell.className = 'mem-cell';
+      cell.textContent = hex(byte);
+      cell.setAttribute('aria-hidden', 'true');
+      if (i < 6) {
+        cell.classList.add('is-text');
+        cell.title = '偏移 ' + i + ' · 0x' + hex(byte) + ' · “张三”UTF-8 第 ' + (i + 1) + ' 字节';
+      } else if (i < 64) {
+        cell.classList.add('is-zero');
+        cell.title = i === 6 ? '偏移 6 · 0x00 · 字符串结束符，后面都是空位' : '偏移 ' + i + ' · 0x00 · 姓名区空位';
+      } else {
+        cell.classList.add('is-age');
+        if (i === 64) { cell.classList.add('is-low'); }
+        cell.title = '偏移 ' + i + ' · 0x' + hex(byte) + ' · 年龄 18 的小端第 ' + (i - 63) + ' 字节';
+      }
+      cell.style.setProperty('--i', String(i));
+      if (i < 64) { nameFrag.appendChild(cell); } else { ageFrag.appendChild(cell); }
+    }
+    nameGrid.appendChild(nameFrag);
+    ageGrid.appendChild(ageFrag);
+  }
+
+  function buildFileGrid(cfg) {
+    var grid = $('#fileGrid');
+    if (!grid) { return; }
+    grid.innerHTML = '';
+    grid.classList.toggle('is-text-mode', cfg.key === 'text');
+    for (var start = 0; start < cfg.bytes.length; start += 8) {
+      var row = document.createElement('div');
+      row.className = 'file-row';
+      row.setAttribute('aria-hidden', 'true');
+      for (var i = start; i < Math.min(start + 8, cfg.bytes.length); i++) {
+        var cell = document.createElement('span');
+        cell.className = 'file-cell';
+        cell.textContent = '··';
+        cell.title = '偏移 ' + i + ' · 尚未写入';
+        cell.style.setProperty('--j', String(i));
+        if (i < 64) { cell.classList.add('is-name-byte'); }
+        if (cfg.key === 'binary') {
+          if (i >= 64) {
+            cell.classList.add('is-age-byte');
+            if (i === 64) { cell.classList.add('is-low'); }
+          }
+        } else if (i >= 6) {
+          cell.classList.add('is-char-filled');
+        }
+        row.appendChild(cell);
+      }
+      grid.appendChild(row);
+    }
+    grid.setAttribute('aria-label', cfg.fileGridAriaIdle);
+  }
+
+  function updatePhaseTrack() {
+    var track = $('#phaseTrack');
+    if (!track) { return; }
+    var cfg = currentCfg();
+    track.innerHTML = '';
+    cfg.phaseNames.forEach(function (name) {
+      var span = document.createElement('span');
+      span.className = 'phase';
+      span.textContent = name;
+      track.appendChild(span);
+    });
+  }
+
+  function setPhase(step) {
+    var shell = $('#packLab');
+    var stage = $('#labStage');
+    if (shell) { shell.dataset.phase = String(step); }
+    if (stage) { stage.dataset.phase = String(step); }
+    $$('#phaseTrack .phase').forEach(function (el, idx) {
+      el.classList.toggle('is-active', step > 0 && idx === step - 1);
+      el.classList.toggle('is-done', step > 0 && idx < step - 1);
+    });
+  }
+
+  function setStep(step) {
+    var cfg = currentCfg();
+    var pill = $('#stepPill');
+    var text = $('#stepText');
+    if (!pill || !text) { return; }
+    if (step <= 0) {
+      pill.textContent = cfg.idlePill;
+      text.textContent = cfg.idleText;
+      return;
+    }
+    var item = cfg.steps[step - 1];
+    pill.textContent = item.pill;
+    text.textContent = item.text;
+  }
+
+  function setStatus(text) {
+    var el = $('#labStatusText');
+    if (el) { el.textContent = text; }
+  }
+
+  function setControlsDisabled(flag) {
+    var shell = $('#packLab');
+    var writeBtn = $('#writeBtn');
+    $$('.mode-btn').forEach(function (btn) { btn.disabled = flag; });
+    if (writeBtn) { writeBtn.disabled = flag; }
+    if (shell) { shell.setAttribute('aria-busy', flag ? 'true' : 'false'); }
+  }
+
+  function syncModeChrome() {
+    var cfg = currentCfg();
+    var shell = $('#packLab');
+    var stage = $('#labStage');
+    if (shell) { shell.dataset.mode = cfg.key; }
+    if (stage) { stage.dataset.mode = cfg.key; }
+    $$('.mode-btn').forEach(function (btn) {
+      var active = btn.dataset.mode === cfg.key;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    var hint = $('#modeHint'); if (hint) { hint.textContent = cfg.hint; }
+    var addr = $('#addrBadge'); if (addr) { addr.textContent = cfg.addrBadge; }
+    var tag = $('#fileModeTag'); if (tag) { tag.textContent = cfg.fileModeTag; }
+    var note = $('#fileFootnote'); if (note) { note.textContent = cfg.footnote; }
+    updatePhaseTrack();
+  }
+
+  function resetLab() {
+    runToken += 1;
+    labBusy = false;
+    cancelFlight();
+    var cfg = currentCfg();
+    var shell = $('#packLab');
+    var stage = $('#labStage');
+    if (shell) { shell.dataset.state = 'idle'; shell.setAttribute('aria-busy', 'false'); }
+    if (stage) { stage.dataset.phase = '0'; }
+    setPhase(0);
+    setStep(0);
+    setStatus(cfg.statusIdle);
+    setControlsDisabled(false);
+    var label = $('#writeBtnLabel'); if (label) { label.textContent = cfg.buttonIdle; }
+    var sizeNote = $('#fileSizeNote'); if (sizeNote) { sizeNote.textContent = cfg.sizeNoteIdle; }
+    var previewTag = $('#previewTag');
+    if (previewTag) { previewTag.textContent = cfg.previewTagIdle; previewTag.classList.remove('is-done'); }
+    var previewNote = $('#previewNote'); if (previewNote) { previewNote.textContent = cfg.previewNoteIdle; }
+    var preview = $('#filePreview');
+    if (preview) {
+      preview.innerHTML = '<span class="preview-empty">还没有内容</span>';
+      preview.removeAttribute('aria-label');
+    }
+    var packet = $('#packet'); if (packet) { packet.classList.remove('is-flying'); }
+    buildFileGrid(cfg);
+    var count = $('#fileCount'); if (count) { count.textContent = '0 / ' + cfg.bytes.length + ' B'; }
+    var grid = $('#fileGrid');
+    if (grid) {
+      grid.setAttribute('aria-label', cfg.fileGridAriaIdle);
+      try { grid.scrollLeft = 0; } catch (err) { /* 非滚动容器忽略 */ }
+    }
+  }
+
+  function launchPacket(cfg, token) {
+    var packet = $('#packet');
+    var stage = $('#labStage');
+    if (!packet || !stage) { return; }
+    var kicker = $('#packetKicker'); if (kicker) { kicker.textContent = cfg.packet.kicker; }
+    var label = $('#packetLabel'); if (label) { label.textContent = cfg.packet.label; }
+    var sub = $('#packetSub'); if (sub) { sub.textContent = cfg.packet.sub; }
+    var phex = $('#packetHex'); if (phex) { phex.textContent = cfg.packet.hex; }
+
+    var nameGrid = $('#nameGrid');
+    var ageGrid = $('#ageGrid');
+    var fileGrid = $('#fileGrid');
+    if (!nameGrid || !ageGrid || !fileGrid) { return; }
+    var s1 = nameGrid.getBoundingClientRect();
+    var s2 = ageGrid.getBoundingClientRect();
+    var dest = fileGrid.getBoundingClientRect();
+    var box = stage.getBoundingClientRect();
+    var srcLeft = Math.min(s1.left, s2.left);
+    var srcTop = Math.min(s1.top, s2.top);
+    var srcRight = Math.max(s1.right, s2.right);
+    var srcBottom = Math.max(s1.bottom, s2.bottom);
+    var w = packet.offsetWidth || 220;
+    var h = packet.offsetHeight || 100;
+    var sx = srcLeft + (srcRight - srcLeft) / 2 - box.left - w / 2;
+    var sy = srcTop + (srcBottom - srcTop) / 2 - box.top - h / 2;
+    var tx = dest.left + dest.width / 2 - box.left - w / 2;
+    var ty = dest.top + dest.height / 2 - box.top - h / 2;
+
+    if (reduceMotion) { sx = tx; sy = ty; }
+    packet.style.left = Math.round(sx) + 'px';
+    packet.style.top = Math.round(sy) + 'px';
+    packet.classList.add('is-flying');
+
+    if (reduceMotion || typeof packet.animate !== 'function') { return; }
+    var dx = tx - sx;
+    var dy = ty - sy;
+    try {
+      flightAnimation = packet.animate([
+        { transform: 'translate(0px, 0px) scale(0.78) rotate(-2deg)', opacity: 0, offset: 0 },
+        { transform: 'translate(0px, 0px) scale(1) rotate(-1.2deg)', opacity: 1, offset: 0.16 },
+        { transform: 'translate(' + (dx * 0.52).toFixed(1) + 'px, ' + (dy * 0.52 - 30).toFixed(1) + 'px) scale(1.04) rotate(1.6deg)', opacity: 1, offset: 0.56 },
+        { transform: 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px) scale(0.68) rotate(0deg)', opacity: 0, offset: 1 }
+      ], { duration: 750, easing: 'cubic-bezier(.32,.04,.24,1)', fill: 'forwards' });
+      flightAnimation.finished.catch(function () {}).then(function () {
+        if (token === runToken) { packet.classList.remove('is-flying'); }
+      });
+    } catch (err) {
+      flightAnimation = null;
+    }
+  }
+
+  function fillFile(cfg) {
+    var cells = $$('#fileGrid .file-cell');
+    cfg.bytes.forEach(function (b, i) {
+      var cell = cells[i];
+      if (!cell) { return; }
+      cell.textContent = hex(b);
+      cell.classList.add('is-filled');
+      cell.title = '偏移 ' + i + ' · 0x' + hex(b);
+    });
+  }
+
+  async function runLab() {
+    if (labBusy) { return; }
+    resetLab();
+    var cfg = currentCfg();
+    var token = runToken;
+    var shell = $('#packLab');
+    var writeBtn = $('#writeBtn');
+    var label = $('#writeBtnLabel');
+    labBusy = true;
+    setControlsDisabled(true);
+    if (shell) { shell.dataset.state = 'packing'; }
+    if (label) { label.textContent = cfg.buttonBusy; }
+    setStatus(cfg.statusBusy);
+    setPhase(1);
+    setStep(1);
+    try { if (writeBtn) { writeBtn.blur(); } } catch (err) { /* 无焦点可失 */ }
+
+    await sleep(150);
+    if (token !== runToken) { return; }
+    setPhase(2);
+    setStep(2);
+
+    await sleep(760);
+    if (token !== runToken) { return; }
+    setPhase(3);
+    setStep(3);
+    launchPacket(cfg, token);
+
+    await sleep(800);
+    if (token !== runToken) { return; }
+    var packet = $('#packet'); if (packet) { packet.classList.remove('is-flying'); }
+    cancelFlight();
+    setPhase(4);
+    setStep(4);
+    fillFile(cfg);
+    var count = $('#fileCount'); if (count) { count.textContent = cfg.bytes.length + ' / ' + cfg.bytes.length + ' B'; }
+    var sizeNote = $('#fileSizeNote'); if (sizeNote) { sizeNote.textContent = cfg.sizeNoteDone; }
+
+    await sleep(1100);
+    if (token !== runToken) { return; }
+    setPhase(5);
+    setStep(5);
+    var preview = $('#filePreview');
+    if (preview) {
+      preview.innerHTML = cfg.previewDone;
+      preview.setAttribute('aria-label', cfg.previewAriaDone);
+    }
+    var previewTag = $('#previewTag');
+    if (previewTag) { previewTag.textContent = cfg.previewTagDone; previewTag.classList.add('is-done'); }
+    var previewNote = $('#previewNote'); if (previewNote) { previewNote.textContent = cfg.previewNoteDone; }
+    var grid = $('#fileGrid'); if (grid) { grid.setAttribute('aria-label', cfg.fileGridAriaDone); }
+    if (shell) { shell.dataset.state = 'done'; }
+    setStatus(cfg.statusDone);
+    labBusy = false;
+    setControlsDisabled(false);
+    if (label) { label.textContent = cfg.buttonDone; }
+  }
+
+  function initLab() {
+    buildMemory();
+    syncModeChrome();
+    resetLab();
+
+    var writeBtn = $('#writeBtn');
+    if (writeBtn) { writeBtn.addEventListener('click', runLab); }
+    var resetBtn = $('#resetBtn');
+    if (resetBtn) { resetBtn.addEventListener('click', function () { resetLab(); }); }
+    $$('.mode-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (labBusy) { return; }
+        var next = btn.dataset.mode;
+        if (!next || next === modeKey || !MODES[next]) { return; }
+        modeKey = next;
+        syncModeChrome();
+        resetLab();
+      });
+    });
+  }
+
+  /* =========================================================
+     03 · 结尾选择题测验
+     ========================================================= */
+  var LETTERS = ['A', 'B', 'C', 'D'];
+
+  var QUIZ = [
+    {
+      topic: '打开方式',
+      question: '想用二进制方式写入 <code>person.txt</code>，下面哪种写法正确？',
+      options: [
+        { html: '<code>ofstream ofs("person.txt", ios::out | ios::binary);</code>', ok: true },
+        { html: '<code>ofstream ofs("person.txt", ios::out || ios::binary);</code>', why: '<code>||</code> 是逻辑或，只会得到 true / false，不能组合打开方式标志位。要组合标志位，得用按位或 <code>|</code>。' },
+        { html: '<code>ifstream ofs("person.txt", ios::out | ios::binary);</code>', why: '<code>ifstream</code> 是输入流对象，用来读文件；本课要写文件，应创建输出流 <code>ofstream</code>。' },
+        { html: '<code>ofstream ofs("person.txt");</code>', why: '这句能打开文件，但没有指定 <code>ios::binary</code>，用的是默认文本方式；本课要求以二进制方式打开。' }
+      ],
+      rightWhy: '<code>ofstream</code> 是输出流，<code>ios::out</code> 表示写，<code>ios::binary</code> 表示二进制方式，用按位或 <code>|</code> 连接。这句同时完成了“创建对象 + 打开文件”。'
+    },
+    {
+      topic: 'write 的两个参数',
+      question: '<code>Person p = {"张三", 18};</code> 要把它整体按二进制写入，<code>ofs.write( ______ );</code> 横线处应填？',
+      options: [
+        { html: '<code>(const char *)&amp;p, sizeof(Person)</code>', ok: true },
+        { html: '<code>&amp;p, sizeof(Person)</code>', why: '第一个参数的类型是 <code>Person *</code>，不能直接传给需要 <code>const char *</code> 的 <code>write</code>；少了强转，编译不通过。' },
+        { html: '<code>(const char *)p, sizeof(Person)</code>', why: '缺了取地址符 <code>&amp;</code>。<code>p</code> 是对象本身，不是地址；要先写 <code>&amp;p</code> 再强转。' },
+        { html: '<code>(const char *)&amp;p, sizeof(&amp;p)</code>', why: '第二个参数写成了 <code>sizeof(&amp;p)</code>，那是“指针本身”的大小（常见 4 或 8 字节），不是整个 Person 的大小，只会写一小截。' }
+      ],
+      rightWhy: '<code>&amp;p</code> 取对象起始地址，<code>(const char *)</code> 让 write 按字节看这块内存，<code>sizeof(Person)</code> 给出整个结构体的字节数（含名字区空位和可能的填充字节）。'
+    },
+    {
+      topic: 'char[] 与 string',
+      question: '<code>Person</code> 里存姓名，老师建议用 <code>char m_Name[64]</code>，而不是 <code>std::string</code>。主要原因是？',
+      options: [
+        { html: '<code>char</code> 数组会自动压缩数据，让文件更小。', why: '不会。64 个 char 仍占 64 字节，空位也会被一起写走；这和“压缩”没有关系。' },
+        { html: '<code>std::string</code> 不能保存中文，所以只能用 <code>char</code> 数组。', why: '<code>std::string</code> 完全可以保存中文。问题不在能不能存，而在它对象里往往只保存指针等内部信息，直接按字节拷贝对象带不走真正的字符数据。' },
+        { html: '<code>char</code> 数组把字符直接嵌在对象里，整块按字节写更可靠；<code>std::string</code> 对象内部含指针等实现细节，直接写对象不可靠。', ok: true },
+        { html: '<code>write</code> 只能写字符数组，不能写别的类型。', why: '<code>write</code> 接受 <code>const char *</code> 和字节数，通过强转可以写任意类型的内存块，包括 <code>int</code>、<code>double</code> 和其他结构体。' }
+      ],
+      rightWhy: 'C 风格字符数组把内容放在对象自身的连续内存里；<code>std::string</code> 的布局由标准库实现（常见是指针 + 长度 + 容量，字符在堆上），直接二进制写对象通常只复制了指针，读回时不可靠。'
+    },
+    {
+      topic: '记事本里的“乱码”',
+      question: '运行完程序，用记事本打开 <code>person.txt</code>，看到“张三”后面一堆方框或乱码。最合理的判断是？',
+      options: [
+        { html: '写文件失败了，应该改用文本方式重写。', why: '不能只凭记事本的显示判断失败。二进制文件里本来就会包含 0x00、0x12 这类非打印字节，用文本编辑器看当然可能“乱码”。' },
+        { html: '正常现象：后面是原始字节（58 个 00 和年龄的 4 字节等）；之后按二进制方式、用同样的结构体布局读回即可。', ok: true },
+        { html: '文件后缀不对，改成 <code>.bin</code> 就能显示正常。', why: '改后缀不会改变文件里的字节，也不会让文本编辑器读懂二进制结构；关键是写入和读取的方式要配套。' },
+        { html: '因为 <code>write</code> 没有写换行符，补一个 <code>endl</code> 就好。', why: '二进制 <code>write</code> 写的是原始字节，不会自动加换行。问题不是缺换行，而是文本编辑器把非打印字节显示成了乱码或方框；<code>write</code> 也不接受 <code>&lt;&lt; endl</code> 这种写法。' }
+      ],
+      rightWhy: '“文件看不懂”和“数据写错了”是两回事。老师也强调：只要能用二进制方式正确读回来，就没有问题。下节课会用 <code>read()</code> 把这 68 字节重新装回 <code>Person</code>。'
+    },
+    {
+      topic: '68 字节从哪来',
+      question: '关于 <code>ofs.write((const char *)&amp;p, sizeof(Person))</code> 和这 68 个字节，下面哪种说法正确？',
+      options: [
+        { html: '<code>write</code> 遇到第一个 <code>00</code> 字节就会停，所以名字后面的 58 个空位其实写不进去。', why: '<code>write</code> 不把数据当字符串看，它只按你给的长度搬运字节；<code>00</code> 也会作为普通字节写进去。遇到结束符就停的是 strlen、strcpy 这类 C 字符串函数。' },
+        { html: '<code>sizeof(Person)</code> 把姓名区空位和编译器可能的对齐填充也算在内；本例按常见环境是 68 字节，一次写满整块。', ok: true },
+        { html: '把第二个参数改成 <code>strlen(p.m_Name)</code> 更省空间，也适合之后整体读回。', why: '<code>strlen</code> 只数到姓名结束符，年龄和后面的空位都不会写；之后没法用一个完整的 <code>Person</code> 读回。' },
+        { html: '所有电脑上 <code>sizeof(Person)</code> 都一定是 68，字节顺序也一定相同。', why: '常见 64 位环境中本例是 68，但 <code>int</code> 大小、对齐补齐规则和大小端都可能随平台或编译器变化。更稳妥的写法是交给 <code>sizeof(Person)</code>，并注意读写环境一致。' }
+      ],
+      rightWhy: '第二个参数决定写多少字节。本例按常见环境示意是 68 B：<code>m_Name</code> 64 + <code>m_Age</code> 4，恰好没有额外尾部填充；18 按小端写成 <code>12 00 00 00</code>。换环境时，<code>sizeof</code>、对齐和大小端都可能有差异。'
+    }
+  ];
+
+  var quizState = [];
+
+  function updateQuizScore() {
+    var answered = quizState.filter(function (s) { return s.answered; }).length;
+    var correct = quizState.filter(function (s) { return s.correct; }).length;
+    var a = $('#scoreAnswered'); if (a) { a.textContent = answered + ' / ' + QUIZ.length; }
+    var c = $('#scoreCorrect'); if (c) { c.textContent = correct + ' / ' + QUIZ.length; }
+    var result = $('#quizResult');
+    if (!result) { return; }
+    if (answered === QUIZ.length) {
+      result.hidden = false;
+      result.classList.add('is-visible');
+      result.classList.toggle('is-perfect', correct === QUIZ.length);
+      result.innerHTML = correct === QUIZ.length
+        ? '<strong>全部答对，满分收工！</strong> 你已经抓住「起点 + 长度 + 原样搬」。想再确认一遍，就点「重新测验」。'
+        : '<strong>5 题做完，答对 ' + correct + ' 题。</strong> 把错题的解析再看一遍，然后点「重新测验」再试一次。';
+    } else {
+      result.hidden = true;
+      result.classList.remove('is-visible', 'is-perfect');
+      result.textContent = '';
+    }
+  }
+
+  function renderQuiz() {
+    var list = $('#quizList');
+    if (!list) { return; }
+    list.innerHTML = QUIZ.map(function (q, qi) {
+      return [
+        '<article class="quiz-card" data-q="' + qi + '">',
+        '  <div class="quiz-meta"><span class="quiz-no">Q' + (qi + 1) + '</span><span class="quiz-topic">' + q.topic + '</span></div>',
+        '  <h3 class="quiz-question">' + q.question + '</h3>',
+        '  <div class="quiz-options">',
+        q.options.map(function (o, oi) {
+          return '<button type="button" class="option" data-opt="' + oi + '" aria-pressed="false"><span class="opt-key" aria-hidden="true">' + LETTERS[oi] + '</span><span class="opt-text">' + o.html + '</span></button>';
+        }).join(''),
+        '  </div>',
+        '  <div class="quiz-feedback" role="status" hidden></div>',
+        '</article>'
+      ].join('\n');
+    }).join('\n');
+    quizState = QUIZ.map(function () { return { answered: false, correct: null }; });
+    updateQuizScore();
+  }
+
+  function answerQuestion(card, qi, oi) {
+    var state = quizState[qi];
+    if (!state || state.answered) { return; }
+    var q = QUIZ[qi];
+    var chosen = q.options[oi];
+    if (!chosen) { return; }
+    var correctIdx = 0;
+    q.options.forEach(function (o, idx) { if (o.ok) { correctIdx = idx; } });
+    var right = !!chosen.ok;
+    state.answered = true;
+    state.correct = right;
+
+    var buttons = $$('.option', card);
+    buttons.forEach(function (btn, idx) {
+      btn.disabled = true;
+      btn.classList.remove('is-correct', 'is-wrong', 'is-muted');
+      if (idx === correctIdx) { btn.classList.add('is-correct'); }
+      else if (idx === oi) { btn.classList.add('is-wrong'); }
+      else { btn.classList.add('is-muted'); }
+    });
+    if (buttons[oi]) { buttons[oi].setAttribute('aria-pressed', 'true'); }
+
+    card.classList.add(right ? 'is-correct' : 'is-wrong');
+    var fb = $('.quiz-feedback', card);
+    if (fb) {
+      fb.hidden = false;
+      fb.classList.remove('is-correct', 'is-wrong');
+      fb.classList.add(right ? 'is-correct' : 'is-wrong');
+      if (right) {
+        fb.innerHTML = '<p class="fb-title"><span class="fb-mark" aria-hidden="true">✓</span>选对了</p><p class="fb-body">' + q.rightWhy + '</p>';
+      } else {
+        fb.innerHTML = '<p class="fb-title"><span class="fb-mark" aria-hidden="true">✕</span>选错了 · 正确答案是 ' + LETTERS[correctIdx] + '</p><p class="fb-body"><strong>你选的 ' + LETTERS[oi] + ' 为什么不对：</strong>' + chosen.why + '</p><p class="fb-body"><strong>为什么选 ' + LETTERS[correctIdx] + '：</strong>' + q.rightWhy + '</p>';
+      }
+    }
+    updateQuizScore();
+  }
+
+  function initQuiz() {
+    renderQuiz();
+    var list = $('#quizList');
+    if (list) {
+      list.addEventListener('click', function (ev) {
+        var target = ev.target;
+        var btn = target && target.closest ? target.closest('.option') : null;
+        if (!btn) { return; }
+        var card = btn.closest('.quiz-card');
+        if (!card) { return; }
+        var qi = parseInt(card.dataset.q, 10);
+        var oi = parseInt(btn.dataset.opt, 10);
+        if (isNaN(qi) || isNaN(oi)) { return; }
+        answerQuestion(card, qi, oi);
+      });
+    }
+    var reset = $('#quizReset');
+    if (reset) {
+      reset.addEventListener('click', function () {
+        renderQuiz();
+        try { reset.blur(); } catch (err) { /* 忽略 */ }
+      });
+    }
+  }
+
+  /* =========================================================
+     启动
+     ========================================================= */
+  initLab();
+  initQuiz();
+})();
+
+</script>
+</body>
+</html>
+

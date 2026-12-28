@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>同名分机，只接一路｜C++ 函数重载注意事项互动课</title>
+<meta name="description" content="给 C++ 零基础初学者的函数重载注意事项互动课件：用总机接线比喻讲清 const 引用重载、默认参数引发的二义性（ambiguous），含二义性事故台、生活比喻与 5 道自测题。">
+<style>
+/* ============================================================
+   01 · 设计变量与基础
+   ============================================================ */
+:root{
+  --paper:#f4efe2;
+  --paper-deep:#ebe2cf;
+  --cream:#fbf7ec;
+  --white:#fffdf7;
+  --ink:#17231e;
+  --ink-2:#2d3d35;
+  --muted:#5b6a61;
+  --line:rgba(23,35,30,.14);
+  --line-strong:rgba(23,35,30,.28);
+  --teal:#0d6f61;
+  --teal-deep:#0d3d36;
+  --mint:#d9e9df;
+  --mint-light:#eaf3e9;
+  --coral:#e75b3f;
+  --coral-deep:#a83b27;
+  --blush:#f8dfd4;
+  --yellow:#f2c64e;
+  --butter:#f8e9bd;
+  --sky:#b9dde0;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"JetBrains Mono","Cascadia Code","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --shadow-sm:4px 5px 0 var(--ink);
+  --shadow-md:7px 8px 0 var(--ink);
+  --header-h:68px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 22px);-webkit-text-size-adjust:100%;}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:16px;line-height:1.75;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:clip;
+}
+h1,h2,h3,h4,p,figure,blockquote,ol,ul,pre{margin:0;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+a{color:inherit;}
+button{font:inherit;color:inherit;}
+svg{display:block;max-width:100%;}
+code,kbd,pre{font-family:var(--font-mono);}
+code{font-size:.9em;}
+[hidden]{display:none !important;}
+::selection{background:var(--coral);color:var(--white);}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:8px;}
+.sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.wrap{width:min(1130px,calc(100% - 44px));margin-inline:auto;}
+p code,li code,.q-text code,.opt-body code,.v-why code,.quiz-feedback code,.meta-card p code,.memo-card p code,.lab-note code,.case-card p code,.tip-card p code,.points p code,.ref-tip code,.v-row-note code,.route-row code,.lab-flash code{
+  background:rgba(13,111,97,.1);color:#0a4a41;padding:.08em .36em;border-radius:5px;font-size:.88em;
+}
+.case-card p code,.points p code,.q-text code,.opt-body code,.v-why code,.quiz-feedback code,.meta-card p code,.memo-card p code,.lab-note code,.tip-card p code,.ref-tip code,.v-row-note code,.route-row code,.lab-flash code{white-space:normal;overflow-wrap:anywhere;}
+.skip-link{position:fixed;left:14px;top:-80px;z-index:1000;background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+.noscript-note{background:var(--butter);border-bottom:1.5px solid var(--ink);padding:10px 16px;text-align:center;font-size:13px;font-weight:600;}
+
+/* ============================================================
+   02 · 阅读进度与顶部导航
+   ============================================================ */
+.scroll-progress{position:fixed;inset:0 0 auto 0;height:3px;background:rgba(23,35,30,.08);z-index:500;pointer-events:none;}
+#progressBar{display:block;width:0;height:100%;border-radius:0 4px 4px 0;background:linear-gradient(90deg,var(--coral),var(--yellow));transition:width .08s linear;}
+.site-header{position:sticky;top:0;z-index:300;background:rgba(244,239,226,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(23,35,30,.12);}
+.nav-shell{width:min(1220px,calc(100% - 40px));min-height:var(--header-h);margin-inline:auto;display:flex;align-items:center;gap:18px;}
+.brand{display:inline-flex;align-items:center;gap:10px;flex-shrink:0;text-decoration:none;color:var(--ink);}
+.brand-mark{width:36px;height:36px;flex-shrink:0;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1.5px solid var(--ink);border-radius:11px;background:var(--teal-deep);box-shadow:2px 2px 0 var(--ink);transform:rotate(-3deg);}
+.brand-mark i{display:block;height:3px;border-radius:2px;background:var(--cream);}
+.brand-mark i:nth-child(1){width:17px;}
+.brand-mark i:nth-child(2){width:12px;background:var(--yellow);}
+.brand-mark i:nth-child(3){width:8px;background:var(--coral);}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;}
+.brand-text strong{font-size:15px;font-weight:800;letter-spacing:.06em;white-space:nowrap;}
+.brand-text small{margin-top:3px;font-family:var(--font-mono);font-size:8px;font-weight:600;letter-spacing:.12em;color:var(--muted);white-space:nowrap;}
+.chapter-nav{margin-left:auto;display:flex;align-items:center;gap:1px;}
+.nav-link{display:inline-flex;align-items:center;gap:6px;padding:8px 9px;border-radius:999px;text-decoration:none;color:var(--ink-2);font-size:12.5px;font-weight:600;white-space:nowrap;transition:background .2s,color .2s;}
+.nav-link:hover{background:rgba(23,35,30,.07);}
+.nav-num{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.02em;opacity:.56;}
+.nav-link.is-active{background:var(--ink);color:var(--cream);}
+.nav-link.is-active .nav-num{color:var(--yellow);opacity:1;}
+.header-tag{display:inline-flex;align-items:center;flex-shrink:0;padding:6px 10px;border:1px solid var(--line-strong);border-radius:999px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.12em;color:var(--muted);white-space:nowrap;}
+
+/* ============================================================
+   03 · 首屏 HERO
+   ============================================================ */
+.hero{position:relative;padding:clamp(40px,5.4vw,74px) 0 clamp(58px,7vw,92px);overflow:clip;}
+.hero::before{content:"";position:absolute;width:640px;height:640px;right:-220px;top:-250px;border-radius:50%;background:radial-gradient(circle,rgba(242,198,78,.36),rgba(242,198,78,0) 66%);pointer-events:none;z-index:0;}
+.hero::after{content:"OVERLOAD";position:absolute;left:-10px;bottom:-42px;z-index:0;font-family:var(--font-mono);font-size:clamp(96px,19vw,255px);font-weight:800;line-height:1;letter-spacing:-.075em;color:transparent;-webkit-text-stroke:1px rgba(23,35,30,.06);pointer-events:none;user-select:none;white-space:nowrap;}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.06fr) minmax(330px,.94fr);align-items:center;gap:clamp(28px,4.6vw,62px);}
+.hero-copy{min-width:0;}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 14px 7px 11px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(251,247,236,.76);font-size:12.5px;font-weight:700;letter-spacing:.03em;color:var(--teal-deep);}
+.kicker-pip{display:block;width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(231,91,63,.14);}
+.kicker-slash{color:var(--line-strong);font-weight:400;}
+.kicker-lesson{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+.hero-title{margin-top:20px;font-size:clamp(46px,6.9vw,88px);font-weight:900;line-height:1.08;letter-spacing:-.045em;color:var(--ink);}
+.hero-title>span{display:block;}
+.hero-mark{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.hero-mark::after{content:"";position:absolute;z-index:-1;left:-.03em;right:-.07em;bottom:.08em;height:.3em;border-radius:3px;background:var(--yellow);transform:rotate(-1.2deg);}
+.hero-sub{margin-top:20px;font-size:clamp(18px,2vw,24px);line-height:1.6;font-weight:700;letter-spacing:-.01em;color:var(--ink-2);}
+.hero-lead{margin-top:12px;max-width:560px;font-size:clamp(14.5px,1.3vw,16px);line-height:1.9;color:var(--muted);}
+.hero-lead strong{color:var(--ink);font-weight:700;}
+.hero-actions{margin-top:24px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 21px;border:1.5px solid var(--ink);border-radius:999px;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background .2s,color .2s;}
+.btn-primary{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--coral);}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral);}
+.btn-primary .arrow{display:inline-block;transition:transform .2s;}
+.btn-primary:hover .arrow{transform:translateX(3px);}
+.btn-quiet{display:inline-flex;align-items:center;gap:7px;min-height:48px;padding:9px 3px;border-bottom:1.5px solid var(--ink);border-radius:0;text-decoration:none;font-size:13.5px;font-weight:700;color:var(--ink);transition:color .2s,border-color .2s;}
+.btn-quiet:hover{color:var(--coral-deep);border-color:var(--coral);}
+.hero-meta{list-style:none;padding:0;margin:22px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.hero-meta li{display:inline-flex;align-items:center;}
+.hero-meta li + li::before{content:"✦";margin:0 10px;font-size:8px;color:var(--coral);}
+.hero-art{position:relative;width:100%;max-width:520px;min-width:0;justify-self:end;}
+.switchboard{position:relative;padding:18px 18px 16px;border:2px solid var(--ink);border-radius:26px;background:radial-gradient(circle at 88% 0%,rgba(242,198,78,.18),transparent 40%),linear-gradient(158deg,#123f37 0%,#0c2e28 58%,#0a2722 100%);color:var(--cream);box-shadow:10px 11px 0 var(--yellow),0 28px 54px rgba(10,36,30,.24);transform:rotate(.7deg);}
+.switchboard::before{content:"";position:absolute;inset:0;border-radius:24px;pointer-events:none;background-image:linear-gradient(rgba(251,247,236,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,247,236,.045) 1px,transparent 1px);background-size:28px 28px;-webkit-mask-image:radial-gradient(ellipse at 60% 30%,#000 10%,transparent 80%);mask-image:radial-gradient(ellipse at 60% 30%,#000 10%,transparent 80%);}
+.switchboard > *{position:relative;z-index:1;}
+.sb-head{display:flex;align-items:center;gap:9px;padding-bottom:12px;border-bottom:1px solid rgba(251,247,236,.16);font-family:var(--font-mono);font-size:9px;font-weight:600;letter-spacing:.13em;color:rgba(251,247,236,.62);}
+.sb-lights{display:inline-flex;gap:5px;flex:0 0 auto;}
+.sb-lights i{display:block;width:8px;height:8px;border-radius:50%;background:var(--coral);}
+.sb-lights i:nth-child(2){background:var(--yellow);}
+.sb-lights i:nth-child(3){background:#78b59f;}
+.sb-head-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sb-head-live{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:8.5px;letter-spacing:.1em;color:var(--yellow);white-space:nowrap;}
+.sb-head-live i{width:5px;height:5px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 3px rgba(242,198,78,.16);animation:led-breathe 2.6s ease-in-out infinite;}
+.sb-call{display:flex;align-items:center;flex-wrap:wrap;gap:7px 9px;margin-top:15px;padding:10px 12px;border:1px solid rgba(242,198,78,.4);border-radius:13px;background:rgba(242,198,78,.11);}
+.sb-call-tag{flex:0 0 auto;font-size:10px;font-weight:700;letter-spacing:.07em;color:var(--yellow);padding:2px 7px;border:1px solid rgba(242,198,78,.42);border-radius:99px;white-space:nowrap;}
+.sb-call-code{font-family:var(--font-mono);font-size:13.5px;font-weight:600;line-height:1.5;color:#fff7e6;white-space:nowrap;}
+.sb-call-note{margin-left:auto;font-family:var(--font-mono);font-size:10px;color:rgba(251,247,236,.55);white-space:nowrap;}
+.sb-rows{display:grid;gap:8px;margin-top:12px;}
+.sb-row{display:flex;align-items:center;gap:10px;padding:11px 11px;border:1px solid rgba(251,247,236,.16);border-radius:13px;background:rgba(251,247,236,.055);}
+.sb-row-on{border-color:rgba(242,198,78,.72);background:rgba(242,198,78,.12);box-shadow:0 0 26px rgba(242,198,78,.1);}
+.sb-jack{flex:0 0 25px;width:25px;height:25px;border-radius:50%;border:2px solid rgba(251,247,236,.24);display:grid;place-items:center;background:#09231f;}
+.sb-jack::after{content:"";width:8px;height:8px;border-radius:50%;background:#425b54;}
+.sb-row-on .sb-jack{border-color:var(--yellow);}
+.sb-row-on .sb-jack::after{background:var(--yellow);box-shadow:0 0 0 4px rgba(242,198,78,.18);animation:led-breathe 2.6s ease-in-out infinite;}
+.sb-row-main{display:flex;align-items:baseline;gap:7px;min-width:0;}
+.sb-row-num{font-family:var(--font-mono);font-size:9.5px;font-weight:600;color:rgba(251,247,236,.42);}
+.sb-sig{font-family:var(--font-mono);font-size:13px;font-weight:600;white-space:nowrap;letter-spacing:-.01em;color:#f4eddc;}
+.sb-badge{margin-left:auto;flex:0 0 auto;font-size:10px;font-weight:700;padding:3px 8px;border-radius:99px;white-space:nowrap;background:rgba(251,247,236,.09);color:rgba(251,247,236,.7);}
+.sb-row-on .sb-badge{background:var(--yellow);color:var(--ink);}
+.sb-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin-top:12px;padding-top:10px;border-top:1px dashed rgba(251,247,236,.16);font-size:10px;color:rgba(251,247,236,.52);letter-spacing:.02em;}
+.sb-stamp{position:absolute;right:-8px;bottom:-17px;z-index:4;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 13px 7px;border:2px solid var(--coral);border-radius:11px;background:var(--cream);color:var(--coral-deep);font-family:var(--font-mono);line-height:1.25;transform:rotate(-5deg);box-shadow:3px 4px 0 rgba(23,35,30,.24);}
+.sb-stamp b{font-family:var(--font-body);font-size:14.5px;font-weight:900;letter-spacing:.08em;}
+.sb-stamp span{font-size:7.5px;font-weight:700;letter-spacing:.15em;}
+.hero-note{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:26px;font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.02em;text-align:right;}
+.hero-note-dot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 4px rgba(13,111,97,.12);}
+
+/* ============================================================
+   04 · 通用 SECTION 与标题
+   ============================================================ */
+.section{position:relative;padding:clamp(62px,8vw,102px) 0;overflow:clip;}
+.section > .wrap{position:relative;z-index:1;}
+.section::after{content:attr(data-watermark);position:absolute;right:-12px;bottom:-8px;z-index:0;font-family:var(--font-mono);font-size:clamp(110px,20vw,245px);font-weight:800;line-height:1;letter-spacing:-.07em;color:transparent;-webkit-text-stroke:1px rgba(23,35,30,.055);pointer-events:none;user-select:none;white-space:nowrap;}
+.section-head{max-width:790px;margin-bottom:clamp(26px,3.6vw,44px);}
+.eyebrow{display:inline-flex;align-items:center;flex-wrap:wrap;gap:9px;font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.09em;color:var(--teal);}
+.eyebrow b{display:inline-flex;align-items:center;justify-content:center;min-width:30px;padding:3px 7px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.05em;line-height:1.5;}
+.eyebrow .eb-en{font-size:10.5px;letter-spacing:.11em;}
+.eyebrow .eb-line{display:inline-block;width:18px;height:1px;background:var(--line-strong);}
+.eyebrow .eb-cn{font-family:var(--font-body);font-size:12px;font-weight:700;letter-spacing:.05em;}
+.section-title{margin-top:15px;font-size:clamp(30px,3.8vw,46px);font-weight:850;line-height:1.3;letter-spacing:-.022em;}
+.section-title .hl{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.section-title .hl::after{content:"";position:absolute;z-index:-1;left:-2px;right:-4px;bottom:.07em;height:.35em;border-radius:2px;background:var(--yellow);transform:rotate(-1deg);}
+.section-lede{margin-top:15px;max-width:720px;font-size:clamp(15px,1.25vw,16.5px);line-height:1.9;color:var(--muted);}
+.section-lede strong{color:var(--ink);font-weight:700;}
+
+/* 各节底色与节奏 */
+#overview{background:var(--paper);}
+#refs{background:linear-gradient(180deg,#f6f1e5 0%,var(--paper) 100%);border-top:1px solid var(--line);}
+#defaults{background:linear-gradient(180deg,#ede5d2 0%,#f3ecde 100%);border-block:1px solid var(--line);}
+#metaphors{background:var(--paper);}
+#memo{background:linear-gradient(180deg,#f6f0e3 0%,var(--paper) 100%);border-top:1px solid var(--line);}
+#quiz{background:linear-gradient(180deg,#f4eee0 0%,#efe7d6 100%);border-top:1px solid var(--line);}
+
+/* ============================================================
+   05 · 第一节：先看地图
+   ============================================================ */
+.recap{display:flex;align-items:center;flex-wrap:wrap;gap:7px 9px;margin-bottom:20px;padding:11px 14px;border:1px dashed var(--line-strong);border-radius:14px;background:rgba(251,247,236,.65);font-size:12.5px;color:var(--muted);}
+.recap-label{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.09em;color:var(--teal);margin-right:2px;}
+.recap-pill{display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;background:var(--ink);color:var(--cream);font-size:12px;font-weight:700;white-space:nowrap;}
+.recap-plus{color:var(--coral);font-weight:800;font-size:13px;line-height:1;}
+.recap-note{margin-left:2px;font-size:11.5px;color:var(--muted);}
+.case-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;}
+.case-card{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:11px;min-width:0;padding:clamp(22px,2.7vw,33px);border:1.5px solid var(--ink);border-radius:24px;box-shadow:var(--shadow-sm);}
+.case-a{background:var(--white);}
+.case-b{background:var(--butter);}
+.case-letter{position:absolute;right:8px;top:-22px;z-index:-1;font-family:var(--font-mono);font-size:clamp(120px,14vw,176px);font-weight:800;line-height:1;letter-spacing:-.08em;color:rgba(23,35,30,.06);pointer-events:none;user-select:none;}
+.case-meta{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.09em;color:var(--teal);}
+.case-b .case-meta{color:#7a5312;}
+.case-meta i{display:block;width:7px;height:7px;border-radius:50%;background:var(--coral);}
+.case-card h3{max-width:92%;font-size:clamp(21px,2.3vw,28px);font-weight:850;line-height:1.36;letter-spacing:-.01em;}
+.case-card p{max-width:540px;font-size:13.5px;line-height:1.88;color:var(--ink-2);}
+.case-foot{margin-top:auto;padding-top:13px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;border-top:1px dashed rgba(23,35,30,.24);}
+.case-key{font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:.01em;}
+.case-link{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;text-decoration:none;color:var(--ink);border-bottom:1.5px solid var(--ink);padding-bottom:1px;transition:color .2s,border-color .2s;}
+.case-link:hover{color:var(--coral-deep);border-color:var(--coral);}
+
+/* ============================================================
+   06 · 第二节：引用重载
+   ============================================================ */
+.refs-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:clamp(18px,2.6vw,30px);align-items:start;}
+.refs-brief{min-width:0;}
+.type-pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:8px;margin-bottom:20px;}
+.type-card{display:flex;flex-direction:column;gap:3px;min-width:0;padding:15px 14px 13px;border:1.5px solid var(--ink);border-radius:18px;background:var(--white);box-shadow:3px 4px 0 var(--ink);}
+.type-card-b{background:var(--mint-light);}
+.type-tag{align-self:flex-start;font-size:10px;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:99px;background:var(--ink);color:var(--yellow);white-space:nowrap;}
+.type-card-b .type-tag{background:var(--teal);color:#fff8e9;}
+.type-sig{margin-top:3px;font-family:var(--font-mono);font-size:clamp(14px,1.5vw,17.5px);font-weight:800;color:var(--ink);background:transparent;padding:2px 0 0;letter-spacing:-.01em;white-space:nowrap;line-height:1.5;}
+.type-card p{margin-top:2px;font-size:11px;line-height:1.65;color:var(--muted);}
+.type-vs{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 1px;text-align:center;}
+.type-vs span{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--coral);color:var(--white);font-family:var(--font-mono);font-size:19px;font-weight:800;border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);transform:rotate(-6deg);}
+.type-vs small{font-size:8.5px;font-weight:800;letter-spacing:.02em;color:var(--coral-deep);line-height:1.35;white-space:nowrap;}
+.points{list-style:none;margin:0;padding:0;display:grid;gap:14px;}
+.points li{display:flex;align-items:flex-start;gap:11px;}
+.pt-no{flex:0 0 28px;width:28px;height:28px;display:grid;place-items:center;margin-top:2px;border-radius:8px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:700;}
+.points h4{font-size:15.5px;font-weight:800;line-height:1.5;letter-spacing:.003em;}
+.points p{margin-top:3px;font-size:13.5px;line-height:1.88;color:var(--muted);}
+.ref-tip{display:flex;align-items:flex-start;flex-wrap:wrap;gap:9px 10px;margin-top:18px;padding:12px 14px;border:1.5px dashed var(--ink);border-radius:14px;background:var(--butter);font-size:12.5px;line-height:1.82;color:var(--ink-2);}
+.ref-tip b{flex:0 0 auto;font-size:11.5px;padding:2px 8px;border-radius:6px;background:var(--ink);color:var(--yellow);letter-spacing:.01em;}
+.ref-tip span{flex:1;min-width:210px;}
+.route-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:22px;}
+.route-card{min-width:0;padding:15px 15px 13px;border:1.5px solid var(--ink);border-radius:18px;background:var(--white);box-shadow:3px 4px 0 var(--ink);}
+.route-card-literal{background:#fbf6e9;}
+.route-top{display:flex;align-items:center;flex-wrap:wrap;gap:7px 8px;padding-bottom:10px;border-bottom:1px dashed var(--line-strong);}
+.route-no{flex:0 0 auto;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.05em;color:var(--muted);background:rgba(23,35,30,.06);padding:2px 6px;border-radius:5px;white-space:nowrap;}
+.route-call{font-family:var(--font-mono);font-size:12.5px;font-weight:700;background:transparent;padding:0;color:var(--ink);white-space:nowrap;}
+.route-res{margin-left:auto;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--teal);color:#fff8e9;white-space:nowrap;}
+.route-rows{display:grid;gap:7px;margin-top:10px;}
+.route-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px 8px;padding:8px 10px;border:1px solid var(--line);border-radius:11px;font-size:12px;}
+.route-row.is-win{background:var(--mint-light);border-color:rgba(13,111,97,.35);}
+.route-row.is-lose{background:rgba(23,35,30,.03);color:var(--muted);}
+.route-row.is-no{background:var(--blush);border-color:rgba(168,59,39,.25);}
+.rr-mark{flex:0 0 18px;width:18px;height:18px;display:grid;place-items:center;border-radius:50%;font-family:var(--font-mono);font-size:10px;font-weight:800;line-height:1;}
+.is-win .rr-mark{background:var(--teal);color:#fff8e9;}
+.is-lose .rr-mark{background:rgba(23,35,30,.13);color:var(--muted);}
+.is-no .rr-mark{background:var(--coral);color:#fff8e9;}
+.route-row code{font-family:var(--font-mono);font-size:12px;font-weight:600;background:transparent;padding:0;color:var(--ink);}
+.route-row.is-no code{color:var(--coral-deep);text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:rgba(168,59,39,.45);}
+.rr-note{margin-left:auto;font-size:10.5px;font-weight:600;color:var(--muted);text-align:right;line-height:1.5;}
+.is-win .rr-note{color:var(--teal);}
+.is-no .rr-note{color:var(--coral-deep);}
+
+/* 代码卡片 */
+.code-card{min-width:0;border:1.5px solid var(--ink);border-radius:20px;overflow:hidden;background:#0c1a16;color:#eae3d3;box-shadow:var(--shadow-sm);}
+.code-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding:10px 15px;background:#10251f;border-bottom:1px solid rgba(251,247,236,.1);font-family:var(--font-mono);font-size:10.5px;letter-spacing:.03em;color:rgba(234,227,211,.55);}
+.code-dots{display:inline-flex;gap:5px;flex:0 0 auto;}
+.code-dots i{display:block;width:9px;height:9px;border-radius:50%;background:var(--coral);}
+.code-dots i:nth-child(2){background:var(--yellow);}
+.code-dots i:nth-child(3){background:#78b59f;}
+.code-file{font-weight:600;color:var(--yellow);white-space:nowrap;}
+.code-tag{margin-left:auto;font-family:var(--font-body);font-size:10px;font-weight:600;letter-spacing:.02em;padding:2px 8px;border:1px solid rgba(251,247,236,.16);border-radius:99px;color:rgba(251,247,236,.66);white-space:nowrap;}
+pre.code{margin:0;padding:12px 0 14px;overflow-x:auto;font-family:var(--font-mono);font-size:12.6px;line-height:1.85;scrollbar-width:thin;scrollbar-color:rgba(242,198,78,.4) transparent;background:#0c1a16;}
+pre.code code{display:block;min-width:max-content;font-family:inherit;font-size:inherit;background:transparent;color:inherit;padding:0;border-radius:0;white-space:normal;}
+.code-line{display:flex;align-items:baseline;padding-right:18px;border-left:3px solid transparent;}
+.code-line .ln{flex:0 0 38px;padding-right:11px;text-align:right;font-size:10.5px;color:rgba(234,227,211,.28);user-select:none;font-family:var(--font-mono);line-height:inherit;}
+.code-line .src{white-space:pre;font-family:var(--font-mono);}
+pre.code::-webkit-scrollbar{height:8px;}
+pre.code::-webkit-scrollbar-thumb{background:rgba(242,198,78,.35);border-radius:99px;}
+pre.code::-webkit-scrollbar-track{background:transparent;}
+.code-out{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;padding:10px 15px 12px;border-top:1px dashed rgba(251,247,236,.16);background:#0a1713;}
+.out-tag{flex:0 0 auto;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--yellow);padding:2px 7px;border:1px solid rgba(242,198,78,.32);border-radius:5px;margin-top:1px;white-space:nowrap;}
+.code-out pre{margin:0;font-family:var(--font-mono);font-size:11.5px;line-height:1.75;color:#e9e2d2;white-space:pre-wrap;overflow-wrap:anywhere;flex:1;min-width:200px;}
+.tk-kw{color:#f2c64e;}
+.tk-type{color:#7fd6c2;}
+.tk-fn{color:#fff3d6;font-weight:600;}
+.tk-bi{color:#e9b6cf;}
+.tk-str{color:#f6d9a6;}
+.tk-num{color:#ff9f86;}
+.tk-cmt{color:#83988f;font-style:italic;}
+.tk-pre{color:#b9dde0;}
+.tk-op{color:#d9c6b0;}
+.tk-punc{color:#9bab9f;}
+.code-light .tk-kw{color:#9a4a10;}
+.code-light .tk-type{color:#0c6a5c;}
+.code-light .tk-fn{color:#17231e;font-weight:700;}
+.code-light .tk-bi{color:#7b3f6b;}
+.code-light .tk-str{color:#87541a;}
+.code-light .tk-num{color:#a83b27;}
+.code-light .tk-cmt{color:#6b7d72;}
+.code-light .tk-pre{color:#0d5c6b;}
+.code-light .tk-op{color:#8a5a12;}
+.code-light .tk-punc{color:#56655c;}
+
+/* ============================================================
+   07 · 第三节：重载遇到默认参数
+   ============================================================ */
+.evo-grid{list-style:none;margin:0 0 22px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;}
+.evo-card{display:flex;flex-direction:column;gap:8px;min-width:0;padding:15px 14px 14px;border:1.5px solid var(--ink);border-radius:18px;background:var(--white);box-shadow:3px 4px 0 var(--ink);}
+.evo-card:nth-child(2){background:#f2f8f1;}
+.evo-card:nth-child(4){background:#f2f8f1;}
+.evo-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 6px;}
+.evo-no{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.05em;color:var(--muted);white-space:nowrap;}
+.evo-badge{font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:99px;white-space:nowrap;line-height:1.5;}
+.evo-bad .evo-badge{background:var(--coral);color:#fff8e9;}
+.evo-warn .evo-badge{background:var(--ink);color:var(--yellow);}
+.evo-good .evo-badge{background:var(--teal);color:#fff8e9;}
+.evo-snip{margin:0;padding:8px 9px;border-radius:10px;background:#0f2722;color:#eae3d3;font-family:var(--font-mono);font-size:10.3px;line-height:1.72;overflow-x:auto;white-space:pre;scrollbar-width:thin;scrollbar-color:rgba(242,198,78,.4) transparent;}
+.evo-card p{font-size:11.8px;line-height:1.78;color:var(--muted);}
+.evo-card p strong{color:var(--ink);font-weight:700;}
+.defaults-lower{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:clamp(18px,2.4vw,28px);align-items:start;}
+.defs-side{display:flex;flex-direction:column;gap:14px;min-width:0;}
+.diag-card{border:1.5px solid var(--ink);border-radius:18px;overflow:hidden;background:#0c1a16;color:#eae3d3;box-shadow:3px 4px 0 var(--ink);}
+.diag-head{display:flex;align-items:center;gap:8px;padding:9px 13px;background:#10251f;border-bottom:1px solid rgba(251,247,236,.1);font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.04em;color:rgba(234,227,211,.62);}
+.diag-dot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 3px rgba(231,91,63,.16);}
+.diag-head span:last-child{margin-left:auto;font-family:var(--font-body);font-weight:500;font-size:9.5px;color:rgba(234,227,211,.42);}
+.diag-body{display:flex;flex-direction:column;gap:2px;padding:11px 13px 8px;font-family:var(--font-mono);font-size:11px;line-height:1.72;overflow-wrap:anywhere;}
+.diag-err{color:#ffab96;}
+.diag-note{color:#e8d8b5;padding-left:14px;}
+.diag-cap{padding:0 13px 11px;font-size:11px;line-height:1.65;color:rgba(234,227,211,.52);}
+.tip-card{padding:17px 17px 15px;border:1.5px solid var(--ink);border-radius:18px;background:var(--white);box-shadow:3px 4px 0 var(--ink);}
+.tip-tag{display:inline-flex;align-items:center;padding:3px 9px;border-radius:6px;background:var(--coral);color:#fff8e9;font-size:10.5px;font-weight:700;letter-spacing:.03em;}
+.tip-card h3{margin-top:9px;font-size:clamp(17px,1.7vw,20px);font-weight:850;line-height:1.45;letter-spacing:-.005em;}
+.tip-card > p{margin-top:6px;font-size:12.5px;line-height:1.85;color:var(--muted);}
+.tip-list{list-style:none;margin:12px 0 0;padding:11px 0 0;display:grid;gap:6px;border-top:1px dashed var(--line-strong);}
+.tip-list li{display:flex;align-items:flex-start;gap:7px;font-size:11.8px;line-height:1.75;color:var(--ink-2);}
+.tip-list li::before{content:"·";flex:0 0 auto;color:var(--coral);font-weight:900;font-size:16px;line-height:1.25;}
+.tip-list b{color:var(--coral-deep);font-weight:800;margin-right:2px;}
+
+/* ============================================================
+   08 · 第四节：三个生活比喻
+   ============================================================ */
+.meta-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch;}
+.meta-card{display:flex;flex-direction:column;gap:10px;min-width:0;padding:clamp(18px,2.1vw,26px);border:1.5px solid var(--ink);border-radius:22px;box-shadow:var(--shadow-sm);}
+.meta-butter{background:#fbf0d2;}
+.meta-mint{background:#e4f0e6;}
+.meta-blush{background:#fbe8de;}
+.meta-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 8px;}
+.meta-no{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.07em;color:var(--coral-deep);white-space:nowrap;}
+.meta-mint .meta-no{color:var(--teal);}
+.meta-key{font-family:var(--font-mono);font-size:9px;font-weight:600;letter-spacing:.04em;color:var(--muted);padding:2px 7px;border:1px solid rgba(23,35,30,.18);border-radius:99px;background:rgba(255,253,247,.45);white-space:nowrap;}
+.meta-card h3{font-size:clamp(19px,1.9vw,23px);font-weight:850;line-height:1.36;letter-spacing:-.01em;}
+.meta-card p{font-size:12.8px;line-height:1.88;color:var(--ink-2);}
+.meta-art{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid rgba(23,35,30,.14);border-radius:13px;background:rgba(255,253,247,.56);}
+.ma-row{display:flex;align-items:center;flex-wrap:wrap;gap:5px 6px;}
+.ma-pill{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;line-height:1.45;padding:4px 8px;border-radius:8px;border:1px solid rgba(23,35,30,.16);white-space:nowrap;}
+.ma-amber{background:var(--butter);}
+.ma-teal{background:var(--ink);color:var(--yellow);border-color:var(--ink);}
+.ma-sky{background:var(--sky);}
+.ma-ink{background:var(--ink);color:var(--cream);border-color:var(--ink);}
+.ma-arrow{font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--coral-deep);line-height:1;}
+.meta-art-windows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+.ma-window{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:8px 9px;border:1.5px solid var(--ink);border-radius:10px;background:var(--white);}
+.ma-window-no{font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.04em;color:var(--muted);}
+.ma-window b{font-size:11.5px;font-weight:800;line-height:1.5;}
+.ma-window small{font-size:9.5px;line-height:1.5;color:var(--muted);}
+.ma-window i{margin-top:4px;font-style:normal;font-size:9px;font-weight:800;padding:1px 6px;border-radius:99px;background:var(--teal);color:#fff8e9;white-space:nowrap;}
+.ma-ambig{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;padding:6px 9px;border:1px dashed var(--coral-deep);border-radius:9px;background:var(--blush);font-size:10.5px;font-weight:700;color:var(--coral-deep);}
+.ma-ambig-a{font-family:var(--font-mono);font-weight:800;white-space:nowrap;}
+.meta-art-steps{flex-direction:row;flex-wrap:wrap;align-items:center;gap:5px 6px;}
+.ma-step{display:inline-flex;align-items:center;font-size:10px;font-weight:700;line-height:1.45;padding:4px 7px;border-radius:8px;background:var(--white);border:1px solid rgba(23,35,30,.18);}
+.ma-step-ok{background:var(--ink);color:var(--yellow);border-color:var(--ink);}
+.ma-step-bad{flex-basis:100%;justify-content:center;background:var(--blush);border:1px dashed var(--coral-deep);color:var(--coral-deep);font-family:var(--font-mono);font-size:9.5px;}
+.meta-map{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;border-top:1px dashed rgba(23,35,30,.24);}
+.meta-map span{font-family:var(--font-mono);font-size:9.8px;font-weight:600;line-height:1.5;padding:3px 7px;border-radius:7px;background:rgba(255,253,247,.64);border:1px solid rgba(23,35,30,.16);color:var(--ink-2);}
+
+/* ============================================================
+   09 · 第五节：二义性事故台（深色实验区）
+   ============================================================ */
+.lab{position:relative;overflow:clip;color:var(--cream);background:radial-gradient(circle at 86% 6%,rgba(242,198,78,.15),transparent 30%),radial-gradient(circle at 6% 94%,rgba(231,91,63,.13),transparent 28%),linear-gradient(158deg,#0c2d28 0%,#113a33 58%,#0c302a 100%);}
+.lab::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,247,236,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,247,236,.045) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 65% 20%,#000 5%,transparent 74%);mask-image:radial-gradient(ellipse at 65% 20%,#000 5%,transparent 74%);}
+.lab .section-head{max-width:800px;margin-bottom:26px;}
+.lab .eyebrow{color:var(--yellow);}
+.lab .eyebrow b{background:var(--yellow);color:var(--ink);}
+.lab .eyebrow .eb-line{background:rgba(251,247,236,.3);}
+.lab .section-title{color:#fff8e9;}
+.lab .section-title .hl{color:#fff8e9;}
+.lab .section-title .hl::after{height:.3em;background:var(--coral);opacity:.96;}
+.lab .section-lede{color:rgba(251,247,236,.74);}
+.lab .section-lede strong{color:var(--yellow);}
+.lab-tabs{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-bottom:13px;}
+.lab-tab{appearance:none;cursor:pointer;display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px 8px;padding:9px 14px;border-radius:999px;border:1.5px solid rgba(251,247,236,.28);background:rgba(251,247,236,.05);color:rgba(251,247,236,.86);font-size:13px;font-weight:700;line-height:1.5;transition:background .2s,border-color .2s,color .2s,box-shadow .2s,transform .2s;}
+.lab-tab b{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.06em;color:var(--yellow);padding:2px 6px;border-radius:5px;border:1px solid rgba(242,198,78,.35);line-height:1.4;}
+.lab-tab .tab-snip{font-size:10.5px;font-weight:500;color:rgba(251,247,236,.55);letter-spacing:.02em;}
+.lab-tab:hover{border-color:rgba(251,247,236,.62);}
+.lab-tab.is-active{background:var(--yellow);color:var(--ink);border-color:var(--ink);box-shadow:3px 4px 0 rgba(0,0,0,.34);}
+.lab-tab.is-active b{color:var(--ink);border-color:rgba(23,35,30,.25);}
+.lab-tab.is-active .tab-snip{color:rgba(23,35,30,.62);}
+.lab-tabs-hint{margin-left:auto;font-family:var(--font-mono);font-size:10px;letter-spacing:.02em;color:rgba(251,247,236,.5);}
+.lab-shell{position:relative;border:2px solid #061713;border-radius:26px;background:var(--cream);color:var(--ink);box-shadow:10px 11px 0 var(--yellow),0 28px 70px rgba(0,0,0,.3);overflow:hidden;}
+.lab-chrome{display:flex;align-items:center;flex-wrap:wrap;gap:7px 11px;min-height:44px;padding:9px 17px;background:var(--ink);color:var(--cream);border-bottom:2px solid #061713;font-family:var(--font-mono);font-size:10.5px;}
+.lab-file{display:inline-flex;align-items:center;gap:7px;font-weight:600;letter-spacing:.02em;color:rgba(251,247,236,.9);white-space:nowrap;}
+.lab-file::before{content:"C++";font-size:8px;letter-spacing:.04em;color:var(--yellow);padding:1px 4px;border:1px solid rgba(242,198,78,.32);border-radius:4px;background:rgba(242,198,78,.13);}
+.lab-chip{font-size:9px;color:rgba(251,247,236,.58);border:1px solid rgba(251,247,236,.16);border-radius:4px;padding:1px 6px;white-space:nowrap;}
+.lab-status{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-family:var(--font-body);font-size:10.5px;color:rgba(251,247,236,.64);letter-spacing:.02em;white-space:nowrap;}
+.lab-status i{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:#7fc4a3;box-shadow:0 0 0 4px rgba(127,196,163,.14);}
+.lab-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);}
+.lab-controls{display:flex;flex-direction:column;min-width:0;padding:clamp(16px,2.2vw,26px);border-right:1.5px solid var(--ink);}
+.lab-step + .lab-step{margin-top:17px;}
+.lab-step-head{display:flex;align-items:center;flex-wrap:wrap;gap:7px 8px;margin-bottom:9px;}
+.lab-step-no{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:11px;font-weight:700;}
+.lab-step-head h3{font-size:14.5px;font-weight:800;letter-spacing:.008em;line-height:1.45;}
+.lab-step-hint{margin-left:auto;font-size:10px;font-weight:500;color:var(--muted);white-space:nowrap;}
+.cand-list{display:grid;gap:8px;}
+.cand-card{appearance:none;width:100%;display:flex;align-items:flex-start;gap:9px;text-align:left;padding:10px 11px;border:1.5px solid var(--line-strong);border-radius:14px;background:rgba(255,253,247,.55);cursor:pointer;position:relative;transition:transform .18s cubic-bezier(.2,.7,.2,1),border-color .18s,background .18s,box-shadow .18s;}
+.cand-card:hover{border-color:var(--ink);transform:translateY(-1px);}
+.cand-card.is-on{border-color:var(--ink);background:var(--white);box-shadow:3px 4px 0 var(--ink);}
+.cand-led{flex:0 0 12px;width:12px;height:12px;margin-top:4px;border-radius:50%;border:2px solid var(--line-strong);background:transparent;transition:background .2s,border-color .2s,box-shadow .2s;}
+.tone-sun{--led:var(--coral);}
+.tone-mint{--led:#0d6f61;}
+.tone-sky{--led:#2b7b85;}
+.cand-card.is-on .cand-led{background:var(--led);border-color:var(--ink);box-shadow:0 0 0 4px rgba(23,35,30,.07);}
+.cand-main{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1;}
+.cand-card:not(.is-on) .cand-main{opacity:.66;}
+.cand-card:hover .cand-main{opacity:.88;}
+.cand-tag{font-size:9.5px;font-weight:700;letter-spacing:.05em;line-height:1.6;color:var(--teal);}
+.tone-sky .cand-tag{color:#22636b;}
+.tone-sun .cand-tag{color:#9a4a10;}
+.cand-sig{display:block;font-family:var(--font-mono);font-size:12.5px;font-weight:600;line-height:1.6;color:var(--ink);background:transparent;padding:0;border-radius:0;white-space:normal;overflow-wrap:anywhere;letter-spacing:-.01em;}
+.cand-sub{font-size:10.5px;line-height:1.6;color:var(--muted);}
+.cand-state{flex:0 0 auto;margin-top:1px;padding:2px 7px;border-radius:99px;background:rgba(23,35,30,.06);color:var(--muted);font-size:9.5px;font-weight:700;white-space:nowrap;line-height:1.5;}
+.cand-card.is-on .cand-state{background:var(--ink);color:var(--yellow);}
+.call-list{display:grid;gap:8px;}
+.call-card{appearance:none;width:100%;display:flex;align-items:center;gap:9px;text-align:left;padding:9px 11px;border:1.5px solid var(--line-strong);border-radius:14px;background:rgba(255,253,247,.55);cursor:pointer;transition:border-color .18s,background .18s,box-shadow .18s,transform .18s cubic-bezier(.2,.7,.2,1);}
+.call-card:hover{border-color:var(--ink);}
+.call-card.is-on{border-color:var(--ink);background:var(--butter);box-shadow:3px 4px 0 var(--ink);}
+.call-radio{flex:0 0 16px;width:16px;height:16px;border-radius:50%;border:2px solid var(--line-strong);background:transparent;transition:background .2s,border-color .2s,box-shadow .2s;}
+.call-card.is-on .call-radio{border-color:var(--ink);background:var(--ink);box-shadow:inset 0 0 0 3px var(--butter);}
+.call-body{display:flex;flex-direction:column;gap:0;min-width:0;flex:1;}
+.call-top{display:flex;align-items:baseline;flex-wrap:wrap;gap:1px 9px;}
+.call-code{font-family:var(--font-mono);font-size:13px;font-weight:700;line-height:1.55;color:var(--ink);background:transparent;padding:0;white-space:nowrap;letter-spacing:-.01em;}
+.call-lead{font-size:11.5px;font-weight:700;color:var(--ink);line-height:1.5;}
+.call-meta{font-size:10.5px;line-height:1.55;color:var(--muted);}
+.lab-note{margin-top:13px;padding:8px 10px;border:1px dashed var(--line-strong);border-radius:11px;background:rgba(248,233,189,.42);font-size:11px;line-height:1.75;color:var(--ink-2);}
+.lab-flash{margin:8px 0 0;font-size:11px;font-weight:700;line-height:1.6;color:var(--coral-deep);}
+.lab-flash:empty{display:none;}
+.lab-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px 12px;margin-top:14px;}
+.run-btn{appearance:none;display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border:1.5px solid var(--ink);border-radius:999px;background:var(--ink);color:var(--cream);font-size:13.5px;font-weight:700;line-height:1.5;cursor:pointer;box-shadow:4px 5px 0 var(--coral);transition:transform .18s cubic-bezier(.2,.7,.2,1),box-shadow .18s,opacity .18s;}
+.run-btn:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral);}
+.run-btn:active:not(:disabled){transform:translate(1px,1px);box-shadow:2px 3px 0 var(--coral);}
+.run-btn:disabled{opacity:.68;cursor:wait;box-shadow:3px 4px 0 rgba(23,35,30,.3);}
+.run-btn code{font-family:var(--font-mono);font-size:12.5px;font-weight:600;background:rgba(251,247,236,.1);padding:1px 6px;border-radius:6px;color:#fff7e6;white-space:nowrap;}
+.run-ico{font-size:9px;color:var(--yellow);line-height:1;}
+.run-btn.is-busy .run-ico{animation:spin 1s linear infinite;}
+.run-arrow{transition:transform .18s;}
+.run-btn:hover:not(:disabled) .run-arrow{transform:translateX(3px);}
+.ghost-btn{appearance:none;background:transparent;border:0;border-bottom:1.5px solid var(--line-strong);padding:5px 2px;font-size:11.5px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap;transition:color .18s,border-color .18s;}
+.ghost-btn:hover{color:var(--ink);border-color:var(--ink);}
+.lab-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;padding:10px 17px;border-top:1px solid var(--line);background:#f1eadb;font-size:10.5px;line-height:1.6;color:var(--muted);}
+
+/* 裁决面板 */
+.verdict{--vk:#5b6a61;position:relative;min-width:0;min-height:540px;padding:clamp(16px,2.2vw,24px);background:var(--white);transition:background .35s ease;display:flex;flex-direction:column;}
+.verdict[data-kind="idle"],.verdict[data-kind="checking"]{background:#f7f1e4;--vk:#5b6a61;}
+.verdict[data-kind="ok"]{--vk:#0b5e52;background:linear-gradient(180deg,#edf6ee 0%,#fbf7ec 72%);}
+.verdict[data-kind="ambiguous"]{--vk:#a83b27;background:linear-gradient(180deg,#fcebe3 0%,#fbf7ec 72%);}
+.verdict[data-kind="fail"]{--vk:#7a5312;background:linear-gradient(180deg,#fbf1d5 0%,#fbf7ec 72%);}
+.v-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.v-head-text{min-width:0;flex:1;}
+.v-kicker{display:block;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.09em;color:var(--vk);}
+.v-title{margin-top:5px;font-size:clamp(20px,2.1vw,26px);font-weight:850;line-height:1.38;letter-spacing:-.012em;color:var(--ink);}
+.v-title code{font-family:var(--font-mono);font-size:.8em;font-weight:700;background:rgba(23,35,30,.065);padding:.06em .32em;border-radius:7px;color:var(--ink);white-space:normal;overflow-wrap:anywhere;line-height:1.5;}
+.v-sub{margin-top:3px;font-size:11.5px;font-weight:600;line-height:1.6;color:var(--muted);}
+.v-stamp{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 11px 6px;border:2px solid var(--vk);border-radius:10px;background:rgba(255,253,247,.72);color:var(--vk);font-family:var(--font-mono);line-height:1.25;text-align:center;letter-spacing:.02em;transform:rotate(4deg);animation:stamp-in .4s cubic-bezier(.2,.8,.2,1) both;}
+.v-stamp b{font-family:var(--font-body);font-size:13px;font-weight:900;letter-spacing:.08em;white-space:nowrap;}
+.v-stamp span{font-size:7.5px;font-weight:700;letter-spacing:.15em;white-space:nowrap;}
+.verdict[data-kind="ambiguous"] .v-head{animation:head-shake .46s .06s both;}
+.verdict[data-kind="ambiguous"] .v-stamp{border-width:3px;}
+.v-callrow{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-top:13px;padding:8px 10px;border:1px solid var(--line);border-radius:11px;background:rgba(255,253,247,.66);}
+.v-call-tag{flex:0 0 auto;font-size:9.5px;font-weight:700;letter-spacing:.05em;color:var(--muted);padding:1px 6px;border:1px solid var(--line-strong);border-radius:99px;line-height:1.5;white-space:nowrap;}
+.v-call-code{font-family:var(--font-mono);font-size:12.5px;font-weight:700;line-height:1.55;background:transparent;padding:0;color:var(--ink);white-space:nowrap;}
+.v-call-meta{font-size:10.5px;line-height:1.55;color:var(--muted);}
+.v-idle{display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;padding:26px 8px 8px;animation:rise-in .35s both;}
+.idle-graphic{position:relative;width:74px;height:74px;margin-bottom:4px;display:grid;place-items:center;}
+.idle-graphic i{position:absolute;border-radius:50%;}
+.idle-graphic i:nth-child(1){inset:0;border:1.5px dashed rgba(23,35,30,.28);animation:slow-spin 18s linear infinite;}
+.idle-graphic i:nth-child(2){inset:15px;border:1.5px solid rgba(23,35,30,.16);background:rgba(242,198,78,.18);}
+.idle-graphic i:nth-child(3){width:11px;height:11px;background:var(--ink);box-shadow:0 0 0 5px rgba(242,198,78,.4);}
+.v-idle h4{font-size:15px;font-weight:800;line-height:1.55;letter-spacing:.005em;}
+.v-idle > p{max-width:360px;font-size:12px;line-height:1.8;color:var(--muted);}
+.v-legend{list-style:none;margin:6px 0 0;padding:10px 0 0;width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:5px 13px;border-top:1px dashed var(--line-strong);font-size:10.5px;font-weight:600;color:var(--muted);}
+.v-legend li{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.lg{display:block;width:8px;height:8px;border-radius:50%;}
+.lg-ok{background:var(--teal);}
+.lg-tie{background:var(--coral);}
+.lg-no{background:#9a9182;}
+.v-thinking{display:flex;align-items:center;gap:11px;padding:24px 6px 14px;animation:rise-in .3s both;}
+.think-dots{flex:0 0 auto;display:inline-flex;gap:5px;}
+.think-dots i{display:block;width:8px;height:8px;border-radius:50%;background:var(--coral);animation:dot-bounce 1.05s ease-in-out infinite;}
+.think-dots i:nth-child(2){animation-delay:.14s;}
+.think-dots i:nth-child(3){animation-delay:.28s;}
+.v-thinking p{display:flex;flex-direction:column;gap:1px;font-size:12.5px;line-height:1.55;color:var(--muted);}
+.v-thinking b{font-size:14px;color:var(--ink);font-weight:800;}
+.v-pending{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding-top:4px;}
+.v-pending-chip{display:inline-flex;align-items:center;font-family:var(--font-mono);font-size:11px;font-weight:600;padding:4px 9px;border-radius:9px;border:1px dashed var(--line-strong);background:rgba(255,253,247,.65);color:var(--ink-2);letter-spacing:-.01em;animation:pending-pulse 1.15s ease-in-out infinite;}
+.v-pending-chip:nth-child(2){animation-delay:.25s;}
+.v-pending-chip:nth-child(3){animation-delay:.5s;}
+.v-rows{display:grid;gap:7px;margin-top:11px;}
+.v-row{display:flex;align-items:flex-start;flex-wrap:wrap;gap:5px 9px;padding:9px 10px;border:1.5px solid var(--line-strong);border-radius:12px;background:rgba(255,253,247,.72);animation:rise-in .32s both;}
+.v-row:nth-child(2){animation-delay:.06s;}
+.v-row:nth-child(3){animation-delay:.12s;}
+.v-row.is-win{border-color:var(--teal);background:#e8f3ea;box-shadow:0 0 0 2px rgba(13,111,97,.08);}
+.v-row.is-tie{border-color:var(--coral);background:#fde9e0;box-shadow:0 0 0 2px rgba(231,91,63,.1);animation:rise-in .32s both,tie-glow 1.7s .35s ease-in-out infinite;}
+.v-row.is-sub{border-color:rgba(23,35,30,.2);background:rgba(255,253,247,.55);}
+.v-row.is-no{border-color:rgba(23,35,30,.14);background:rgba(23,35,30,.03);}
+.v-row-led{flex:0 0 21px;width:21px;height:21px;display:grid;place-items:center;border-radius:50%;background:rgba(23,35,30,.08);color:var(--muted);font-family:var(--font-mono);font-size:10.5px;font-weight:800;line-height:1;margin-top:1px;}
+.v-row.is-win .v-row-led{background:var(--teal);color:#fff8e9;}
+.v-row.is-tie .v-row-led{background:var(--coral);color:#fff8e9;}
+.v-row.is-sub .v-row-led{background:var(--ink);color:var(--yellow);}
+.v-row-main{flex:1 1 160px;min-width:0;}
+.v-row-sig{display:block;font-family:var(--font-mono);font-size:12.5px;font-weight:600;line-height:1.6;background:transparent;color:var(--ink);padding:0;white-space:normal;overflow-wrap:anywhere;letter-spacing:-.01em;}
+.v-row-note{margin-top:1px;font-size:10.8px;line-height:1.68;color:var(--muted);}
+.v-row.is-win .v-row-note{color:#275247;}
+.v-row.is-tie .v-row-note{color:#7a3a2a;}
+.v-row-badge{flex:0 0 auto;align-self:center;margin-left:auto;font-size:9.5px;font-weight:800;line-height:1.5;padding:3px 8px;border-radius:99px;background:rgba(23,35,30,.07);color:var(--ink-2);white-space:nowrap;}
+.v-row.is-win .v-row-badge{background:var(--teal);color:#fff8e9;}
+.v-row.is-tie .v-row-badge{background:var(--coral);color:#fff8e9;}
+.v-why{margin-top:11px;padding:9px 12px;border-left:3px solid var(--vk);border-radius:0 11px 11px 0;background:rgba(255,253,247,.7);font-size:12px;line-height:1.85;color:var(--ink-2);animation:rise-in .34s .14s both;}
+.v-why-tag{display:inline-block;margin-right:5px;font-family:var(--font-mono);font-size:9px;font-weight:800;letter-spacing:.08em;color:var(--vk);}
+.v-why code{font-size:.88em;background:rgba(13,111,97,.1);color:#0a4a41;padding:.05em .3em;border-radius:4px;}
+.terminal{margin-top:11px;border:1.5px solid #06201b;border-radius:13px;overflow:hidden;background:#0c1a16;color:#eae3d3;animation:rise-in .34s .2s both;}
+.term-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:7px 11px;background:#102a24;border-bottom:1px solid rgba(251,247,236,.08);font-family:var(--font-mono);font-size:9.5px;letter-spacing:.03em;color:rgba(234,227,211,.62);}
+.term-lights{display:inline-flex;gap:4px;flex:0 0 auto;}
+.term-lights i{display:block;width:7px;height:7px;border-radius:50%;background:var(--coral);}
+.term-lights i:nth-child(2){background:var(--yellow);}
+.term-lights i:nth-child(3){background:#78b59f;}
+.term-note{margin-left:auto;font-family:var(--font-body);font-size:9px;font-weight:500;color:rgba(234,227,211,.4);white-space:nowrap;}
+.term-body{display:flex;flex-direction:column;gap:1px;padding:9px 11px 10px;font-family:var(--font-mono);font-size:10.8px;line-height:1.75;}
+.term-line{display:block;white-space:pre-wrap;overflow-wrap:anywhere;}
+.term-line.t-err{color:#ffab96;}
+.term-line.t-note{color:#e8d8b5;padding-left:14px;}
+.term-line.t-cmd{color:#b9dde0;}
+.term-line.t-out{color:#fff3d6;font-weight:600;}
+.term-line.t-exit{color:#8ba99c;font-size:10px;}
+
+/* ============================================================
+   10 · 第六节：口诀便签
+   ============================================================ */
+.memo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:8px;}
+.memo-card{position:relative;display:flex;flex-direction:column;gap:7px;min-width:0;padding:24px 19px 18px;border:1.5px solid var(--ink);border-radius:16px;box-shadow:4px 5px 0 var(--ink);transition:transform .25s cubic-bezier(.2,.7,.2,1);}
+.memo-1{background:#fbf0d2;transform:rotate(-.7deg);}
+.memo-2{background:#e4f0e6;transform:rotate(.55deg);}
+.memo-3{background:#fbe8de;transform:rotate(-.45deg);}
+.memo-card:hover{transform:rotate(0) translateY(-3px);}
+.memo-card::before{content:"";position:absolute;left:50%;top:-9px;width:64px;height:17px;transform:translateX(-50%) rotate(-2deg);background:rgba(242,198,78,.78);border:1px solid rgba(23,35,30,.18);border-radius:2px;}
+.memo-no{font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+.memo-card h3{font-size:clamp(17px,1.65vw,20px);font-weight:850;line-height:1.5;letter-spacing:-.005em;}
+.memo-card p{font-size:12.4px;line-height:1.88;color:var(--ink-2);}
+.memo-tip{display:flex;align-items:flex-start;flex-wrap:wrap;gap:9px 12px;margin-top:20px;padding:13px 15px;border:1.5px solid var(--ink);border-radius:16px;background:var(--white);box-shadow:3px 4px 0 var(--ink);font-size:12.5px;line-height:1.82;color:var(--ink-2);}
+.memo-tip b{flex:0 0 auto;font-size:10.5px;padding:3px 8px;border-radius:6px;background:var(--coral);color:#fff8e9;letter-spacing:.02em;}
+.memo-tip p{flex:1;min-width:220px;}
+
+/* ============================================================
+   11 · 第七节：自测
+   ============================================================ */
+.quiz-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 14px;margin-bottom:12px;}
+.score-box{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 13px;border:1.5px solid var(--ink);border-radius:999px;background:var(--white);box-shadow:2px 3px 0 var(--ink);font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--ink-2);}
+.score-box b{color:var(--teal);}
+.quiz-bar{height:9px;margin-bottom:20px;border:1px solid var(--line);border-radius:99px;background:rgba(23,35,30,.09);overflow:hidden;}
+.quiz-bar i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--teal),#54ad96);transition:width .34s ease;}
+.quiz-list{display:grid;gap:17px;}
+.quiz-card{min-width:0;padding:clamp(17px,2.3vw,27px);border:1.5px solid var(--ink);border-radius:22px;background:var(--white);box-shadow:var(--shadow-sm);}
+.quiz-q{display:flex;align-items:flex-start;gap:11px;}
+.q-no{flex:0 0 auto;min-width:42px;margin-top:2px;padding:4px 8px;text-align:center;border-radius:9px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.02em;box-shadow:2px 2px 0 var(--coral);line-height:1.55;}
+.q-text{flex:1;min-width:0;}
+.q-text > p:first-child{font-size:clamp(14.5px,1.38vw,16.5px);font-weight:700;line-height:1.85;letter-spacing:.004em;}
+.q-tag{display:inline-block;margin-top:6px;font-size:9.5px;font-weight:700;letter-spacing:.05em;color:var(--teal);background:rgba(13,111,97,.08);padding:2px 8px;border-radius:99px;line-height:1.6;}
+.opts{display:grid;gap:7px;margin-top:12px;}
+.opt{appearance:none;width:100%;display:flex;align-items:flex-start;gap:9px;text-align:left;padding:10px 11px;border:1.5px solid var(--line-strong);border-radius:13px;background:rgba(244,239,226,.42);cursor:pointer;font-size:13px;line-height:1.75;color:var(--ink-2);position:relative;transition:border-color .18s,background .18s,transform .18s cubic-bezier(.2,.7,.2,1),opacity .18s;}
+.opt:hover:not(:disabled){border-color:var(--ink);background:var(--white);transform:translateX(2px);}
+.opt:disabled{cursor:default;}
+.opt-key{flex:0 0 23px;width:23px;height:23px;margin-top:1px;display:grid;place-items:center;border:1.5px solid var(--line-strong);border-radius:7px;background:var(--white);font-family:var(--font-mono);font-size:10.5px;font-weight:800;color:var(--ink-2);line-height:1;transition:background .18s,color .18s,border-color .18s;}
+.opt-body{flex:1;min-width:0;padding-top:1px;}
+.opt-flag{display:none;flex:0 0 auto;align-self:center;font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:99px;white-space:nowrap;line-height:1.55;}
+.opt.is-correct{border-color:var(--teal);background:var(--mint-light);color:var(--ink);}
+.opt.is-correct .opt-key{background:var(--teal);border-color:var(--teal);color:#fff8e9;}
+.opt.is-correct .opt-flag{display:inline-flex;background:var(--teal);color:#fff8e9;}
+.opt.is-wrong{border-color:var(--coral);background:var(--blush);color:var(--ink);}
+.opt.is-wrong .opt-key{background:var(--coral);border-color:var(--coral);color:#fff8e9;}
+.opt.is-wrong .opt-flag{display:inline-flex;background:var(--coral);color:#fff8e9;}
+.opt.is-dim{opacity:.56;}
+.quiz-feedback{margin-top:11px;padding:11px 13px;border:1.5px solid var(--line-strong);border-radius:13px;background:#f7f2e6;font-size:12.4px;line-height:1.85;color:var(--ink-2);animation:rise-in .3s both;}
+.quiz-feedback.is-ok{border-color:rgba(13,111,97,.42);background:var(--mint-light);}
+.quiz-feedback.is-bad{border-color:rgba(231,91,63,.4);background:#fdf0e8;}
+.fb-head{display:flex;align-items:center;gap:7px;margin-bottom:3px;font-size:13px;font-weight:800;line-height:1.6;}
+.is-ok .fb-head{color:var(--teal);}
+.is-bad .fb-head{color:var(--coral-deep);}
+.fb-icon{flex:0 0 21px;width:21px;height:21px;display:grid;place-items:center;border-radius:50%;font-family:var(--font-mono);font-size:10.5px;font-weight:800;line-height:1;}
+.is-ok .fb-icon{background:var(--teal);color:#fff8e9;}
+.is-bad .fb-icon{background:var(--coral);color:#fff8e9;}
+.quiz-feedback p + p{margin-top:4px;}
+.quiz-feedback b{color:var(--ink);font-weight:800;}
+.fb-picked{padding:6px 9px;border-left:3px solid var(--coral);border-radius:0 8px 8px 0;background:rgba(231,91,63,.075);}
+.quiz-finish{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px;margin-top:19px;padding:18px 20px;border:1.5px solid var(--ink);border-radius:22px;background:var(--ink);color:var(--cream);box-shadow:6px 7px 0 var(--coral);}
+.finish-score{flex:0 0 auto;font-family:var(--font-mono);font-size:clamp(30px,4vw,42px);font-weight:800;line-height:1;color:var(--yellow);white-space:nowrap;}
+.finish-score small{margin-left:4px;font-size:.42em;font-weight:600;color:rgba(251,247,236,.62);}
+.quiz-finish p{flex:1;min-width:220px;font-size:12.8px;line-height:1.85;color:rgba(251,247,236,.84);}
+.quiz-finish strong{color:#fff8e9;font-weight:800;}
+.finish-actions{flex:0 0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;}
+.finish-btn{appearance:none;cursor:pointer;padding:7px 14px;border:1.5px solid var(--cream);border-radius:999px;background:transparent;color:var(--cream);font-size:11.5px;font-weight:700;white-space:nowrap;transition:background .2s,color .2s;}
+.finish-btn:hover{background:var(--cream);color:var(--ink);}
+.finish-link{font-size:11.5px;font-weight:700;color:var(--yellow);text-decoration:none;border-bottom:1.5px solid rgba(242,198,78,.5);padding-bottom:1px;white-space:nowrap;}
+.finish-link:hover{color:#fff3cf;border-color:#fff3cf;}
+
+/* ============================================================
+   12 · 页脚
+   ============================================================ */
+.site-footer{position:relative;overflow:clip;padding:36px 0 42px;background:linear-gradient(160deg,#0c2d28,#0a2420);color:rgba(251,247,236,.8);border-top:2px solid var(--ink);}
+.footer-inner{position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:20px 28px;}
+.footer-brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--cream);}
+.footer-brand .brand-text small{color:rgba(251,247,236,.5);}
+.footer-note{max-width:560px;margin-top:11px;font-size:11.5px;line-height:1.9;color:rgba(251,247,236,.58);}
+.footer-meta{display:flex;flex-direction:column;align-items:flex-end;gap:9px;font-family:var(--font-mono);font-size:10px;line-height:1.7;letter-spacing:.03em;color:rgba(251,247,236,.5);text-align:right;}
+.footer-top-link{font-family:var(--font-body);font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--yellow);text-decoration:none;border-bottom:1.5px solid rgba(242,198,78,.5);padding-bottom:1px;white-space:nowrap;}
+.footer-top-link:hover{color:#fff3cf;border-color:#fff3cf;}
+.footer-word{position:absolute;left:-10px;bottom:-34px;font-family:var(--font-mono);font-weight:800;font-size:clamp(80px,16vw,205px);line-height:1;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:1px rgba(251,247,236,.08);pointer-events:none;user-select:none;white-space:nowrap;}
+
+/* ============================================================
+   13 · 动画
+   ============================================================ */
+@keyframes stamp-in{0%{opacity:0;transform:rotate(4deg) scale(1.55);}60%{opacity:1;transform:rotate(4deg) scale(.94);}100%{opacity:1;transform:rotate(4deg) scale(1);}}
+@keyframes rise-in{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+@keyframes head-shake{0%,100%{transform:translateX(0);}18%{transform:translateX(-6px);}36%{transform:translateX(5px);}54%{transform:translateX(-4px);}72%{transform:translateX(3px);}88%{transform:translateX(-1px);}}
+@keyframes tie-glow{0%,100%{box-shadow:0 0 0 2px rgba(231,91,63,.1);}50%{box-shadow:0 0 0 5px rgba(231,91,63,.18);}}
+@keyframes led-breathe{0%,100%{box-shadow:0 0 0 3px rgba(242,198,78,.16);}50%{box-shadow:0 0 0 6px rgba(242,198,78,.04);}}
+@keyframes dot-bounce{0%,80%,100%{opacity:.3;transform:translateY(0);}40%{opacity:1;transform:translateY(-4px);}}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes slow-spin{to{transform:rotate(360deg);}}
+@keyframes pending-pulse{0%,100%{opacity:.55;}50%{opacity:1;}}
+
+/* ============================================================
+   14 · 响应式
+   ============================================================ */
+@media (max-width:1080px){
+  .header-tag{display:none;}
+}
+@media (max-width:960px){
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:36px;}
+  .hero-art{justify-self:center;max-width:540px;}
+  .hero-note{justify-content:center;text-align:center;}
+  .refs-grid,.defaults-lower{grid-template-columns:minmax(0,1fr);}
+  .evo-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .meta-grid{grid-template-columns:minmax(0,1fr);}
+  .memo-grid{grid-template-columns:minmax(0,1fr);}
+  .memo-1,.memo-2,.memo-3{transform:none;}
+  .memo-card:hover{transform:translateY(-3px);}
+  .lab-grid{grid-template-columns:minmax(0,1fr);}
+  .lab-controls{border-right:0;border-bottom:1.5px solid var(--ink);}
+  .verdict{min-height:0;}
+}
+@media (max-width:940px){
+  .nav-shell{flex-wrap:wrap;gap:6px 12px;padding:9px 0 7px;}
+  .chapter-nav{order:3;flex:0 0 100%;margin-left:0;justify-content:flex-start;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+  .chapter-nav::-webkit-scrollbar{display:none;}
+  .nav-link{padding:6px 9px;font-size:12px;}
+  html{scroll-padding-top:124px;}
+}
+@media (max-width:760px){
+  .case-grid,.route-grid{grid-template-columns:minmax(0,1fr);}
+  .lab-tabs-hint{display:none;}
+  .section::after{bottom:auto;top:26px;right:-20px;font-size:120px;opacity:.7;}
+  .section-head{margin-bottom:26px;}
+  .defaults-lower{gap:16px;}
+}
+@media (max-width:600px){
+  .wrap{width:calc(100% - 32px);}
+  .hero{padding-top:32px;}
+  .hero-title{font-size:clamp(40px,11.6vw,54px);letter-spacing:-.04em;}
+  .hero-sub{margin-top:15px;}
+  .hero-meta{font-size:11px;}
+  .switchboard{padding:14px 12px 13px;border-radius:22px;box-shadow:7px 8px 0 var(--yellow),0 22px 40px rgba(10,36,30,.22);}
+  .sb-sig{font-size:11px;}
+  .sb-row{gap:8px;padding:10px 8px;}
+  .sb-badge{font-size:9px;padding:2px 6px;}
+  .sb-call-code{font-size:12px;}
+  .sb-call-note{display:none;}
+  .sb-stamp{right:-2px;bottom:-15px;padding:7px 11px 6px;}
+  .sb-stamp b{font-size:12.5px;}
+  .type-pair{grid-template-columns:minmax(0,1fr);gap:6px;}
+  .type-vs{flex-direction:row;gap:7px;padding:2px 0;}
+  .type-vs span{width:28px;height:28px;font-size:15px;}
+  .type-vs small{white-space:normal;}
+  .type-sig{font-size:16px;}
+  .recap{gap:6px 7px;padding:10px 11px;}
+  .recap-note{flex-basis:100%;margin-left:0;}
+  .case-card{padding:20px 17px 17px;border-radius:20px;}
+  .case-card h3{max-width:100%;}
+  .code-tag{margin-left:0;}
+  pre.code{font-size:11.4px;}
+  .code-line .ln{flex-basis:31px;padding-right:8px;font-size:9.5px;}
+  .route-top{gap:6px;}
+  .route-res{margin-left:0;}
+  .rr-note{flex-basis:100%;margin-left:25px;text-align:left;}
+  .evo-grid{grid-template-columns:minmax(0,1fr);}
+  .evo-badge{white-space:normal;text-align:right;}
+  .meta-art-windows{grid-template-columns:minmax(0,1fr);}
+  .meta-map span{font-size:9.5px;}
+  .lab-tab{padding:8px 11px;font-size:12px;}
+  .lab-shell{border-radius:20px;box-shadow:7px 8px 0 var(--yellow),0 22px 50px rgba(0,0,0,.3);}
+  .lab-chrome{padding:8px 12px;}
+  .lab-status{margin-left:0;flex-basis:100%;}
+  .lab-controls{padding:15px 12px;}
+  .verdict{padding:15px 12px;}
+  .v-head{gap:7px;}
+  .v-stamp{padding:6px 8px 5px;}
+  .v-stamp b{font-size:11.5px;}
+  .v-stamp span{font-size:6.5px;}
+  .v-row-badge{font-size:9px;padding:2px 7px;}
+  .term-body{font-size:10px;}
+  .quiz-q{gap:8px;}
+  .q-no{min-width:37px;font-size:10px;padding:3px 5px;}
+  .opt{padding:9px 9px;font-size:12.5px;gap:7px;}
+  .opt-flag{align-self:flex-start;margin-top:1px;}
+  .quiz-finish{padding:16px 15px;}
+  .finish-actions{flex-basis:100%;}
+  .footer-meta{align-items:flex-start;text-align:left;}
+}
+@media (max-width:380px){
+  .sb-sig{font-size:10.3px;}
+  .sb-badge{font-size:8.5px;padding:2px 5px;}
+  .sb-row-main{gap:4px;}
+  .hero-title{font-size:39px;}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="scroll-progress" aria-hidden="true"><span id="progressBar"></span></div>
+
+<header class="site-header">
+  <div class="nav-shell">
+    <a class="brand" href="#top" aria-label="C++ 总机 · 回到顶部">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-text"><strong>C++ 总机</strong><small>OVERLOAD DESK · LESSON 15</small></span>
+    </a>
+    <nav class="chapter-nav" aria-label="章节导航">
+      <a class="nav-link" href="index.html">全部目录</a>
+      
+      <a class="nav-link" href="#overview"><span class="nav-num">01</span>暗礁</a>
+      <a class="nav-link" href="#refs"><span class="nav-num">02</span>引用</a>
+      <a class="nav-link" href="#defaults"><span class="nav-num">03</span>默认参数</a>
+      <a class="nav-link" href="#metaphors"><span class="nav-num">04</span>比喻</a>
+      <a class="nav-link" href="#lab"><span class="nav-num">05</span>事故台</a>
+      <a class="nav-link" href="#memo"><span class="nav-num">06</span>口诀</a>
+      <a class="nav-link" href="#quiz"><span class="nav-num">07</span>自测</a>
+    </nav>
+    <span class="header-tag">LESSON 15</span>
+  </div>
+</header>
+
+<main id="main">
+<noscript><div class="noscript-note">本课的「二义性事故台」与自测需要启用 JavaScript；正文讲解、示例代码与生活比喻不受影响。</div></noscript>
+
+<!-- ============================================================
+     HERO
+     ============================================================ -->
+<section class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="hero-kicker"><span class="kicker-pip" aria-hidden="true"></span>函数重载 · 注意事项<span class="kicker-slash" aria-hidden="true">/</span><span class="kicker-lesson">LESSON 15</span></p>
+      <h1 class="hero-title"><span>同名分机，</span><span><span class="hero-mark">只接一路</span>。</span></h1>
+      <p class="hero-sub">C++ 很会挑函数，但前提是——别让它猜。</p>
+      <p class="hero-lead">同一个函数名可以挂好几个版本。编译器像总机接线员：挨个核对你的实参，只把电话接到<strong>唯一最合适</strong>的那一路。这一课，看两个最容易让它「懵掉」的现场。</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#lab">去事故台接线 <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn-quiet" href="#overview">先看本课地图 <span aria-hidden="true">↓</span></a>
+      </div>
+      <ul class="hero-meta" aria-label="课程信息">
+        <li>零基础友好</li>
+        <li>约 12 分钟</li>
+        <li>3 个生活比喻</li>
+        <li>5 道自测题</li>
+      </ul>
+    </div>
+
+    <div class="hero-art">
+      <div class="switchboard" role="img" aria-label="总机面板示意：来电 pick(a)，同名候选有 pick(int &x) 与 pick(const int &x)。普通引用版本是最佳匹配，绿灯接通；const 引用版本可行但次优。">
+        <div class="sb-head">
+          <span class="sb-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="sb-head-title">OVERLOAD SWITCHBOARD</span>
+          <span class="sb-head-live"><i></i>LIVE</span>
+        </div>
+        <div class="sb-call">
+          <span class="sb-call-tag">来电 · CALL</span>
+          <span class="sb-call-code"><span class="tk-type">int</span> a = 10; <span class="tk-fn">pick</span>(a);</span>
+          <span class="sb-call-note">a 可读可写</span>
+        </div>
+        <div class="sb-rows">
+          <div class="sb-row sb-row-on">
+            <span class="sb-jack" aria-hidden="true"></span>
+            <span class="sb-row-main"><span class="sb-row-num">01</span><span class="sb-sig"><span class="tk-type">void</span> <span class="tk-fn">pick</span>(<span class="tk-type">int</span> &amp;x)</span></span>
+            <span class="sb-badge">最佳 · 接通</span>
+          </div>
+          <div class="sb-row">
+            <span class="sb-jack" aria-hidden="true"></span>
+            <span class="sb-row-main"><span class="sb-row-num">02</span><span class="sb-sig"><span class="tk-type">void</span> <span class="tk-fn">pick</span>(<span class="tk-kw">const</span> <span class="tk-type">int</span> &amp;x)</span></span>
+            <span class="sb-badge">可行 · 次优</span>
+          </div>
+        </div>
+        <div class="sb-foot"><span>接线员：编译器</span><span>只接唯一最佳</span></div>
+        <div class="sb-stamp" aria-hidden="true"><b>唯一匹配</b><span>CONNECTED</span></div>
+      </div>
+      <p class="hero-note"><span class="hero-note-dot" aria-hidden="true"></span>同名函数的「分机号」，藏在参数列表里</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     01 · 先看地图
+     ============================================================ -->
+<section class="section" id="overview" data-watermark="15">
+  <div class="wrap">
+    <header class="section-head">
+      <p class="eyebrow"><b>01</b><span class="eb-en">OVERVIEW</span><span class="eb-line" aria-hidden="true"></span><span class="eb-cn">先看地图</span></p>
+      <h2 class="section-title">重载的老规矩没变，<br>但多了<span class="hl">两张案卷</span>。</h2>
+      <p class="section-lede">重载的满足条件，上一节已经见过：<strong>同一作用域、函数名相同、参数列表不同</strong>（个数、类型、顺序，占一样就行）。可就算都满足，下面这两处也会让编译器当场停摆。本课就拆这两个坑。</p>
+    </header>
+    <div class="recap" aria-label="重载的老规矩">
+      <span class="recap-label">老规矩</span>
+      <span class="recap-pill">同一作用域</span><span class="recap-plus" aria-hidden="true">+</span>
+      <span class="recap-pill">函数名相同</span><span class="recap-plus" aria-hidden="true">+</span>
+      <span class="recap-pill">参数列表不同</span>
+      <span class="recap-note">个数 / 类型 / 顺序，占一样就行</span>
+    </div>
+    <div class="case-grid">
+      <article class="case-card case-a">
+        <span class="case-letter" aria-hidden="true">A</span>
+        <span class="case-meta"><i aria-hidden="true"></i>CASE FILE A · 引用重载</span>
+        <h3>多一个 const，<br>就多一种类型。</h3>
+        <p><code>void func(int &amp;a)</code> 和 <code>void func(const int &amp;a)</code> 能同时存在吗？能。可实参是变量 <code>a</code> 或字面量 <code>10</code> 时，总机分别把电话接给谁？为什么这里又<strong>不是</strong>二义性？</p>
+        <div class="case-foot">
+          <span class="case-key">关键词：引用 · const · 最佳匹配</span>
+          <a class="case-link" href="#refs">查看现场 <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+      <article class="case-card case-b">
+        <span class="case-letter" aria-hidden="true">B</span>
+        <span class="case-meta"><i aria-hidden="true"></i>CASE FILE B · 默认参数</span>
+        <h3>两个都能接？<br>那它就不接了。</h3>
+        <p>两个 <code>func2</code> 同名：一个收一个参数，另一个收两个、第二个还能省。单独看都没问题；可当调用 <code>func2(10)</code>，两路同时亮灯——编译器不知道接哪一路，直接报 <code>ambiguous</code>。</p>
+        <div class="case-foot">
+          <span class="case-key">关键词：默认参数 · 重载决议 · 二义性</span>
+          <a class="case-link" href="#defaults">查看现场 <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     02 · 引用重载
+     ============================================================ -->
+<section class="section" id="refs" data-watermark="const&amp;">
+  <div class="wrap">
+    <header class="section-head">
+      <p class="eyebrow"><b>02</b><span class="eb-en">CASE A · REFERENCE</span><span class="eb-line" aria-hidden="true"></span><span class="eb-cn">案卷 A</span></p>
+      <h2 class="section-title">加个 <span class="hl">const</span>，<br>就是另一种类型。</h2>
+      <p class="section-lede">先别被「引用」两个字吓到：引用就是给变量起个别名。这里只要记住一件事——<strong>普通引用和 const 引用，在参数列表里是两个不同的类型</strong>。所以它们能重载，也各自吸引不同的实参。</p>
+    </header>
+
+    <div class="refs-grid">
+      <div class="refs-brief">
+        <div class="type-pair">
+          <div class="type-card type-card-a">
+            <span class="type-tag">普通引用</span>
+            <code class="type-sig">int &amp;a</code>
+            <p>可读可写 · 只能绑定可修改的内存</p>
+          </div>
+          <div class="type-vs" aria-hidden="true"><span>≠</span><small>两种参数类型</small></div>
+          <div class="type-card type-card-b">
+            <span class="type-tag">const 引用</span>
+            <code class="type-sig">const int &amp;a</code>
+            <p>只读 · 还能绑定字面量产生的临时量</p>
+          </div>
+        </div>
+
+        <ol class="points">
+          <li>
+            <span class="pt-no" aria-hidden="true">01</span>
+            <div>
+              <h4>能重载：因为参数类型真的不同</h4>
+              <p>同一作用域、函数名相同；<code>int &amp;</code> 与 <code>const int &amp;</code> 是两种不同的引用类型，参数列表不同，语法允许。编译器生成代码时，语法检测这一关直接通过。</p>
+            </div>
+          </li>
+          <li>
+            <span class="pt-no" aria-hidden="true">02</span>
+            <div>
+              <h4>传变量 a：走非 const 版本</h4>
+              <p><code>a</code> 是普通变量，可读可写。<code>func(int &amp;a)</code> 与它精确匹配；<code>func(const int &amp;a)</code> 虽然也能绑定，但要给 <code>a</code> 加上只读限定，是次优匹配。唯一最佳 → 接通<strong>不带 const</strong> 的版本。</p>
+            </div>
+          </li>
+          <li>
+            <span class="pt-no" aria-hidden="true">03</span>
+            <div>
+              <h4>传字面量 10：走 const 版本</h4>
+              <p><code>10</code> 是字面量，没有可修改的内存位置，<code>int &amp;x = 10;</code> 不合法。而 <code>const int &amp;x = 10;</code> 合法：编译器会创建一个临时量存下 10，再把只读引用绑上去。于是只有 <code>const</code> 版本能接住。</p>
+            </div>
+          </li>
+          <li>
+            <span class="pt-no" aria-hidden="true">04</span>
+            <div>
+              <h4>只留 const 版本呢？a 也能进</h4>
+              <p><code>const int &amp;</code> 既能接变量，也能接字面量，只是进了函数只能读、不能写。这时用 <code>a</code> 调用会接通 const 版——也不是二义性，因为场里本来就只剩一个候选。</p>
+            </div>
+          </li>
+        </ol>
+
+        <div class="ref-tip">
+          <b>那为什么不是二义性？</b>
+          <span>二义性 = 两路都可行且<strong>一样好</strong>。传 <code>a</code> 时 <code>int &amp;</code> 精确匹配，更优；传 <code>10</code> 时 <code>int &amp;</code> 根本不可行。每种调用都只有一个最佳。</span>
+        </div>
+      </div>
+
+      <div class="refs-code">
+        <div class="code-card">
+          <div class="code-head">
+            <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="code-file">case_ref.cpp</span>
+            <span class="code-tag">课堂示例 · 已修正转写</span>
+          </div>
+          <pre class="code" data-code aria-label="引用与 const 引用重载的完整示例代码"><code>
+#include &lt;iostream&gt;
+using namespace std;
+
+void func(int &amp;a)
+{
+    cout &lt;&lt; "func(int &amp;a)的调用" &lt;&lt; endl;
+}
+
+void func(const int &amp;a)
+{
+    cout &lt;&lt; "func(const int &amp;a)的调用" &lt;&lt; endl;
+}
+
+int main()
+{
+    int a = 10;
+    func(a);    // 传变量：走非 const 版本
+    func(10);   // 传字面量：走 const 版本
+    return 0;
+}
+</code></pre>
+          <div class="code-out"><span class="out-tag">运行输出</span><pre>func(int &amp;a)的调用
+func(const int &amp;a)的调用</pre></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="route-grid" aria-label="两次调用的裁决路线">
+      <article class="route-card">
+        <div class="route-top">
+          <span class="route-no">来电 01</span>
+          <code class="route-call">int a = 10; func(a);</code>
+          <span class="route-res">接通 int&amp; 版本</span>
+        </div>
+        <div class="route-rows">
+          <div class="route-row is-win"><span class="rr-mark" aria-hidden="true">✓</span><code>func(int &amp;a)</code><span class="rr-note">精确匹配 · 更优</span></div>
+          <div class="route-row is-lose"><span class="rr-mark" aria-hidden="true">○</span><code>func(const int &amp;a)</code><span class="rr-note">可行，但要加 const · 次优</span></div>
+        </div>
+      </article>
+      <article class="route-card route-card-literal">
+        <div class="route-top">
+          <span class="route-no">来电 02</span>
+          <code class="route-call">func(10);</code>
+          <span class="route-res">接通 const&amp; 版本</span>
+        </div>
+        <div class="route-rows">
+          <div class="route-row is-no"><span class="rr-mark" aria-hidden="true">✕</span><code>func(int &amp;a)</code><span class="rr-note">不可行：int&amp; 绑不了字面量</span></div>
+          <div class="route-row is-win"><span class="rr-mark" aria-hidden="true">✓</span><code>func(const int &amp;a)</code><span class="rr-note">唯一可行 · 绑定临时量</span></div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     03 · 默认参数与二义性
+     ============================================================ -->
+<section class="section" id="defaults" data-watermark="= 10">
+  <div class="wrap">
+    <header class="section-head">
+      <p class="eyebrow"><b>03</b><span class="eb-en">CASE B · DEFAULT ARGUMENTS</span><span class="eb-line" aria-hidden="true"></span><span class="eb-cn">案卷 B</span></p>
+      <h2 class="section-title">两个都能接？<br><span class="hl">那它就不接了。</span></h2>
+      <p class="section-lede">默认参数让「少传一个」变得合法。可当另一个重载也能收下同样数量的实参时，两个候选会同时亮灯——C++ 把这种「都行」叫<strong>二义性（ambiguous）</strong>，编译期直接报错。注意顺序：先把第二版的参数从 1 个改成 2 个，重载成立；再顺手给 <code>b</code> 加上 <code>= 10</code>，坑才出现。</p>
+    </header>
+
+    <ol class="evo-grid" aria-label="课堂推进的四个瞬间">
+      <li class="evo-card evo-bad">
+        <div class="evo-top"><span class="evo-no">课堂推进 01</span><span class="evo-badge">不是重载</span></div>
+        <pre class="evo-snip">void func2(int a);  // 第一份
+void func2(int a);  // 第二份</pre>
+        <p>同作用域、同名，参数列表也<strong>完全一样</strong> → 编译器说是<strong>重定义</strong>，不是重载。参数怎么也得有点不同。</p>
+      </li>
+      <li class="evo-card evo-good">
+        <div class="evo-top"><span class="evo-no">课堂推进 02</span><span class="evo-badge">重载成立</span></div>
+        <pre class="evo-snip">void func2(int a);
+void func2(int a, int b);</pre>
+        <p>下面多了一个 <code>int b</code>：<strong>参数个数不同</strong>，重载成立。传两个实参时，明确走两参版本。</p>
+      </li>
+      <li class="evo-card evo-warn">
+        <div class="evo-top"><span class="evo-no">课堂推进 03</span><span class="evo-badge">只传一个：ambiguous</span></div>
+        <pre class="evo-snip">void func2(int a, int b = 10);
+func2(10);</pre>
+        <p>给 <code>b</code> 加上默认值：语法照样通过。可只传一个 <code>10</code> 时，两版都能接住——<strong>并列最佳，编译器不猜</strong>。</p>
+      </li>
+      <li class="evo-card evo-good">
+        <div class="evo-top"><span class="evo-no">课堂推进 04</span><span class="evo-badge">唯一可行</span></div>
+        <pre class="evo-snip">func2(10, 20);  // 两参版被调用
+// 默认值 10 用不上</pre>
+        <p>传两个实参：一参版本接不住，只有两参版本可行 → 明确接通。二义性只在「只传一个」时发生。</p>
+      </li>
+    </ol>
+
+    <div class="defaults-lower">
+      <div class="code-card">
+        <div class="code-head">
+          <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="code-file">case_default.cpp</span>
+          <span class="code-tag">课堂示例 · 已修正转写</span>
+        </div>
+        <pre class="code" data-code aria-label="重载与默认参数引发二义性的完整示例代码"><code>
+#include &lt;iostream&gt;
+using namespace std;
+
+void func2(int a)
+{
+    cout &lt;&lt; "func2(int a)的调用" &lt;&lt; endl;
+}
+
+void func2(int a, int b = 10)
+{
+    cout &lt;&lt; "func2(int a, int b)的调用" &lt;&lt; endl;
+}
+
+int main()
+{
+    // func2(10);        // 二义性：两个版本都能接住，编译报错
+    func2(10, 20);       // 唯一匹配：走两个参数的版本
+    return 0;
+}
+</code></pre>
+        <div class="code-out"><span class="out-tag">运行输出</span><pre>func2(int a, int b)的调用</pre></div>
+      </div>
+
+      <div class="defs-side">
+        <div class="diag-card" role="group" aria-label="g++ 诊断信息示例">
+          <div class="diag-head"><span class="diag-dot" aria-hidden="true"></span>g++ 实测诊断<span>已简化 · 打开 func2(10) 时</span></div>
+          <div class="diag-body">
+            <span class="diag-err">error: call of overloaded 'func2(int)' is ambiguous</span>
+            <span class="diag-note">note: candidate: 'void func2(int)'</span>
+            <span class="diag-note">note: candidate: 'void func2(int, int)'</span>
+          </div>
+          <p class="diag-cap">编译器不是随便选一个，也不是运行时抽签，而是直接拒绝编译。</p>
+        </div>
+        <div class="tip-card">
+          <span class="tip-tag">老师给的避坑建议</span>
+          <h3>写重载时，尽量别顺手加默认参数。</h3>
+          <p>语法上它们可以共存；但每多一个默认值，就多一种「少传也能接」的可能。若一定要用，先逐个检查每个调用：只传部分实参时，是不是只有一个最佳版本？</p>
+          <ul class="tip-list">
+            <li><b>不是</b>「语法禁止」：默认参数和重载可以合法共存，出事的是「同一个调用同时命中多个候选」。</li>
+            <li><b>不是</b>「默认值优先」：默认参数只决定能不能省参数，不参与谁更优的排名。</li>
+            <li><b>不是</b>「运行时随机选」：二义性在编译期就被拦下，根本不会生成可执行程序。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     04 · 三个生活比喻
+     ============================================================ -->
+<section class="section" id="metaphors" data-watermark="???">
+  <div class="wrap">
+    <header class="section-head">
+      <p class="eyebrow"><b>04</b><span class="eb-en">THREE ANALOGIES</span><span class="eb-line" aria-hidden="true"></span><span class="eb-cn">换个说法</span></p>
+      <h2 class="section-title">三个生活比喻，<span class="hl">一眼记住</span>。</h2>
+      <p class="section-lede">程序里的规则有点抽象，换成生活场景就很好懂。三张卡片分别对应：引用与 const 的匹配、默认参数造出的二义性，以及编译器这位「接线员」的工作流程。</p>
+    </header>
+
+    <div class="meta-grid">
+      <article class="meta-card meta-butter">
+        <div class="meta-head"><span class="meta-no">比喻 01</span><span class="meta-key">引用与 const</span></div>
+        <h3>原件与只读玻璃罩</h3>
+        <div class="meta-art" aria-hidden="true">
+          <div class="ma-row"><span class="ma-pill ma-amber">变量 a · 能改的原件</span><span class="ma-arrow">→</span><span class="ma-pill ma-teal">int&amp; · 随便改</span></div>
+          <div class="ma-row"><span class="ma-pill ma-sky">字面量 10 · 临时寄存</span><span class="ma-arrow">→</span><span class="ma-pill ma-ink">const int&amp; · 只能看</span></div>
+        </div>
+        <p>变量 <code>a</code> 是你自己的笔记本，能翻能写。<code>int&amp;</code> 是「原件借你，随便改」；<code>const int&amp;</code> 是「给原件罩层玻璃，只能看」。<code>a</code> 明明能改，总机当然先接「可改」那一路。</p>
+        <p>字面量 <code>10</code> 没有自己的笔记本——编译器临时开一格储物柜把它存进去，只配只读钥匙，所以只能走 <code>const int&amp;</code>。</p>
+        <div class="meta-map"><span>a → int&amp;</span><span>10 → const int&amp;（临时量）</span></div>
+      </article>
+
+      <article class="meta-card meta-mint">
+        <div class="meta-head"><span class="meta-no">比喻 02</span><span class="meta-key">默认参数与二义性</span></div>
+        <h3>食堂的两个窗口</h3>
+        <div class="meta-art meta-art-windows" aria-hidden="true">
+          <div class="ma-window"><span class="ma-window-no">一号窗</span><b>一份饭</b><i>我能接</i></div>
+          <div class="ma-window"><span class="ma-window-no">二号窗</span><b>一份饭 + 例汤</b><small>例汤默认送</small><i>我也能接</i></div>
+          <div class="ma-ambig"><span class="ma-ambig-q">只点「一份饭」</span><span class="ma-ambig-a">总机：???</span></div>
+        </div>
+        <p>一号窗卖「一份饭」，二号窗卖「一份饭 + 默认送例汤」。你只点「一份饭」，两个窗口都能接——谁也没更合适，叫号系统只能停单。</p>
+        <p>你说「一份饭，再来一份汤」，一号窗做不了，二号窗接单。对应 <code>func2(10)</code> 二义、<code>func2(10, 20)</code> 正常。</p>
+        <div class="meta-map"><span>func2(10) → ambiguous</span><span>func2(10, 20) → 两参版</span></div>
+      </article>
+
+      <article class="meta-card meta-blush">
+        <div class="meta-head"><span class="meta-no">比喻 03</span><span class="meta-key">重载决议</span></div>
+        <h3>总机接线员从不猜</h3>
+        <div class="meta-art meta-art-steps" aria-hidden="true">
+          <span class="ma-step">① 筛可行</span><span class="ma-arrow">→</span><span class="ma-step">② 比谁更优</span><span class="ma-arrow">→</span><span class="ma-step ma-step-ok">③ 唯一最佳 → 接通</span>
+          <span class="ma-step ma-step-bad">两个并列最佳 → ambiguous，直接报错</span>
+        </div>
+        <p>接线员只做三步：先筛出接得住的分机（可行候选），再比谁更合适（最佳匹配），最后<strong>只有唯一一个最佳</strong>才接通。</p>
+        <p>两个并列最佳？不抽签、不抛硬币、不等运行时——编译期直接广播 <code>ambiguous</code>，请你回去改代码。</p>
+        <div class="meta-map"><span>编译期完成</span><span>没有唯一最佳 = 报错</span></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     05 · 二义性事故台
+     ============================================================ -->
+<section class="section lab" id="lab" data-watermark="AMBIGUOUS">
+  <div class="wrap">
+    <header class="section-head">
+      <p class="eyebrow"><b>05</b><span class="eb-en">HANDS-ON · THE AMBIGUITY DESK</span><span class="eb-line" aria-hidden="true"></span><span class="eb-cn">动手实验</span></p>
+      <h2 class="section-title"><span class="hl">二义性事故台</span></h2>
+      <p class="section-lede">轮到你来当调度：<strong>勾选重载候选、挑一句调用</strong>，再按「让编译器裁决」。接通、二义性还是编译失败——红色不是吓你，是 g++ 真的会报错。</p>
+    </header>
+
+    <div class="lab-tabs" id="labTabs" role="group" aria-label="选择案卷">
+      <button class="lab-tab is-active" id="tab-ref" type="button" data-mode="ref" aria-pressed="true"><b>案卷 A</b>引用分诊<span class="tab-snip">const&amp; 重载</span></button>
+      <button class="lab-tab" id="tab-default" type="button" data-mode="default" aria-pressed="false" tabindex="-1"><b>案卷 B</b>默认参数<span class="tab-snip">二义性现场</span></button>
+      <span class="lab-tabs-hint">点上方切换案卷 · 点卡片组合候选</span>
+    </div>
+
+    <div class="lab-shell">
+      <div class="lab-chrome">
+        <span class="lab-file">compile_desk.cpp</span>
+        <span class="lab-chip">g++ -std=c++17</span>
+        <span class="lab-status"><i aria-hidden="true"></i>接线员在线 · 裁决全程模拟</span>
+      </div>
+      <div class="lab-grid" id="labStage">
+        <div class="lab-controls">
+          <div class="lab-panel" data-panel="ref">
+            <div class="lab-step">
+              <div class="lab-step-head"><span class="lab-step-no" aria-hidden="true">1</span><h3>把候选函数放进同一个作用域</h3><span class="lab-step-hint">点卡片加入 / 移出</span></div>
+              <div class="cand-list" data-cand-list="ref"></div>
+            </div>
+            <div class="lab-step">
+              <div class="lab-step-head"><span class="lab-step-no" aria-hidden="true">2</span><h3>选一句调用</h3></div>
+              <div class="call-list" data-call-list="ref"></div>
+            </div>
+            <p class="lab-note">提示：加餐的 <code>const int c = 10;</code> 是只读变量，正好用来看清 <code>const int&amp;</code> 的另一面。也可以只留 <code>const int&amp;</code> 版本，看看 <code>pick(a);</code> 还能不能接通。</p>
+          </div>
+          <div class="lab-panel" data-panel="default" hidden>
+            <div class="lab-step">
+              <div class="lab-step-head"><span class="lab-step-no" aria-hidden="true">1</span><h3>把候选函数放进同一个作用域</h3><span class="lab-step-hint">点卡片加入 / 移出</span></div>
+              <div class="cand-list" data-cand-list="default"></div>
+            </div>
+            <div class="lab-step">
+              <div class="lab-step-head"><span class="lab-step-no" aria-hidden="true">2</span><h3>选一句调用</h3></div>
+              <div class="call-list" data-call-list="default"></div>
+            </div>
+            <p class="lab-note">注意：<code>pick(int, int)</code> 与 <code>pick(int, int = 10)</code> 的签名相同，不能同时定义——在这里选中一个，另一个会自动让位。默认值不改变函数签名。</p>
+          </div>
+          <p class="lab-flash" id="labFlash" role="status" aria-live="polite"></p>
+          <div class="lab-actions">
+            <button class="run-btn" id="runBtn" type="button"><span class="run-ico" aria-hidden="true">▶</span><span>裁决 <code id="runCall">pick(a);</code></span><span class="run-arrow" aria-hidden="true">→</span></button>
+            <button class="ghost-btn" id="resetLab" type="button">恢复默认组合</button>
+          </div>
+        </div>
+        <aside class="verdict" id="verdict" data-kind="idle" aria-live="polite" aria-atomic="true"></aside>
+      </div>
+      <div class="lab-foot">
+        <span>裁决规则：先看可行性，再比匹配优劣；只有唯一最佳才接通。</span>
+        <span>教学模拟：诊断信息据 g++ 实测简化，输出对应本页示例。</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     06 · 口诀便签
+     ============================================================ -->
+<section class="section" id="memo" data-watermark="NOTES">
+  <div class="wrap">
+    <header class="section-head">
+      <p class="eyebrow"><b>06</b><span class="eb-en">SHIFT NOTES</span><span class="eb-line" aria-hidden="true"></span><span class="eb-cn">值班备忘</span></p>
+      <h2 class="section-title">下班前，带走<span class="hl">三句话</span>。</h2>
+      <p class="section-lede">不用背术语。把这三句话记成条件反射，遇到重载就能先停下来想两秒。</p>
+    </header>
+    <div class="memo-grid">
+      <article class="memo-card memo-1">
+        <span class="memo-no">NOTE 01</span>
+        <h3>引用也能重载，const 会改变类型。</h3>
+        <p><code>int&amp;</code> 与 <code>const int&amp;</code> 是两种参数类型。传变量 <code>a</code>，优先进非 const 版；传字面量 <code>10</code>，只有 const 版可行；只留 const 版，传 <code>a</code> 也能进，只是只能读。</p>
+      </article>
+      <article class="memo-card memo-2">
+        <span class="memo-no">NOTE 02</span>
+        <h3>默认值只管「能不能省」，不管「谁更优」。</h3>
+        <p><code>func2(10)</code> 同时命中一参版和两参带默认值的版本 → <code>ambiguous</code>；<code>func2(10, 20)</code> 只剩两参版可行 → 正常接通。默认参数不参与优劣排名。</p>
+      </article>
+      <article class="memo-card memo-3">
+        <span class="memo-no">NOTE 03</span>
+        <h3>编译器只接唯一最佳，从不抽签。</h3>
+        <p>写重载时尽量别顺手加默认参数。如果一定要用，逐个调用检查：只传部分实参时，是不是只有一个版本能接住？两个并列最佳 = 编译错误。</p>
+      </article>
+    </div>
+    <div class="memo-tip">
+      <b>老师给的避坑建议</b>
+      <p>「写重载的时候，就不要写默认参数了」——课堂原话是一句实用的预防针。更准确地说：默认参数和重载可以合法共存，但你必须保证每个调用都只命中一个最佳版本；拿不准时，把它们拆开最省心。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     07 · 自测
+     ============================================================ -->
+<section class="section" id="quiz" data-watermark="QUIZ">
+  <div class="wrap">
+    <header class="section-head">
+      <p class="eyebrow"><b>07</b><span class="eb-en">CHECK YOURSELF · 5 QUESTIONS</span><span class="eb-line" aria-hidden="true"></span><span class="eb-cn">值班考核</span></p>
+      <h2 class="section-title">现在，轮到你<span class="hl">值班</span>。</h2>
+      <p class="section-lede">5 道单选题，点选项立刻判卷。选对选错都会讲清原因；全部答完会给出值班评分。不确定的话，先回事故台把组合点两遍。</p>
+    </header>
+
+    <div class="quiz-top">
+      <div class="score-box"><span aria-hidden="true">值班进度</span><span id="scoreText">已答 0 / 5 · 答对 0</span></div>
+      <button class="ghost-btn" id="quizReset" type="button">重新开始</button>
+    </div>
+    <div class="quiz-bar" aria-hidden="true"><i id="scoreBar"></i></div>
+
+    <div class="quiz-list" id="quizList">
+      <article class="quiz-card" data-quiz="q1">
+        <div class="quiz-q">
+          <span class="q-no" aria-hidden="true">Q1</span>
+          <div class="q-text">
+            <p>同一作用域里同时写 <code>void pick(int &amp;x)</code> 和 <code>void pick(const int &amp;x)</code>，它们能构成重载吗？</p>
+            <span class="q-tag">引用重载</span>
+          </div>
+        </div>
+        <div class="opts" role="group" aria-label="第 1 题选项">
+          <button class="opt" type="button" data-opt="0"><span class="opt-key" aria-hidden="true">A</span><span class="opt-body">不能：引用不是一种类型，不能用来区分重载</span><span class="opt-flag" aria-hidden="true"></span></button>
+          <button class="opt" type="button" data-opt="1"><span class="opt-key" aria-hidden="true">B</span><span class="opt-body">能：<code>int&amp;</code> 和 <code>const int&amp;</code> 是两种不同的引用类型</span><span class="opt-flag" aria-hidden="true"></span></button>
+          <button class="opt" type="button" data-opt="2"><span class="opt-key" aria-hidden="true">C</span><span class="opt-body">不能：<code>const</code> 只影响函数体内部，参数列表看不出差别</span><span class="opt-flag" aria-hidden="true"></span></button>
+          <button class="opt" type="button" data-opt="3"><span class="opt-key" aria-hidden="true">D</span><span class="opt-body">能：但只有 <code>const int&amp;</code> 版本能接收变量实参</span><span class="opt-flag" aria-hidden="true"></span></button>
+        </div>
+        <div class="quiz-feedback" role="status" hidden></div>
+      </article>
+
+      <article class="quiz-card" data-quiz="q2">
+        <div class="quiz-q">
+          <span class="q-no" aria-hidden="true">Q2</span>
+          <div class="q-text">
+            <p>两个版本都在，执行 <code>int a = 10; pick(a);</code>，会调用哪一个？</p>
+            <span class="q-tag">最佳匹配</span>
+          </div>
+        </div>
+        <div class="opts" role="group" aria-label="第 2 题选项">
+          <button class="opt" type="button" data-opt="0"><span class="opt-key" aria-hidden="true">A</span><span class="opt-body"><code>pick(int &amp;x)</code></span><span class="opt-flag" aria-hidden="true"></span></button>
+          <button class="opt" type="button" data-opt="1"><span class="opt-key" aria-hidden="true">B</span><span class="opt-body"><code>pick(const int &amp;x)</code></span><span class="opt-flag" aria-hidden="true"></span></button>
+          <button class="opt" type="button" data-opt="2"><span class="opt-key" aria-hidden="true">C</span><span class="opt-body">二义性，编译报错</span><span class="opt-flag" aria-hidden="true"></span></button>
+          <button class="opt" type="button" data-opt="3"><span class="opt-key" aria-hidden="true">D</span><span class="opt-body">能编译，但运行时随机选一个</span><span class="opt-flag" aria-hidden="true"></span></button>
+        </div>
+        <div class="quiz-feedback" role="status" hidden></div>
+      </article>
+
+      <article class="quiz-card" data-quiz="q3">
+        <div class="quiz-q">
+          <span class="q-no" aria-hidden="true">Q3</span>
+          <div class="q-text">
+            <p>两个版本都在，执行 <code>pick(10);</code>，会怎样？</p>
+            <span class="q-tag">字面量与 const 引用</span>
+          </div>
+        </div>
+        <div class="opts" role="group" aria-label="第 3 题选项">
+          <button class="opt" type="button" data-opt="0"><span class="opt-key" aria-hidden="true">A</span><span class="opt-body">调 <code>pick(int &amp;x)</code>：10 也是 <code>int</code></span><span class="opt-flag" aria-hidden="true"></span></button>
+          <button class="opt" type="button" data-opt="1"><span class="opt-key" aria-hidden="true">B</span><span class="opt-body">调 <code>pick(const int &amp;x)</code>：<code>int&amp;</code> 绑不了字面量，<code>const int&amp;</code> 可以绑定临时量</span><span class="opt-flag" aria-hidden="true"></span></button>
+          <button class="opt" type="button" data-opt="2"><span class="opt-key" aria-hidden="true">C</span><span class="opt-body">二义性，编译报错</span><span class="opt-flag" aria-hidden="true"></span></button>
+          <button class="opt" type="button" data-opt="3"><span class="opt-key" aria-hidden="true">D</span><span class="opt-body">能把 10 绑进普通引用，只是之后不能修改它</span><span class="opt-flag" aria-hidden="true"></span></button>
+        </div>
+        <div class="quiz-feedback" role="status" hidden></div>
+      </article>
+
+      <article class="quiz-card" data-quiz="q4">
+        <div class="quiz-q">
+          <span class="q-no" aria-hidden="true">Q4</span>
+          <div class="q-text">
+            <p>同一作用域里同时写 <code>void calc(int a)</code> 和 <code>void calc(int a, int b = 10)</code>。执行 <code>calc(10);</code> 会怎样？</p>
+            <span class="q-tag">默认参数与二义性</span>
+          </div>
+        </div>
+        <div class="opts" role="group" aria-label="第 4 题选项">
+          <button class="opt" type="button" data-opt="0"><span class="opt-key" aria-hidden="true">A</span><span class="opt-body">调 <code>calc(int)</code>：参数更少的版本优先</span><span class="opt-flag" aria-hidden="true"></span></button>
+          <button class="opt" type="button" data-opt="1"><span class="opt-key" aria-hidden="true">B</span><span class="opt-body">调 <code>calc(int, int)</code>：用了默认值的版本优先</span><span class="opt-flag" aria-hidden="true"></span></button>
+          <button class="opt" type="button" data-opt="2"><span class="opt-key" aria-hidden="true">C</span><span class="opt-body">编译报错：二义性 <code>ambiguous</code></span><span class="opt-flag" aria-hidden="true"></span></button>
+          <button class="opt" type="button" data-opt="3"><span class="opt-key" aria-hidden="true">D</span><span class="opt-body">两个都调：先调一参版本，再调二参版本</span><span class="opt-flag" aria-hidden="true"></span></button>
+        </div>
+        <div class="quiz-feedback" role="status" hidden></div>
+      </article>
+
+      <article class="quiz-card" data-quiz="q5">
+        <div class="quiz-q">
+          <span class="q-no" aria-hidden="true">Q5</span>
+          <div class="q-text">
+            <p>仍是上面那两个 <code>calc</code>。改成执行 <code>calc(10, 20);</code>，结果呢？</p>
+            <span class="q-tag">二义性消失</span>
+          </div>
+        </div>
+        <div class="opts" role="group" aria-label="第 5 题选项">
+          <button class="opt" type="button" data-opt="0"><span class="opt-key" aria-hidden="true">A</span><span class="opt-body">调 <code>calc(int)</code>：多出来的 20 被忽略</span><span class="opt-flag" aria-hidden="true"></span></button>
+          <button class="opt" type="button" data-opt="1"><span class="opt-key" aria-hidden="true">B</span><span class="opt-body">二义性，编译报错</span><span class="opt-flag" aria-hidden="true"></span></button>
+          <button class="opt" type="button" data-opt="2"><span class="opt-key" aria-hidden="true">C</span><span class="opt-body">调 <code>calc(int, int)</code>：两参版本唯一可行</span><span class="opt-flag" aria-hidden="true"></span></button>
+          <button class="opt" type="button" data-opt="3"><span class="opt-key" aria-hidden="true">D</span><span class="opt-body">编译报错：带了默认参数就不能再显式传 <code>b</code></span><span class="opt-flag" aria-hidden="true"></span></button>
+        </div>
+        <div class="quiz-feedback" role="status" hidden></div>
+      </article>
+    </div>
+
+    <div class="quiz-finish" id="quizFinish" hidden>
+      <div class="finish-score" id="finishScore" aria-live="polite"></div>
+      <p id="finishMsg"></p>
+      <div class="finish-actions">
+        <button class="finish-btn" id="finishReset" type="button">再做一遍</button>
+        <a class="finish-link" href="#lab">回事故台 <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <a class="footer-brand brand" href="#top" aria-label="C++ 总机 · 回到顶部">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="brand-text"><strong>C++ 总机</strong><small>OVERLOAD DESK · LESSON 15</small></span>
+      </a>
+      <p class="footer-note">本页为个人学习整理，基于黑马程序员 C++ 教程「函数重载 - 注意事项」（第 15 课）的转写稿编写。示例代码已修正转写错字并还原为可编译版本；诊断信息来自本机 g++ 实测并做了简化。单文件、无外链，离线双击即可学习。</p>
+    </div>
+    <div class="footer-meta">
+      <span>LESSON 15 / OVERLOAD NOTES</span>
+      <span>单文件 · 零外部依赖 · 离线可用</span>
+      <a class="footer-top-link" href="#top">回到顶部 <span aria-hidden="true">↑</span></a>
+    </div>
+  </div>
+  <div class="footer-word" aria-hidden="true">SWITCHBOARD</div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     1 · 数据：事故台
+     ============================================================ */
+  var LAB = {
+    ref: {
+      name: '案卷 A · 引用分诊',
+      candidates: [
+        { id: 'r1', name: 'pick(int &x)', decl: 'void pick(int &x)', tag: '普通引用', sub: '可读可写 · 只接可修改的内存', tone: 'sun' },
+        { id: 'r2', name: 'pick(const int &x)', decl: 'void pick(const int &x)', tag: 'const 引用', sub: '只读 · 也能接临时量', tone: 'mint' }
+      ],
+      calls: [
+        { id: 'a', code: 'pick(a);', lead: '变量 a', meta: 'int a = 10; · 可读可写' },
+        { id: 'c', code: 'pick(c);', lead: 'const 变量 c', meta: 'const int c = 10; · 只读（加餐）' },
+        { id: 'l', code: 'pick(10);', lead: '字面量 10', meta: '右值 · 没有可修改的内存位置' }
+      ],
+      defaultSel: ['r1', 'r2'],
+      defaultCall: 'a'
+    },
+    default: {
+      name: '案卷 B · 默认参数',
+      candidates: [
+        { id: 'd1', name: 'pick(int x)', decl: 'void pick(int x)', tag: '一参版本', sub: '只收 1 个实参', tone: 'sun' },
+        { id: 'd2', name: 'pick(int x, int y = 10)', decl: 'void pick(int x, int y = 10)', tag: '两参 · 带默认值', sub: 'y 可省略，省略时取 10', tone: 'mint' },
+        { id: 'd3', name: 'pick(int x, int y)', decl: 'void pick(int x, int y)', tag: '两参 · 无默认值', sub: '两个实参都必须传', tone: 'sky' }
+      ],
+      calls: [
+        { id: 'one', code: 'pick(10);', lead: '只传一个实参', meta: '实参：10' },
+        { id: 'two', code: 'pick(10, 20);', lead: '传两个实参', meta: '实参：10, 20' }
+      ],
+      defaultSel: ['d1', 'd2'],
+      defaultCall: 'one',
+      twins: { d2: 'd3', d3: 'd2' }
+    }
+  };
+
+  /* ============================================================
+     2 · 数据：自测题
+     ============================================================ */
+  var QUIZ = {
+    q1: {
+      correct: 1,
+      why: '参数列表不同，包括「类型不同」。`const` 修饰的是引用指向的 `int` 类型，所以 `int&` 与 `const int&` 是两种不同的引用类型；同一作用域、同名，就能重载。',
+      wrong: {
+        0: '引用本身就是复合类型，`int&` 与 `const int&` 是两种不同的类型，可以用来区分重载。',
+        2: '`const` 加在参数类型上，调用时也要参与匹配：`const int&` 只能只读访问，不只是写在函数体里。',
+        3: '说反了：`const int&` 变量和字面量都能接；`int&` 只接可读可写的变量。'
+      }
+    },
+    q2: {
+      correct: 0,
+      why: '`a` 是可读可写的 `int` 变量。`pick(int&)` 与它精确匹配；`pick(const int&)` 虽然也能绑定，但相当于给 `a` 临时加上 `const` 只读限定，属于次优匹配。唯一最佳 → 接通 `int&` 版本。',
+      wrong: {
+        1: '`const int&` 也能绑定 `a`，但要加一层 `const` 限定，是次优；`a` 本身可读可写，编译器会优先非 `const` 的精确匹配。',
+        2: '不是二义性：两边虽然都可行，但「精确匹配」比「加 `const` 限定」更优，有唯一最佳。',
+        3: '重载决议在编译期就做完了，不会拖到运行时抽签。'
+      }
+    },
+    q3: {
+      correct: 1,
+      why: '字面量 `10` 是右值，没有可修改的内存位置，`int&` 无法绑定；`const int&` 可以绑定编译器为 `10` 临时创建的对象。只有 `const` 版本可行，所以不存在二义性。',
+      wrong: {
+        0: '类型都是 `int` 没错，但 `int&` 需要可修改的左值；字面量 `10` 是右值，不能绑定到非 `const` 引用。',
+        2: '`int&` 根本不可行，只有 `const int&` 一路能接住，不满足「两个都可行」，所以不是二义性。',
+        3: '`int& x = 10;` 本身就是不合法的；`const` 引用能绑临时量，并且只能读。'
+      }
+    },
+    q4: {
+      correct: 2,
+      why: '两个候选都能接住 `calc(10)`：一参版直接收下 `10`；两参版收下 `10`，再让 `b` 取默认值 `10`。两边一样可行，没有谁更优——默认参数不参与「谁更好」的排名。两个并列最佳 → `ambiguous` 编译错误。',
+      wrong: {
+        0: '默认参数不参与「谁更优」的排名，不存在「参数更少就优先」的规则；两边一样好，编译器不会替你做主。',
+        1: '用了默认值也不加分；两边一样可行，没有唯一最佳。',
+        3: '编译器一次调用只绑定一个函数，不会连续调用两个；这里连编译都过不了。'
+      }
+    },
+    q5: {
+      correct: 2,
+      why: '传了两个实参：一参版本只收 1 个，接不住；两参版本正好匹配，`b` 用显式传入的 `20`，默认值 `10` 用不上。只剩唯一可行 → 正常调用。',
+      wrong: {
+        0: 'C++ 不会悄悄忽略多出来的实参；一参版本接不住两个实参，直接出局。',
+        1: '两个实参时，一参版本不可行，只剩两参版本，没有并列，所以不是二义性。',
+        3: '默认参数只是「可以省略」，并没有禁止你显式传值；这里 `b = 20`。'
+      }
+    }
+  };
+
+  /* ============================================================
+     3 · 纯逻辑（可脱离 DOM 单独测试）
+     ============================================================ */
+  var KEYWORDS = new Set(['return', 'using', 'namespace', 'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'break', 'continue', 'new', 'delete', 'true', 'false', 'nullptr', 'this', 'auto', 'static', 'struct', 'class', 'public', 'private', 'protected', 'template', 'typename', 'operator', 'sizeof', 'inline', 'constexpr', 'const']);
+  var TYPES = new Set(['void', 'int', 'char', 'double', 'float', 'bool', 'long', 'short', 'unsigned', 'signed']);
+  var BUILTINS = new Set(['cout', 'cin', 'endl', 'std']);
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  /* 行内反引号 → <code>，先转义再替换，内容全部可信 */
+  function richText(text) {
+    return escapeHtml(text).replace(/`([^`]+)`/g, '<code>$1</code>');
+  }
+
+  /* 自绘 C++ 语法高亮：逐行词法切分，返回 span 片段 */
+  function highlightLine(line) {
+    var re = /(\/\/.*$)|("(?:\\.|[^"\\])*")|(^[ \t]*#[^\n]*)|(\b\d+\b)|(\b[A-Za-z_]\w*\b)|([{}()\[\];,])|([=+\-*\/%<>!&|?:~^]+)|([ \t]+)|(.)/g;
+    var out = '';
+    var m;
+    while ((m = re.exec(line)) !== null) {
+      if (m[0] === '') { re.lastIndex += 1; continue; }
+      var cls = '';
+      if (m[1]) { cls = 'tk-cmt'; }
+      else if (m[2]) { cls = 'tk-str'; }
+      else if (m[3]) { cls = 'tk-pre'; }
+      else if (m[4]) { cls = 'tk-num'; }
+      else if (m[5]) {
+        var w = m[5];
+        var rest = line.slice(re.lastIndex);
+        if (TYPES.has(w)) { cls = 'tk-type'; }
+        else if (KEYWORDS.has(w)) { cls = 'tk-kw'; }
+        else if (BUILTINS.has(w)) { cls = 'tk-bi'; }
+        else if (/^\s*\(/.test(rest)) { cls = 'tk-fn'; }
+      }
+      else if (m[6]) { cls = 'tk-punc'; }
+      else if (m[7]) { cls = 'tk-op'; }
+      out += cls ? '<span class="' + cls + '">' + escapeHtml(m[0]) + '</span>' : escapeHtml(m[0]);
+    }
+    return out;
+  }
+
+  /* 单个候选对单次调用的可行性评估 */
+  function evaluate(mode, candId, callId) {
+    if (mode === 'ref') {
+      if (candId === 'r1') {
+        if (callId === 'a') { return { viable: true, rank: 0, note: '`a` 是可读可写的 `int` 变量，与 `int&` 精确匹配' }; }
+        if (callId === 'c') { return { viable: false, rank: Infinity, note: '`int&` 不能绑定 `const` 变量 `c`：会丢掉 `const` 限定' }; }
+        return { viable: false, rank: Infinity, note: '`int&` 不能绑定字面量 `10`：它不是可修改的左值' };
+      }
+      if (candId === 'r2') {
+        if (callId === 'a') { return { viable: true, rank: 1, note: '能绑定 `a`，但要把它当作只读对象：加 `const` 限定（只能读，不能写）' }; }
+        if (callId === 'c') { return { viable: true, rank: 0, note: '`c` 是 `const int`，与 `const int&` 精确匹配' }; }
+        return { viable: true, rank: 0, note: '`10` 是字面量：`const&` 可以绑定编译器创建的临时量' };
+      }
+      return { viable: false, rank: Infinity, note: '未知候选' };
+    }
+    if (candId === 'd1') {
+      if (callId === 'one') { return { viable: true, rank: 0, note: '正好收下 1 个实参：`x = 10`' }; }
+      return { viable: false, rank: Infinity, note: '它只收 1 个实参，这里来了 2 个：接不住' };
+    }
+    if (candId === 'd2') {
+      if (callId === 'one') { return { viable: true, rank: 0, note: '收下 `10` 给 `x`，`y` 省略，取默认值 `10`' }; }
+      return { viable: true, rank: 0, note: '两个实参都显式传入：`x = 10`，`y = 20`，默认值用不上' };
+    }
+    if (candId === 'd3') {
+      if (callId === 'one') { return { viable: false, rank: Infinity, note: '`y` 没有默认值：少传一个实参，接不住' }; }
+      return { viable: true, rank: 0, note: '正好收下两个实参：`x = 10`，`y = 20`' };
+    }
+    return { viable: false, rank: Infinity, note: '未知候选' };
+  }
+
+  /* 重载决议：筛可行 → 取最小 rank → 并列即二义性 */
+  function decide(mode, selected, callId) {
+    var cfg = LAB[mode];
+    var active = cfg.candidates.filter(function (c) { return selected.indexOf(c.id) !== -1; });
+    var rows = active.map(function (c) {
+      var ev = evaluate(mode, c.id, callId);
+      return { id: c.id, name: c.name, decl: c.decl, viable: !!ev.viable, rank: ev.rank, note: ev.note };
+    });
+    if (!rows.length) { return { kind: 'noViable', rows: rows, winner: null, ties: [] }; }
+    var viable = rows.filter(function (r) { return r.viable; });
+    if (!viable.length) { return { kind: 'noViable', rows: rows, winner: null, ties: [] }; }
+    var bestRank = Math.min.apply(null, viable.map(function (r) { return r.rank; }));
+    var best = viable.filter(function (r) { return r.rank === bestRank; });
+    if (best.length > 1) { return { kind: 'ambiguous', rows: rows, winner: null, ties: best.map(function (r) { return r.id; }) }; }
+    return { kind: 'ok', rows: rows, winner: best[0].id, ties: [] };
+  }
+
+  /* 把裁决翻译成初学者能懂的话 */
+  function reasonFor(mode, res, callId) {
+    if (mode === 'ref') {
+      if (res.kind === 'noViable') {
+        if (callId === 'c') { return '`c` 是 `const int`，只读。`int&` 想以「可读可写」的方式绑定它，等于要丢掉 `const` 限定，编译器直接拒绝。场里没有 `const` 版本兜底 → 编译失败。'; }
+        if (callId === 'l') { return '`int& x = 10;` 不合法：普通引用必须绑定到一个可修改的内存位置，而字面量 `10` 不是。场里没有 `const` 版本兜底 → 编译失败。'; }
+        return '这次调用没有任何候选能接住 → 编译失败。';
+      }
+      if (res.kind === 'ok') {
+        if (res.winner === 'r1') {
+          return '`a` 是可读可写的变量。`int&` 与它精确匹配；`const int&` 也能绑定，但要给 `a` 加上 `const` 只读限定，属于次优匹配。两个都可行，但只有一个最佳 → 接通 `int&` 版本，不是二义性。';
+        }
+        if (callId === 'a') { return '这里只保留了 `const` 引用版本。`const int&` 也能绑定普通变量 `a`，只是进了函数之后只能读、不能写。唯一可行 → 接通。'; }
+        if (callId === 'c') { return '`c` 是 `const int`，只读。`int&` 会试图以可写方式绑定只读对象，直接出局；`const int&` 精确匹配，是唯一可行的版本 → 接通。'; }
+        return '`10` 是字面量（右值），没有可修改的内存位置，`int&` 绑不上；`const int&` 可以绑定编译器为 `10` 创建的临时对象，函数里只读访问它。只有一个版本可行 → 接通，不是二义性。';
+      }
+      return '这次调用没有任何候选能接住 → 编译失败。';
+    }
+    if (res.kind === 'noViable') {
+      if (callId === 'two') { return '一参版本只收 1 个实参，这里传了 2 个；场里又没有两参版本能接住 → 编译失败。'; }
+      return '两参版本没有默认值，少传一个 `y` 就接不住；场里又没有一参版本兜底 → 编译失败。';
+    }
+    if (res.kind === 'ambiguous') {
+      return '`pick(10)` 同时对上两个版本：一参版直接收下 `10`；两参带默认值的版本也收下 `10`，再让 `y` 取默认值 `10`。两边一样可行、不分高下——默认参数只影响「能不能省参数」，不参与「谁更优」的排名。两个并列最佳 → 编译器不猜，报 `ambiguous`。';
+    }
+    if (res.winner === 'd1') { return '这次只传了一个实参：两参版本接不住，只有一参版本可行 → 接通 `pick(int)`。'; }
+    if (res.winner === 'd2') {
+      if (callId === 'one') { return '只传了一个实参：`x = 10`，`y` 省略，取默认值 `10`。此刻只有这一个候选能接住，没有第二个版本和它抢 → 明确接通。'; }
+      return '这次传了两个实参：一参版本接不住，只有两参带默认值的版本可行 → 接通。`y` 取显式传入的 `20`，默认值 `10` 用不上。';
+    }
+    return '这次传了两个实参：一参版本接不住，两参无默认值的版本正好匹配 → 接通。';
+  }
+
+  /* 模拟终端输出：成功给运行结果，失败给精简版 g++ 诊断 */
+  function terminalFor(mode, res, callId) {
+    if (res.kind === 'ok') {
+      var out;
+      if (res.winner === 'r1') { out = 'pick(int &x) 的调用'; }
+      else if (res.winner === 'r2') { out = 'pick(const int &x) 的调用'; }
+      else if (res.winner === 'd1') { out = 'pick(int x) 的调用'; }
+      else if (res.winner === 'd2') { out = 'pick(int x, int y = 10) 的调用（y = ' + (callId === 'one' ? '10' : '20') + '）'; }
+      else { out = 'pick(int x, int y) 的调用'; }
+      return { state: 'ok', lines: [
+        { t: 'cmd', s: '$ ./desk' },
+        { t: 'out', s: out },
+        { t: 'exit', s: '[进程正常退出 · exit code 0]' }
+      ] };
+    }
+    var lines = [];
+    function has(id) { return res.rows.some(function (r) { return r.id === id; }); }
+    if (res.kind === 'ambiguous') {
+      lines.push({ t: 'err', s: "desk.cpp:18:5: error: call of overloaded 'pick(int)' is ambiguous" });
+      lines.push({ t: 'note', s: "note: candidate: 'void pick(int)'" });
+      lines.push({ t: 'note', s: "note: candidate: 'void pick(int, int)'" });
+      return { state: 'error', lines: lines };
+    }
+    if (mode === 'ref') {
+      if (!has('r1') && !has('r2')) {
+        lines.push({ t: 'err', s: "desk.cpp:18:5: error: 'pick' was not declared in this scope" });
+      } else if (callId === 'l' && has('r1')) {
+        lines.push({ t: 'err', s: "desk.cpp:19:10: error: cannot bind non-const lvalue reference of type 'int&' to an rvalue of type 'int'" });
+        lines.push({ t: 'note', s: "note: initializing argument 1 of 'void pick(int&)'" });
+      } else if (callId === 'c' && has('r1')) {
+        lines.push({ t: 'err', s: "desk.cpp:18:10: error: binding reference of type 'int&' to 'const int' discards qualifiers" });
+        lines.push({ t: 'note', s: "note: initializing argument 1 of 'void pick(int&)'" });
+      } else {
+        lines.push({ t: 'err', s: "desk.cpp:18:5: error: no matching function for call to 'pick(" + (callId === 'a' ? 'int&' : callId === 'c' ? 'const int&' : 'int') + ")'" });
+        res.rows.forEach(function (r) { lines.push({ t: 'note', s: "note: candidate: '" + r.decl + "'" }); });
+      }
+      return { state: 'error', lines: lines };
+    }
+    if (!res.rows.length) {
+      lines.push({ t: 'err', s: "desk.cpp:18:5: error: 'pick' was not declared in this scope" });
+    } else if (callId === 'two' && has('d1')) {
+      lines.push({ t: 'err', s: "desk.cpp:18:5: error: too many arguments to function 'void pick(int)'" });
+      lines.push({ t: 'note', s: "note: declared at 'void pick(int)'" });
+    } else if (callId === 'one' && has('d3')) {
+      lines.push({ t: 'err', s: "desk.cpp:18:5: error: too few arguments to function 'void pick(int, int)'" });
+      lines.push({ t: 'note', s: "note: declared at 'void pick(int, int)'" });
+    } else {
+      lines.push({ t: 'err', s: "desk.cpp:18:5: error: no matching function for call to 'pick(" + (callId === 'one' ? 'int' : 'int, int') + ")'" });
+      res.rows.forEach(function (r) { lines.push({ t: 'note', s: "note: candidate: '" + r.decl.replace(' = 10', '') + "'" }); });
+    }
+    return { state: 'error', lines: lines };
+  }
+
+  /* 暴露纯逻辑，便于 Node 自测；浏览器中只是挂在 window 上，不参与渲染 */
+  if (typeof globalThis !== 'undefined') {
+    globalThis.OverloadDeskCore = {
+      LAB: LAB, QUIZ: QUIZ, evaluate: evaluate, decide: decide,
+      reasonFor: reasonFor, terminalFor: terminalFor, highlightLine: highlightLine,
+      escapeHtml: escapeHtml, richText: richText
+    };
+  }
+  if (typeof document === 'undefined') { return; }
+
+  /* ============================================================
+     4 · DOM 工具
+     ============================================================ */
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function getCand(mode, id) {
+    return LAB[mode].candidates.filter(function (c) { return c.id === id; })[0];
+  }
+  function getCall(mode, id) {
+    return LAB[mode].calls.filter(function (c) { return c.id === id; })[0];
+  }
+
+  /* ============================================================
+     5 · 代码块高亮（自绘 span）
+     ============================================================ */
+  function enhanceCodeBlocks() {
+    $all('pre[data-code]').forEach(function (pre) {
+      var raw = pre.textContent.replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '');
+      var lines = raw.split('\n');
+      var html = lines.map(function (line, i) {
+        return '<span class="code-line"><span class="ln" aria-hidden="true">' + (i + 1) + '</span><span class="src">' + (highlightLine(line) || ' ') + '</span></span>';
+      }).join('');
+      pre.innerHTML = '<code>' + html + '</code>';
+    });
+  }
+
+  /* ============================================================
+     6 · 事故台
+     ============================================================ */
+  var REDUCED = false;
+  try { REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { REDUCED = false; }
+
+  var labState = {
+    mode: 'ref',
+    sel: { ref: LAB.ref.defaultSel.slice(), 'default': LAB.default.defaultSel.slice() },
+    call: { ref: LAB.ref.defaultCall, 'default': LAB.default.defaultCall },
+    phase: 'idle',
+    result: null,
+    runToken: 0
+  };
+  var labTimer = null;
+  var flashTimer = null;
+
+  function clearFlash() {
+    var el = $('#labFlash');
+    if (flashTimer) { clearTimeout(flashTimer); flashTimer = null; }
+    if (el) { el.textContent = ''; }
+  }
+  function flash(msg) {
+    var el = $('#labFlash');
+    if (!el) { return; }
+    el.textContent = msg;
+    if (flashTimer) { clearTimeout(flashTimer); }
+    flashTimer = setTimeout(function () { el.textContent = ''; flashTimer = null; }, 3600);
+  }
+  function cancelRun() {
+    labState.runToken += 1;
+    if (labTimer) { clearTimeout(labTimer); labTimer = null; }
+  }
+
+  function buildLabUI() {
+    ['ref', 'default'].forEach(function (mode) {
+      var cfg = LAB[mode];
+      var candHost = $('[data-cand-list="' + mode + '"]');
+      var callHost = $('[data-call-list="' + mode + '"]');
+      candHost.innerHTML = cfg.candidates.map(function (c) {
+        return '<button class="cand-card tone-' + c.tone + '" type="button" data-cand="' + c.id + '" aria-pressed="false">' +
+          '<span class="cand-led" aria-hidden="true"></span>' +
+          '<span class="cand-main">' +
+            '<span class="cand-tag">' + escapeHtml(c.tag) + '</span>' +
+            '<code class="cand-sig code-light">' + highlightLine(c.decl) + '</code>' +
+            '<span class="cand-sub">' + escapeHtml(c.sub) + '</span>' +
+          '</span>' +
+          '<span class="cand-state" aria-hidden="true"></span>' +
+        '</button>';
+      }).join('');
+      callHost.innerHTML = cfg.calls.map(function (call) {
+        return '<button class="call-card" type="button" data-call="' + call.id + '" aria-pressed="false">' +
+          '<span class="call-radio" aria-hidden="true"></span>' +
+          '<span class="call-body">' +
+            '<span class="call-top"><code class="call-code code-light">' + highlightLine(call.code) + '</code><span class="call-lead">' + escapeHtml(call.lead) + '</span></span>' +
+            '<span class="call-meta">' + escapeHtml(call.meta) + '</span>' +
+          '</span>' +
+        '</button>';
+      }).join('');
+    });
+  }
+
+  function syncLabUI() {
+    var mode = labState.mode;
+    var selected = labState.sel[mode];
+    var callId = labState.call[mode];
+    $all('.lab-tab').forEach(function (tab) {
+      var on = tab.getAttribute('data-mode') === mode;
+      tab.classList.toggle('is-active', on);
+      tab.setAttribute('aria-pressed', on ? 'true' : 'false');
+      tab.setAttribute('tabindex', on ? '0' : '-1');
+    });
+    $all('.lab-panel').forEach(function (panel) {
+      panel.hidden = panel.getAttribute('data-panel') !== mode;
+    });
+    $all('.cand-card').forEach(function (btn) {
+      var panel = btn.closest('.lab-panel');
+      var m = panel ? panel.getAttribute('data-panel') : mode;
+      var on = labState.sel[m].indexOf(btn.getAttribute('data-cand')) !== -1;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var st = btn.querySelector('.cand-state');
+      if (st) { st.textContent = on ? '已加入' : '点此加入'; }
+    });
+    $all('.call-card').forEach(function (btn) {
+      var panel = btn.closest('.lab-panel');
+      var m = panel ? panel.getAttribute('data-panel') : mode;
+      var on = labState.call[m] === btn.getAttribute('data-call');
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var runBtn = $('#runBtn');
+    var busy = labState.phase === 'analyzing';
+    runBtn.disabled = busy;
+    runBtn.classList.toggle('is-busy', busy);
+    var call = getCall(mode, callId);
+    var runCall = $('#runCall');
+    if (runCall && call) { runCall.innerHTML = highlightLine(call.code); }
+  }
+
+  function stampHTML(a, b) {
+    return '<span class="v-stamp" aria-hidden="true"><b>' + a + '</b><span>' + b + '</span></span>';
+  }
+
+  function renderVerdict() {
+    var host = $('#verdict');
+    if (!host) { return; }
+    var mode = labState.mode;
+    var call = getCall(mode, labState.call[mode]);
+    var sel = labState.sel[mode];
+    var callRowHTML = '<div class="v-callrow"><span class="v-call-tag">来电</span><code class="v-call-code code-light">' + highlightLine(call.code) + '</code><span class="v-call-meta">' + escapeHtml(call.lead + ' · ' + call.meta) + '</span></div>';
+
+    if (labState.phase === 'analyzing') {
+      host.dataset.kind = 'checking';
+      host.innerHTML =
+        '<div class="v-head"><div class="v-head-text"><span class="v-kicker">接线员裁决 · VERDICT</span><h3 class="v-title">正在比对候选…</h3><p class="v-sub">先筛可行，再比谁更优</p></div>' + stampHTML('比对中', 'CHECKING') + '</div>' +
+        callRowHTML +
+        '<div class="v-thinking"><span class="think-dots" aria-hidden="true"><i></i><i></i><i></i></span><p><b>接线员正在核对参数…</b><span>可行性 → 最佳匹配 → 唯一性</span></p></div>' +
+        '<div class="v-pending">' + sel.map(function (id) { return '<span class="v-pending-chip code-light">' + highlightLine(getCand(mode, id).decl) + '</span>'; }).join('') + '</div>';
+      return;
+    }
+
+    if (labState.phase !== 'done' || !labState.result) {
+      host.dataset.kind = 'idle';
+      host.innerHTML =
+        '<div class="v-head"><div class="v-head-text"><span class="v-kicker">接线员裁决 · VERDICT</span><h3 class="v-title">接线员就位</h3><p class="v-sub">等待来电 · 还没按下裁决</p></div>' + stampHTML('待命', 'STANDBY') + '</div>' +
+        callRowHTML +
+        '<div class="v-idle"><div class="idle-graphic" aria-hidden="true"><i></i><i></i><i></i></div><h4>选好候选和调用，按下「让编译器裁决」。</h4><p>总机的规则很简单：不会因为「两个都行」就随便挑一个。</p><ul class="v-legend"><li><i class="lg lg-ok" aria-hidden="true"></i>唯一最佳 → 接通</li><li><i class="lg lg-tie" aria-hidden="true"></i>并列最佳 → 二义性</li><li><i class="lg lg-no" aria-hidden="true"></i>都不可行 → 编译失败</li></ul></div>';
+      return;
+    }
+
+    var res = labState.result;
+    host.dataset.kind = res.kind === 'noViable' ? 'fail' : res.kind;
+    var winRow = res.rows.filter(function (r) { return r.id === res.winner; })[0];
+    var title, sub, stampA, stampB;
+    if (res.kind === 'ok') {
+      title = '接通 → <code class="v-win-code code-light">' + highlightLine(winRow.decl) + '</code>';
+      sub = '唯一最佳匹配 · 接线完成';
+      stampA = '唯一匹配'; stampB = 'CONNECTED';
+    } else if (res.kind === 'ambiguous') {
+      title = '两个都行，它就不接';
+      sub = '二义性 · ambiguous · 编译错误';
+      stampA = '二义性'; stampB = 'AMBIGUOUS';
+    } else {
+      title = '没有版本接得住';
+      sub = '无可行候选 · 编译失败';
+      stampA = '无匹配'; stampB = 'NO MATCH';
+    }
+
+    var rowsHTML = res.rows.map(function (r) {
+      var state = 'no', badge = '不可行';
+      if (res.kind === 'ok' && r.id === res.winner) { state = 'win'; badge = '最佳匹配 · 接通'; }
+      else if (res.kind === 'ambiguous' && res.ties.indexOf(r.id) !== -1) { state = 'tie'; badge = '并列最佳 · 冲突'; }
+      else if (r.viable) { state = 'sub'; badge = '可行 · 次优'; }
+      var led = state === 'win' ? '✓' : state === 'tie' ? '!' : state === 'no' ? '×' : '○';
+      return '<div class="v-row is-' + state + '"><span class="v-row-led" aria-hidden="true">' + led + '</span>' +
+        '<div class="v-row-main"><code class="v-row-sig code-light">' + highlightLine(r.decl) + '</code><p class="v-row-note">' + richText(r.note) + '</p></div>' +
+        '<span class="v-row-badge">' + badge + '</span></div>';
+    }).join('');
+
+    var term = res.terminal;
+    var termBody = term.lines.map(function (ln) {
+      return '<span class="term-line t-' + ln.t + '">' + escapeHtml(ln.s) + '</span>';
+    }).join('');
+    var termHTML = '<div class="terminal"><div class="term-head"><span class="term-lights" aria-hidden="true"><i></i><i></i><i></i></span><span>' + (term.state === 'ok' ? '运行结果 · ./desk' : '编译诊断 · g++') + '</span><span class="term-note">模拟输出</span></div><div class="term-body">' + termBody + '</div></div>';
+
+    host.innerHTML =
+      '<div class="v-head"><div class="v-head-text"><span class="v-kicker">接线员裁决 · VERDICT</span><h3 class="v-title">' + title + '</h3><p class="v-sub">' + sub + '</p></div>' + stampHTML(stampA, stampB) + '</div>' +
+      callRowHTML +
+      '<div class="v-rows">' + rowsHTML + '</div>' +
+      '<div class="v-why"><p><span class="v-why-tag">为什么</span>' + richText(res.reason) + '</p></div>' +
+      termHTML;
+  }
+
+  function handleCand(id) {
+    var mode = labState.mode;
+    var cfg = LAB[mode];
+    var sel = labState.sel[mode].slice();
+    clearFlash();
+    if (sel.indexOf(id) !== -1) {
+      if (sel.length === 1) {
+        flash('至少要保留一个候选函数，否则 pick 这个名字根本不存在。');
+        return;
+      }
+      sel = sel.filter(function (x) { return x !== id; });
+    } else {
+      if (mode === 'default' && cfg.twins && cfg.twins[id] && sel.indexOf(cfg.twins[id]) !== -1) {
+        sel = sel.filter(function (x) { return x !== cfg.twins[id]; });
+        flash('同一签名的两个版本不能同时定义（默认值不改变签名），已自动替换。');
+      }
+      sel.push(id);
+    }
+    labState.sel[mode] = sel;
+    cancelRun();
+    labState.phase = 'idle';
+    labState.result = null;
+    syncLabUI();
+    renderVerdict();
+  }
+
+  function handleCall(callId) {
+    var mode = labState.mode;
+    if (labState.call[mode] === callId) { return; }
+    clearFlash();
+    cancelRun();
+    labState.call[mode] = callId;
+    labState.phase = 'idle';
+    labState.result = null;
+    syncLabUI();
+    renderVerdict();
+  }
+
+  function runVerdict() {
+    if (labState.phase === 'analyzing') { return; }
+    clearFlash();
+    cancelRun();
+    var mode = labState.mode;
+    var sel = labState.sel[mode].slice();
+    var callId = labState.call[mode];
+    labState.phase = 'analyzing';
+    labState.result = null;
+    var token = ++labState.runToken;
+    syncLabUI();
+    renderVerdict();
+    var delay = REDUCED ? 60 : 520;
+    labTimer = setTimeout(function () {
+      labTimer = null;
+      if (token !== labState.runToken) { return; }
+      var res = decide(mode, sel, callId);
+      res.reason = reasonFor(mode, res, callId);
+      res.terminal = terminalFor(mode, res, callId);
+      labState.result = res;
+      labState.phase = 'done';
+      syncLabUI();
+      renderVerdict();
+    }, delay);
+  }
+
+  function resetLab() {
+    var mode = labState.mode;
+    cancelRun();
+    clearFlash();
+    labState.sel[mode] = LAB[mode].defaultSel.slice();
+    labState.call[mode] = LAB[mode].defaultCall;
+    labState.phase = 'idle';
+    labState.result = null;
+    syncLabUI();
+    renderVerdict();
+  }
+
+  function setMode(mode, focusTab) {
+    if (labState.mode === mode) { return; }
+    clearFlash();
+    cancelRun();
+    labState.mode = mode;
+    labState.phase = 'idle';
+    labState.result = null;
+    syncLabUI();
+    renderVerdict();
+    if (focusTab) {
+      var tab = $('.lab-tab[data-mode="' + mode + '"]');
+      if (tab) { tab.focus(); }
+    }
+  }
+
+  function initLab() {
+    buildLabUI();
+    var tabs = $('#labTabs');
+    tabs.addEventListener('click', function (e) {
+      var tab = e.target.closest ? e.target.closest('.lab-tab') : null;
+      if (tab) { setMode(tab.getAttribute('data-mode'), false); }
+    });
+    tabs.addEventListener('keydown', function (e) {
+      var cur = e.target.closest ? e.target.closest('.lab-tab') : null;
+      if (!cur) { return; }
+      var list = $all('.lab-tab', tabs);
+      var i = list.indexOf(cur);
+      var next = -1;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { next = (i + 1) % list.length; }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { next = (i - 1 + list.length) % list.length; }
+      else if (e.key === 'Home') { next = 0; }
+      else if (e.key === 'End') { next = list.length - 1; }
+      if (next >= 0) {
+        e.preventDefault();
+        setMode(list[next].getAttribute('data-mode'), true);
+      }
+    });
+    var stage = $('#labStage');
+    stage.addEventListener('click', function (e) {
+      if (!e.target.closest) { return; }
+      var cand = e.target.closest('.cand-card');
+      if (cand) { handleCand(cand.getAttribute('data-cand')); return; }
+      var call = e.target.closest('.call-card');
+      if (call) { handleCall(call.getAttribute('data-call')); }
+    });
+    $('#runBtn').addEventListener('click', runVerdict);
+    $('#resetLab').addEventListener('click', resetLab);
+    syncLabUI();
+    renderVerdict();
+  }
+
+  /* ============================================================
+     7 · 自测
+     ============================================================ */
+  function initQuiz() {
+    var LETTERS = ['A', 'B', 'C', 'D'];
+    var cards = $all('.quiz-card');
+    var total = cards.length;
+    var answers = {};
+
+    function updateScore() {
+      var ids = Object.keys(answers);
+      var right = 0;
+      ids.forEach(function (id) { if (answers[id] === QUIZ[id].correct) { right += 1; } });
+      var scoreText = $('#scoreText');
+      if (scoreText) { scoreText.textContent = '已答 ' + ids.length + ' / ' + total + ' · 答对 ' + right; }
+      var bar = $('#scoreBar');
+      if (bar) { bar.style.width = (ids.length / total * 100) + '%'; }
+      var finish = $('#quizFinish');
+      if (!finish) { return; }
+      if (ids.length < total) { finish.hidden = true; return; }
+      finish.hidden = false;
+      var fs = $('#finishScore');
+      if (fs) { fs.innerHTML = right + '<small>/ ' + total + '</small>'; }
+      var msg;
+      if (right === total) {
+        msg = '<strong>全对，满分接线员！</strong>每种调用该接哪一路，你都已经心里有数。可以去给同学讲一遍「为什么 calc(10) 会二义」了。';
+      } else if (right === total - 1) {
+        msg = '<strong>稳了，只差一个细节。</strong>回看一眼错题的解释，或者去事故台把对应组合再裁一遍。';
+      } else {
+        msg = '<strong>别急，坑都是踩过才记住的。</strong>回事故台把「案卷 A / B」各点两轮，再来一次就会顺很多。';
+      }
+      var fm = $('#finishMsg');
+      if (fm) { fm.innerHTML = msg; }
+    }
+
+    function applyAnswer(card, qid, chosen) {
+      var data = QUIZ[qid];
+      var opts = $all('.opt', card);
+      var isRight = chosen === data.correct;
+      opts.forEach(function (opt, i) {
+        var flag = opt.querySelector('.opt-flag');
+        opt.disabled = true;
+        if (i === data.correct) {
+          opt.classList.add('is-correct');
+          if (flag) { flag.textContent = isRight ? '回答正确' : '正确答案'; }
+        } else if (i === chosen) {
+          opt.classList.add('is-wrong');
+          if (flag) { flag.textContent = '你的选择'; }
+        } else {
+          opt.classList.add('is-dim');
+        }
+      });
+      var fb = card.querySelector('.quiz-feedback');
+      if (!fb) { return; }
+      var html;
+      if (isRight) {
+        html = '<div class="fb-head"><span class="fb-icon" aria-hidden="true">✓</span><span>判断正确 · 答案 ' + LETTERS[data.correct] + '</span></div><p>' + richText(data.why) + '</p>';
+      } else {
+        html = '<div class="fb-head"><span class="fb-icon" aria-hidden="true">✕</span><span>还差一点 · 正确答案是 ' + LETTERS[data.correct] + '</span></div>' +
+          '<p class="fb-picked"><b>你选了 ' + LETTERS[chosen] + '：</b>' + richText(data.wrong[chosen] || '这个选项不对。') + '</p>' +
+          '<p><b>正确思路：</b>' + richText(data.why) + '</p>';
+      }
+      fb.innerHTML = html;
+      fb.classList.toggle('is-ok', isRight);
+      fb.classList.toggle('is-bad', !isRight);
+      fb.hidden = false;
+    }
+
+    function resetQuiz() {
+      answers = {};
+      cards.forEach(function (card) {
+        $all('.opt', card).forEach(function (opt) {
+          opt.disabled = false;
+          opt.classList.remove('is-correct', 'is-wrong', 'is-dim');
+          var flag = opt.querySelector('.opt-flag');
+          if (flag) { flag.textContent = ''; }
+        });
+        var fb = card.querySelector('.quiz-feedback');
+        if (fb) { fb.hidden = true; fb.innerHTML = ''; fb.classList.remove('is-ok', 'is-bad'); }
+      });
+      updateScore();
+    }
+
+    cards.forEach(function (card) {
+      card.addEventListener('click', function (e) {
+        if (!e.target.closest) { return; }
+        var btn = e.target.closest('.opt');
+        if (!btn || btn.disabled) { return; }
+        var qid = card.getAttribute('data-quiz');
+        if (!QUIZ[qid] || answers[qid] !== undefined) { return; }
+        var chosen = parseInt(btn.getAttribute('data-opt'), 10);
+        answers[qid] = chosen;
+        applyAnswer(card, qid, chosen);
+        updateScore();
+      });
+    });
+    var resetBtn = $('#quizReset');
+    if (resetBtn) { resetBtn.addEventListener('click', resetQuiz); }
+    var finishReset = $('#finishReset');
+    if (finishReset) { finishReset.addEventListener('click', resetQuiz); }
+    updateScore();
+  }
+
+  /* ============================================================
+     8 · 阅读进度与章节高亮
+     ============================================================ */
+  function initChrome() {
+    var bar = $('#progressBar');
+    var links = $all('.nav-link');
+    var sections = links.map(function (a) {
+      var href = a.getAttribute('href') || '';
+      return href.charAt(0) === '#' ? document.getElementById(href.slice(1)) : null;
+    }).filter(Boolean);
+    var ticking = false;
+    function update() {
+      ticking = false;
+      var doc = document.documentElement;
+      var scrollTop = window.pageYOffset || doc.scrollTop || 0;
+      var max = doc.scrollHeight - window.innerHeight;
+      if (bar) { bar.style.width = (max > 0 ? Math.min(100, Math.max(0, scrollTop / max * 100)) : 0) + '%'; }
+      var line = Math.max(130, (window.innerHeight || 800) * 0.3);
+      var active = null;
+      sections.forEach(function (sec) {
+        var top = sec.getBoundingClientRect().top;
+        if (top <= line) { active = sec.id; }
+      });
+      links.forEach(function (a) {
+        a.classList.toggle('is-active', active !== null && a.getAttribute('href') === '#' + active);
+      });
+    }
+    function onScroll() {
+      if (ticking) { return; }
+      ticking = true;
+      window.requestAnimationFrame(update);
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
+  }
+
+  /* ============================================================
+     9 · 启动
+     ============================================================ */
+  enhanceCodeBlocks();
+  initLab();
+  initQuiz();
+  initChrome();
+})();
+</script>
+</body>
+</html>

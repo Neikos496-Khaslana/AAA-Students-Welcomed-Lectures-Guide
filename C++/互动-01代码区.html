@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>代码区 · 共享与只读｜C++ 内存四区互动课</title>
+<meta name="description" content="给 C++ 零基础初学者的代码区互动课件：用六步内存观察台看懂代码区存放什么、何时就位、为什么共享与只读，含生活比喻、小实验与随堂自测。">
+<style>
+/* ============================================================
+   01 · 设计变量与基础重置
+   ============================================================ */
+:root{
+  --paper:#f4efe2;
+  --paper-deep:#ece4d2;
+  --cream:#fbf7ec;
+  --white:#fffdf7;
+  --ink:#17231e;
+  --ink-2:#2d3d35;
+  --muted:#58665d;
+  --line:rgba(23,35,30,.14);
+  --line-strong:rgba(23,35,30,.28);
+  --teal:#0d6f61;
+  --teal-deep:#0d3d36;
+  --teal-bright:#124b42;
+  --mint:#d9e9df;
+  --mint-light:#e9f3e8;
+  --coral:#e75b3f;
+  --coral-deep:#a83b27;
+  --blush:#f8dfd4;
+  --yellow:#f2c64e;
+  --butter:#f8e9bd;
+  --sky:#bfe0e2;
+  --ok:#1e6f4c;
+  --ok-bg:#e2f1e3;
+  --font-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
+  --font-mono:"Cascadia Code","JetBrains Mono","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  --shadow-sm:4px 5px 0 var(--ink);
+  --shadow-md:7px 8px 0 var(--ink);
+  --header-h:68px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 22px);-webkit-text-size-adjust:100%;}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:16px;line-height:1.8;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:clip;
+}
+h1,h2,h3,h4,p,blockquote,figure,ol,ul{margin:0;}
+h1,h2,h3,h4{text-wrap:balance;}
+p{text-wrap:pretty;}
+ul,ol{padding:0;}
+a{color:inherit;}
+button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;}
+svg{display:block;max-width:100%;}
+code,kbd,pre{font-family:var(--font-mono);}
+code{font-size:.9em;}
+[hidden]{display:none !important;}
+::selection{background:var(--coral);color:var(--white);}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:8px;}
+.sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.wrap{width:min(1160px,calc(100% - 48px));margin-inline:auto;}
+p code,li code,.run-note code,.aside-line code,.fineprint code,.analogy code,.section-lede code{
+  background:rgba(13,111,97,.1);color:#0a4a41;padding:.08em .36em;border-radius:5px;
+  white-space:nowrap;font-size:.88em;font-weight:600;
+}
+.skip-link{position:fixed;left:14px;top:-80px;z-index:1000;background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+
+/* ============================================================
+   02 · 阅读进度、顶部导航
+   ============================================================ */
+.scroll-progress{position:fixed;inset:0 0 auto 0;height:3px;background:rgba(23,35,30,.08);z-index:600;pointer-events:none;}
+#progressBar{display:block;width:0;height:100%;border-radius:0 4px 4px 0;background:linear-gradient(90deg,var(--coral),var(--yellow));transition:width .08s linear;}
+.site-header{position:sticky;top:0;z-index:400;background:rgba(244,239,226,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(23,35,30,.12);}
+.nav-shell{width:min(1220px,calc(100% - 40px));min-height:var(--header-h);margin-inline:auto;display:flex;align-items:center;gap:20px;}
+.brand{display:inline-flex;align-items:center;gap:11px;flex-shrink:0;text-decoration:none;color:var(--ink);}
+.brand-mark{width:36px;height:36px;flex-shrink:0;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:0 7px;border:1.5px solid var(--ink);border-radius:10px;background:var(--teal-deep);box-shadow:2px 2px 0 var(--ink);transform:rotate(-3deg);}
+.brand-mark i{display:block;height:3px;border-radius:2px;background:var(--cream);}
+.brand-mark i:nth-child(1){width:100%;background:var(--yellow);}
+.brand-mark i:nth-child(2){width:72%;}
+.brand-mark i:nth-child(3){width:46%;background:var(--coral);}
+.brand-text{display:flex;flex-direction:column;line-height:1.2;}
+.brand-text strong{font-size:14.5px;font-weight:800;letter-spacing:.05em;white-space:nowrap;}
+.brand-text small{margin-top:2px;font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.14em;color:var(--muted);}
+.chapter-nav{margin-left:auto;display:flex;align-items:center;gap:2px;}
+.nav-link{display:inline-flex;align-items:center;padding:8px 11px;border-radius:999px;text-decoration:none;color:var(--ink-2);font-size:13px;font-weight:600;white-space:nowrap;transition:background .2s,color .2s;}
+.nav-link:hover{background:rgba(23,35,30,.07);}
+.nav-link.is-active{background:var(--ink);color:var(--cream);}
+.header-tag{display:inline-flex;align-items:center;flex-shrink:0;padding:6px 10px;border:1px solid var(--line-strong);border-radius:999px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted);white-space:nowrap;}
+
+/* ============================================================
+   03 · 首屏 HERO
+   ============================================================ */
+.hero{position:relative;padding:clamp(40px,5.4vw,74px) 0 clamp(54px,6.2vw,88px);overflow:clip;}
+.hero::before{content:"";position:absolute;width:640px;height:640px;right:-230px;top:-270px;border-radius:50%;background:radial-gradient(circle,rgba(242,198,78,.36),rgba(242,198,78,0) 66%);pointer-events:none;z-index:0;}
+.hero::after{content:"CODE";position:absolute;left:-12px;bottom:-64px;z-index:0;font-family:var(--font-mono);font-size:clamp(120px,22vw,300px);font-weight:800;line-height:1;letter-spacing:-.08em;color:transparent;-webkit-text-stroke:1px rgba(23,35,30,.065);pointer-events:none;user-select:none;white-space:nowrap;}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(350px,.96fr);align-items:center;gap:clamp(28px,5vw,64px);}
+.hero-copy{min-width:0;}
+.hero-kicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 14px 7px 11px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(251,247,236,.78);font-size:12.5px;font-weight:700;letter-spacing:.03em;color:var(--teal-deep);}
+.kicker-pip{display:block;width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(231,91,63,.14);}
+.kicker-slash{color:var(--line-strong);font-weight:400;}
+.kicker-lesson{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted);}
+.hero h1{margin-top:18px;font-weight:900;line-height:.92;letter-spacing:-.05em;display:flex;align-items:flex-start;gap:2px;}
+.hero-han{display:inline-block;font-size:clamp(88px,12.6vw,172px);line-height:.94;letter-spacing:-.06em;}
+.hero-han--alt{color:var(--coral);}
+.hero-badge{display:inline-flex;flex-direction:column;gap:2px;margin-left:10px;margin-top:14px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.13em;color:var(--muted);white-space:nowrap;}
+.hero-badge b{font-family:var(--font-body);font-size:17px;font-weight:800;letter-spacing:.02em;color:var(--ink);}
+.hero-sub{display:block;margin-top:12px;font-size:clamp(26px,3.4vw,42px);font-weight:800;line-height:1.42;letter-spacing:.01em;}
+.hero-sub .mark{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.hero-sub .mark::after{content:"";position:absolute;z-index:-1;left:-4px;right:-6px;bottom:5px;height:.36em;border-radius:3px;background:var(--yellow);transform:rotate(-1.2deg);}
+.hero-lead{margin-top:22px;max-width:530px;font-size:clamp(16px,1.4vw,18.5px);font-weight:500;line-height:1.88;color:var(--ink-2);}
+.hero-lead strong{font-weight:800;color:var(--ink);}
+.hero-actions{margin-top:26px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 22px;border:1.5px solid var(--ink);border-radius:999px;font-size:14.5px;font-weight:700;text-decoration:none;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background .2s,color .2s;}
+.btn-primary{background:var(--ink);color:var(--cream);box-shadow:4px 5px 0 var(--coral);}
+.btn-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 7px 0 var(--coral);}
+.btn-primary .arrow{display:inline-block;transition:transform .2s;}
+.btn-primary:hover .arrow{transform:translateX(3px);}
+.btn-quiet{display:inline-flex;align-items:center;gap:7px;min-height:48px;padding:9px 5px;border-bottom:1.5px solid var(--ink);border-radius:0;text-decoration:none;font-size:14.5px;font-weight:700;color:var(--ink);transition:color .2s,border-color .2s;}
+.btn-quiet:hover{color:var(--coral-deep);border-color:var(--coral);}
+.hero-meta{margin-top:23px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+.hero-meta span{display:inline-flex;align-items:center;}
+.hero-meta span + span::before{content:"✦";margin:0 10px;font-size:8px;color:var(--coral);}
+
+.hero-art{position:relative;min-width:0;justify-self:end;width:100%;max-width:490px;min-height:clamp(400px,42vw,455px);padding:26px 14px 30px 22px;display:flex;align-items:center;justify-content:center;}
+.mem-card{position:relative;width:min(312px,74%);margin-left:-26px;padding:13px 13px 11px;background:var(--ink);color:var(--cream);border:2px solid #061713;border-radius:22px;box-shadow:9px 10px 0 var(--yellow);transform:rotate(-3deg);}
+.mc-head,.mc-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--font-mono);font-size:8.5px;font-weight:600;letter-spacing:.1em;color:rgba(251,247,236,.52);}
+.mc-head{padding:1px 3px 9px;}
+.mc-live{display:inline-flex;align-items:center;gap:5px;color:var(--yellow);letter-spacing:.04em;}
+.mc-live i{display:block;width:6px;height:6px;border-radius:50%;background:#8dd2a8;box-shadow:0 0 0 3px rgba(141,210,168,.16);}
+.mc-code{padding:11px 12px 10px;border:1.5px solid rgba(251,247,236,.32);border-radius:13px;background:var(--teal-bright);}
+.mc-code-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.mc-name{font-size:18px;font-weight:850;letter-spacing:.03em;line-height:1.2;color:#fff8e9;}
+.mc-role{padding:2px 7px;border-radius:999px;background:var(--yellow);color:var(--ink);font-size:9px;font-weight:800;letter-spacing:.04em;line-height:1.6;white-space:nowrap;}
+.mc-bits{margin-top:8px;display:flex;flex-direction:column;gap:1px;font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--yellow);line-height:1.55;}
+.mc-tags{margin-top:7px;display:flex;gap:5px;}
+.mc-tags span{padding:1px 7px;border:1px solid rgba(251,247,236,.3);border-radius:999px;font-size:9px;font-weight:700;letter-spacing:.05em;color:rgba(251,247,236,.88);line-height:1.6;}
+.mc-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;padding:8px 11px;border:1.5px solid rgba(6,23,19,.7);border-radius:10px;color:var(--ink);}
+.mc-row span{font-size:13px;font-weight:800;letter-spacing:.02em;line-height:1.3;}
+.mc-row small{font-size:9.5px;font-weight:600;letter-spacing:.02em;opacity:.68;white-space:nowrap;}
+.mc-row--global{background:var(--butter);}
+.mc-row--stack{background:var(--mint);}
+.mc-row--heap{background:var(--blush);}
+.mc-foot{padding:9px 3px 1px;}
+.exe-chip{position:absolute;top:8px;right:2px;display:flex;align-items:center;gap:9px;padding:9px 13px 9px 9px;background:var(--white);border:1.5px solid var(--ink);border-radius:13px;box-shadow:4px 5px 0 var(--coral);transform:rotate(3.5deg);}
+.exe-icon{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 34px;border-radius:9px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:800;letter-spacing:.04em;}
+.exe-chip strong{display:block;font-family:var(--font-mono);font-size:12.5px;font-weight:700;line-height:1.35;color:var(--ink);white-space:nowrap;}
+.exe-chip small{display:block;font-size:10px;font-weight:600;line-height:1.4;color:var(--muted);white-space:nowrap;}
+.sticker{position:absolute;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 13px;border:1.5px solid var(--ink);border-radius:13px;box-shadow:4px 5px 0 var(--ink);font-size:15px;font-weight:850;line-height:1.25;letter-spacing:.02em;}
+.sticker small{font-family:var(--font-mono);font-size:8px;font-weight:700;letter-spacing:.12em;opacity:.7;}
+.sticker--ro{right:4px;bottom:40px;background:var(--coral);color:#fff8e9;transform:rotate(5deg);}
+.sticker--share{left:0;bottom:2px;background:var(--yellow);color:var(--ink);transform:rotate(-5deg);}
+
+/* ============================================================
+   04 · 路线条、通用 SECTION
+   ============================================================ */
+.route-ribbon{background:var(--ink);color:var(--cream);border-top:1.5px solid #061713;border-bottom:1.5px solid #061713;}
+.route-inner{width:min(1220px,calc(100% - 40px));margin-inline:auto;display:flex;align-items:center;gap:8px 24px;padding:13px 0;overflow-x:auto;white-space:nowrap;scrollbar-width:none;}
+.route-inner::-webkit-scrollbar{display:none;}
+.route-label{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--yellow);flex:0 0 auto;}
+.route-ribbon a{display:inline-flex;align-items:baseline;gap:7px;color:rgba(251,247,236,.82);text-decoration:none;font-size:12.5px;font-weight:600;letter-spacing:.02em;transition:color .2s;}
+.route-ribbon a span{font-family:var(--font-mono);font-size:10px;font-weight:700;color:var(--yellow);opacity:.9;}
+.route-ribbon a:hover{color:#fff;}
+.route-ribbon a:hover span{opacity:1;}
+.section{position:relative;padding:clamp(62px,8vw,104px) 0;}
+.section-head{max-width:780px;margin-bottom:clamp(28px,4vw,46px);}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--teal);}
+.eyebrow-no{display:inline-flex;align-items:center;justify-content:center;min-width:30px;padding:2px 8px;border-radius:6px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.05em;line-height:1.6;}
+.section-title{margin-top:14px;font-size:clamp(30px,3.9vw,48px);font-weight:850;line-height:1.28;letter-spacing:-.022em;}
+.hl{position:relative;display:inline-block;z-index:0;white-space:nowrap;}
+.hl::after{content:"";position:absolute;z-index:-1;left:-3px;right:-4px;bottom:.07em;height:.34em;border-radius:3px;background:var(--yellow);transform:rotate(-1.1deg);}
+.section-lede{margin-top:16px;max-width:700px;font-size:clamp(15.5px,1.28vw,17px);line-height:1.9;color:var(--muted);}
+.section-lede strong{color:var(--ink);font-weight:700;}
+
+/* ============================================================
+   05 · 01 内存四区全景
+   ============================================================ */
+.map-grid{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:clamp(24px,4vw,50px);align-items:start;}
+.map-copy .section-head{margin-bottom:22px;}
+.why-card{background:var(--white);border:1.5px solid var(--ink);border-radius:20px;box-shadow:var(--shadow-sm);padding:20px 22px 22px;}
+.why-title{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:800;line-height:1.5;}
+.why-title::before{content:"";flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(231,91,63,.14);}
+.why-list{list-style:none;margin-top:13px;display:grid;gap:10px;}
+.why-list li{display:flex;gap:10px;font-size:14px;line-height:1.8;color:var(--ink-2);}
+.why-list .num{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-top:3px;border:1px solid var(--ink);border-radius:8px;background:var(--butter);font-family:var(--font-mono);font-size:9.5px;font-weight:700;color:var(--ink);}
+.why-list strong{font-weight:800;color:var(--ink);}
+.map-card{border:1.5px solid var(--ink);border-radius:24px;background:var(--cream);box-shadow:var(--shadow-md);overflow:hidden;}
+.map-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:13px 20px;background:var(--ink);color:var(--cream);font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.07em;}
+.map-head span:last-child{color:rgba(251,247,236,.5);letter-spacing:.05em;}
+.map-body{display:grid;gap:8px;padding:11px;}
+.zone{display:grid;grid-template-columns:84px minmax(0,1fr);gap:6px 14px;align-items:start;padding:13px 15px 13px 14px;border:1.5px solid var(--ink);border-radius:15px;background:var(--white);}
+.zone--code{background:var(--teal-deep);color:var(--cream);box-shadow:3px 4px 0 var(--yellow);}
+.zone--global{background:var(--butter);}
+.zone--stack{background:var(--mint);}
+.zone--heap{background:var(--blush);}
+.zone-name{display:flex;flex-direction:column;line-height:1.25;}
+.zone-name strong{font-size:19px;font-weight:850;letter-spacing:.02em;}
+.zone-name small{margin-top:4px;font-family:var(--font-mono);font-size:8.5px;font-weight:700;letter-spacing:.13em;opacity:.6;}
+.zone-info p{font-size:13.5px;font-weight:600;line-height:1.7;}
+.zone-info .zone-sub{margin-top:2px;font-size:12.5px;font-weight:500;line-height:1.7;color:rgba(23,35,30,.68);}
+.zone--code .zone-info .zone-sub{color:rgba(251,247,236,.72);}
+.lab{display:inline-block;margin-right:5px;padding:1px 5px;border-radius:5px;background:rgba(23,35,30,.09);font-size:9.5px;font-weight:800;line-height:1.6;letter-spacing:.03em;vertical-align:1px;}
+.zone--code .lab{background:rgba(251,247,236,.14);color:var(--yellow);}
+.zone-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;}
+.tag{display:inline-flex;align-items:center;padding:2px 8px;border:1px solid rgba(23,35,30,.26);border-radius:999px;font-size:10px;font-weight:700;line-height:1.6;letter-spacing:.02em;}
+.tag--hot{background:var(--yellow);border-color:var(--yellow);color:var(--ink);}
+.zone--code .tag:not(.tag--hot){background:rgba(251,247,236,.1);border-color:rgba(251,247,236,.28);color:var(--cream);}
+.analogy{margin-top:16px;padding:16px 19px 17px;border:1.5px dashed rgba(23,35,30,.48);border-radius:18px;background:var(--butter);}
+.analogy-tag{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;background:var(--ink);color:var(--yellow);font-size:10.5px;font-weight:800;letter-spacing:.08em;line-height:1.7;}
+.analogy h4{margin-top:8px;font-size:15.5px;font-weight:850;line-height:1.5;letter-spacing:.01em;}
+.analogy p{margin-top:4px;font-size:13.5px;line-height:1.86;color:var(--ink-2);}
+.analogy strong{font-weight:800;color:var(--ink);background:rgba(255,253,247,.62);padding:0 3px;border-radius:3px;}
+
+/* ============================================================
+   06 · 02 代码区里装什么
+   ============================================================ */
+.inside-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr);gap:clamp(24px,4vw,48px);align-items:start;}
+.inside-copy .section-head{margin-bottom:20px;}
+.fact-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.fact{background:var(--white);border:1.5px solid var(--ink);border-radius:16px;box-shadow:3px 4px 0 var(--ink);padding:14px 16px 15px;}
+.fact small{display:block;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--teal);}
+.fact strong{display:block;margin-top:4px;font-size:15px;font-weight:850;line-height:1.5;letter-spacing:.01em;}
+.fact span{display:block;margin-top:4px;font-size:12.5px;line-height:1.72;color:var(--muted);}
+.aside-line{margin-top:14px;font-size:12.5px;line-height:1.8;color:var(--muted);}
+.fineprint{margin-top:16px;padding:14px 16px 14px;border:1.5px solid var(--line-strong);border-left:4px solid var(--yellow);border-radius:4px 15px 15px 4px;background:rgba(255,253,247,.72);}
+.fine-badge{display:inline-flex;align-items:center;padding:1px 8px;margin-bottom:4px;border-radius:999px;background:var(--ink);color:var(--yellow);font-size:10px;font-weight:800;letter-spacing:.08em;line-height:1.7;}
+.fineprint p{font-size:12.5px;line-height:1.82;color:var(--ink-2);}
+.fineprint b{font-weight:800;color:var(--ink);}
+.pipe-card{position:relative;padding:18px 18px 16px;background:var(--ink);color:var(--cream);border:2px solid #061713;border-radius:24px;box-shadow:8px 9px 0 var(--yellow);}
+.pipe-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:0 3px 12px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--yellow);}
+.pipe-head span:last-child{color:rgba(251,247,236,.46);letter-spacing:.07em;}
+.pipe-flow{list-style:none;display:grid;gap:0;}
+.pipe-step{display:flex;align-items:center;gap:11px;padding:10px 12px;border:1px solid rgba(251,247,236,.18);border-radius:13px;background:rgba(251,247,236,.055);}
+.pipe-step--exe{border-color:rgba(242,198,78,.48);background:rgba(242,198,78,.09);}
+.p-badge{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:34px;padding:0 8px;border-radius:9px;background:rgba(251,247,236,.1);color:var(--cream);font-family:var(--font-mono);font-size:10px;font-weight:800;letter-spacing:.05em;}
+.p-badge--yellow{background:var(--yellow);color:var(--ink);}
+.pipe-step strong{display:block;font-family:var(--font-mono);font-size:14px;font-weight:700;line-height:1.45;color:#fff8e9;letter-spacing:.01em;}
+.pipe-step small{display:block;margin-top:1px;font-size:11px;line-height:1.55;color:rgba(251,247,236,.6);}
+.pipe-arrow{display:flex;align-items:center;gap:9px;padding:6px 0 6px 15px;font-size:11px;line-height:1.5;color:rgba(251,247,236,.58);}
+.pipe-arrow::before{content:"";flex:0 0 auto;width:12px;height:16px;border-left:1.5px dashed rgba(242,198,78,.55);border-bottom:1.5px dashed rgba(242,198,78,.55);margin-left:8px;transform:rotate(-45deg) translateY(-3px);}
+.pipe-bits{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:12px;padding:10px 12px 10px;border:1px dashed rgba(251,247,236,.22);border-radius:12px;background:rgba(0,0,0,.14);}
+.pb-label{font-size:10px;font-weight:700;letter-spacing:.04em;color:rgba(251,247,236,.55);}
+.pb-bits{display:flex;flex-wrap:wrap;gap:5px;}
+.pb-bits b{padding:2px 6px;border-radius:5px;background:rgba(242,198,78,.13);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.04em;white-space:nowrap;}
+.pipe-bits > small{margin-left:auto;font-size:9.5px;color:rgba(251,247,236,.4);white-space:nowrap;}
+
+.run-demo{margin-top:26px;display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,.78fr);border:1.5px solid var(--ink);border-radius:24px;overflow:hidden;background:var(--white);box-shadow:var(--shadow-md);}
+.code-window{display:flex;flex-direction:column;min-width:0;background:#0c1a16;color:#eae3d3;}
+.code-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 18px;background:#0a1512;color:rgba(251,247,236,.6);font-family:var(--font-mono);font-size:11px;letter-spacing:.02em;}
+.win-dots{display:flex;gap:5px;flex:0 0 auto;}
+.win-dots i{display:block;width:9px;height:9px;border-radius:50%;background:var(--coral);}
+.win-dots i:nth-child(2){background:var(--yellow);}
+.win-dots i:nth-child(3){background:#78b59f;}
+.code-bar strong{color:#fff8e9;font-weight:600;}
+.code-bar .cb-badge{margin-left:auto;}
+.code-pre{margin:0;padding:10px 0 16px;overflow-x:auto;font-family:var(--font-mono);font-size:13px;line-height:1.85;white-space:pre;scrollbar-width:thin;scrollbar-color:rgba(251,247,236,.22) transparent;}
+.code-pre::-webkit-scrollbar{height:8px;}
+.code-pre::-webkit-scrollbar-thumb{background:rgba(251,247,236,.2);border-radius:4px;}
+.code-line{display:flex;width:max-content;min-width:100%;padding:0 20px 0 0;}
+.code-line .ln{flex:0 0 3.6em;width:3.6em;padding-right:1em;text-align:right;font-size:11px;color:rgba(234,227,211,.28);user-select:none;}
+.code-line .lc{white-space:pre;}
+.tok-com{color:#8fa58f;font-style:italic;}
+.tok-str{color:#f2c76a;}
+.tok-pre{color:#e8a87c;}
+.tok-key{color:#ff8e75;font-weight:600;}
+.tok-builtin{color:#95d9c7;}
+.tok-fn{color:#f5e7b2;}
+.tok-num{color:#fab37a;}
+.tok-op{color:#d8cfb9;}
+.tok-punct{color:#b9b19c;}
+.tok-plain{color:#eae3d3;}
+.run-side{display:flex;flex-direction:column;gap:11px;min-width:0;padding:18px 20px 17px;border-left:1.5px solid var(--ink);background:var(--cream);}
+.run-side-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.run-pill{display:inline-flex;align-items:center;padding:3px 11px;border:1.5px solid var(--ink);border-radius:999px;background:var(--yellow);font-size:11.5px;font-weight:800;letter-spacing:.03em;line-height:1.7;}
+.run-side-head small{font-family:var(--font-mono);font-size:9.5px;font-weight:600;letter-spacing:.04em;color:var(--muted);}
+.term{background:#0c1a16;color:#eae3d3;border-radius:14px;border:1.5px solid var(--ink);padding:9px 12px 11px;font-family:var(--font-mono);font-size:11.5px;line-height:1.78;overflow:hidden;}
+.term-top{display:flex;justify-content:space-between;gap:8px;margin-bottom:3px;font-size:9px;font-weight:600;letter-spacing:.09em;color:rgba(234,227,211,.42);}
+.term-line{display:flex;align-items:baseline;gap:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.term-line .tp{color:#78b59f;flex:0 0 auto;}
+.term-out{padding-left:16px;color:var(--yellow);font-weight:700;}
+.term-err{color:#ff9c86;font-weight:700;white-space:normal;}
+.run-note{font-size:12px;line-height:1.8;color:var(--muted);}
+.run-note code{white-space:normal;overflow-wrap:anywhere;}
+
+/* ============================================================
+   07 · 03 步进实验室（深色观察台）
+   ============================================================ */
+.lab-section{position:relative;overflow:clip;color:var(--cream);background:radial-gradient(circle at 86% 6%,rgba(242,198,78,.16),transparent 30%),radial-gradient(circle at 6% 94%,rgba(231,91,63,.14),transparent 30%),linear-gradient(158deg,#0b2c27 0%,#113a33 55%,#0b2d27 100%);}
+.lab-section::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(251,247,236,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(251,247,236,.045) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 65% 25%,#000 5%,transparent 72%);mask-image:radial-gradient(ellipse at 65% 25%,#000 5%,transparent 72%);}
+.lab-section .wrap{position:relative;z-index:1;}
+.lab-section .section-head{max-width:800px;margin-bottom:30px;}
+.lab-section .eyebrow{color:var(--yellow);}
+.lab-section .eyebrow-no{background:var(--yellow);color:var(--ink);}
+.lab-section .section-title{color:#fff8e9;}
+.lab-section .section-title .hl{color:#fff8e9;}
+.lab-section .hl::after{height:.3em;background:var(--coral);opacity:.95;}
+.lab-section .section-lede{color:rgba(251,247,236,.72);}
+.lab-section .section-lede strong{color:var(--yellow);}
+.lab-shell{border:2px solid #061713;border-radius:26px;background:var(--cream);color:var(--ink);box-shadow:10px 11px 0 var(--yellow),0 30px 70px rgba(0,0,0,.3);overflow:hidden;outline:none;}
+.lab-shell:focus-visible{outline:3px solid var(--yellow);outline-offset:6px;}
+.lab-chrome{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 18px;background:var(--ink);color:var(--cream);border-bottom:2px solid #061713;}
+.lab-file{display:inline-flex;align-items:center;gap:8px;min-width:0;font-family:var(--font-mono);font-size:11.5px;font-weight:600;letter-spacing:.03em;color:rgba(251,247,236,.88);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.lab-file::before{content:"LAB";flex:0 0 auto;padding:1px 5px;border:1px solid rgba(242,198,78,.34);border-radius:4px;background:rgba(242,198,78,.13);color:var(--yellow);font-size:8.5px;font-weight:700;letter-spacing:.06em;}
+.lab-stepcount{margin-left:auto;flex:0 0 auto;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--yellow);white-space:nowrap;}
+.lab-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);min-height:502px;}
+.lab-left{display:flex;flex-direction:column;min-width:0;background:#0c1a16;color:#eae3d3;border-right:1.5px solid var(--ink);}
+.lab-left-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 20px 6px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.04em;color:rgba(234,227,211,.48);}
+.lab-left-bar strong{color:var(--yellow);font-weight:600;}
+.lab-code{flex:1;}
+.lab-exe-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:auto;padding:11px 20px 15px;border-top:1px dashed rgba(251,247,236,.16);font-size:11.5px;color:rgba(251,247,236,.6);}
+.exe-badge{display:inline-flex;align-items:center;justify-content:center;padding:2px 7px;border-radius:6px;background:var(--yellow);color:var(--ink);font-family:var(--font-mono);font-size:9px;font-weight:800;letter-spacing:.05em;line-height:1.6;}
+.lab-exe-row strong{font-family:var(--font-mono);font-size:12px;font-weight:600;color:rgba(251,247,236,.85);}
+.exe-state{margin-left:auto;padding:1px 8px;border:1px solid rgba(251,247,236,.22);border-radius:999px;font-size:10px;font-weight:600;line-height:1.7;color:rgba(251,247,236,.72);}
+.lab-right{display:flex;flex-direction:column;gap:10px;min-width:0;padding:13px 20px 15px;background:var(--cream);}
+.lab-right-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.viz-title{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted);}
+.viz-legend{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);}
+.viz-legend i{display:block;width:7px;height:7px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 3px rgba(231,91,63,.14);}
+.mem-bar{display:flex;gap:5px;height:42px;flex:0 0 auto;}
+.mem-seg{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border:1.5px solid var(--ink);border-radius:10px;font-size:11.5px;font-weight:800;line-height:1.25;opacity:.4;transition:opacity .3s ease,box-shadow .3s ease,transform .3s ease;}
+.mem-seg small{font-family:var(--font-mono);font-size:7px;font-weight:600;letter-spacing:.06em;opacity:.7;line-height:1.4;}
+.mem-seg--code{flex-grow:1.55;background:var(--teal-deep);color:var(--cream);}
+.mem-seg--global{background:var(--butter);}
+.mem-seg--stack{background:var(--mint);}
+.mem-seg--heap{background:var(--blush);}
+.mem-seg--code.is-lit{opacity:1;box-shadow:3px 3px 0 var(--ink);transform:translateY(-2px);}
+.code-block{position:relative;border:1.5px solid var(--ink);border-radius:16px;background:var(--ink);color:var(--cream);padding:11px 13px 11px;transition:border-color .3s,box-shadow .3s;}
+.cb-head{display:flex;align-items:center;flex-wrap:wrap;gap:5px 6px;font-family:var(--font-mono);font-size:10px;letter-spacing:.05em;color:rgba(251,247,236,.58);}
+.cb-head b{color:var(--yellow);font-weight:700;letter-spacing:.02em;}
+.cb-title{margin-right:2px;}
+.cb-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border:1px solid rgba(251,247,236,.24);border-radius:999px;font-family:var(--font-body);font-size:9.5px;font-weight:700;line-height:1.7;letter-spacing:.02em;color:var(--cream);white-space:nowrap;}
+.cb-badge--pre{background:var(--yellow);border-color:var(--yellow);color:var(--ink);}
+.cb-badge--cpu{background:rgba(231,91,63,.2);border-color:rgba(255,142,117,.55);color:#ffd4c9;}
+.cb-cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:9px;}
+.cb-cell{display:flex;flex-direction:column;gap:3px;align-items:flex-start;min-width:0;padding:7px 8px;border:1px solid rgba(251,247,236,.22);border-radius:9px;background:rgba(251,247,236,.05);transition:background .25s,border-color .25s,transform .25s;}
+.cb-cell small{font-family:var(--font-mono);font-size:7.5px;letter-spacing:.02em;color:rgba(251,247,236,.38);line-height:1.4;}
+.cb-cell .bits{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.01em;color:var(--yellow);white-space:nowrap;line-height:1.4;}
+.cb-cell.is-empty{border-style:dashed;background:transparent;}
+.cb-cell.is-empty .bits{color:rgba(251,247,236,.26);letter-spacing:.05em;font-weight:500;}
+@keyframes cellScan{0%,100%{background:rgba(251,247,236,.05);border-color:rgba(251,247,236,.2);transform:translateY(0);}25%,45%{background:rgba(242,198,78,.2);border-color:var(--yellow);transform:translateY(-2px);}}
+.lab-shell.is-running .cb-cell:not(.is-empty){animation:cellScan 1.8s ease-in-out infinite;animation-delay:calc(var(--i) * .3s);}
+.cb-meta{display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;margin-top:8px;font-size:10.5px;line-height:1.6;color:rgba(251,247,236,.56);}
+.cb-meta strong{font-family:var(--font-mono);font-size:14px;font-weight:800;color:var(--yellow);padding:0 1px;}
+.cb-hint{color:rgba(251,247,236,.5);}
+.attack{display:flex;align-items:center;flex-wrap:wrap;gap:5px 7px;margin-top:8px;padding:6px 9px;border:1px dashed rgba(255,142,117,.55);border-radius:9px;background:rgba(231,91,63,.14);font-size:10.5px;line-height:1.6;color:#ffd4c9;}
+.attack-tag{flex:0 0 auto;padding:1px 5px;border-radius:4px;background:#ff8e75;color:#3a130a;font-family:var(--font-mono);font-size:8.5px;font-weight:800;letter-spacing:.04em;line-height:1.6;}
+.attack-denied{margin-left:auto;font-weight:800;color:#ffb6a4;white-space:nowrap;}
+.lab-shell.is-blocked .code-block{border-color:#ff8e75;box-shadow:0 0 0 3px rgba(255,142,117,.2);animation:blockShake .45s ease 1;}
+@keyframes blockShake{0%,100%{transform:translateX(0);}20%{transform:translateX(-4px);}45%{transform:translateX(4px);}70%{transform:translateX(-2px);}}
+.instances{display:flex;align-items:center;flex-wrap:wrap;gap:5px 7px;min-height:30px;font-size:11px;color:var(--muted);}
+.instances-label{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.07em;color:var(--muted);}
+.inst-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 4px;border:1.5px solid var(--ink);border-radius:999px;background:var(--white);font-size:10.5px;font-weight:700;line-height:1.6;box-shadow:2px 2px 0 var(--ink);white-space:nowrap;}
+.inst-chip i{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:var(--teal-deep);color:var(--yellow);font-family:var(--font-mono);font-size:8.5px;font-weight:700;font-style:normal;}
+.inst-none{font-size:10.5px;color:var(--muted);}
+.terminal{background:#0c1a16;color:#eae3d3;border:1.5px solid var(--ink);border-radius:14px;padding:8px 12px 10px;font-family:var(--font-mono);font-size:11.5px;line-height:1.74;overflow:hidden;}
+.term-idle{color:rgba(234,227,211,.36);}
+.lab-caption{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-items:start;min-height:108px;padding:15px 22px 16px;background:var(--paper-deep);border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);}
+.cap-kicker{display:inline-flex;align-items:center;margin-top:3px;padding:4px 9px;border-radius:7px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.06em;line-height:1.7;white-space:nowrap;}
+.cap-body h3{font-size:clamp(17px,1.8vw,21px);font-weight:850;line-height:1.45;letter-spacing:-.01em;}
+.cap-body p{margin-top:3px;font-size:14px;line-height:1.8;color:var(--ink-2);max-width:900px;}
+.lab-controls{display:flex;flex-direction:column;gap:10px;padding:13px 20px 15px;background:var(--cream);}
+.lab-steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;}
+.step-btn{display:flex;align-items:center;gap:6px;min-width:0;padding:5px 7px;border:1.5px solid transparent;border-radius:10px;background:transparent;font-size:11px;font-weight:600;line-height:1.5;color:var(--muted);text-align:left;cursor:pointer;transition:background .2s,border-color .2s,color .2s;}
+.step-btn:hover{background:rgba(23,35,30,.06);color:var(--ink);}
+.step-no{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border:1.5px solid var(--line-strong);border-radius:50%;background:var(--white);font-family:var(--font-mono);font-size:9.5px;font-weight:700;color:var(--ink-2);line-height:1;transition:background .2s,border-color .2s,color .2s;}
+.step-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.step-btn.is-done .step-no{background:var(--mint);border-color:var(--ink);color:var(--ink);}
+.step-btn.is-current{background:var(--ink);border-color:var(--ink);color:var(--cream);}
+.step-btn.is-current .step-no{background:var(--yellow);border-color:var(--yellow);color:var(--ink);}
+.lab-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.lab-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 16px;border:1.5px solid var(--ink);border-radius:999px;background:var(--white);font-size:13px;font-weight:700;line-height:1.5;color:var(--ink);cursor:pointer;transition:transform .18s,box-shadow .18s,background .18s,opacity .18s;}
+.lab-btn:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink);}
+.lab-btn:disabled,.lab-btn.is-off{opacity:.34;cursor:not-allowed;}
+.lab-btn.is-off:hover{transform:none;box-shadow:none;}
+.lab-btn--next.is-off{box-shadow:none;}
+.lab-btn--next{background:var(--ink);color:var(--cream);box-shadow:3px 3px 0 var(--coral);}
+.lab-btn--next:hover:not(:disabled){box-shadow:5px 5px 0 var(--coral);}
+.lab-btn--reset{margin-left:auto;background:transparent;border-color:var(--line-strong);color:var(--ink-2);}
+.lab-hint{margin-top:13px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;line-height:1.7;color:rgba(251,247,236,.55);}
+.lab-hint kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px;padding:1px 6px;border:1px solid rgba(251,247,236,.3);border-radius:5px;background:rgba(251,247,236,.06);font-size:10px;line-height:1.7;color:rgba(251,247,236,.8);}
+.js-reveal{opacity:0;visibility:hidden;transition:opacity .32s ease,visibility .32s ease;}
+.js-reveal.is-on{opacity:1;visibility:visible;}
+
+/* ============================================================
+   08 · 04 共享 & 只读
+   ============================================================ */
+.rules-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:stretch;}
+.rule-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:clamp(22px,2.6vw,32px);border:1.5px solid var(--ink);border-radius:24px;overflow:hidden;box-shadow:var(--shadow-sm);}
+.rule-card--share{background:var(--teal-deep);color:var(--cream);}
+.rule-card--share::before{content:"";position:absolute;right:-90px;top:-100px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(242,198,78,.3),rgba(242,198,78,0) 68%);pointer-events:none;}
+.rule-card--share > *{position:relative;z-index:1;}
+.rule-card--ro{background:var(--white);color:var(--ink);}
+.rule-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+.rule-kicker{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.14em;opacity:.6;}
+.rule-word{margin-top:2px;font-size:clamp(46px,5.4vw,70px);font-weight:900;line-height:1.08;letter-spacing:-.035em;}
+.rule-en{margin-top:2px;font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.16em;opacity:.55;}
+.rule-icon{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border:1.5px solid var(--ink);border-radius:16px;font-family:var(--font-mono);font-size:13px;font-weight:800;letter-spacing:.02em;transform:rotate(4deg);}
+.rule-card--share .rule-icon{background:var(--yellow);color:var(--ink);box-shadow:3px 3px 0 var(--coral);}
+.rule-card--ro .rule-icon{background:var(--coral);color:#fff8e9;border-color:var(--ink);box-shadow:3px 3px 0 var(--ink);}
+.rule-lead{margin-top:14px;font-size:clamp(15px,1.36vw,17px);font-weight:700;line-height:1.82;}
+.rule-card--share .rule-lead{color:#fff8e9;}
+.rule-card--ro .rule-lead{color:var(--ink);}
+.rule-points{list-style:none;display:grid;gap:6px;margin-top:11px;}
+.rule-points li{position:relative;padding-left:17px;font-size:13.5px;line-height:1.8;}
+.rule-points li::before{content:"";position:absolute;left:2px;top:.74em;width:6px;height:6px;border-radius:50%;background:var(--yellow);}
+.rule-card--share .rule-points li{color:rgba(251,247,236,.82);}
+.rule-card--share .rule-points strong{color:var(--yellow);font-weight:800;}
+.rule-card--ro .rule-points li::before{background:var(--coral);}
+.rule-copy{margin-top:11px;font-size:13.5px;line-height:1.85;color:var(--muted);}
+.rule-copy strong{font-weight:800;color:var(--ink);}
+.rule-analogy{margin-top:16px;padding:12px 14px;border-radius:14px;font-size:13px;line-height:1.82;}
+.rule-card--share .rule-analogy{background:rgba(251,247,236,.08);border:1px dashed rgba(251,247,236,.28);color:rgba(251,247,236,.88);}
+.rule-card--ro .rule-analogy{background:var(--butter);border:1px dashed rgba(23,35,30,.36);color:var(--ink-2);}
+.rule-analogy .analogy-label{margin-right:5px;vertical-align:1px;}
+.rule-analogy strong{font-weight:800;}
+.rule-card--share .rule-analogy strong{color:#fff8e9;}
+.rule-card--ro .rule-analogy strong{color:var(--ink);}
+
+.share-demo{margin-top:16px;padding:13px 14px 13px;border:1px solid rgba(251,247,236,.24);border-radius:16px;background:rgba(251,247,236,.06);}
+.share-head{display:flex;justify-content:space-between;align-items:center;gap:6px 10px;flex-wrap:wrap;font-family:var(--font-mono);font-size:9.5px;font-weight:600;letter-spacing:.05em;color:rgba(251,247,236,.56);}
+.share-head span:last-child{font-family:var(--font-body);font-size:11px;font-weight:700;letter-spacing:0;color:var(--yellow);}
+.share-stage{display:flex;align-items:stretch;gap:8px;margin-top:9px;}
+.share-stat{flex:1 1 0;min-width:0;padding:8px 11px 8px;border:1px solid rgba(251,247,236,.2);border-radius:11px;background:rgba(251,247,236,.05);}
+.share-stat small{display:block;font-size:10px;line-height:1.6;color:rgba(251,247,236,.55);}
+.share-stat strong{display:block;margin-top:1px;font-family:var(--font-mono);font-size:21px;font-weight:800;line-height:1.35;color:#fff8e9;}
+.share-stat--code{border-color:rgba(242,198,78,.65);background:rgba(242,198,78,.12);}
+.share-stat--code strong{font-size:17px;color:var(--yellow);padding-top:4px;}
+.share-arrow{display:flex;align-items:center;color:rgba(251,247,236,.45);font-size:16px;}
+.share-stat.is-bump{animation:bump .36s ease 1;}
+@keyframes bump{0%,100%{transform:translateY(0);}40%{transform:translateY(-3px);}}
+.share-demo .chip-btn{margin-top:10px;background:transparent;color:var(--cream);border-color:rgba(251,247,236,.55);}
+.share-demo .chip-btn:hover{background:var(--yellow);color:var(--ink);border-color:var(--yellow);box-shadow:3px 3px 0 var(--coral);}
+.share-demo .demo-msg{color:rgba(251,247,236,.68);}
+
+.ro-demo{margin-top:16px;padding:13px 14px 12px;border:1.5px solid var(--ink);border-radius:16px;background:var(--paper);box-shadow:3px 4px 0 rgba(23,35,30,.14);}
+.ro-head{display:flex;justify-content:space-between;align-items:center;gap:6px 10px;flex-wrap:wrap;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.05em;color:var(--muted);}
+.ro-status{padding:2px 9px;border:1px solid rgba(13,111,97,.22);border-radius:999px;background:rgba(13,111,97,.08);font-family:var(--font-body);font-size:10.5px;font-weight:700;letter-spacing:0;line-height:1.7;color:var(--teal);white-space:nowrap;}
+.ro-status.is-denied{border-color:rgba(231,91,63,.35);background:rgba(231,91,63,.1);color:var(--coral-deep);}
+.ro-ticket{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:9px;padding:11px 13px;border:1.5px dashed var(--ink);border-radius:12px;background:var(--white);overflow:hidden;}
+.ro-ticket small{display:block;font-size:10.5px;line-height:1.6;letter-spacing:.02em;color:var(--muted);}
+.ro-ticket strong{display:block;margin-top:1px;font-size:17px;font-weight:850;line-height:1.45;color:var(--ink);}
+.ro-ticket em{font-family:var(--font-mono);font-size:1.22em;font-style:normal;color:var(--coral-deep);padding:0 2px;}
+.ro-lock{flex:0 0 auto;padding:2px 8px;border:1px solid var(--line-strong);border-radius:999px;font-size:10px;font-weight:700;line-height:1.7;color:var(--muted);white-space:nowrap;transition:opacity .2s;}
+.ro-stamp{position:absolute;right:9px;top:50%;transform:translateY(-50%) rotate(-7deg) scale(1.25);opacity:0;pointer-events:none;padding:2px 8px;border:2px solid var(--coral-deep);border-radius:6px;background:rgba(255,253,247,.94);font-size:12px;font-weight:900;letter-spacing:.07em;line-height:1.6;color:var(--coral-deep);white-space:nowrap;transition:opacity .18s ease,transform .24s ease;}
+.ro-ticket.is-denied{animation:roShake .48s ease 1;}
+.ro-ticket.is-denied .ro-lock{opacity:0;}
+.ro-ticket.is-denied .ro-stamp{opacity:1;transform:translateY(-50%) rotate(-7deg) scale(1);}
+@keyframes roShake{0%,100%{transform:translateX(0);}20%{transform:translateX(-4px);}45%{transform:translateX(4px);}70%{transform:translateX(-2px);}}
+.ro-btns{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;}
+.chip-btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 12px;border:1.5px solid var(--ink);border-radius:999px;background:var(--white);font-size:12px;font-weight:700;line-height:1.5;color:var(--ink);cursor:pointer;transition:background .2s,color .2s,transform .18s,box-shadow .18s,border-color .2s;}
+.chip-btn:hover{background:var(--ink);color:var(--cream);box-shadow:3px 3px 0 var(--coral);transform:translate(-1px,-1px);}
+.demo-msg{margin-top:8px;font-size:12px;line-height:1.78;color:var(--muted);}
+.teacher-line{position:relative;margin-top:24px;padding:17px 24px 16px 56px;border-left:4px solid var(--coral);border-radius:0 18px 18px 0;background:var(--white);box-shadow:3px 4px 0 rgba(23,35,30,.12);}
+.quote-mark{position:absolute;left:15px;top:2px;font-family:Georgia,"Times New Roman",serif;font-size:56px;font-weight:700;line-height:1;color:var(--coral);}
+.teacher-line p{font-size:clamp(15px,1.5vw,18px);font-weight:600;line-height:1.8;color:var(--ink);}
+.teacher-line cite{display:block;margin-top:5px;font-size:12px;font-style:normal;color:var(--muted);}
+
+/* ============================================================
+   09 · 05 易错点 & 小抄
+   ============================================================ */
+.pit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;}
+.pit-card{display:flex;align-items:flex-start;gap:13px;min-width:0;padding:19px 21px;border:1.5px solid var(--ink);border-radius:20px;background:var(--white);box-shadow:3px 4px 0 rgba(23,35,30,.13);}
+.pit-card:last-child{grid-column:1 / -1;}
+.pit-mark{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1.5px solid var(--ink);border-radius:11px;background:var(--blush);font-family:var(--font-mono);font-size:10px;font-weight:800;line-height:1;color:var(--ink);transform:rotate(-3deg);}
+.pit-card:nth-child(even) .pit-mark{background:var(--mint);transform:rotate(3deg);}
+.pit-card:last-child .pit-mark{background:var(--butter);}
+.pit-q{font-size:13.5px;font-weight:700;line-height:1.65;color:var(--coral-deep);}
+.pit-q::before{content:"Q ";font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;opacity:.62;}
+.pit-a{margin-top:4px;font-size:14.5px;line-height:1.8;color:var(--ink-2);}
+.pit-a strong{font-weight:800;color:var(--ink);background:linear-gradient(transparent 62%,rgba(242,198,78,.6) 62%);padding:0 2px;}
+.cheat{margin-top:24px;border:1.5px solid var(--ink);border-radius:24px;background:var(--ink);color:var(--cream);overflow:hidden;box-shadow:var(--shadow-sm);}
+.cheat-head{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;padding:13px 22px 11px;border-bottom:1px solid rgba(251,247,236,.14);font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.1em;color:var(--yellow);}
+.cheat-head span:last-child{font-family:var(--font-body);font-size:11px;font-weight:600;letter-spacing:.02em;color:rgba(251,247,236,.48);}
+.cheat-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+.cheat-row{display:flex;align-items:flex-start;gap:11px;padding:15px 22px 15px;border-top:1px solid rgba(251,247,236,.1);}
+.cheat-row:nth-child(-n+2){border-top:none;}
+.cheat-row:nth-child(odd){border-right:1px solid rgba(251,247,236,.1);}
+.cheat-dot{flex:0 0 auto;width:10px;height:10px;margin-top:7px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 3px rgba(231,91,63,.22);}
+.cheat-row--global .cheat-dot{background:var(--yellow);box-shadow:0 0 0 3px rgba(242,198,78,.2);}
+.cheat-row--stack .cheat-dot{background:#9ad8bf;box-shadow:0 0 0 3px rgba(154,216,191,.18);}
+.cheat-row--heap .cheat-dot{background:#f3a58f;box-shadow:0 0 0 3px rgba(243,165,143,.18);}
+.cheat-row strong{display:block;font-size:15px;font-weight:800;line-height:1.55;color:#fff8e9;}
+.cheat-row p{margin-top:2px;font-size:12.5px;line-height:1.78;color:rgba(251,247,236,.72);}
+
+/* ============================================================
+   10 · 06 随堂自测
+   ============================================================ */
+.quiz-shell{border:1.5px solid var(--ink);border-radius:26px;background:var(--cream);box-shadow:var(--shadow-md);overflow:hidden;}
+.quiz-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 14px;padding:14px 22px 13px;background:var(--ink);color:var(--cream);}
+.quiz-top-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:rgba(251,247,236,.75);}
+.quiz-top-left strong{font-size:13.5px;font-weight:800;letter-spacing:.03em;color:var(--yellow);}
+.quiz-top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.quiz-progress{font-size:12px;color:rgba(251,247,236,.62);}
+.score-pill{display:inline-flex;align-items:baseline;gap:5px;padding:4px 12px;border-radius:999px;background:var(--yellow);color:var(--ink);font-family:var(--font-mono);font-size:13px;font-weight:800;line-height:1.7;white-space:nowrap;}
+.score-pill small{font-family:var(--font-body);font-size:10px;font-weight:700;opacity:.72;}
+.quiz-reset{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:4px 11px;border:1px solid rgba(251,247,236,.36);border-radius:999px;background:transparent;font-size:11px;font-weight:700;line-height:1.6;color:var(--cream);cursor:pointer;transition:background .2s,color .2s,border-color .2s;}
+.quiz-reset:hover{background:var(--cream);color:var(--ink);border-color:var(--cream);}
+.quiz-body{display:grid;gap:14px;padding:clamp(14px,2.2vw,24px);}
+.quiz-list{list-style:none;display:grid;gap:14px;margin:0;padding:0;}
+.quiz-q{border:1.5px solid var(--line-strong);border-radius:18px;background:var(--white);padding:18px 20px 17px;transition:border-color .25s,box-shadow .25s;}
+.quiz-q.is-answered{border-color:var(--ink);}
+.q-head{display:flex;align-items:flex-start;gap:11px;}
+.q-no{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:30px;padding:0 7px;border-radius:9px;background:var(--ink);color:var(--yellow);font-family:var(--font-mono);font-size:10.5px;font-weight:700;line-height:1;letter-spacing:.03em;}
+.q-title{font-size:clamp(15px,1.45vw,17px);font-weight:800;line-height:1.65;letter-spacing:-.003em;}
+.q-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;}
+.opt{display:flex;align-items:flex-start;gap:9px;min-width:0;min-height:46px;padding:9px 12px;border:1.5px solid var(--line-strong);border-radius:12px;background:var(--cream);font-size:13.5px;line-height:1.68;text-align:left;color:var(--ink);cursor:pointer;transition:border-color .18s,background .18s,transform .18s,box-shadow .18s,opacity .18s;}
+.opt:hover:not(:disabled){border-color:var(--ink);background:var(--white);transform:translateY(-1px);box-shadow:3px 3px 0 rgba(23,35,30,.14);}
+.opt-key{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-top:1px;border:1.5px solid var(--ink);border-radius:50%;background:var(--white);font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1;color:var(--ink);}
+.opt-text{min-width:0;}
+.opt:disabled{cursor:default;}
+.opt.is-correct{border-color:var(--ok);background:var(--ok-bg);box-shadow:3px 3px 0 var(--ok);}
+.opt.is-correct .opt-key{border-color:var(--ok);background:var(--ok);color:#fff;}
+.opt.is-wrong{border-color:var(--coral-deep);background:#fbe5dd;}
+.opt.is-wrong .opt-key{border-color:var(--coral-deep);background:var(--coral-deep);color:#fff;}
+.opt.is-muted{opacity:.48;}
+.q-explain{margin-top:11px;padding:10px 13px 11px;border-left:3px solid var(--teal);border-radius:0 11px 11px 0;background:var(--paper);font-size:13px;line-height:1.82;color:var(--ink-2);}
+.quiz-q.was-wrong .q-explain{border-left-color:var(--coral);background:#fbf0ea;}
+.q-verdict{display:block;margin-bottom:1px;font-weight:800;color:var(--teal);}
+.quiz-q.was-wrong .q-verdict{color:var(--coral-deep);}
+.quiz-result{display:flex;align-items:center;gap:16px;margin-top:2px;padding:16px 20px;border:1.5px solid var(--ink);border-radius:18px;background:var(--butter);box-shadow:4px 4px 0 var(--ink);}
+.qr-score{flex:0 0 auto;font-family:var(--font-mono);font-size:clamp(28px,3vw,38px);font-weight:800;line-height:1;white-space:nowrap;color:var(--ink);}
+.quiz-result h3{font-size:16.5px;font-weight:850;line-height:1.5;}
+.quiz-result p{margin-top:2px;font-size:13px;line-height:1.75;color:var(--ink-2);}
+.quiz-foot{margin-top:13px;font-size:12px;line-height:1.75;color:var(--muted);text-align:center;}
+
+/* ============================================================
+   11 · 页脚、回到顶部
+   ============================================================ */
+.site-footer{background:var(--ink);color:var(--cream);padding:32px 0 28px;}
+.footer-inner{display:flex;justify-content:space-between;align-items:flex-start;gap:20px 36px;flex-wrap:wrap;}
+.footer-brand{display:flex;align-items:center;gap:11px;flex-shrink:0;}
+.footer-brand .brand-mark{box-shadow:2px 2px 0 rgba(251,247,236,.24);}
+.footer-brand strong{display:block;font-size:14.5px;font-weight:800;letter-spacing:.05em;line-height:1.4;color:#fff8e9;}
+.footer-brand small{display:block;margin-top:2px;font-family:var(--font-mono);font-size:9px;letter-spacing:.12em;color:rgba(251,247,236,.46);}
+.footer-note{max-width:580px;font-size:12px;line-height:1.85;color:rgba(251,247,236,.56);}
+.footer-note strong{color:rgba(251,247,236,.82);font-weight:700;}
+.footer-top-link{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;min-height:36px;padding:5px 12px;border:1px solid rgba(251,247,236,.28);border-radius:999px;text-decoration:none;font-size:11.5px;font-weight:700;color:rgba(251,247,236,.8);transition:background .2s,color .2s;}
+.footer-top-link:hover{background:var(--yellow);color:var(--ink);border-color:var(--yellow);}
+.to-top{position:fixed;right:20px;bottom:20px;z-index:350;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:1.5px solid var(--ink);border-radius:50%;background:var(--ink);color:var(--yellow);font-size:18px;font-weight:700;line-height:1;cursor:pointer;box-shadow:3px 3px 0 var(--coral);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .25s,visibility .25s,transform .25s,background .2s;}
+.to-top.is-visible{opacity:1;visibility:visible;transform:none;}
+.to-top:hover{background:var(--teal-deep);}
+
+/* ============================================================
+   12 · 响应式
+   ============================================================ */
+@media (max-width:1040px){
+  .chapter-nav{display:none;}
+  .header-tag{margin-left:auto;}
+}
+@media (max-width:980px){
+  .hero-grid{grid-template-columns:1fr;gap:24px;}
+  .hero-copy{max-width:680px;}
+  .hero-art{justify-self:center;max-width:500px;min-height:420px;margin-top:6px;}
+  .hero::after{bottom:-46px;}
+  .map-grid,.inside-grid{grid-template-columns:1fr;gap:24px;}
+  .map-copy{max-width:760px;}
+  .map-side{max-width:760px;}
+  .inside-copy{max-width:760px;}
+  .inside-side{max-width:760px;width:100%;}
+  .run-demo{grid-template-columns:1fr;}
+  .run-side{border-left:none;border-top:1.5px solid var(--ink);}
+  .lab-grid{grid-template-columns:1fr;min-height:0;}
+  .lab-left{border-right:none;border-bottom:1.5px solid var(--ink);}
+  .lab-code{flex:none;}
+  .lab-exe-row{margin-top:0;}
+  .rules-grid{grid-template-columns:1fr;}
+  .rule-card{max-width:none;}
+  .quiz-top{padding:13px 16px;}
+}
+@media (max-width:760px){
+  .wrap{width:min(1160px,calc(100% - 32px));}
+  .nav-shell,.route-inner{width:calc(100% - 28px);}
+  .section{padding:56px 0;}
+  .hero{padding:30px 0 48px;}
+  .hero-han{font-size:clamp(78px,21vw,126px);}
+  .hero-badge{margin-left:6px;margin-top:10px;}
+  .hero-sub{font-size:clamp(24px,5.6vw,34px);}
+  .hero-art{min-height:392px;padding:18px 8px 26px 12px;}
+  .mem-card{width:73%;margin-left:-14px;padding:11px;border-radius:18px;box-shadow:7px 8px 0 var(--yellow);}
+  .mc-name{font-size:16px;}
+  .mc-bits{font-size:9.5px;}
+  .mc-row{padding:7px 9px;}
+  .mc-row span{font-size:12px;}
+  .mc-row small{font-size:8.5px;}
+  .exe-chip{top:0;right:2px;padding:7px 9px 7px 7px;}
+  .exe-icon{width:29px;height:29px;flex-basis:29px;font-size:9px;}
+  .exe-chip strong{font-size:11px;}
+  .exe-chip small{font-size:9px;}
+  .sticker{font-size:13px;padding:7px 10px;border-radius:11px;}
+  .sticker--ro{right:2px;bottom:34px;}
+  .sticker--share{left:0;bottom:0;}
+  .section-title{font-size:clamp(27px,7.4vw,38px);}
+  .section-head{margin-bottom:24px;}
+  .fact-row{grid-template-columns:1fr;}
+  .pipe-card{padding:15px 13px 13px;box-shadow:6px 7px 0 var(--yellow);}
+  .run-demo{border-radius:19px;box-shadow:5px 6px 0 var(--ink);}
+  .run-side{padding:15px 14px 14px;}
+  .code-pre{font-size:12px;}
+  .lab-shell{border-radius:20px;box-shadow:6px 7px 0 var(--yellow),0 22px 50px rgba(0,0,0,.28);}
+  .lab-chrome{padding:0 13px;min-height:42px;gap:8px;}
+  .lab-right{padding:11px 12px 12px;}
+  .lab-left-bar{padding:11px 14px 4px;}
+  .lab-exe-row{padding:10px 14px 12px;}
+  .mem-bar{height:38px;}
+  .mem-seg{font-size:10px;border-radius:8px;}
+  .cb-cells{gap:5px;}
+  .cb-cell{padding:6px 6px;}
+  .cb-cell .bits{font-size:10.5px;letter-spacing:0;}
+  .cb-cell small{font-size:7px;}
+  .lab-caption{grid-template-columns:1fr;gap:6px;padding:12px 13px 13px;min-height:0;}
+  .cap-kicker{justify-self:start;margin-top:0;}
+  .cap-body p{font-size:13px;}
+  .lab-controls{padding:11px 12px 12px;gap:8px;}
+  .lab-steps{gap:4px;}
+  .step-btn{justify-content:center;padding:4px 3px;gap:0;}
+  .step-name{display:none;}
+  .lab-nav{gap:6px;}
+  .lab-btn{padding:7px 12px;min-height:38px;font-size:12px;}
+  .lab-btn--reset{margin-left:auto;}
+  .rules-grid{gap:16px;}
+  .rule-card{padding:20px 17px 18px;border-radius:20px;}
+  .ro-ticket{padding:10px 11px;}
+  .ro-ticket strong{font-size:15.5px;}
+  .ro-stamp{right:6px;font-size:10.5px;padding:2px 6px;}
+  .teacher-line{padding:15px 17px 14px 45px;}
+  .quote-mark{left:10px;top:1px;font-size:46px;}
+  .pit-grid{grid-template-columns:1fr;gap:11px;}
+  .pit-card{padding:15px 15px 16px;}
+  .pit-card:last-child{grid-column:auto;}
+  .cheat-rows{grid-template-columns:1fr;}
+  .cheat-row{border-top:1px solid rgba(251,247,236,.1) !important;border-right:none !important;padding:13px 17px;}
+  .cheat-row:first-child{border-top:none !important;}
+  .cheat-head{padding:12px 17px 10px;}
+  .quiz-shell{border-radius:20px;box-shadow:5px 6px 0 var(--ink);}
+  .quiz-body{padding:12px;gap:11px;}
+  .quiz-q{padding:14px 13px 13px;border-radius:15px;}
+  .q-options{grid-template-columns:1fr;gap:7px;}
+  .q-explain{font-size:12.5px;padding:9px 11px 10px;}
+  .quiz-result{flex-direction:column;align-items:flex-start;gap:7px;padding:14px 15px;}
+  .quiz-top-left strong{font-size:12.5px;}
+  .footer-inner{flex-direction:column;gap:16px;}
+  .to-top{right:12px;bottom:12px;width:40px;height:40px;}
+}
+@media (max-width:560px){
+  .zone{grid-template-columns:1fr;gap:7px;padding:12px 12px 13px;}
+  .zone-name{flex-direction:row;align-items:baseline;gap:7px;}
+  .zone-name small{margin-top:0;}
+  .zone-name strong{font-size:17px;}
+  .map-head{padding:11px 13px;font-size:9px;}
+  .map-body{padding:8px;}
+  .why-card,.analogy{padding:15px 14px 16px;}
+  .why-list li{font-size:13px;}
+  .fact{padding:12px 13px 13px;}
+  .aside-line{font-size:12px;}
+  .fineprint{padding:12px 13px;}
+  .pipe-head{font-size:9px;}
+  .pb-bits b{font-size:9.5px;}
+  .lab-right-head{gap:4px;}
+  .viz-legend{font-size:9.5px;}
+  .cb-head{font-size:9px;}
+  .cb-badge{font-size:8.5px;padding:1px 6px;}
+  .cb-cells{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .terminal{font-size:10.5px;}
+  .instances-label{font-size:8px;}
+  .share-stage{gap:5px;}
+  .share-stat{padding:7px 8px;}
+  .share-stat strong{font-size:18px;}
+  .share-stat--code strong{font-size:14px;}
+  .rule-word{font-size:46px;}
+  .ro-status{font-size:9.5px;}
+  .btn{min-height:46px;padding:10px 18px;font-size:14px;}
+  .hero-meta{font-size:11.5px;}
+  .hero-meta span + span::before{margin:0 7px;}
+  .header-tag{font-size:9px;padding:5px 8px;}
+  .brand-text strong{font-size:13px;}
+  .brand-mark{width:32px;height:32px;}
+  .footer-note{font-size:11.5px;}
+}
+@media (max-width:380px){
+  .hero-han{font-size:76px;}
+  .hero-badge{display:none;}
+  .exe-chip small{display:none;}
+  .mc-row small{display:none;}
+  .brand-text small{display:none;}
+  .ro-btns{gap:6px;}
+  .chip-btn{font-size:11px;padding:5px 10px;}
+  .q-no{min-width:28px;height:27px;font-size:9.5px;}
+}
+
+/* ============================================================
+   13 · 降低动态效果
+   ============================================================ */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;}
+}
+</style>
+</head>
+<body id="top">
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="scroll-progress" aria-hidden="true"><i id="progressBar"></i></div>
+
+<header class="site-header">
+  <div class="nav-shell">
+    <a class="brand" href="#top" aria-label="代码区互动课 · 回到顶部">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-text"><strong>内存四区 · 代码区</strong><small>C++ MEMORY LAB / 01</small></span>
+    </a>
+    <nav class="chapter-nav" aria-label="章节导航">
+      <a class="nav-link" href="index.html">全部目录</a>
+      
+      <a class="nav-link" href="#map">四区全景</a>
+      <a class="nav-link" href="#inside">装什么</a>
+      <a class="nav-link" href="#lab">步进实验</a>
+      <a class="nav-link" href="#rules">共享与只读</a>
+      <a class="nav-link" href="#quiz">随堂自测</a>
+    </nav>
+    <span class="header-tag">LESSON 01</span>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ================= HERO ================= -->
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="hero-kicker">
+          <span class="kicker-pip" aria-hidden="true"></span>
+          <span>C++ 核心编程</span><span class="kicker-slash" aria-hidden="true">/</span>
+          <span>内存分区模型</span><span class="kicker-slash" aria-hidden="true">/</span>
+          <span class="kicker-lesson">LESSON 01</span>
+        </p>
+        <h1 id="heroTitle">
+          <span class="hero-han">代</span><span class="hero-han">码</span><span class="hero-han hero-han--alt">区</span>
+          <span class="hero-badge" aria-hidden="true"><b>01</b><span>CODE AREA</span></span>
+        </h1>
+        <span class="hero-sub">程序还没开演，<br>「剧本」已经<span class="mark">刻好</span>。</span>
+        <p class="hero-lead">你敲下的 C++，会被编译器翻译成 CPU 才懂的 <strong>0 和 1</strong>，装进内存的「代码区」。它在程序运行前就已就位，被反复共用，却<strong>谁也不能改</strong>。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#lab">开始步进实验 <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn-quiet" href="#map">先看四区全景</a>
+        </div>
+        <p class="hero-meta"><span>零基础友好</span><span>约 12 分钟</span><span>6 步实验</span><span>5 道自测</span></p>
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+        <div class="mem-card">
+          <div class="mc-head"><span>MEMORY / 四区示意</span><span class="mc-live"><i></i>已装入</span></div>
+          <div class="mc-code">
+            <div class="mc-code-top"><span class="mc-name">代码区</span><span class="mc-role">本课主角</span></div>
+            <div class="mc-bits"><span>0101 1001 0010 0001</span><span>1001 0110 0001 0010</span></div>
+            <div class="mc-tags"><span>共享</span><span>只读</span></div>
+          </div>
+          <div class="mc-row mc-row--global"><span>全局区</span><small>全局 / 静态 / 常量</small></div>
+          <div class="mc-row mc-row--stack"><span>栈区</span><small>编译器自动管</small></div>
+          <div class="mc-row mc-row--heap"><span>堆区</span><small>程序员自己管</small></div>
+          <div class="mc-foot"><span>程序内存 · 四区示意</span><span>0x0000 —</span></div>
+        </div>
+        <div class="exe-chip"><span class="exe-icon">EXE</span><div><strong>hello.exe</strong><small>双击运行</small></div></div>
+        <div class="sticker sticker--ro">只读<small>READ ONLY</small></div>
+        <div class="sticker sticker--share">共享<small>1 份就够</small></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 本课路线 ================= -->
+  <nav class="route-ribbon" aria-label="本课路线">
+    <div class="route-inner">
+      <span class="route-label">本课路线</span>
+      <a href="#map"><span>01</span>四区全景</a>
+      <a href="#inside"><span>02</span>装什么</a>
+      <a href="#lab"><span>03</span>步进实验</a>
+      <a href="#rules"><span>04</span>共享与只读</a>
+      <a href="#pitfalls"><span>05</span>易错点</a>
+      <a href="#quiz"><span>06</span>随堂自测</a>
+    </div>
+  </nav>
+
+  <!-- ================= 01 四区全景 ================= -->
+  <section class="section" id="map">
+    <div class="wrap">
+      <div class="map-grid">
+        <div class="map-copy">
+          <header class="section-head">
+            <p class="eyebrow"><span class="eyebrow-no">01</span><span>先看全景</span></p>
+            <h2 class="section-title">内存不是一锅粥，<br>而是<span class="hl">四个功能区</span></h2>
+            <p class="section-lede">C++ 核心编程从「面向对象」讲起——它是现在最主流的编程思想之一，几乎所有语言都支持。不过在写类之前，先得看清地基：程序运行时，数据会在内存里分门别类，住进 <strong>代码区、全局区、栈区、堆区</strong>。</p>
+          </header>
+
+          <div class="why-card">
+            <h3 class="why-title">为什么非要分四个区？</h3>
+            <ul class="why-list">
+              <li><span class="num">01</span><span><strong>寿命不同。</strong>有的数据运行前就在，有的随函数调用生灭，有的由你决定何时释放——不同区域，给不同生命周期。</span></li>
+              <li><span class="num">02</span><span><strong>分工不同。</strong>编译器管的（栈区）、你自己管的（堆区）、大家共看的（代码区），各归各位。</span></li>
+              <li><span class="num">03</span><span><strong>更灵活、好管理。</strong>谁负责让它活着、谁负责送它走，一目了然；该回收的及时回收，不至于白占内存。</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="map-side">
+          <div class="map-card" role="group" aria-label="内存四区示意：代码区、全局区、栈区、堆区">
+            <div class="map-head"><span>内存条 · 四区示意</span><span>MEMORY MAP / 非真实地址</span></div>
+            <div class="map-body">
+              <div class="zone zone--code">
+                <div class="zone-name"><strong>代码区</strong><small>CODE</small></div>
+                <div class="zone-info">
+                  <p><span class="lab">存</span>CPU 执行的机器指令（二进制 0/1）</p>
+                  <p class="zone-sub"><span class="lab">时</span>程序运行前就已就位</p>
+                  <div class="zone-tags"><span class="tag tag--hot">本课主角</span><span class="tag">共享</span><span class="tag">只读</span></div>
+                </div>
+              </div>
+              <div class="zone zone--global">
+                <div class="zone-name"><strong>全局区</strong><small>GLOBAL</small></div>
+                <div class="zone-info">
+                  <p><span class="lab">存</span>全局变量、静态变量、常量</p>
+                  <p class="zone-sub">后面课程会细讲，今天先混个脸熟。</p>
+                </div>
+              </div>
+              <div class="zone zone--stack">
+                <div class="zone-name"><strong>栈区</strong><small>STACK</small></div>
+                <div class="zone-info">
+                  <p><span class="lab">存</span>局部变量、函数参数</p>
+                  <p class="zone-sub"><span class="lab">管</span>编译器自动分配和释放</p>
+                </div>
+              </div>
+              <div class="zone zone--heap">
+                <div class="zone-name"><strong>堆区</strong><small>HEAP</small></div>
+                <div class="zone-info">
+                  <p><span class="lab">存</span>由程序员申请的数据</p>
+                  <p class="zone-sub"><span class="lab">管</span>程序员分配和释放；忘了释放，程序结束时操作系统会兜底回收——但运行期间一直占着，就是浪费。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="analogy">
+            <span class="analogy-tag">打个比方 · 01</span>
+            <h4>后厨的四个角落</h4>
+            <p>把程序想成一家餐厅的后厨：<strong>挂在墙上的塑封菜谱</strong>是代码区——只能照着做，不能涂改；<strong>公告栏</strong>是全局区；<strong>操作台上的临时托盘</strong>是栈区，用完自动收走；<strong>你租的储物柜</strong>是堆区，自己租、自己退。各放各的，后厨才不乱。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 02 代码区里装什么 ================= -->
+  <section class="section" id="inside">
+    <div class="wrap">
+      <div class="inside-grid">
+        <div class="inside-copy">
+          <header class="section-head">
+            <p class="eyebrow"><span class="eyebrow-no">02</span><span>走进代码区</span></p>
+            <h2 class="section-title">装进去的，不是源码原文，<br>而是 <span class="hl">机器指令</span></h2>
+            <p class="section-lede">电脑只认 0 和 1。你写的 <code>hello world</code>、<code>printf</code>、<code>cout</code>，必须先由编译器翻译成二进制的<strong>机器指令</strong>，再放进代码区——那里才是 CPU 真正照着执行的地方。</p>
+          </header>
+
+          <div class="fact-row">
+            <div class="fact">
+              <small>WHAT · 装什么</small>
+              <strong>CPU 执行的机器指令</strong>
+              <span>二进制 0/1。你写的所有代码，最后都翻译成它。</span>
+            </div>
+            <div class="fact">
+              <small>WHEN · 何时有</small>
+              <strong>程序运行前就存在</strong>
+              <span>编译成功后生成可执行程序；双击之前，代码区已经就位。</span>
+            </div>
+          </div>
+
+          <p class="aside-line">顺带一提：在 Windows 里双击打开的 Word、Excel 等程序，本质上也是在启动对应的可执行程序。</p>
+
+          <div class="fineprint">
+            <span class="fine-badge">较真一下</span>
+            <p>转写稿里老师顺口提到「中文注释也会放进代码区」。更准确地说：注释在<b>预处理阶段</b>就被删掉了，不会进入可执行文件，也不占代码区。记住——代码区里装的是机器指令。</p>
+          </div>
+        </div>
+
+        <div class="inside-side">
+          <div class="pipe-card" role="group" aria-label="从源码到运行的流程：hello.cpp 经编译器翻译成机器指令，生成 hello.exe，双击后由 CPU 逐条执行">
+            <div class="pipe-head"><span>一条流水线</span><span>COMPILE → RUN</span></div>
+            <ol class="pipe-flow">
+              <li class="pipe-step">
+                <span class="p-badge">CPP</span>
+                <div><strong>hello.cpp</strong><small>你写的源代码 · 给人看</small></div>
+              </li>
+              <li class="pipe-arrow"><span>编译器翻译：C++ → 0/1 机器指令</span></li>
+              <li class="pipe-step pipe-step--exe">
+                <span class="p-badge p-badge--yellow">EXE</span>
+                <div><strong>hello.exe</strong><small>可执行程序 · 代码区在这里已就位</small></div>
+              </li>
+              <li class="pipe-arrow"><span>双击运行</span></li>
+              <li class="pipe-step">
+                <span class="p-badge">CPU</span>
+                <div><strong>逐条执行机器指令</strong><small>读代码区 → 屏幕上出现 Hello World</small></div>
+              </li>
+            </ol>
+            <div class="pipe-bits">
+              <span class="pb-label">代码区里</span>
+              <div class="pb-bits" aria-hidden="true"><b>0101 1001</b><b>0010 0001</b><b>1001 0110</b><b>0001 0010</b></div>
+              <small>二进制示意</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="run-demo">
+        <div class="code-window">
+          <div class="code-bar">
+            <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <strong>hello.cpp</strong>
+            <span class="cb-badge">可运行示例</span>
+          </div>
+          <pre class="code-pre" data-line-numbers aria-label="hello.cpp 示例代码"><code data-cpp>#include &lt;cstdio&gt;
+#include &lt;iostream&gt;
+
+int main()
+{
+    std::printf("Hello World\n");
+    std::cout &lt;&lt; "Hello World" &lt;&lt; std::endl;
+    return 0;
+}</code></pre>
+        </div>
+        <div class="run-side">
+          <div class="run-side-head"><span class="run-pill">运行结果</span><small>g++ 16.2.0 · 已实测</small></div>
+          <div class="term" aria-label="编译和运行输出">
+            <div class="term-top"><span>TERMINAL</span><span>Windows · UTF-8</span></div>
+            <div class="term-line"><span class="tp">›</span><span>g++ hello.cpp -o hello</span></div>
+            <div class="term-line"><span class="tp">›</span><span>.\hello.exe</span></div>
+            <div class="term-line term-out">Hello World</div>
+            <div class="term-line term-out">Hello World</div>
+          </div>
+          <p class="run-note">两行 <code>Hello World</code> 分别来自 <code>std::printf</code> 和 <code>std::cout</code>。在 Windows 下会生成 <code>hello.exe</code>；如果你用 Git Bash，也可以输入 <code>./hello</code>。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 03 步进实验室 ================= -->
+  <section class="section lab-section" id="lab">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">03</span><span>动手看一遍</span></p>
+        <h2 class="section-title">双击之后，<br>内存里发生了什么？</h2>
+        <p class="section-lede">跟着 <strong>6 步</strong>走一遍：从源码到机器指令，从第一次双击到有人想改代码。每按一次「下一步」，就多看见一层真相。</p>
+      </header>
+
+      <div class="lab-shell" id="codeLab" data-step="0" tabindex="0" role="group" aria-label="代码区步进实验">
+        <div class="lab-chrome">
+          <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="lab-file">lab_01 · 代码区观察台</span>
+          <span class="lab-stepcount" id="labCounter">STEP 01 / 06</span>
+        </div>
+
+        <div class="lab-grid">
+          <div class="lab-left">
+            <div class="lab-left-bar"><span><strong>hello.cpp</strong> · 源代码</span><span>9 LINES</span></div>
+            <pre class="code-pre lab-code" data-line-numbers><code data-cpp>#include &lt;cstdio&gt;
+#include &lt;iostream&gt;
+
+int main()
+{
+    std::printf("Hello World\n");
+    std::cout &lt;&lt; "Hello World" &lt;&lt; std::endl;
+    return 0;
+}</code></pre>
+            <div class="lab-exe-row">
+              <span class="exe-badge">EXE</span><strong>hello.exe</strong>
+              <span class="exe-state js-reveal" data-until="0">等待编译…</span>
+              <span class="exe-state js-reveal" data-from="1">已生成 · 可执行</span>
+            </div>
+          </div>
+
+          <div class="lab-right">
+            <div class="lab-right-head">
+              <span class="viz-title">内存里正在发生什么</span>
+              <span class="viz-legend"><i></i>高亮 = 当前区域</span>
+            </div>
+
+            <div class="mem-bar" aria-hidden="true">
+              <div class="mem-seg mem-seg--code" id="memCode"><span>代码区</span><small>CODE</small></div>
+              <div class="mem-seg mem-seg--global"><span>全局区</span><small>GLOBAL</small></div>
+              <div class="mem-seg mem-seg--stack"><span>栈区</span><small>STACK</small></div>
+              <div class="mem-seg mem-seg--heap"><span>堆区</span><small>HEAP</small></div>
+            </div>
+
+            <div class="code-block" id="codeBlock">
+              <div class="cb-head">
+                <span class="cb-title"><b>代码区</b> · 机器指令</span>
+                <span class="cb-badge js-reveal" data-from="1">只读 · 共享</span>
+                <span class="cb-badge cb-badge--pre js-reveal" data-from="2">运行前已就位</span>
+                <span class="cb-badge cb-badge--cpu js-reveal" data-from="3">CPU 取指令中</span>
+              </div>
+              <div class="cb-cells" aria-label="代码区内的四条机器指令示意">
+                <div class="cb-cell is-empty" data-bits="0101 1001" style="--i:0"><small>0x401000</small><span class="bits">···· ····</span></div>
+                <div class="cb-cell is-empty" data-bits="0010 0001" style="--i:1"><small>0x401002</small><span class="bits">···· ····</span></div>
+                <div class="cb-cell is-empty" data-bits="1001 0110" style="--i:2"><small>0x401004</small><span class="bits">···· ····</span></div>
+                <div class="cb-cell is-empty" data-bits="0001 0010" style="--i:3"><small>0x401006</small><span class="bits">···· ····</span></div>
+              </div>
+              <div class="cb-meta"><span>代码副本：<strong id="copyCount">0</strong> 份</span><span class="cb-hint" id="copyHint">还没开始编译</span></div>
+              <div class="attack js-reveal" data-from="5">
+                <span class="attack-tag">WRITE 请求</span><span>改掉这条指令？</span><span class="attack-denied">✕ 被拒绝</span>
+              </div>
+            </div>
+
+            <div class="instances" aria-label="正在运行的程序实例">
+              <span class="instances-label">运行实例</span>
+              <span class="inst-none js-reveal" data-until="2">还没有程序在运行</span>
+              <span class="inst-chip js-reveal" data-from="3"><i>A</i>第 1 次双击</span>
+              <span class="inst-chip js-reveal" data-from="4"><i>B</i>第 2 次双击</span>
+            </div>
+
+            <div class="terminal" aria-label="程序输出">
+              <div class="term-top"><span>OUTPUT · 运行结果</span><span>stdout</span></div>
+              <div class="term-line term-idle js-reveal" data-until="2"><span>等待 hello.exe 运行…</span></div>
+              <div class="term-line js-reveal" data-from="3"><span class="tp">›</span><span>hello.exe</span></div>
+              <div class="term-line term-out js-reveal" data-from="3">Hello World</div>
+              <div class="term-line term-out js-reveal" data-from="3">Hello World</div>
+              <div class="term-line js-reveal" data-from="4"><span class="tp">›</span><span>hello.exe</span></div>
+              <div class="term-line term-out js-reveal" data-from="4">Hello World</div>
+              <div class="term-line term-out js-reveal" data-from="4">Hello World</div>
+              <div class="term-line term-err js-reveal" data-from="5">✕ 写入被拒绝：代码区只读</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lab-caption" aria-live="polite" aria-atomic="true">
+          <span class="cap-kicker" id="capKicker">STEP 01 / 06</span>
+          <div class="cap-body"><h3 id="capTitle">先写好源代码</h3><p id="capText">你在编辑器里敲下 hello.cpp。这时还只是给人看的 C++ 文本——电脑并不直接认识它。</p></div>
+        </div>
+
+        <div class="lab-controls">
+          <div class="lab-steps" role="group" aria-label="选择实验步骤">
+            <button class="step-btn" type="button" data-go="0" aria-label="第 1 步：写源代码"><span class="step-no">1</span><span class="step-name">写源码</span></button>
+            <button class="step-btn" type="button" data-go="1" aria-label="第 2 步：编译"><span class="step-no">2</span><span class="step-name">编译</span></button>
+            <button class="step-btn" type="button" data-go="2" aria-label="第 3 步：运行前已就位"><span class="step-no">3</span><span class="step-name">运行前</span></button>
+            <button class="step-btn" type="button" data-go="3" aria-label="第 4 步：第 1 次双击"><span class="step-no">4</span><span class="step-name">双击①</span></button>
+            <button class="step-btn" type="button" data-go="4" aria-label="第 5 步：第 2 次双击"><span class="step-no">5</span><span class="step-name">双击②</span></button>
+            <button class="step-btn" type="button" data-go="5" aria-label="第 6 步：只读考验"><span class="step-no">6</span><span class="step-name">只读</span></button>
+          </div>
+          <div class="lab-nav">
+            <button class="lab-btn lab-btn--prev" type="button" data-lab="prev" aria-label="上一步">← 上一步</button>
+            <button class="lab-btn lab-btn--next" type="button" data-lab="next" aria-label="下一步">下一步 →</button>
+            <button class="lab-btn lab-btn--reset" type="button" data-lab="reset" aria-label="回到第一步">↺ 重播</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="lab-hint"><span>操作提示：</span>点步骤圆点可以直接跳转；把焦点放在实验区里，也可以按 <kbd>←</kbd><kbd>→</kbd> 切换。</p>
+    </div>
+  </section>
+
+  <!-- ================= 04 共享 & 只读 ================= -->
+  <section class="section" id="rules">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">04</span><span>两个关键词</span></p>
+        <h2 class="section-title">共享：一份就够；<br>只读：运行中<span class="hl">谁也别改</span></h2>
+        <p class="section-lede">代码区的全部脾气，都藏在这两个词里：<strong>共享</strong>替内存省钱，<strong>只读</strong>替程序上锁。</p>
+      </header>
+
+      <div class="rules-grid">
+        <article class="rule-card rule-card--share">
+          <div class="rule-top">
+            <div><p class="rule-kicker">KEYWORD 01</p><h3 class="rule-word">共享</h3><p class="rule-en">SHARED</p></div>
+            <span class="rule-icon" aria-hidden="true">×1</span>
+          </div>
+          <p class="rule-lead">同一个 exe，不管双击多少次，内存里用的都是同一份代码。</p>
+          <ul class="rule-points">
+            <li>不是每双击一次，就复制粘贴一份代码；</li>
+            <li>对频繁执行的程序，<strong>一份就够</strong>，避免内存浪费；</li>
+            <li>共享的是「同一程序的多次运行」，而不是把源码复制进每次运行。</li>
+          </ul>
+
+          <div class="share-demo" id="shareDemo">
+            <div class="share-head"><span>小实验 · 多双击几次会怎样？</span><span>代码副本始终 1 份</span></div>
+            <div class="share-stage">
+              <div class="share-stat"><small>双击次数</small><strong id="shareClicks">0</strong></div>
+              <div class="share-arrow" aria-hidden="true">→</div>
+              <div class="share-stat share-stat--code"><small>内存中的代码副本</small><strong><span id="shareCopies">—</span> 份</strong></div>
+            </div>
+            <button class="chip-btn" type="button" id="shareBtn">再双击一次 hello.exe</button>
+            <p class="demo-msg" id="shareMsg" role="status">点一下按钮，看看双击次数涨了，代码副本会不会跟着涨。</p>
+          </div>
+
+          <div class="rule-analogy">
+            <span class="analogy-label">打个比方 · 02</span><strong>一部电影，排十场。</strong>影院不会因为多排几场，就把拷贝多印十份——几场观众看的是同一份片源；hello.exe 双击几次，用的也是内存里同一份代码。
+          </div>
+        </article>
+
+        <article class="rule-card rule-card--ro">
+          <div class="rule-top">
+            <div><p class="rule-kicker">KEYWORD 02</p><h3 class="rule-word">只读</h3><p class="rule-en">READ-ONLY</p></div>
+            <span class="rule-icon" aria-hidden="true">RO</span>
+          </div>
+          <p class="rule-lead">程序跑起来以后，代码区只能被 CPU 读取、执行，不能被改写。</p>
+          <p class="rule-copy">老师举了个游戏的例子：买一个道具本来只要 <strong>10 个银币</strong>。要是运行中的代码能被随便改，这 10 就可能被篡改成 10 个金币、甚至 1000 个金币——损失就大了。所以，代码区必须只读。</p>
+
+          <div class="ro-demo" id="roDemo">
+            <div class="ro-head"><span>小实验 · 试着篡改游戏规则</span><span class="ro-status" id="roStatus">规则未被改动</span></div>
+            <div class="ro-ticket" id="roTicket">
+              <div><small>购买道具 · 扣款规则</small><strong>花费 <em>10</em> 银币</strong></div>
+              <span class="ro-lock" aria-hidden="true">只读 · 已锁定</span>
+              <span class="ro-stamp" id="roStamp" aria-hidden="true">写入被拒绝</span>
+            </div>
+            <div class="ro-btns">
+              <button class="chip-btn" type="button" data-tamper="1">试着改成 1 银币</button>
+              <button class="chip-btn" type="button" data-tamper="1000">试着改成 1000 金币</button>
+            </div>
+            <p class="demo-msg" id="roMsg" role="status">点一下按钮，看看代码区会不会让它得逞。</p>
+          </div>
+
+          <div class="rule-analogy">
+            <span class="analogy-label">打个比方 · 03</span><strong>塑封上锁的菜谱。</strong>厨师可以看、可以照着做，但不能拿笔改。想换菜式？回厨房重新写一份、重新塑封——也就是改源代码，重新编译。
+          </div>
+        </article>
+      </div>
+
+      <blockquote class="teacher-line">
+        <span class="quote-mark" aria-hidden="true">“</span>
+        <p>如果谁都能改运行中的代码，那「十个银币买道具」就可能变成「一千金币买道具」——所以代码区必须只读。</p>
+        <cite>—— 老师课堂举例的大意</cite>
+      </blockquote>
+    </div>
+  </section>
+
+  <!-- ================= 05 易错点 & 小抄 ================= -->
+  <section class="section" id="pitfalls">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">05</span><span>把坑填平</span></p>
+        <h2 class="section-title">这 3 个地方，<br>最容易<span class="hl">想岔</span></h2>
+        <p class="section-lede">概念不难，难的是别让直觉骗了你。下面三问，正好对应代码区最常被误解的三件事。</p>
+      </header>
+
+      <div class="pit-grid">
+        <article class="pit-card">
+          <span class="pit-mark" aria-hidden="true">A</span>
+          <div>
+            <p class="pit-q">代码区里装的是我写的 C++ 原文吗？</p>
+            <p class="pit-a">不是。你写的是给人看的<strong>源代码</strong>；CPU 只认 0 和 1。编译器先把它翻译成二进制<strong>机器指令</strong>，代码区里装的是翻译后的版本。</p>
+          </div>
+        </article>
+        <article class="pit-card">
+          <span class="pit-mark" aria-hidden="true">B</span>
+          <div>
+            <p class="pit-q">双击 3 次，内存里就有 3 份代码？</p>
+            <p class="pit-a">不是。同一个 exe 的双击，对应多个运行实例，但它们<strong>共用同一份代码</strong>——这就是「共享」，一份就够，不浪费内存。</p>
+          </div>
+        </article>
+        <article class="pit-card">
+          <span class="pit-mark" aria-hidden="true">C</span>
+          <div>
+            <p class="pit-q">「只读」是不是连变量都不能改？</p>
+            <p class="pit-a">不是。只读说的是<strong>代码区里的机器指令</strong>不能被改写。其它区的变量怎么变、能不能变，各有各的规则，不能都算到代码区头上。</p>
+          </div>
+        </article>
+      </div>
+
+      <div class="cheat" role="group" aria-label="内存四区速查小抄">
+        <div class="cheat-head"><span>四区小抄 / QUICK REFERENCE</span><span>按本课转写稿整理 · 后三区后续课程会展开</span></div>
+        <div class="cheat-rows">
+          <div class="cheat-row cheat-row--code">
+            <span class="cheat-dot" aria-hidden="true"></span>
+            <div><strong>代码区</strong><p>CPU 执行的机器指令（0/1）；共享、只读；程序运行前就位。</p></div>
+          </div>
+          <div class="cheat-row cheat-row--global">
+            <span class="cheat-dot" aria-hidden="true"></span>
+            <div><strong>全局区</strong><p>全局变量、静态变量、常量。</p></div>
+          </div>
+          <div class="cheat-row cheat-row--stack">
+            <span class="cheat-dot" aria-hidden="true"></span>
+            <div><strong>栈区</strong><p>局部变量、函数参数；编译器自动分配和释放。</p></div>
+          </div>
+          <div class="cheat-row cheat-row--heap">
+            <span class="cheat-dot" aria-hidden="true"></span>
+            <div><strong>堆区</strong><p>程序员申请的数据；程序员分配和释放。忘了释放，程序结束时操作系统会兜底回收——但运行期间一直占着资源。</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 06 随堂自测 ================= -->
+  <section class="section" id="quiz">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="eyebrow"><span class="eyebrow-no">06</span><span>随堂自测</span></p>
+        <h2 class="section-title">5 道小题，<br>把代码区<span class="hl">收进脑子</span></h2>
+        <p class="section-lede">选完立刻知道对错和原因，选错也不扣分。全部答完后，会自动汇总你的得分。</p>
+      </header>
+
+      <div class="quiz-shell" id="quizApp">
+        <div class="quiz-top">
+          <div class="quiz-top-left"><strong>随堂小测</strong><span>代码区 · 共 5 题</span><span class="quiz-progress" id="quizProgress">已答 0 / 5</span></div>
+          <div class="quiz-top-right">
+            <span class="score-pill"><span id="quizScore">0 / 5</span><small>答对</small></span>
+            <button class="quiz-reset" type="button" id="quizReset">↺ 重新作答</button>
+          </div>
+        </div>
+        <div class="quiz-body">
+          <ol class="quiz-list">
+            <li class="quiz-q" data-answer="1">
+              <div class="q-head"><span class="q-no">Q1</span><h3 class="q-title">编译之后，代码区里存放的主要是什么？</h3></div>
+              <div class="q-options">
+                <button class="opt" type="button" data-opt="0"><span class="opt-key">A</span><span class="opt-text">你写的 C++ 源代码原文</span></button>
+                <button class="opt" type="button" data-opt="1"><span class="opt-key">B</span><span class="opt-text">CPU 要执行的二进制机器指令</span></button>
+                <button class="opt" type="button" data-opt="2"><span class="opt-key">C</span><span class="opt-text">全局变量和静态变量</span></button>
+                <button class="opt" type="button" data-opt="3"><span class="opt-key">D</span><span class="opt-text">函数调用时的局部变量</span></button>
+              </div>
+              <div class="q-explain" hidden><span class="q-verdict"></span>代码区存放的是编译后的二进制机器指令（0 和 1），CPU 照着它执行。源代码原文只是给人看的文本；全局变量、静态变量住在全局区，局部变量住在栈区。</div>
+            </li>
+            <li class="quiz-q" data-answer="2">
+              <div class="q-head"><span class="q-no">Q2</span><h3 class="q-title">同一个 hello.exe 连续双击 3 次，内存里的代码副本共有几份？</h3></div>
+              <div class="q-options">
+                <button class="opt" type="button" data-opt="0"><span class="opt-key">A</span><span class="opt-text">会复制成 3 份，每次运行各用一份</span></button>
+                <button class="opt" type="button" data-opt="1"><span class="opt-key">B</span><span class="opt-text">只保留最后 1 份，前两次的会被删掉</span></button>
+                <button class="opt" type="button" data-opt="2"><span class="opt-key">C</span><span class="opt-text">只有 1 份，3 次运行共享它</span></button>
+                <button class="opt" type="button" data-opt="3"><span class="opt-key">D</span><span class="opt-text">第 1 次只读，后两次可读可写</span></button>
+              </div>
+              <div class="q-explain" hidden><span class="q-verdict"></span>共享：同一个 exe 不管双击多少次，内存里用的都是同一份代码，不会每次复制。也正因为只要一份，频繁执行的程序也不会在代码上浪费内存。</div>
+            </li>
+            <li class="quiz-q" data-answer="0">
+              <div class="q-head"><span class="q-no">Q3</span><h3 class="q-title">关于代码区的「只读」，下面哪种理解是正确的？</h3></div>
+              <div class="q-options">
+                <button class="opt" type="button" data-opt="0"><span class="opt-key">A</span><span class="opt-text">代码区只能读、不能写，运行中不能改里面的指令</span></button>
+                <button class="opt" type="button" data-opt="1"><span class="opt-key">B</span><span class="opt-text">只读就是程序只能输出，不能接收输入</span></button>
+                <button class="opt" type="button" data-opt="2"><span class="opt-key">C</span><span class="opt-text">只读会让程序每次运行结果完全一样，不能用变量</span></button>
+                <button class="opt" type="button" data-opt="3"><span class="opt-key">D</span><span class="opt-text">只读说明代码区要由程序员手动释放</span></button>
+              </div>
+              <div class="q-explain" hidden><span class="q-verdict"></span>只读说的是对代码区内存的访问限制：CPU 可以取指令执行，但不能改写它。要是能随便改，「10 银币买道具」就可能变成「1000 金币买道具」。能不能输入、能不能用变量，是另外的事。</div>
+            </li>
+            <li class="quiz-q" data-answer="2">
+              <div class="q-head"><span class="q-no">Q4</span><h3 class="q-title">代码区是在什么时候出现的？</h3></div>
+              <div class="q-options">
+                <button class="opt" type="button" data-opt="0"><span class="opt-key">A</span><span class="opt-text">第一次双击 exe、程序开始运行之后</span></button>
+                <button class="opt" type="button" data-opt="1"><span class="opt-key">B</span><span class="opt-text">调用 main 函数的那一刻才生成</span></button>
+                <button class="opt" type="button" data-opt="2"><span class="opt-key">C</span><span class="opt-text">程序运行前——编译生成 EXE 后、双击之前，就已经存在</span></button>
+                <button class="opt" type="button" data-opt="3"><span class="opt-key">D</span><span class="opt-text">程序运行结束、内存回收时才生成</span></button>
+              </div>
+              <div class="q-explain" hidden><span class="q-verdict"></span>代码区在程序运行前就已经存在，里面放着 CPU 要执行的机器指令。双击只是让早已装好的程序跑起来，并不是那一刻才「生成」代码区。</div>
+            </li>
+            <li class="quiz-q" data-answer="3">
+              <div class="q-head"><span class="q-no">Q5</span><h3 class="q-title">下面关于「哪类数据住在哪个区」的对应，哪一项是正确的？</h3></div>
+              <div class="q-options">
+                <button class="opt" type="button" data-opt="0"><span class="opt-key">A</span><span class="opt-text">全局变量、静态变量、常量 → 栈区</span></button>
+                <button class="opt" type="button" data-opt="1"><span class="opt-key">B</span><span class="opt-text">局部变量、函数参数 → 堆区</span></button>
+                <button class="opt" type="button" data-opt="2"><span class="opt-key">C</span><span class="opt-text">程序员手动申请和释放的数据 → 栈区</span></button>
+                <button class="opt" type="button" data-opt="3"><span class="opt-key">D</span><span class="opt-text">全局变量、静态变量、常量 → 全局区</span></button>
+              </div>
+              <div class="q-explain" hidden><span class="q-verdict"></span>全局区存放全局变量、静态变量和常量（D 正确）。局部变量和函数参数住在栈区，由编译器自动分配和释放；堆区的数据由程序员分配和释放。A、B、C 都把「住在哪个区」配错了。</div>
+            </li>
+          </ol>
+
+          <div class="quiz-result" id="quizResult" role="status" aria-live="polite" hidden>
+            <span class="qr-score" id="qrScore">0 / 5</span>
+            <div><h3 id="qrTitle"></h3><p id="qrText"></p></div>
+          </div>
+        </div>
+      </div>
+      <p class="quiz-foot">选完 5 题自动出分 · 每一题都会解释对错原因 · 想再练一遍点右上角「重新作答」</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div><strong>代码区 · 共享与只读</strong><small>C++ MEMORY MODEL · LESSON 01</small></div>
+    </div>
+    <p class="footer-note"><strong>个人学习整理</strong> · 内容依据课程转写稿重新组织，删去口头语并修正错字。<br>示例代码已用 g++ 编译运行验证（输出两行 Hello World）。本页为单文件离线课件，不依赖网络。</p>
+    <a class="footer-top-link" href="#top">↑ 回到顶部</a>
+  </div>
+</footer>
+<button class="to-top" type="button" id="toTop" aria-label="回到顶部">↑</button>
+
+<script>
+(function () {
+  'use strict';
+
+  var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* ============================================================
+     1. 自绘 span 的 C++ 语法高亮（纯前端、无依赖）
+     ============================================================ */
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  var CPP_TOKEN = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(^[ \t]*#[^\n]*)|(\b(?:alignas|alignof|and|and_eq|asm|auto|bitand|bitor|bool|break|case|catch|char|char8_t|char16_t|char32_t|class|compl|concept|const|consteval|constexpr|constinit|const_cast|continue|co_await|co_return|co_yield|decltype|default|delete|do|double|dynamic_cast|else|enum|explicit|export|extern|false|float|for|friend|goto|if|inline|int|long|mutable|namespace|new|noexcept|not|not_eq|nullptr|operator|or|or_eq|private|protected|public|register|reinterpret_cast|requires|return|short|signed|sizeof|static|static_assert|static_cast|struct|switch|template|this|thread_local|throw|true|try|typedef|typeid|typename|union|unsigned|using|virtual|void|volatile|wchar_t|while|xor|xor_eq)\b)|(\b(?:std|printf|cout|endl|cin|cerr|string|vector|size_t|nullptr_t)\b)|(\b(?:0[xX][0-9a-fA-F]+|\d+(?:\.\d+)?[uUlLfF]*)\b)|(::|<<|>>|->|==|!=|<=|>=|&&|\|\||\+\+|--|[+\-*/%=<>!&|^~?:])|([{}()\[\];,.])|(\b[A-Za-z_]\w*\b)/gm;
+
+  function highlightCpp(code) {
+    var out = '';
+    var last = 0;
+    var m;
+    CPP_TOKEN.lastIndex = 0;
+    while ((m = CPP_TOKEN.exec(code)) !== null) {
+      if (m.index > last) {
+        out += '<span class="tok-plain">' + escapeHtml(code.slice(last, m.index)) + '</span>';
+      }
+      var cls = 'tok-plain';
+      if (m[1]) cls = 'tok-com';
+      else if (m[2]) cls = 'tok-str';
+      else if (m[3]) cls = 'tok-pre';
+      else if (m[4]) cls = 'tok-key';
+      else if (m[5]) cls = 'tok-builtin';
+      else if (m[6]) cls = 'tok-num';
+      else if (m[7]) cls = 'tok-op';
+      else if (m[8]) cls = 'tok-punct';
+      else if (m[9]) {
+        var tail = code.slice(CPP_TOKEN.lastIndex);
+        cls = /^\s*\(/.test(tail) ? 'tok-fn' : 'tok-plain';
+      }
+      out += '<span class="' + cls + '">' + escapeHtml(m[0]) + '</span>';
+      last = CPP_TOKEN.lastIndex;
+    }
+    if (last < code.length) {
+      out += '<span class="tok-plain">' + escapeHtml(code.slice(last)) + '</span>';
+    }
+    return out;
+  }
+
+  function renderCodeBlocks() {
+    var pres = document.querySelectorAll('pre.code-pre[data-line-numbers]');
+    Array.prototype.forEach.call(pres, function (pre) {
+      if (pre.getAttribute('data-highlighted') === '1') return;
+      var source = pre.querySelector('code');
+      if (!source) return;
+      var text = source.textContent.replace(/\r\n/g, '\n').replace(/^\n+/, '').replace(/\s+$/, '');
+      var lines = text.split('\n');
+      var html = '';
+      for (var i = 0; i < lines.length; i++) {
+        html += '<span class="code-line"><span class="ln" aria-hidden="true">' + (i + 1) + '</span><span class="lc">' + (highlightCpp(lines[i]) || ' ') + '</span></span>';
+      }
+      pre.innerHTML = html;
+      pre.setAttribute('data-highlighted', '1');
+    });
+  }
+  renderCodeBlocks();
+
+  /* ============================================================
+     2. 阅读进度、导航高亮、回到顶部
+     ============================================================ */
+  (function () {
+    var bar = document.getElementById('progressBar');
+    var toTop = document.getElementById('toTop');
+    var links = Array.prototype.slice.call(document.querySelectorAll('.chapter-nav .nav-link'));
+    var sections = [];
+    links.forEach(function (a) {
+      var el = document.getElementById(a.getAttribute('href').slice(1));
+      if (el) sections.push({ id: el.id, el: el, link: a });
+    });
+    var ticking = false;
+
+    function update() {
+      var doc = document.documentElement;
+      var y = window.pageYOffset || doc.scrollTop || 0;
+      var max = doc.scrollHeight - window.innerHeight;
+      var ratio = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+      if (bar) bar.style.width = (ratio * 100).toFixed(2) + '%';
+      if (toTop) toTop.classList.toggle('is-visible', y > 620);
+
+      var focusLine = y + window.innerHeight * 0.32;
+      var current = '';
+      for (var i = 0; i < sections.length; i++) {
+        var top = sections[i].el.getBoundingClientRect().top + y;
+        if (top <= focusLine) current = sections[i].id;
+      }
+      if (max > 0 && max - y < 8 && sections.length) current = sections[sections.length - 1].id;
+      sections.forEach(function (s) {
+        s.link.classList.toggle('is-active', s.id === current);
+      });
+    }
+
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      if (window.requestAnimationFrame) {
+        window.requestAnimationFrame(function () { ticking = false; update(); });
+      } else {
+        ticking = false;
+        update();
+      }
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    if (toTop) {
+      toTop.addEventListener('click', function () {
+        window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+      });
+    }
+    update();
+  })();
+
+  /* ============================================================
+     3. 六步步进实验：代码区观察台
+     ============================================================ */
+  (function () {
+    var lab = document.getElementById('codeLab');
+    if (!lab) return;
+
+    var STEPS = [
+      {
+        title: '先写好源代码',
+        text: '你在编辑器里敲下 hello.cpp。这时还只是给人看的 C++ 文本——电脑并不直接认识它。'
+      },
+      {
+        title: '编译：翻译成 0 和 1',
+        text: '编译器把 C++ 语句翻译成 CPU 能执行的二进制机器指令，生成 hello.exe。代码区里装的就是这些指令，而不是源码原文。'
+      },
+      {
+        title: '运行前，代码区已经就位',
+        text: '注意：还没双击，代码区里的机器指令就已经在了。「程序运行前就有代码区」——这是它和其他区域很不一样的地方。'
+      },
+      {
+        title: '第 1 次双击：跑起来',
+        text: 'hello.exe 被启动，CPU 从代码区逐条取出机器指令执行。程序向屏幕输出两行 Hello World——代码区还是那 1 份。'
+      },
+      {
+        title: '第 2 次双击：还是同一份',
+        text: '再双击一次，只是多了一个运行中的程序实例；内存里用的仍是同一份代码。这就是「共享」：一份就够，频繁执行也不浪费内存。'
+      },
+      {
+        title: '只读：运行中谁也别改',
+        text: '假设有人想在程序运行时改掉代码区：把「花 10 银币」改成「花 1000 金币」。写操作会被拒绝——只读保护。想改规则？只能改源码，重新编译。'
+      }
+    ];
+
+    var stepButtons = Array.prototype.slice.call(lab.querySelectorAll('.step-btn'));
+    var prevBtn = lab.querySelector('[data-lab="prev"]');
+    var nextBtn = lab.querySelector('[data-lab="next"]');
+    var resetBtn = lab.querySelector('[data-lab="reset"]');
+    var reveals = Array.prototype.slice.call(lab.querySelectorAll('.js-reveal'));
+    var cells = Array.prototype.slice.call(lab.querySelectorAll('.cb-cell'));
+    var memCode = document.getElementById('memCode');
+    var copyCount = document.getElementById('copyCount');
+    var copyHint = document.getElementById('copyHint');
+    var labCounter = document.getElementById('labCounter');
+    var capKicker = document.getElementById('capKicker');
+    var capTitle = document.getElementById('capTitle');
+    var capText = document.getElementById('capText');
+    var total = STEPS.length;
+    var current = -1;
+
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+    function applyStep(n) {
+      n = Math.max(0, Math.min(total - 1, n));
+      if (n === current) return;
+      current = n;
+      lab.setAttribute('data-step', String(n));
+
+      reveals.forEach(function (el) {
+        var hasFrom = el.hasAttribute('data-from');
+        var hasUntil = el.hasAttribute('data-until');
+        var from = hasFrom ? parseInt(el.getAttribute('data-from'), 10) : -1;
+        var until = hasUntil ? parseInt(el.getAttribute('data-until'), 10) : 99;
+        el.classList.toggle('is-on', n >= from && n <= until);
+      });
+
+      var filled = n >= 1;
+      cells.forEach(function (cell) {
+        cell.classList.toggle('is-empty', !filled);
+        var bits = cell.querySelector('.bits');
+        if (bits) bits.textContent = filled ? cell.getAttribute('data-bits') : '···· ····';
+      });
+
+      memCode.classList.toggle('is-lit', filled);
+      lab.classList.toggle('is-running', n === 3 || n === 4);
+      lab.classList.toggle('is-blocked', n === 5);
+
+      var hintMap = ['还没开始编译', '写进了 hello.exe', '还没双击，已经在了', '第 1 次运行', '两次运行共用这一份', '只读保护已生效'];
+      copyCount.textContent = n === 0 ? '0' : '1';
+      copyHint.textContent = hintMap[n];
+
+      stepButtons.forEach(function (btn, i) {
+        btn.classList.toggle('is-current', i === n);
+        btn.classList.toggle('is-done', i < n);
+        if (i === n) btn.setAttribute('aria-current', 'step');
+        else btn.removeAttribute('aria-current');
+      });
+
+      capKicker.textContent = 'STEP ' + pad(n + 1) + ' / ' + pad(total);
+      labCounter.textContent = 'STEP ' + pad(n + 1) + ' / ' + pad(total);
+      capTitle.textContent = STEPS[n].title;
+      capText.textContent = STEPS[n].text;
+
+      var atStart = n === 0;
+      var atEnd = n === total - 1;
+      if (prevBtn) {
+        prevBtn.classList.toggle('is-off', atStart);
+        prevBtn.setAttribute('aria-disabled', atStart ? 'true' : 'false');
+      }
+      if (nextBtn) {
+        nextBtn.classList.toggle('is-off', atEnd);
+        nextBtn.setAttribute('aria-disabled', atEnd ? 'true' : 'false');
+        nextBtn.textContent = atEnd ? '已完成 ✓' : '下一步 →';
+        nextBtn.setAttribute('aria-label', atEnd ? '已完成全部步骤' : '下一步');
+      }
+    }
+
+    stepButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        applyStep(parseInt(btn.getAttribute('data-go'), 10));
+      });
+    });
+    if (prevBtn) prevBtn.addEventListener('click', function () { applyStep(current - 1); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { applyStep(current + 1); });
+    if (resetBtn) resetBtn.addEventListener('click', function () { applyStep(0); });
+
+    lab.addEventListener('keydown', function (e) {
+      var tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        applyStep(current + 1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        applyStep(current - 1);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        applyStep(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        applyStep(total - 1);
+      }
+    });
+
+    applyStep(0);
+  })();
+
+  /* ============================================================
+     4. 共享小实验：双击次数 vs 代码副本
+     ============================================================ */
+  (function () {
+    var btn = document.getElementById('shareBtn');
+    if (!btn) return;
+    var clicksEl = document.getElementById('shareClicks');
+    var copiesEl = document.getElementById('shareCopies');
+    var msg = document.getElementById('shareMsg');
+    var clicks = 0;
+    btn.addEventListener('click', function () {
+      clicks += 1;
+      clicksEl.textContent = String(clicks);
+      copiesEl.textContent = clicks > 0 ? '1' : '—';
+      if (clicks === 1) {
+        msg.textContent = '第 1 次双击：hello.exe 跑起来，内存里装入 1 份代码。';
+      } else {
+        msg.textContent = '第 ' + clicks + ' 次双击：只是又跑了一遍同一份代码——双击次数涨了，代码副本仍是 1 份。这就是共享。';
+      }
+      var stat = copiesEl.parentNode;
+      stat.classList.remove('is-bump');
+      void stat.offsetWidth;
+      stat.classList.add('is-bump');
+    });
+  })();
+
+  /* ============================================================
+     5. 只读小实验：试着篡改游戏规则
+     ============================================================ */
+  (function () {
+    var ticket = document.getElementById('roTicket');
+    if (!ticket) return;
+    var status = document.getElementById('roStatus');
+    var msg = document.getElementById('roMsg');
+    var btns = Array.prototype.slice.call(document.querySelectorAll('[data-tamper]'));
+    btns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var v = btn.getAttribute('data-tamper');
+        var unit = v === '1' ? '银币' : '金币';
+        ticket.classList.remove('is-denied');
+        void ticket.offsetWidth;
+        ticket.classList.add('is-denied');
+        if (status) {
+          status.textContent = '写入被拒绝';
+          status.classList.add('is-denied');
+        }
+        if (msg) {
+          msg.textContent = '你想把「10 银币」改成「' + v + ' ' + unit + '」——写入被拒绝：代码区只读，价格仍是 10 银币。想改规则？只能改源代码，再重新编译。';
+        }
+      });
+    });
+  })();
+
+  /* ============================================================
+     6. 随堂自测：5 道单选题，对错都解释
+     ============================================================ */
+  (function () {
+    var app = document.getElementById('quizApp');
+    if (!app) return;
+    var questions = Array.prototype.slice.call(app.querySelectorAll('.quiz-q'));
+    var total = questions.length;
+    var scoreEl = document.getElementById('quizScore');
+    var progressEl = document.getElementById('quizProgress');
+    var result = document.getElementById('quizResult');
+    var qrScore = document.getElementById('qrScore');
+    var qrTitle = document.getElementById('qrTitle');
+    var qrText = document.getElementById('qrText');
+    var reset = document.getElementById('quizReset');
+    var answered = 0;
+    var correct = 0;
+    var answeredFlags = questions.map(function () { return false; });
+
+    function renderScore() {
+      if (scoreEl) scoreEl.textContent = correct + ' / ' + total;
+      if (progressEl) progressEl.textContent = '已答 ' + answered + ' / ' + total;
+    }
+
+    function finish() {
+      if (!result) return;
+      if (qrScore) qrScore.textContent = correct + ' / ' + total;
+      if (correct === total) {
+        if (qrTitle) qrTitle.textContent = '全对！代码区的脾气，你已经摸透了。';
+        if (qrText) qrText.textContent = '共享、只读、运行前就位、装的是机器指令——下次写 C++，想到内存，你会知道代码区早就等在那里。';
+      } else if (correct === total - 1) {
+        if (qrTitle) qrTitle.textContent = '很稳，只差一点点。';
+        if (qrText) qrText.textContent = '回到上面「易错点」或第 03 节的实验再看一眼错的那题，然后点「重新作答」，下一轮就能满分。';
+      } else {
+        if (qrTitle) qrTitle.textContent = '没关系，再回观察台走一遍。';
+        if (qrText) qrText.textContent = '建议回到第 03 节的六步实验，尤其留意「共享」和「只读」两处；看懂之后点「重新作答」，分数会跟着涨。';
+      }
+      result.hidden = false;
+    }
+
+    questions.forEach(function (q, qi) {
+      var answer = parseInt(q.getAttribute('data-answer'), 10);
+      var opts = Array.prototype.slice.call(q.querySelectorAll('.opt'));
+      var explain = q.querySelector('.q-explain');
+      var verdict = q.querySelector('.q-verdict');
+      if (explain) explain.setAttribute('role', 'status');
+      opts.forEach(function (opt, oi) {
+        opt.addEventListener('click', function () {
+          if (answeredFlags[qi]) return;
+          answeredFlags[qi] = true;
+          answered += 1;
+          var ok = oi === answer;
+          if (ok) correct += 1;
+          q.classList.add('is-answered');
+          q.classList.toggle('was-wrong', !ok);
+          opts.forEach(function (o, j) {
+            if (j === answer) o.classList.add('is-correct');
+            else if (j === oi) o.classList.add('is-wrong');
+            else o.classList.add('is-muted');
+            o.disabled = true;
+            o.setAttribute('aria-disabled', 'true');
+          });
+          if (verdict) {
+            verdict.textContent = ok ? '✓ 答对了！' : '✕ 这题选错了。正确答案是 ' + 'ABCD'.charAt(answer) + '。';
+          }
+          if (explain) explain.hidden = false;
+          renderScore();
+          if (answered === total) finish();
+        });
+      });
+    });
+
+    if (reset) {
+      reset.addEventListener('click', function () {
+        answered = 0;
+        correct = 0;
+        for (var i = 0; i < questions.length; i++) {
+          answeredFlags[i] = false;
+          var q = questions[i];
+          q.classList.remove('is-answered', 'was-wrong');
+          var opts = Array.prototype.slice.call(q.querySelectorAll('.opt'));
+          opts.forEach(function (o) {
+            o.classList.remove('is-correct', 'is-wrong', 'is-muted');
+            o.disabled = false;
+            o.removeAttribute('aria-disabled');
+          });
+          var explain = q.querySelector('.q-explain');
+          var verdict = q.querySelector('.q-verdict');
+          if (explain) explain.hidden = true;
+          if (verdict) verdict.textContent = '';
+        }
+        if (result) result.hidden = true;
+        renderScore();
+        var firstQ = questions[0];
+        if (firstQ) {
+          firstQ.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+          var firstOpt = firstQ.querySelector('.opt');
+          if (firstOpt) {
+            try { firstOpt.focus({ preventScroll: true }); } catch (err) { firstOpt.focus(); }
+          }
+        }
+      });
+    }
+
+    renderScore();
+  })();
+})();
+</script>
+</body>
+</html>
