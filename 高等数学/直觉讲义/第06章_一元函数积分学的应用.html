@@ -900,6 +900,91 @@ window.MathJax = {
 
 </script>
 
+<script>
+/* ===== 自诊断表单交互：提交判分、错题回看链接、重置（与第 01 章同款） ===== */
+(function () {
+  'use strict';
+  var quizForm = document.getElementById('diagnosis-form');
+  if (!quizForm) return;
+  var quizQ = Array.prototype.slice.call(quizForm.querySelectorAll('.quiz-q'));
+  var result = document.getElementById('diagnosis-result');
+  function resetQuizUI() {
+    quizQ.forEach(function (q) {
+      q.classList.remove('is-correct', 'is-wrong');
+      var fb = q.querySelector('.quiz-feedback');
+      if (fb) fb.textContent = '';
+    });
+    if (result) { result.classList.remove('show'); result.innerHTML = ''; }
+  }
+  quizForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var score = 0;
+    var wrong = [];
+    var feedbackEls = [];
+    quizQ.forEach(function (q) {
+      var chosen = q.querySelector('input[type="radio"]:checked');
+      var fb = q.querySelector('.quiz-feedback');
+      var answer = q.getAttribute('data-answer');
+      var explain = q.getAttribute('data-explain') || '';
+      var ref = q.getAttribute('data-ref') || '#chapter-body';
+      var refLabel = q.getAttribute('data-ref-label') || '对应小节';
+      var isRight = !!chosen && chosen.value === answer;
+      q.classList.toggle('is-correct', isRight);
+      q.classList.toggle('is-wrong', !isRight);
+      if (fb) {
+        fb.innerHTML = '';
+        var status = document.createElement('strong');
+        status.textContent = isRight ? '✓ 正确。' : (chosen ? '△ 这题没选对。' : '△ 这题还没作答。');
+        fb.appendChild(status);
+        if (!isRight) {
+          fb.insertAdjacentHTML('beforeend', ' ' + explain + ' ');
+          var a = document.createElement('a');
+          a.href = ref;
+          a.textContent = '回看 ' + refLabel + ' →';
+          fb.appendChild(a);
+          wrong.push({ label: refLabel, href: ref });
+        } else if (explain) {
+          fb.insertAdjacentHTML('beforeend', ' ' + explain);
+        }
+        if (explain) feedbackEls.push(fb);
+      }
+      if (isRight) score++;
+    });
+    if (window.MathJax && window.MathJax.typesetPromise && feedbackEls.length) {
+      window.MathJax.typesetPromise(feedbackEls).catch(function () {});
+    }
+    if (!result) return;
+    var total = quizQ.length;
+    var msg = '';
+    if (score === total) msg = '全对。主干概念已经站稳，可以进入「章末收束」的过关自测检验综合能力。';
+    else if (score >= Math.ceil(total * 0.75)) msg = '主干掌握得不错。把标出的错题按链接回看一遍，再做一次诊断；然后去做过关自测。';
+    else if (score >= Math.ceil(total * 0.5)) msg = '有一半以上能对，但还有明显缺口。先别急着刷题：按下面的回看顺序把概念和例题补上，再回来重测。';
+    else msg = '不要慌，这说明现在更适合回到本章导览的保底路线。先把每节的例题看懂，再来测一次。';
+    result.innerHTML = '';
+    var strong = document.createElement('strong');
+    strong.textContent = '诊断结果：' + score + ' / ' + total + '。';
+    result.appendChild(strong);
+    result.appendChild(document.createTextNode(' ' + msg));
+    if (wrong.length) {
+      var uniq = {};
+      wrong.forEach(function (w) { uniq[w.href] = w.label; });
+      var line = document.createElement('div');
+      line.className = 'result-links';
+      line.appendChild(document.createTextNode('建议优先回看：'));
+      Object.keys(uniq).forEach(function (href) {
+        var a = document.createElement('a');
+        a.href = href;
+        a.textContent = uniq[href];
+        line.appendChild(a);
+      });
+      result.appendChild(line);
+    }
+    result.classList.add('show');
+    result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  quizForm.addEventListener('reset', function () { window.setTimeout(resetQuizUI, 0); });
+})();
+</script>
 <!-- AAA-UX-ENHANCEMENT-START -->
 <style id="aaa-ux-style">
 html { overflow-x: clip; -webkit-text-size-adjust: 100%; }
@@ -1112,91 +1197,7 @@ html.aaa-dark .aaa-chapter-nav { border-top-color: #31413d; }
 })();
 </script>
 <!-- AAA-UX-ENHANCEMENT-END -->
-<script>
-/* ===== 自诊断表单交互：提交判分、错题回看链接、重置（与第 01 章同款） ===== */
-(function () {
-  'use strict';
-  var quizForm = document.getElementById('diagnosis-form');
-  if (!quizForm) return;
-  var quizQ = Array.prototype.slice.call(quizForm.querySelectorAll('.quiz-q'));
-  var result = document.getElementById('diagnosis-result');
-  function resetQuizUI() {
-    quizQ.forEach(function (q) {
-      q.classList.remove('is-correct', 'is-wrong');
-      var fb = q.querySelector('.quiz-feedback');
-      if (fb) fb.textContent = '';
-    });
-    if (result) { result.classList.remove('show'); result.innerHTML = ''; }
-  }
-  quizForm.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var score = 0;
-    var wrong = [];
-    var feedbackEls = [];
-    quizQ.forEach(function (q) {
-      var chosen = q.querySelector('input[type="radio"]:checked');
-      var fb = q.querySelector('.quiz-feedback');
-      var answer = q.getAttribute('data-answer');
-      var explain = q.getAttribute('data-explain') || '';
-      var ref = q.getAttribute('data-ref') || '#chapter-body';
-      var refLabel = q.getAttribute('data-ref-label') || '对应小节';
-      var isRight = !!chosen && chosen.value === answer;
-      q.classList.toggle('is-correct', isRight);
-      q.classList.toggle('is-wrong', !isRight);
-      if (fb) {
-        fb.innerHTML = '';
-        var status = document.createElement('strong');
-        status.textContent = isRight ? '✓ 正确。' : (chosen ? '△ 这题没选对。' : '△ 这题还没作答。');
-        fb.appendChild(status);
-        if (!isRight) {
-          fb.insertAdjacentHTML('beforeend', ' ' + explain + ' ');
-          var a = document.createElement('a');
-          a.href = ref;
-          a.textContent = '回看 ' + refLabel + ' →';
-          fb.appendChild(a);
-          wrong.push({ label: refLabel, href: ref });
-        } else if (explain) {
-          fb.insertAdjacentHTML('beforeend', ' ' + explain);
-        }
-        if (explain) feedbackEls.push(fb);
-      }
-      if (isRight) score++;
-    });
-    if (window.MathJax && window.MathJax.typesetPromise && feedbackEls.length) {
-      window.MathJax.typesetPromise(feedbackEls).catch(function () {});
-    }
-    if (!result) return;
-    var total = quizQ.length;
-    var msg = '';
-    if (score === total) msg = '全对。主干概念已经站稳，可以进入「章末收束」的过关自测检验综合能力。';
-    else if (score >= Math.ceil(total * 0.75)) msg = '主干掌握得不错。把标出的错题按链接回看一遍，再做一次诊断；然后去做过关自测。';
-    else if (score >= Math.ceil(total * 0.5)) msg = '有一半以上能对，但还有明显缺口。先别急着刷题：按下面的回看顺序把概念和例题补上，再回来重测。';
-    else msg = '不要慌，这说明现在更适合回到本章导览的保底路线。先把每节的例题看懂，再来测一次。';
-    result.innerHTML = '';
-    var strong = document.createElement('strong');
-    strong.textContent = '诊断结果：' + score + ' / ' + total + '。';
-    result.appendChild(strong);
-    result.appendChild(document.createTextNode(' ' + msg));
-    if (wrong.length) {
-      var uniq = {};
-      wrong.forEach(function (w) { uniq[w.href] = w.label; });
-      var line = document.createElement('div');
-      line.className = 'result-links';
-      line.appendChild(document.createTextNode('建议优先回看：'));
-      Object.keys(uniq).forEach(function (href) {
-        var a = document.createElement('a');
-        a.href = href;
-        a.textContent = uniq[href];
-        line.appendChild(a);
-      });
-      result.appendChild(line);
-    }
-    result.classList.add('show');
-    result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  });
-  quizForm.addEventListener('reset', function () { window.setTimeout(resetQuizUI, 0); });
-})();
-</script>
+<!-- GXJS-ENHANCE-START -->
 <script>
 /* ============================================================
  * 高数直觉讲义 · 增强引擎 v1.1
@@ -1380,5 +1381,6 @@ html.aaa-dark .aaa-chapter-nav { border-top-color: #31413d; }
 })();
 
 </script>
+<!-- GXJS-ENHANCE-END -->
 </body>
 </html>

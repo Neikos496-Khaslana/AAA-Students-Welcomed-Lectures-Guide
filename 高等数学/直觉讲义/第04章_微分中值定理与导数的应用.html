@@ -3991,6 +3991,70 @@ var WMONO = '13px "Cascadia Mono",Consolas,monospace';
 })();
 
 </script>
+<script>
+/* 步进式推理动画：拉格朗日中值定理
+ * 每步按钮推进推理，5 步走完从「旅程」到「必然有时刻等于平均速度」
+ */
+(function() {
+  'use strict';
+  var cv = document.getElementById('canvas-stepper-mvt');
+  if (!cv || !cv.getContext) return;
+  var g = cv.getContext('2d');
+  var W = cv.width, H = cv.height;
+  var WC = { ink:'#243330', teal:'#155b55', gold:'#b7863e', rose:'#9a4e3c', muted:'#66736e', grid:'#e7dfcd' };
+  var FONT = '14px "Microsoft YaHei","PingFang SC",sans-serif';
+  function f(x) { return 0.3*Math.sin(x*2.2)+0.4*x+1.8; }
+  var XA=0.5, XB=6.8;
+  function px(x) { return 60+(x-XA)/(XB-XA)*(W-110); }
+  function py(y) { return H-110-y/4.5*(H-200); }
+  function line(x1,y1,x2,y2,c,w,d){g.save();if(d)g.setLineDash([6,4]);g.strokeStyle=c;g.lineWidth=w||2;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.restore();}
+  function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,6.29);g.fill();}
+  function lbl(t,x,y,c,a,f2){g.fillStyle=c;g.font=f2||FONT;g.textAlign=a||'left';g.textBaseline='middle';g.fillText(t,x,y);}
+  function curve(c,w){g.strokeStyle=c;g.lineWidth=w||3;g.beginPath();for(var i=0;i<=200;i++){var x=0.3+i/200*6.9;var X=px(x),Y=py(f(x));if(i===0)g.moveTo(X,Y);else g.lineTo(X,Y);}g.stroke();}
+  var cs=(f(XB)-f(XA))/(XB-XA), xi=null;
+  for(var x=XA;x<=XB;x+=0.001){var ap=(f(x+.001)-f(x-.001))/.002;if(Math.abs(ap-cs)<.003){xi=x;break;}}
+
+  var steps=[
+    {t:'第 1 步：一段旅程',d:'你从 A 出发，沿曲线走到 B。全程速度每时每刻都在变。',
+     fn:function(){curve(WC.teal,3);dot(px(XA),py(f(XA)),7,WC.rose);lbl('A',px(XA)-20,py(f(XA))+8,WC.rose);dot(px(XB),py(f(XB)),7,WC.rose);lbl('B',px(XB)+15,py(f(XB))-5,WC.rose);lbl('旅程中的速度每时每刻都在变',W/2,H-60,WC.muted,'center');}},
+    {t:'第 2 步：全程平均速度',d:'弦 AB 的斜率 = 全程平均速度。\\((f(b)-f(a))/(b-a)\\)',
+     fn:function(){curve(WC.teal,3);line(XA,f(XA),XB,f(XB),WC.rose,2.5);dot(px(XA),py(f(XA)),7,WC.rose);dot(px(XB),py(f(XB)),7,WC.rose);lbl('弦的斜率 = 平均速度 = '+cs.toFixed(2),W/2,H-60,WC.rose,'center');}},
+    {t:'第 3 步：假设每刻都快于平均',d:'如果每一刻都严格快于平均速度，总路程会比实际多——你会冲过 B。',
+     fn:function(){curve(WC.teal,3);line(XA,f(XA),XB,f(XB),WC.rose,2.5,true);g.strokeStyle=WC.gold;g.lineWidth=2;g.setLineDash([8,6]);g.beginPath();for(var i=0;i<=100;i++){var x=XA+i/100*(XB-XA);var fy=f(XA)+(cs+.15)*(x-XA);var X=px(x),Y=py(fy);if(i===0)g.moveTo(X,Y);else g.lineTo(X,Y);}g.stroke();g.setLineDash([]);lbl('如果每刻都快 → 冲过 B',W/2,H-60,WC.gold,'center');}},
+    {t:'第 4 步：矛盾！',d:'你确实刚好到了 B，不可能冲过。假设不成立。同理每刻都慢也不可能。',
+     fn:function(){curve(WC.teal,3);line(XA,f(XA),XB,f(XB),WC.rose,2.5);dot(px(XA),py(f(XA)),7,WC.rose);dot(px(XB),py(f(XB)),7,WC.rose);g.fillStyle='#fbf0ea';g.fillRect(px(XB)-70,py(f(XA)+(cs+.15)*(XB-XA))-15,90,30);lbl('不可能!',px(XB)-25,py(f(XA)+(cs+.15)*(XB-XA)),WC.rose,'center');lbl('每刻都慢也不可能 → 必有某刻 ≥ 平均',W/2,H-60,WC.muted,'center');}},
+    {t:'第 5 步：结论',d:'必有某时刻 ξ，速度恰好等于平均速度。切线 ∥ 弦。这就是拉格朗日中值定理。',
+     fn:function(){curve(WC.teal,3);line(XA,f(XA),XB,f(XB),WC.rose,2.5,true);if(xi!==null){var y=f(xi);line(XA,y+cs*(XA-xi),XB,y+cs*(XB-xi),WC.gold,3);dot(px(xi),py(y),8,WC.gold);lbl('ξ',px(xi)+14,py(y)-12,WC.gold,'center','bold 16px "Microsoft YaHei"');g.strokeStyle=WC.gold;g.lineWidth=2;g.beginPath();g.arc(px(xi),py(y),12,0,6.29);g.stroke();}lbl("切线 ∥ 弦 ⟺ f'(ξ)=(f(b)-f(a))/(b-a)",W/2,H-60,WC.gold,'center');lbl('拉格朗日中值定理成立',W/2,H-30,WC.teal,'center','bold 15px "Microsoft YaHei"');}}
+  ];
+
+  var cur=0;
+  var box=cv.parentNode;
+  var h=document.createElement('h4');h.style.cssText='margin:10px 0 4px;color:#155b55;font-size:1rem';
+  var p=document.createElement('p');p.style.cssText='margin:0 0 8px;color:#66736e;font-size:.87rem;line-height:1.7';
+  var sp=document.createElement('span');sp.style.cssText='color:#b7863e;font-weight:bold;font-size:.85rem';
+  var bt=document.createElement('button');bt.type='button';bt.className='wbtn';bt.style.cssText='margin:8px 0;padding:10px 28px;border:0;border-radius:10px;cursor:pointer;background:#155b55;color:#fff;font-size:.95rem;font-weight:bold';
+  bt.addEventListener('click',function(){cur=cur<steps.length-1?cur+1:0;render();});
+  var ui=document.createElement('div');ui.style.cssText='padding:10px 16px;border-top:1px dashed #d9d0bd';
+  ui.appendChild(h);ui.appendChild(p);
+  var cr=document.createElement('div');cr.style.cssText='display:flex;align-items:center;gap:12px;margin-top:6px';
+  cr.appendChild(bt);cr.appendChild(sp);ui.appendChild(cr);
+  if(cv.nextSibling)box.insertBefore(ui,cv.nextSibling);else box.appendChild(ui);
+
+  function render(){
+    g.clearRect(0,0,W,H);
+    g.strokeStyle=WC.grid;g.lineWidth=1;
+    for(var i=1;i<8;i++){var gx=60+i*(W-110)/8;g.beginPath();g.moveTo(gx,15);g.lineTo(gx,H-80);g.stroke();}
+    for(var j=1;j<5;j++){var gy=15+j*(H-95)/5;g.beginPath();g.moveTo(60,gy);g.lineTo(W-50,gy);g.stroke();}
+    line(0.3,py(0)+10,6.9,py(0)+10,WC.muted,1.5);
+    line(px(3.5),15,px(3.5),H-80,WC.muted,1.5);
+    steps[cur].fn();
+    h.textContent=steps[cur].t;p.innerHTML=steps[cur].d;sp.textContent=(cur+1)+'/'+steps.length;
+    bt.textContent=cur<steps.length-1?'下一步 →':'🔄 重新开始';
+  }
+  render();
+})();
+
+</script>
 <!-- AAA-UX-ENHANCEMENT-START -->
 <style id="aaa-ux-style">
 
@@ -4368,6 +4432,7 @@ body.aaa-drawer-open { overflow: hidden !important; }
 })();
 </script>
 <!-- AAA-UX-ENHANCEMENT-END -->
+<!-- GXJS-ENHANCE-START -->
 <script>
 /* ============================================================
  * 高数直觉讲义 · 增强引擎 v1.1
@@ -4551,69 +4616,6 @@ body.aaa-drawer-open { overflow: hidden !important; }
 })();
 
 </script>
-<script>
-/* 步进式推理动画：拉格朗日中值定理
- * 每步按钮推进推理，5 步走完从「旅程」到「必然有时刻等于平均速度」
- */
-(function() {
-  'use strict';
-  var cv = document.getElementById('canvas-stepper-mvt');
-  if (!cv || !cv.getContext) return;
-  var g = cv.getContext('2d');
-  var W = cv.width, H = cv.height;
-  var WC = { ink:'#243330', teal:'#155b55', gold:'#b7863e', rose:'#9a4e3c', muted:'#66736e', grid:'#e7dfcd' };
-  var FONT = '14px "Microsoft YaHei","PingFang SC",sans-serif';
-  function f(x) { return 0.3*Math.sin(x*2.2)+0.4*x+1.8; }
-  var XA=0.5, XB=6.8;
-  function px(x) { return 60+(x-XA)/(XB-XA)*(W-110); }
-  function py(y) { return H-110-y/4.5*(H-200); }
-  function line(x1,y1,x2,y2,c,w,d){g.save();if(d)g.setLineDash([6,4]);g.strokeStyle=c;g.lineWidth=w||2;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.restore();}
-  function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,6.29);g.fill();}
-  function lbl(t,x,y,c,a,f2){g.fillStyle=c;g.font=f2||FONT;g.textAlign=a||'left';g.textBaseline='middle';g.fillText(t,x,y);}
-  function curve(c,w){g.strokeStyle=c;g.lineWidth=w||3;g.beginPath();for(var i=0;i<=200;i++){var x=0.3+i/200*6.9;var X=px(x),Y=py(f(x));if(i===0)g.moveTo(X,Y);else g.lineTo(X,Y);}g.stroke();}
-  var cs=(f(XB)-f(XA))/(XB-XA), xi=null;
-  for(var x=XA;x<=XB;x+=0.001){var ap=(f(x+.001)-f(x-.001))/.002;if(Math.abs(ap-cs)<.003){xi=x;break;}}
-
-  var steps=[
-    {t:'第 1 步：一段旅程',d:'你从 A 出发，沿曲线走到 B。全程速度每时每刻都在变。',
-     fn:function(){curve(WC.teal,3);dot(px(XA),py(f(XA)),7,WC.rose);lbl('A',px(XA)-20,py(f(XA))+8,WC.rose);dot(px(XB),py(f(XB)),7,WC.rose);lbl('B',px(XB)+15,py(f(XB))-5,WC.rose);lbl('旅程中的速度每时每刻都在变',W/2,H-60,WC.muted,'center');}},
-    {t:'第 2 步：全程平均速度',d:'弦 AB 的斜率 = 全程平均速度。\\((f(b)-f(a))/(b-a)\\)',
-     fn:function(){curve(WC.teal,3);line(XA,f(XA),XB,f(XB),WC.rose,2.5);dot(px(XA),py(f(XA)),7,WC.rose);dot(px(XB),py(f(XB)),7,WC.rose);lbl('弦的斜率 = 平均速度 = '+cs.toFixed(2),W/2,H-60,WC.rose,'center');}},
-    {t:'第 3 步：假设每刻都快于平均',d:'如果每一刻都严格快于平均速度，总路程会比实际多——你会冲过 B。',
-     fn:function(){curve(WC.teal,3);line(XA,f(XA),XB,f(XB),WC.rose,2.5,true);g.strokeStyle=WC.gold;g.lineWidth=2;g.setLineDash([8,6]);g.beginPath();for(var i=0;i<=100;i++){var x=XA+i/100*(XB-XA);var fy=f(XA)+(cs+.15)*(x-XA);var X=px(x),Y=py(fy);if(i===0)g.moveTo(X,Y);else g.lineTo(X,Y);}g.stroke();g.setLineDash([]);lbl('如果每刻都快 → 冲过 B',W/2,H-60,WC.gold,'center');}},
-    {t:'第 4 步：矛盾！',d:'你确实刚好到了 B，不可能冲过。假设不成立。同理每刻都慢也不可能。',
-     fn:function(){curve(WC.teal,3);line(XA,f(XA),XB,f(XB),WC.rose,2.5);dot(px(XA),py(f(XA)),7,WC.rose);dot(px(XB),py(f(XB)),7,WC.rose);g.fillStyle='#fbf0ea';g.fillRect(px(XB)-70,py(f(XA)+(cs+.15)*(XB-XA))-15,90,30);lbl('不可能!',px(XB)-25,py(f(XA)+(cs+.15)*(XB-XA)),WC.rose,'center');lbl('每刻都慢也不可能 → 必有某刻 ≥ 平均',W/2,H-60,WC.muted,'center');}},
-    {t:'第 5 步：结论',d:'必有某时刻 ξ，速度恰好等于平均速度。切线 ∥ 弦。这就是拉格朗日中值定理。',
-     fn:function(){curve(WC.teal,3);line(XA,f(XA),XB,f(XB),WC.rose,2.5,true);if(xi!==null){var y=f(xi);line(XA,y+cs*(XA-xi),XB,y+cs*(XB-xi),WC.gold,3);dot(px(xi),py(y),8,WC.gold);lbl('ξ',px(xi)+14,py(y)-12,WC.gold,'center','bold 16px "Microsoft YaHei"');g.strokeStyle=WC.gold;g.lineWidth=2;g.beginPath();g.arc(px(xi),py(y),12,0,6.29);g.stroke();}lbl("切线 ∥ 弦 ⟺ f'(ξ)=(f(b)-f(a))/(b-a)",W/2,H-60,WC.gold,'center');lbl('拉格朗日中值定理成立',W/2,H-30,WC.teal,'center','bold 15px "Microsoft YaHei"');}}
-  ];
-
-  var cur=0;
-  var box=cv.parentNode;
-  var h=document.createElement('h4');h.style.cssText='margin:10px 0 4px;color:#155b55;font-size:1rem';
-  var p=document.createElement('p');p.style.cssText='margin:0 0 8px;color:#66736e;font-size:.87rem;line-height:1.7';
-  var sp=document.createElement('span');sp.style.cssText='color:#b7863e;font-weight:bold;font-size:.85rem';
-  var bt=document.createElement('button');bt.type='button';bt.className='wbtn';bt.style.cssText='margin:8px 0;padding:10px 28px;border:0;border-radius:10px;cursor:pointer;background:#155b55;color:#fff;font-size:.95rem;font-weight:bold';
-  bt.addEventListener('click',function(){cur=cur<steps.length-1?cur+1:0;render();});
-  var ui=document.createElement('div');ui.style.cssText='padding:10px 16px;border-top:1px dashed #d9d0bd';
-  ui.appendChild(h);ui.appendChild(p);
-  var cr=document.createElement('div');cr.style.cssText='display:flex;align-items:center;gap:12px;margin-top:6px';
-  cr.appendChild(bt);cr.appendChild(sp);ui.appendChild(cr);
-  if(cv.nextSibling)box.insertBefore(ui,cv.nextSibling);else box.appendChild(ui);
-
-  function render(){
-    g.clearRect(0,0,W,H);
-    g.strokeStyle=WC.grid;g.lineWidth=1;
-    for(var i=1;i<8;i++){var gx=60+i*(W-110)/8;g.beginPath();g.moveTo(gx,15);g.lineTo(gx,H-80);g.stroke();}
-    for(var j=1;j<5;j++){var gy=15+j*(H-95)/5;g.beginPath();g.moveTo(60,gy);g.lineTo(W-50,gy);g.stroke();}
-    line(0.3,py(0)+10,6.9,py(0)+10,WC.muted,1.5);
-    line(px(3.5),15,px(3.5),H-80,WC.muted,1.5);
-    steps[cur].fn();
-    h.textContent=steps[cur].t;p.innerHTML=steps[cur].d;sp.textContent=(cur+1)+'/'+steps.length;
-    bt.textContent=cur<steps.length-1?'下一步 →':'🔄 重新开始';
-  }
-  render();
-})();
-
-</script>
+<!-- GXJS-ENHANCE-END -->
 </body>
 </html>

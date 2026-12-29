@@ -11,6 +11,11 @@ upgrade_html_lectures.py
    - 字号调节（A- / A+）与底部上下章快捷导航
    - 打印模式自动隐藏所有悬浮控件
 
+3. 统一注入 GXJS 增强引擎（错因归类 / 错因画像 / 个性化复习，issue #20）：
+   第 01–07 章原先各自手工内联一份同源脚本（绕开了本工具的注入管线），
+   现收口为独立的成对注释标记块，同样支持重复执行原地更新；
+   仅注入给带 id="diagnosis-form" 诊断表的章节，其余章节自动跳过。
+
 第 01/03/04 章已升级为 v0.3 设计（"函数与初等函数""导数与微分""微分中值定理与导数的应用"，
 PR #14 合入的动图/批注/自诊断版本），它们自带响应式布局但组件类名与旧版不同。
 这些章节在 CHAPTER_META 里标记 "gen": "v2"，注入专门为 v0.3 设计写的增强包
@@ -27,6 +32,10 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 START_MARK = "<!-- AAA-UX-ENHANCEMENT-START -->"
 END_MARK = "<!-- AAA-UX-ENHANCEMENT-END -->"
+# GXJS 增强引擎（错因归类/错因画像/个性化复习）的成对注释标记。
+# 与上面的 AAA-UX 块相互独立：两块各自幂等移除、各自插入，互不吞并对方的更新。
+GXJS_START_MARK = "<!-- GXJS-ENHANCE-START -->"
+GXJS_END_MARK = "<!-- GXJS-ENHANCE-END -->"
 
 CHAPTER_META = [
     {
@@ -729,6 +738,222 @@ def build_enhancement_block_v2(meta: dict) -> str:
     ])
 
 
+# --- GXJS 增强引擎（issue #20 收口） ---------------------------------------
+# 下面的脚本与 2026-12 各章手工内联的 v1.1 版本逐字节一致：收口只改变
+# 注入方式，不改变行为。配套样式由脚本运行时自行创建 <style> 注入
+# （含 html.aaa-dark 深色适配），因此这里只需管理脚本本体。
+# 与 .aaa-* 层（底部工具坞、抽屉目录、夜间主题、字号调节）的边界：
+# 本引擎不注册、也不触碰上述控件的任何 DOM 与事件，只通过
+# html.aaa-dark 选择器适配深色样式；AAA-UX 层同样不依赖本引擎。
+_GXJS_ENHANCE_SCRIPT = r"""<script>
+/* ============================================================
+ * 高数直觉讲义 · 增强引擎 v1.1
+ *功能：错因归类 | 个性化学习路径（深色模式适配、重置清理、跨章链接过滤）
+ * v1.1 变更：移除移动端导航与 .sidebar 规则（让位 v1/v2 UX 层）；删除未调用的前置弹窗；
+ *           画像改为实时读取勾选；reset 时清理注入盒子与本机画像数据
+ * 注入方式：在 </body> 前插入 <script> 标签
+ * ============================================================ */
+(function() {
+  'use strict';
+
+  var STORAGE_PREFIX = 'gxjs:enhance:';
+  var store = {
+    get: function(k) { try { return JSON.parse(localStorage.getItem(STORAGE_PREFIX + k) || 'null'); } catch(e) { return null; } },
+    set: function(k, v) { try { localStorage.setItem(STORAGE_PREFIX + k, JSON.stringify(v)); } catch(e) {} }
+  };
+
+  /* 一、错因归类系统 */
+  var ERROR_TYPES = {
+    'calc': { label: '计算错误', color: '#9a4e3c', hint: '思路对了但算错了' },
+    'concept': { label: '概念不清', color: '#155b55', hint: '对定义或定理的理解有偏差' },
+    'reading': { label: '审题偏差', color: '#b7863e', hint: '没看清条件或答非所问' }
+  };
+
+  function injectErrorCategorization() {
+    var form = document.getElementById('diagnosis-form');
+    if (!form) return;
+    var style = document.createElement('style');
+    style.textContent = '.error-cat-box{margin:8px 0;padding:10px 14px;border:2px dashed #d9a08c;border-radius:10px;background:#fffaf7}.error-cat-box p{margin:0 0 8px;font-size:.87rem;color:#7a4b3a}.error-cat-btns{display:flex;gap:8px;flex-wrap:wrap}.error-cat-btn{flex:1;min-width:100px;border:2px solid #ddd;border-radius:8px;padding:8px 12px;background:#fff;cursor:pointer;font-size:.85rem;text-align:center}.error-cat-btn:hover{border-color:#155b55}.error-cat-btn.selected[data-type=calc]{border-color:#9a4e3c;background:#fbf0ea}.error-cat-btn.selected[data-type=concept]{border-color:#155b55;background:#e8f1ed}.error-cat-btn.selected[data-type=reading]{border-color:#b7863e;background:#fbf1dd}.error-profile{margin:15px 0;padding:15px 18px;border:2px solid #cfa84f;border-radius:14px;background:#fdf6e4}.error-profile h4{margin:0 0 10px;color:#6b4f1d}.error-profile-bar{display:flex;height:24px;border-radius:12px;overflow:hidden;margin:8px 0}.error-profile-bar .calc{background:#9a4e3c}.error-profile-bar .concept{background:#155b55}.error-profile-bar .reading{background:#b7863e}.error-profile-detail{font-size:.85rem;color:#55462c}.error-profile-recommend{margin-top:10px;padding:10px 14px;border-radius:8px;background:#e8f1ed}.error-profile-recommend a{color:#155b55;font-weight:bold}' +
+    'html.aaa-dark .error-cat-box{background:#231a16;border-color:#5a4a2a}html.aaa-dark .error-cat-box p{color:#e0c9b0}html.aaa-dark .error-cat-btn{background:#1b2422;border-color:#33423e;color:#dbe5e1}html.aaa-dark .error-cat-btn span{color:#9fb0aa!important}html.aaa-dark .error-cat-btn:hover{border-color:#6fc2b2}html.aaa-dark .error-cat-btn.selected[data-type=calc]{border-color:#e09c8b;background:#2d211d}html.aaa-dark .error-cat-btn.selected[data-type=concept]{border-color:#6fc2b2;background:#1a2e2a}html.aaa-dark .error-cat-btn.selected[data-type=reading]{border-color:#d9b26c;background:#2b2519}html.aaa-dark .error-profile{background:#241f14;border-color:#6b5a2a}html.aaa-dark .error-profile h4{color:#d9b26c}html.aaa-dark .error-profile-detail{color:#cbbf9d}html.aaa-dark .error-profile-recommend{background:#1a2e2a}html.aaa-dark .error-profile-recommend a{color:#a6dccf}html.aaa-dark #personalized-review{background:#1a2e2a!important;border-color:#3f9488!important}html.aaa-dark #personalized-review h4{color:#a6dccf}html.aaa-dark #personalized-review a{color:#d9b26c!important}';
+    document.head.appendChild(style);
+    form.addEventListener('submit', function(e) {
+      setTimeout(function() { showCategorizationUI(form); }, 100);
+    }, true);
+    form.addEventListener('reset', function() {
+      setTimeout(function() {
+        ['error-cat-container', 'error-profile-display', 'personalized-review'].forEach(function(id) {
+          var el = document.getElementById(id);
+          if (el) el.remove();
+        });
+        try {
+          localStorage.removeItem(STORAGE_PREFIX + 'error-profile');
+          localStorage.removeItem(STORAGE_PREFIX + 'error-profile-full');
+        } catch (e2) {}
+      }, 0);
+    });
+  }
+
+  function showCategorizationUI(form) {
+    var wrongQs = [];
+    form.querySelectorAll('.quiz-q').forEach(function(q, i) {
+      if (q.classList.contains('is-wrong')) {
+        wrongQs.push({ index: i, ref: q.getAttribute('data-ref') || '', refLabel: q.getAttribute('data-ref-label') || '' });
+      }
+    });
+    if (wrongQs.length === 0) return;
+    var resultDiv = document.getElementById('diagnosis-result');
+    if (!resultDiv) return;
+    var old = document.getElementById('error-cat-container');
+    if (old) old.remove();
+    var container = document.createElement('div');
+    container.id = 'error-cat-container';
+    var box = document.createElement('div');
+    box.className = 'error-cat-box';
+    box.innerHTML = '<p><strong>追问一步：</strong>每道错题，你觉得主要错因是什么？</p>';
+    var btnsRow = document.createElement('div');
+    btnsRow.className = 'error-cat-btns';
+    Object.keys(ERROR_TYPES).forEach(function(type) {
+      var info = ERROR_TYPES[type];
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'error-cat-btn';
+      btn.setAttribute('data-type', type);
+      btn.innerHTML = '<strong>' + info.label + '</strong><br><span style="font-size:.75rem;color:#888">' + info.hint + '</span>';
+      btn.addEventListener('click', function() { btn.classList.toggle('selected'); saveErrorProfile(form); });
+      btnsRow.appendChild(btn);
+    });
+    box.appendChild(btnsRow);
+    container.appendChild(box);
+    var profileBtn = document.createElement('button');
+    profileBtn.type = 'button';
+    profileBtn.textContent = '生成我的错因画像';
+    profileBtn.style.cssText = 'margin:12px 0;padding:10px 24px;border:0;border-radius:10px;cursor:pointer;background:#b7863e;color:#fff;font-size:.9rem;font-weight:bold';
+    profileBtn.addEventListener('click', function() { generateErrorProfile(form, wrongQs, container); });
+    container.appendChild(profileBtn);
+    resultDiv.parentNode.insertBefore(container, resultDiv.nextSibling);
+  }
+
+  function saveErrorProfile(form) {
+    var selections = {};
+    form.querySelectorAll('.error-cat-btn.selected').forEach(function(btn) {
+      var type = btn.getAttribute('data-type');
+      selections[type] = (selections[type] || 0) + 1;
+    });
+    store.set('error-profile', selections);
+  }
+
+  function generateErrorProfile(form, wrongQuestions, container) {
+    var selections = {};
+    form.querySelectorAll('.error-cat-btn.selected').forEach(function(btn) {
+      var type = btn.getAttribute('data-type');
+      selections[type] = (selections[type] || 0) + 1;
+    });
+    var total = 0;
+    Object.keys(selections).forEach(function(k) { total += selections[k]; });
+    if (total === 0) return;
+    var old = document.getElementById('error-profile-display');
+    if (old) old.remove();
+    var profile = document.createElement('div');
+    profile.id = 'error-profile-display';
+    profile.className = 'error-profile';
+    var html = '<h4>你的错因画像</h4><div class="error-profile-bar">';
+    ['calc','concept','reading'].forEach(function(type) {
+      var pct = Math.round((selections[type] || 0) / total * 100);
+      html += '<div class="' + type + '" style="width:' + pct + '%"></div>';
+    });
+    html += '</div><div class="error-profile-detail">';
+    var dominant = 'calc', maxCount = 0;
+    ['calc','concept','reading'].forEach(function(type) {
+      var count = selections[type] || 0;
+      var pct = Math.round(count / total * 100);
+      if (count > maxCount) { maxCount = count; dominant = type; }
+      if (count > 0) html += '<strong style="color:' + ERROR_TYPES[type].color + '">' + ERROR_TYPES[type].label + '</strong> ' + count + '题(' + pct + '%)<br>';
+    });
+    html += '</div><div class="error-profile-recommend"><strong>建议：</strong><ul>';
+    if (dominant === 'calc') { html += '<li>错误主要来自计算——建议放慢速度，每步验一遍</li><li>重点练习速查卡中的公式代入</li>'; }
+    else if (dominant === 'concept') { html += '<li>错误主要来自概念不清——建议重读错题对应小节的定义卡</li><li>把每个定义用自己的话复述一遍</li>'; }
+    else { html += '<li>错误主要来自审题——建议做题前用笔圈出所有条件</li><li>看到「存在」「任意」「恒成立」先写下含义再动手</li>'; }
+    if (wrongQuestions.length > 0) {
+      html += '</ul><strong>建议优先回看：</strong><ul>';
+      var seen = {};
+      wrongQuestions.forEach(function(q) { if (q.ref && !seen[q.ref]) { seen[q.ref] = true; html += '<li><a href="' + q.ref + '">' + q.refLabel + '</a></li>'; } });
+    }
+    html += '</ul></div>';
+    profile.innerHTML = html;
+    container.appendChild(profile);
+    store.set('error-profile-full', { selections: selections, wrongQuestions: wrongQuestions, timestamp: new Date().toISOString() });
+  }
+
+  /* 二、个性化学习路径 */
+  function injectPersonalizedPath() {
+    var profile = store.get('error-profile-full');
+    if (!profile) return;
+    var reviewSection = document.querySelector('[id*="review-plan"], [id*="review"]');
+    if (!reviewSection) return;
+    var old = document.getElementById('personalized-review');
+    if (old) old.remove();
+    var rec = document.createElement('div');
+    rec.id = 'personalized-review';
+    rec.style.cssText = 'margin:12px 0;padding:14px 18px;border:2px solid #155b55;border-radius:12px;background:#e8f1ed';
+    var html = '<h4 style="margin:0 0 8px;color:#155b55">根据你的诊断结果定制的复习任务</h4>';
+    var tasks = [];
+    if (profile.wrongQuestions) {
+      profile.wrongQuestions.forEach(function(q) {
+        if (q.ref && q.refLabel) {
+          var ok = false;
+          try { ok = !!document.querySelector(q.ref); } catch (e) { ok = false; }
+          if (ok) tasks.push({ label: '回看 ' + q.refLabel, href: q.ref });
+        }
+      });
+    }
+    if (tasks.length > 0) {
+      html += '<ul style="margin:0;padding-left:20px;font-size:.88rem;line-height:2">';
+      tasks.forEach(function(task) { html += '<li><a href="' + task.href + '" style="color:#9a4e3c;font-weight:bold">' + task.label + '</a></li>'; });
+      html += '</ul>';
+    } else {
+      var hadOtherChapter = profile.wrongQuestions && profile.wrongQuestions.some(function(q) { return q.ref; });
+      html += hadOtherChapter
+        ? '<p style="font-size:.87rem;color:#155b55">上次诊断的错题指向其他章节——回看请到对应章节；本章可先做过关卷。</p>'
+        : '<p style="font-size:.87rem;color:#155b55">上次诊断全对——做过关卷 B/C 层挑战自己！</p>';
+    }
+    rec.innerHTML = html;
+    reviewSection.insertBefore(rec, reviewSection.firstChild);
+  }
+
+  function init() {
+    injectErrorCategorization();
+    injectPersonalizedPath();
+  }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
+})();
+
+</script>"""
+
+
+def upgrade_gxjs_block(txt: str) -> str:
+    """把 GXJS 增强引擎统一注入/更新到章节 HTML 文本中（幂等）。
+
+    1. 先移除旧的 GXJS 标记块（成对注释标记包裹，可重复执行原地更新）；
+    2. 再移除 v1.1 时代手工内联、无标记的同源 <script>（一次性迁移）；
+    3. 仅当页面自带 id="diagnosis-form" 时重新注入统一版脚本，无诊断表
+       的章节（如零基础慢讲）自动跳过，保持文件不被无谓改写；
+    4. 插入位置在最后一个 </body> 之前（即 AAA-UX 块之后），最终随
+       write_text 的 newline="\n" 一并按 LF 写回，保持跨平台幂等。
+    """
+    txt = re.sub(re.escape(GXJS_START_MARK) + r".*?" + re.escape(GXJS_END_MARK) + r"\n?", "", txt, flags=re.S)
+    txt = re.sub(
+        r"<script[^>]*>(?:(?!</script>).)*gxjs:enhance:(?:(?!</script>).)*</script>\n?",
+        "",
+        txt,
+        flags=re.S,
+    )
+    if 'id="diagnosis-form"' not in txt:
+        return txt
+    block = "\n".join([GXJS_START_MARK, _GXJS_ENHANCE_SCRIPT, GXJS_END_MARK])
+    idx = txt.rfind("</body>")
+    return (txt + "\n" + block) if idx == -1 else (txt[:idx] + block + "\n" + txt[idx:])
+
+
 def upgrade_file(meta: dict) -> None:
     path = REPO_ROOT / meta["rel"]
     if not path.exists():
@@ -742,6 +967,8 @@ def upgrade_file(meta: dict) -> None:
     block = build_enhancement_block_v2(meta) if meta.get("gen") == "v2" else build_enhancement_block(meta)
     idx = txt.rfind("</body>")
     txt = (txt + "\n" + block) if idx == -1 else (txt[:idx] + block + "\n" + txt[idx:])
+    # GXJS 增强引擎：幂等移除（含 v1.1 手工内联的无标记副本）后统一注入（issue #20）
+    txt = upgrade_gxjs_block(txt)
     # 显式 newline="\n"：避免 Windows 上 write_text 默认把 \n 翻译成 \r\n，
     # 导致 Linux/macOS 重跑脚本时出现整文件换行符 diff（保持跨平台幂等）
     path.write_text(txt, encoding="utf-8", newline="\n")
