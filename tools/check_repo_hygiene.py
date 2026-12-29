@@ -3,7 +3,7 @@
 
 用于本地自查与 GitHub Actions CI，拦截常见低级失误：
 1. 禁止在仓库根目录新增散落的章节 HTML / Markdown 文件；
-2. 校验所有 README.md 与 index.html（含 reader.html?file=...）的相对路径是否存在；
+2. 校验所有 README.md、index.html（含 reader.html?file=...）及全仓 HTML 内部相对路径是否存在；
 3. 禁止提交垃圾文件、压缩包、PDF/Word 等禁传文件或超大单文件（>5 MB）；
 4. 校验高等数学目录下每份 HTML 讲义包含基本的 DOCTYPE、viewport 与 title。
 """
@@ -45,13 +45,16 @@ def check_readme_links(errors: list[str]) -> None:
         if ".git" in md.parts:
             continue
         text = md.read_text(encoding="utf-8")
+        rel = md.relative_to(ROOT)
+        # 拦截全角右括号导致的 Markdown 断链，例如 [标题](路径.html）
+        for m in re.finditer(r"\]\(([^)\n]+?)）", text):
+            errors.append(f"{rel}: 链接右括号误用全角符号 -> {m.group(0)}")
         for m in re.finditer(r"\]\(([^)#]+)\)", text):
             href = m.group(1).strip()
             if href.startswith(("http://", "https://", "mailto:")):
                 continue
             target = (md.parent / unquote(href)).resolve()
             if not target.exists():
-                rel = md.relative_to(ROOT)
                 errors.append(f"{rel}: 死链 -> {href}")
 
 
@@ -76,6 +79,40 @@ def check_index_links(errors: list[str]) -> None:
         target = (ROOT / unquote(href)).resolve()
         if not target.exists():
             errors.append(f"index.html: 门户卡片指向不存在的 HTML 文件 -> {href}")
+
+
+def check_html_internal_links(errors: list[str]) -> None:
+    """校验全仓 HTML 文件内的相对 href/src 与脚本字符串中的 .html 相对路径。"""
+    attr_re = re.compile(r"""(?:href|src)=["']([^"']+)["']""")
+    str_html_re = re.compile(r"""["']([^"'\s<>]*?\.html(?:#[^"']*)?)["']""")
+
+    for html in sorted(ROOT.rglob("*.html")):
+        if ".git" in html.parts or html.name in ALLOWED_ROOT_HTML:
+            continue
+        rel = html.relative_to(ROOT)
+        text = html.read_text(encoding="utf-8", errors="replace")
+        seen_bad: set[str] = set()
+
+        def _verify(raw_link: str) -> None:
+            lk = raw_link.strip()
+            if not lk or lk.startswith(
+                ("http://", "https://", "#", "data:", "mailto:", "javascript:", "blob:", "file://")
+            ):
+                return
+            if any(ch in lk for ch in ("{", "}", "$", "+")):
+                return
+            clean = unquote(lk.split("#", 1)[0].split("?", 1)[0])
+            if not clean:
+                return
+            target = (html.parent / clean).resolve()
+            if not target.exists() and lk not in seen_bad:
+                seen_bad.add(lk)
+                errors.append(f"{rel}: 内部相对死链 -> {lk}")
+
+        for m in attr_re.finditer(text):
+            _verify(m.group(1))
+        for m in str_html_re.finditer(text):
+            _verify(m.group(1))
 
 
 def check_forbidden_and_large_files(errors: list[str]) -> None:
@@ -116,6 +153,7 @@ def main() -> int:
     check_root_files(errors, warnings)
     check_readme_links(errors)
     check_index_links(errors)
+    check_html_internal_links(errors)
     check_forbidden_and_large_files(errors)
     check_chapter_html_sanity(errors)
 
@@ -128,7 +166,7 @@ def main() -> int:
             print(f"  - {e}")
         return 1
 
-    print("✓ 仓库结构、门户/README 链接、HTML 基础结构与文件合规检查全部通过。")
+    print("✓ 仓库结构、门户/README/HTML 内部链接、HTML 基础结构与文件合规检查全部通过。")
     return 0
 
 
