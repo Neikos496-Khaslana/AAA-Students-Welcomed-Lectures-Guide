@@ -100,6 +100,49 @@ CHAPTER_META = [
 ]
 
 
+V03_DARK_CSS = """/* v0.3 组件的夜间模式适配 */
+html.aaa-dark .quiz-mini { background: #18211f; border-color: #354440; }
+html.aaa-dark .qm-opts button { background: #212c29; border-color: #3d5550; color: #dce4e1; }
+html.aaa-dark .qm-opts button:hover { border-color: #2e7f74; background: #243632; }
+html.aaa-dark .qm-opts button.is-correct { background: #2e7f74; border-color: #2e7f74; color: #f4fffb; }
+html.aaa-dark .qm-opts button.is-wrong { background: #3a2620; border-color: #9a4e3c; color: #f0b3a4; }
+html.aaa-dark .quiz-mini.ok .qm-fb { background: #18382c; color: #8fe0bd; }
+html.aaa-dark .quiz-mini.no .qm-fb { background: #3a2620; color: #f0b3a4; }
+html.aaa-dark .qm-retry { color: #8fd6c9; }
+html.aaa-dark .pause { background: #2a2418; color: #e6d6b6; }
+html.aaa-dark .pause strong { color: #edc985; }
+html.aaa-dark .exercise-set { background: #16221f; border-color: #2f4d47; }
+html.aaa-dark .exercise-title .exercise-badge { background: #2e7f74; color: #f4fffb; }
+html.aaa-dark .exercise { border-bottom-color: #2f443f; }
+html.aaa-dark details.solution { border-top-color: #3a4a45; }
+html.aaa-dark details.solution > summary { background: #2a2418; border-color: #5a4a2a; color: #e6c98c; }
+html.aaa-dark details.solution > summary:hover,
+html.aaa-dark details.solution[open] > summary { background: #332b1c; }
+html.aaa-dark details.hint > summary { border-color: #4a5a55; }
+html.aaa-dark details.hint > summary:hover { background: #232b28; }
+html.aaa-dark .anno { background: #2a1f1b; border-color: #8a5a4a; color: #e9b9a8; }
+html.aaa-dark .anno strong { color: #f4c0aa; }
+html.aaa-dark .dlg-turn.student .dlg-who { color: #f0b3a4; }
+html.aaa-dark .dlg-turn.student .dlg-body { background: #212b28; border-color: #4a3833; }
+html.aaa-dark .dlg-turn.teacher .dlg-who { color: #9fd8cc; }
+html.aaa-dark .dlg-turn.teacher .dlg-body { background: #1d2c29; border-color: #2f4a45; }
+html.aaa-dark .trick { background: #1a2320; border-color: #354440; }
+html.aaa-dark .trick-head { background: linear-gradient(120deg, #33291a, #2b2418); color: #f0d49a; border-bottom-color: #4a3d24; }
+html.aaa-dark .trick-cond { background: #1d2c29; }
+html.aaa-dark .trick-cond strong { color: #9fd8cc; }
+html.aaa-dark .trick-warn { background: #3a2620; }
+html.aaa-dark .trick-warn strong { color: #f0b3a4; }
+html.aaa-dark .trick-ex { color: #9aa8a3; border-top-color: #3d453f; }
+html.aaa-dark .focus { background: #2a2518; border-color: #8a7444; }
+html.aaa-dark .focus-head { color: #f0d49a; }
+html.aaa-dark mark.key { background: linear-gradient(transparent 58%, rgba(217, 178, 108, .42) 58%); color: inherit; }
+html.aaa-dark .etag-must { background: #8a6525; }
+html.aaa-dark .etag-hot { background: #7a3a2a; }
+html.aaa-dark .etag-trap { background: #3d4a46; }
+html.aaa-dark .aaa-chapter-nav { border-top-color: #31413d; }
+"""
+
+
 def build_enhancement_block(meta: dict) -> str:
     prev_html = (
         f'<a class="aaa-nav-btn" href="{meta["prev"][1]}">← 上一章：{meta["prev"][0]}</a>'
@@ -112,7 +155,7 @@ def build_enhancement_block(meta: dict) -> str:
         else '<span class="aaa-nav-btn disabled">上册已完结</span>'
     )
 
-    return f"""{START_MARK}
+    block = f"""{START_MARK}
 <style id="aaa-ux-style">
 html {{ overflow-x: clip; -webkit-text-size-adjust: 100%; }}
 body {{ overflow-x: clip; }}
@@ -324,6 +367,13 @@ html.aaa-dark .aaa-chapter-nav {{ border-top-color: #31413d; }}
 }})();
 </script>
 {END_MARK}"""
+
+    # 第07章独有 v0.3 互动组件的夜间模式适配：历史上手工保留在 AAA-UX 块内，
+    # 重跑 v1 模板曾被覆盖删除（PR#23 评审发现的回退点）。现按章号条件补回，
+    # 既保住第07章夜间模式，又保持其他章节零改动、脚本幂等。
+    if meta.get("num") == "07":
+        block = block.replace("\n/* Tablet & Mobile drawer", "\n" + V03_DARK_CSS + "\n/* Tablet & Mobile drawer", 1)
+    return block
 
 
 # ======================================================================
