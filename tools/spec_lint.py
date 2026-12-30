@@ -5,6 +5,7 @@ import re, sys, collections
 
 QUIZ_EXEMPT_KEYWORDS = (
     '期末复习', '全册路线图', '入门诊断', '术语表', '速查卡', '附录_', '第00章_绪论',
+    '期末模拟15套',  # 试卷/答案是成套模拟题，不是讲义正文，不受 quiz-mini 底线约束
 )
 
 def find_balanced_div(text, start):
