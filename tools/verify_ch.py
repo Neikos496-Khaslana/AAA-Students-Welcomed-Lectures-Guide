@@ -1,14 +1,39 @@
 # -*- coding: utf-8 -*-
 # verify_ch.py — 动态断言：SIM 可交互、PQ 揭示、双视口控制台零错、深色对比
-# 用法: python verify_ch.py <chapter.html>（需系统 Chrome + playwright）
-import sys, json
+# 用法: python3 tools/verify_ch.py <chapter.html>（支持 Windows / macOS / Linux Chrome/Chromium + playwright）
+import json, os, shutil, sys
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+def find_chrome():
+    for env_key in ('CHROME_PATH', 'CHROMIUM_PATH'):
+        val = os.environ.get(env_key)
+        if val and os.path.exists(val):
+            return val
+    for cmd in ('chromium', 'chromium-browser', 'google-chrome', 'chrome'):
+        found = shutil.which(cmd)
+        if found:
+            return found
+    for candidate in (
+        r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+        r'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe',
+        '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+        '/usr/bin/chromium',
+        '/usr/bin/google-chrome',
+    ):
+        if os.path.exists(candidate):
+            return candidate
+    return None
+
 def verify(path):
-    url = 'file:///' + path.replace('\\', '/')
+    url = Path(path).resolve().as_uri()
     results = {}
+    chrome_path = find_chrome()
+    launch_kwargs = {'headless': True}
+    if chrome_path:
+        launch_kwargs['executable_path'] = chrome_path
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True, executable_path=r'C:\Program Files\Google\Chrome\Application\chrome.exe')
+        browser = p.chromium.launch(**launch_kwargs)
         for tag, w, h in [('desktop', 1440, 900), ('mobile', 390, 844)]:
             page = browser.new_page(viewport={'width': w, 'height': h})
             errs = []
@@ -21,7 +46,6 @@ def verify(path):
                 page.wait_for_timeout(1500)
             except Exception:
                 pass
-            # SIM readout 点击前后必须变化
             sim = page.query_selector('[data-sim] .sim-step')
             if sim:
                 before = page.evaluate("() => { const r = document.querySelector('.sim-readout'); return r ? r.textContent : ''; }")
@@ -30,8 +54,7 @@ def verify(path):
                 after = page.evaluate("() => { const r = document.querySelector('.sim-readout'); return r ? r.textContent : ''; }")
                 results['sim_readout_changes'] = (before != after)
             else:
-                results['sim_readout_changes'] = None  # no SIM in chapter
-            # PQ 揭示可用
+                results['sim_readout_changes'] = None
             pq = page.query_selector('.pq-card[data-truth] .pq-opts button')
             if pq:
                 pq.click()
@@ -39,15 +62,12 @@ def verify(path):
                 results['pq_reveal'] = page.evaluate("() => !!document.querySelector('.pq-card .pq-reveal:not([hidden])')")
             else:
                 results['pq_reveal'] = None
-            # MathJax 健康
             results[tag + '_mjx'] = page.evaluate("() => document.querySelectorAll('mjx-container').length")
             results[tag + '_merror'] = page.evaluate("() => document.querySelectorAll('merror,[data-mjx-error]').length")
             results[tag + '_console_errors'] = len(errs)
-            # 横溢检查（移动端）
             if tag == 'mobile':
                 results['mobile_overflow'] = page.evaluate("() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1")
             page.close()
-        # 深色对比度抽查
         page = browser.new_page(viewport={'width': 1150, 'height': 900})
         page.goto(url)
         page.wait_for_timeout(1000)
@@ -68,4 +88,4 @@ def verify(path):
     return ok
 
 if __name__ == '__main__':
-    verify(sys.argv[1])
+    sys.exit(0 if verify(sys.argv[1]) else 1)
