@@ -2,32 +2,33 @@
 """sync_handover.py — 交接包双副本同步与落库脱敏（v2.2 纪律的自动化）
 
 用法：
-  python tools/sync_handover.py --scan          # 只扫仓库副本的机器路径泄漏（CI 模式，泄漏即 exit 1）
-  python tools/sync_handover.py --status        # 对比仓库副本与各交付侧副本的版本
-  python tools/sync_handover.py --sync SRC DST  # SRC→DST 单向同步（DST 为仓库路径时自动脱敏）
+  python tools/sync_handover.py scan               # 只扫仓库副本的机器路径泄漏（CI 模式）
+  python tools/sync_handover.py status             # 对比仓库副本与各交付侧副本的版本
+  python tools/sync_handover.py sync SRC DST       # SRC→DST 单向同步（DST 为仓库路径时自动脱敏）
+  python tools/sync_handover.py sync SRC DST       # 同上（--sync 兼容）
 
 纪律（手册 §14.5 新坑 4）：
   交付侧工作副本记全量事实（本机路径/凭据细节），仓库副本一律占位、保持可移植。
+
+环境变量（可选，status 模式使用）：
+  HANDOVER_COPIES  逗号分隔的交付侧副本绝对路径
 """
-import argparse, io, os, re, sys, shutil, datetime
+import argparse, io, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_COPY = os.path.join(REPO, "教材制作流程", "交接包_教材重制流程.md")
 
-# 已知交付侧工作副本（相对各自项目根）
-DELIVERY_COPIES = [
-    r"D:\计院群项目\教材重制_高数直觉讲义\交接包_教材重制流程.md",
-    r"D:\计院群项目\教材重制_线代直觉讲义\交接包_教材重制流程.md",
-    r"D:\计院群项目\教材重制_概率论直觉讲义\交接包_教材重制流程.md",
-]
+# 交付侧副本路径：从环境变量读取（公开仓不写死本机目录）
+_env = os.environ.get("HANDOVER_COPIES", "")
+DELIVERY_COPIES = [p.strip() for p in _env.split(",") if p.strip()] if _env else []
 
-# 机器路径模式 → 占位
+# 机器路径模式 → 占位（通用盘符规则，不依赖具体盘符/用户名）
 SANITIZE_RULES = [
-    (re.compile(r"[A-Za-z]:\\计院群项目\\教材重制_[^\\\s`）\)】\]\"']+"), "<项目根>/<科目项目>"),
-    (re.compile(r"[A-Za-z]:\\计院群项目\\_work\\_gh_upload\\repo"), "<克隆根>/_gh_upload/repo"),
-    (re.compile(r"[A-Za-z]:\\计院群项目\\_work\\[^\\\s`）\)】\]\"']+"), "<克隆根>/_work/…"),
-    (re.compile(r"C:\\Users\\[^\s`）\)】\]\"']+"), "<用户目录>/…"),
-    (re.compile(r"C:\\Program Files\\[^\s`）\)】\]\"']+"), "<Program Files>/…"),
+    (re.compile(r"[A-Za-z]:\\[^\\\s`）\)】\]\"']+\\教材重制_[^\\\s`）\)】\]\"']+"), "<项目根>/<科目项目>"),
+    (re.compile(r"[A-Za-z]:\\[^\\\s`）\)】\]\"']+\\_gh_upload\\repo"), "<克隆根>/_gh_upload/repo"),
+    (re.compile(r"[A-Za-z]:\\[^\\\s`）\)】\]\"']+\\_work\\[^\\\s`）\)】\]\"']+"), "<克隆根>/_work/…"),
+    (re.compile(r"[A-Za-z]:\\Users\\[^\s`）\)】\]\"']+"), "<用户目录>/…"),
+    (re.compile(r"[A-Za-z]:\\Program Files\\[^\\\s`）\)】\]\"']+"), "<Program Files>/…"),
 ]
 
 def sanitize(text):
@@ -65,12 +66,15 @@ def cmd_status(_):
         print("!! 仓库副本不存在:", REPO_COPY); return 1
     rv = get_version(REPO_COPY)
     rt = os.path.getmtime(REPO_COPY)
-    print("仓库副本   v%s  %s" % (rv, datetime.datetime.fromtimestamp(rt)))
+    print("仓库副本   v%s  %s" % (rv, rt))
+    if not DELIVERY_COPIES:
+        print("（未设置 HANDOVER_COPIES 环境变量——跳过交付侧对比）")
+        return 0
     for p in DELIVERY_COPIES:
         if os.path.exists(p):
             dv, dt = get_version(p), os.path.getmtime(p)
             newer = "→ 需同步到仓库" if dt > rt else "（旧于仓库）"
-            print("交付副本   v%s  %s  %s  %s" % (dv, datetime.datetime.fromtimestamp(dt), p, newer))
+            print("交付副本   v%s  %s  %s  %s" % (dv, dt, p, newer))
         else:
             print("交付副本   不存在  %s" % p)
     return 0
@@ -85,10 +89,11 @@ def cmd_sync(a):
         t = sanitize(t)
         leaks = scan_leaks(src)
         print("脱敏：源文件含机器路径 %d 处 → 占位替换" % len(leaks))
-    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    d = os.path.dirname(dst)
+    if d:
+        os.makedirs(d, exist_ok=True)
     io.open(dst, "w", encoding="utf-8", newline="\n").write(t)
     print("同步完成：%s → %s（%d 字符%s）" % (src, dst, len(t), "，已脱敏" if t != orig else ""))
-    # 同步后扫描目标
     leaks = scan_leaks(dst)
     if leaks:
         print("WARNING: 目标仍含 %d 处模式未覆盖：" % len(leaks))
@@ -98,8 +103,9 @@ def cmd_sync(a):
 
 if __name__ == "__main__":
     argv = sys.argv[1:]
-    # 兼容 --scan / --status 写法
-    argv = [a.lstrip("-") if a in ("--scan", "--status") else a for a in argv]
+    # 兼容 --scan / --status / --sync 写法
+    aliases = {"--scan": "scan", "--status": "status", "--sync": "sync"}
+    argv = [aliases.get(a, a) for a in argv]
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("scan").set_defaults(fn=cmd_scan)
