@@ -89,7 +89,7 @@ def cmd_sync(a):
         t = sanitize(t)
         leaks = scan_leaks(src)
         print("脱敏：源文件含机器路径 %d 处 → 占位替换" % len(leaks))
-    d = os.path.dirname(dst)
+    d = os.path.dirname(os.path.abspath(dst))
     if d:
         os.makedirs(d, exist_ok=True)
     io.open(dst, "w", encoding="utf-8", newline="\n").write(t)
