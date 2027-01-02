@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>蒙特卡洛实验室｜概率论直觉讲义</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root{--paper:#fbf8f0;--paper-deep:#f4efe3;--ink:#243330;--muted:#66736e;--teal:#155b55;--teal-deep:#103e3b;--teal-soft:#e8f1ed;--gold:#b7863e;--gold-soft:#fbf1dd;--rose:#9a4e3c;--rose-soft:#fbf0ea;--blue:#2f5f7a;--blue-soft:#edf5f8;--line:#ddd5c5;--white:#fffdf8;}
+html.aaa-dark{--paper:#151c1a;--paper-deep:#101614;--ink:#dbe5e1;--muted:#9fb0aa;--teal:#6fc2b2;--teal-deep:#a3d9ce;--teal-soft:#1a2e2a;--gold:#d9b26c;--gold-soft:#2b2519;--rose:#e09c8b;--rose-soft:#2d211d;--blue:#7ab3d0;--blue-soft:#1a2830;--line:#33423e;--white:#1e2926;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--paper);color:var(--ink);font:16px/1.8 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+.page{max-width:900px;margin:0 auto;padding:32px 40px 60px}
+h1{font-size:26px;color:var(--teal-deep);text-align:center;margin:20px 0 6px}
+.hero{border-bottom:2px solid var(--teal);padding-bottom:14px;margin-bottom:24px}
+.hero .sub{text-align:center;font-size:14px;color:var(--muted)}
+.lab-card{margin:20px 0;padding:16px 20px;border:1.5px solid var(--line);border-radius:14px;background:var(--white)}
+.lab-card h3{font-size:17px;color:var(--teal-deep);margin-bottom:8px}
+.lab-card p{font-size:14px;color:var(--muted);line-height:1.7}
+.lab-card .tag{display:inline-block;margin:2px 4px 8px 0;padding:2px 10px;border-radius:6px;font-size:12px;font-weight:600}
+.tag-chapter{background:var(--teal-soft);color:var(--teal-deep)}
+.tag-concept{background:var(--gold-soft);color:var(--gold)}
+canvas{display:block;max-width:100%;margin:12px auto;border:1px solid var(--line);border-radius:8px;background:var(--white)}
+.controls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0}
+.controls label{font-size:13px;color:var(--muted)}
+.controls input[type=range]{flex:1;min-width:120px;accent-color:var(--teal)}
+.controls button{border:1px solid var(--teal);background:var(--white);color:var(--teal-deep);border-radius:8px;padding:6px 16px;font-size:14px;font-weight:600;cursor:pointer}
+.controls button:hover{background:var(--teal-soft)}
+.controls .val{font-size:13px;color:var(--teal-deep);font-weight:700;min-width:60px}
+.readout{margin:8px 0;padding:8px 12px;border-radius:8px;background:var(--teal-soft);color:var(--ink);font-size:14px;line-height:1.7}
+.readout strong{color:var(--teal-deep)}
+.back{display:block;margin:24px auto 0;padding:8px 24px;border:1.5px solid var(--teal);border-radius:10px;color:var(--teal-deep);text-decoration:none;font-size:15px;font-weight:600;background:var(--white);text-align:center;width:200px}
+.back:hover{background:var(--teal-soft)}
+.note{margin:12px 0;padding:8px 14px;border-left:3px solid var(--gold);background:var(--gold-soft);border-radius:0 8px 8px 0;font-size:13px;color:var(--muted);line-height:1.7}
+#aaa-theme-toggle{position:fixed;right:16px;bottom:16px;z-index:9999;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--white);color:var(--ink);font:13px/1 "Noto Sans SC",sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+html.aaa-dark #aaa-theme-toggle{background:var(--paper-deep);border-color:var(--line)}
+@media print{.controls,#aaa-theme-toggle,.back{display:none}canvas{max-width:100%}}
+</style>
+</head>
+<body>
+<div class="page">
+<header class="hero">
+<h1>🎲 蒙特卡洛实验室</h1>
+<p class="sub">用随机实验看见概率——大数定律、中心极限、Buffon 投针，亲手操作</p>
+</header>
+
+<!-- ============ 实验一：大数定律 ============ -->
+<div class="lab-card" id="lab-lln">
+<span class="tag tag-chapter">第 7 章 极限定理</span><span class="tag tag-concept">大数定律</span>
+<h3>实验一：大数定律——频率逼概率</h3>
+<p>抛一枚不公平硬币（正面概率 p 可调），观察「正面频率」如何随次数增加逼近期望值 p。</p>
+<canvas id="canvas-lln" width="760" height="360" role="img" aria-label="大数定律实验：金色横线为理论概率p，青色折线为实际频率，随次数增加逐步贴近"></canvas>
+<div class="controls">
+<label>正面概率 p = <input type="range" id="lln-p" min="5" max="95" step="5" value="30"><span class="val" id="lln-p-val">0.30</span></label>
+<button type="button" id="lln-run">▶ 开始实验</button>
+<button type="button" id="lln-reset">重置</button>
+</div>
+<div class="readout" id="lln-readout" aria-live="polite">按「开始实验」：每毫秒模拟一批硬币，频率折线会围绕金色理论线收敛——这就是大数定律的可视化。</div>
+<div class="note"><strong>看什么：</strong>青色折线（实际频率）在实验次数少时波动大，随着次数增加逐渐「锁死」在金色线（理论概率 p）附近。<strong>为什么：</strong>频率的标准差按 <span style="font-family:serif">σ/√n</span> 衰减——100 次的波动是 10000 次的 10 倍。<strong>与公式对应：</strong>伯努利大数定律 <span style="font-family:serif">P(|f<sub>n</sub> − p| ≥ ε) → 0</span>。</div>
+</div>
+
+<!-- ============ 实验二：中心极限定理 ============ -->
+<div class="lab-card" id="lab-clt">
+<span class="tag tag-chapter">第 7 章 极限定理</span><span class="tag tag-concept">中心极限定理</span>
+<h3>实验二：中心极限定理——任何分布的均值都变正态</h3>
+<p>从一个非正态分布（均匀/指数/双峰可选）中抽取样本，计算均值，重复数千次——均值的直方图趋于钟形。</p>
+<canvas id="canvas-clt" width="760" height="360" role="img" aria-label="中心极限定理实验：直方图展示样本均值的分布，金色曲线为正态理论曲线，随样本量增大直方图逐渐匹配"></canvas>
+<div class="controls">
+<label>样本量 n = <input type="range" id="clt-n" min="1" max="50" step="1" value="5"><span class="val" id="clt-n-val">5</span></label>
+<label>总体分布 =
+<select id="clt-dist" style="padding:4px;border-radius:6px;border:1px solid var(--line);font-size:13px">
+<option value="uniform">均匀 U(0,1)</option>
+<option value="expo">指数 E(2)</option>
+<option value="bimodal">双峰（两点）</option>
+</select></label>
+<button type="button" id="clt-run">▶ 抽样 3000 组</button>
+</div>
+<div class="readout" id="clt-readout" aria-live="polite">按「抽样」：左上角显示原总体分布，下方显示均值直方图。n=1 时直方图就是总体本身；n 增大后逐渐变成正态钟形。</div>
+<div class="note"><strong>看什么：</strong>无论总体是均匀（矩形）、指数（右偏）还是双峰，只要 n 够大，<strong>均值</strong>的分布都趋于正态。<strong>为什么：</strong>CLT 是关于「和」的定理——均值是和除以常数，形状不变。<strong>与公式对应：</strong>标准化后 (X̄−μ)/(σ/√n) → N(0,1)。n=30 通常够用。</div>
+</div>
+
+<!-- ============ 实验三：Buffon 投针 ============ -->
+<div class="lab-card" id="lab-buffon">
+<span class="tag tag-chapter">第 1 章 几何概率</span><span class="tag tag-concept">Buffon 投针</span>
+<h3>实验三：Buffon 投针——用随机算 π</h3>
+<p>向画有平行线的地面投针（线间距 d 可调，针长 L = d/2），统计交叉率 → 反推 π。</p>
+<canvas id="canvas-buffon" width="760" height="360" role="img" aria-label="Buffon投针实验：金色横线为地板平行线，青色线段为投下的针，玫红色表示与线交叉的针"></canvas>
+<div class="controls">
+<label>已投 <span class="val" id="buffon-count">0</span> 根</label>
+<button type="button" id="buffon-run">▶ 投 500 根</button>
+<button type="button" id="buffon-reset">重置</button>
+</div>
+<div class="readout" id="buffon-readout" aria-live="polite">按「投针」：交叉率 ≈ 2L/(πd)。当 L=d/2 时 P = 1/π，反推 π ≈ 1/交叉率。</div>
+<div class="note"><strong>看什么：</strong>玫红色针与金线交叉的比例趋于 1/π（约 31.8%）。交叉率越高，估计的 π 越小——误差在 √n 级别衰减。<strong>为什么：</strong>针中点的均匀分布 × 角度的均匀分布 → 几何概率 = 2L/(πd)。<strong>实际教训：</strong>需要 10⁴ 根针才能保证 2 位精度——蒙特卡洛慢但通用。</div>
+</div>
+
+<a class="back" href="期末复习_知识串讲.html">← 返回期末复习分册</a>
+<a class="back" href="第00章_绪论.html" style="margin-top:8px">讲义首页</a>
+</div>
+
+<button id="aaa-theme-toggle" type="button" aria-label="切换深色模式">深色</button>
+<script>
+(function(){
+  var KEY='gxjs:theme';var root=document.documentElement;var btn=document.getElementById('aaa-theme-toggle');
+  function apply(dark){root.classList.toggle('aaa-dark',dark);if(btn){btn.textContent=dark?'浅色':'深色';}}
+  var saved=null;try{saved=localStorage.getItem(KEY);}catch(e){}
+  var isDark=saved==='dark'||(saved===null&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+  apply(isDark);
+  if(btn){btn.addEventListener('click',function(){isDark=!root.classList.contains('aaa-dark');apply(isDark);try{localStorage.setItem(KEY,isDark?'dark':'light');}catch(e){}});}
+})();
+</script>
+<script>
+// ============ 实验一：大数定律 ============
+(function(){
+  var cv = document.getElementById('canvas-lln');
+  if (!cv) return;
+  var ctx = cv.getContext('2d');
+  var pSlider = document.getElementById('lln-p');
+  var pVal = document.getElementById('lln-p-val');
+  var running = false, timer = null, count = 0, heads = 0, freqs = [];
+  var W = cv.width, H = cv.height;
+
+  function draw() {
+    var p = parseInt(pSlider.value) / 100;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--white').trim() || '#fffdf8';
+    ctx.fillRect(0, 0, W, H);
+    // theoretical line
+    var yT = H * 0.15 + (1 - p) * H * 0.7;
+    ctx.strokeStyle = '#b7863e'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
+    ctx.beginPath(); ctx.moveTo(40, yT); ctx.lineTo(W - 20, yT); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#b7863e'; ctx.font = '12px sans-serif';
+    ctx.fillText('理论概率 p = ' + p.toFixed(2), 50, yT - 6);
+    // frequency curve
+    if (freqs.length > 1) {
+      ctx.strokeStyle = '#155b55'; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      var step = Math.max(1, Math.floor(freqs.length / (W - 60)));
+      for (var i = 0; i < freqs.length; i += step) {
+        var x = 40 + (i / Math.max(1, freqs.length - 1)) * (W - 60);
+        var y = H * 0.15 + (1 - freqs[i]) * H * 0.7;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    // labels
+    ctx.fillStyle = '#66736e'; ctx.font = '11px sans-serif';
+    ctx.fillText('实验次数 →', W - 100, H - 8);
+    ctx.save(); ctx.translate(14, H / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('正面频率', 0, 0); ctx.restore();
+  }
+
+  function step() {
+    var p = parseInt(pSlider.value) / 100;
+    for (var i = 0; i < 50; i++) {
+      count++;
+      if (Math.random() < p) heads++;
+      freqs.push(heads / count);
+    }
+    draw();
+    var freq = heads / count;
+    document.getElementById('lln-readout').innerHTML =
+      '已抛 <strong>' + count + '</strong> 次 | 正面频率 <strong>' + freq.toFixed(4) + '</strong>' +
+      ' | 理论 p = <strong>' + p.toFixed(2) + '</strong> | 误差 ' + Math.abs(freq - p).toFixed(4);
+  }
+
+  pSlider.addEventListener('input', function() {
+    pVal.textContent = (parseInt(this.value) / 100).toFixed(2);
+    count = 0; heads = 0; freqs = []; draw();
+  });
+
+  document.getElementById('lln-run').addEventListener('click', function() {
+    if (running) { running = false; clearInterval(timer); this.textContent = '▶ 开始实验'; return; }
+    running = true; this.textContent = '⏸ 暂停';
+    timer = setInterval(step, 50);
+  });
+
+  document.getElementById('lln-reset').addEventListener('click', function() {
+    running = false; clearInterval(timer);
+    document.getElementById('lln-run').textContent = '▶ 开始实验';
+    count = 0; heads = 0; freqs = []; draw();
+    document.getElementById('lln-readout').textContent = '已重置。';
+  });
+
+  draw();
+})();
+
+// ============ 实验二：中心极限定理 ============
+(function(){
+  var cv = document.getElementById('canvas-clt');
+  if (!cv) return;
+  var ctx = cv.getContext('2d');
+  var nSlider = document.getElementById('clt-n');
+  var nVal = document.getElementById('clt-n-val');
+  var distSel = document.getElementById('clt-dist');
+  var W = cv.width, H = cv.height;
+  var means = [];
+
+  function sample() {
+    var dist = distSel.value;
+    if (dist === 'uniform') return Math.random();
+    if (dist === 'expo') return -Math.log(1 - Math.random()) / 2;
+    if (dist === 'bimodal') return Math.random() < 0.5 ? 0.2 : 0.8;
+    return Math.random();
+  }
+
+  function draw() {
+    var n = parseInt(nSlider.value);
+    var dist = distSel.value;
+    // compute population stats
+    var mu, sigma;
+    if (dist === 'uniform') { mu = 0.5; sigma = Math.sqrt(1 / 12); }
+    else if (dist === 'expo') { mu = 0.5; sigma = 0.5; }
+    else { mu = 0.5; sigma = 0.3; }
+    var se = sigma / Math.sqrt(n);
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--white').trim() || '#fffdf8';
+    ctx.fillRect(0, 0, W, H);
+
+    // top: population shape
+    ctx.fillStyle = 'rgba(21,91,85,0.3)';
+    var popH = H * 0.18;
+    if (dist === 'uniform') ctx.fillRect(40, 30 + (popH - 20), (W - 60), 20);
+    else if (dist === 'expo') {
+      ctx.beginPath();
+      for (var x = 0; x <= 1; x += 0.02) {
+        var px = 40 + x * (W - 60);
+        var py = 30 + popH - Math.min(1, 2 * Math.exp(-2 * x)) * (popH - 10);
+        if (x === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.lineTo(40 + (W - 60), 30 + popH); ctx.lineTo(40, 30 + popH); ctx.fill();
+    } else {
+      ctx.fillRect(40 + 0.1 * (W - 60), 30 + 10, 0.08 * (W - 60), popH - 10);
+      ctx.fillRect(40 + 0.7 * (W - 60), 30 + 10, 0.08 * (W - 60), popH - 10);
+    }
+    ctx.fillStyle = '#66736e'; ctx.font = '11px sans-serif';
+    ctx.fillText('总体分布: ' + distSel.options[distSel.selectedIndex].text, 44, 24);
+
+    // bottom: means histogram
+    if (means.length < 10) return;
+    var binCount = 40;
+    var minX = mu - 4 * se, maxX = mu + 4 * se;
+    if (minX > Math.min.apply(null, means)) minX = Math.min.apply(null, means) - 0.05;
+    if (maxX < Math.max.apply(null, means)) maxX = Math.max.apply(null, means) + 0.05;
+    var range = maxX - minX;
+    var bins = new Array(binCount).fill(0);
+    means.forEach(function(m) {
+      var b = Math.floor((m - minX) / range * binCount);
+      if (b >= 0 && b < binCount) bins[b]++;
+    });
+    var maxBin = Math.max.apply(null, bins);
+    var histY = H * 0.28, histH = H * 0.62;
+    var binW = (W - 60) / binCount;
+    ctx.fillStyle = 'rgba(183,134,62,0.5)';
+    for (var i = 0; i < binCount; i++) {
+      if (bins[i] > 0) {
+        var h = bins[i] / maxBin * histH;
+        ctx.fillRect(40 + i * binW, histY + histH - h, binW - 1, h);
+      }
+    }
+    // normal overlay
+    ctx.strokeStyle = '#155b55'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    var scale = means.length * (range / binCount) / (se * Math.sqrt(2 * Math.PI));
+    for (var x = minX; x <= maxX; x += range / 100) {
+      var px = 40 + (x - minX) / range * (W - 60);
+      var dens = Math.exp(-0.5 * ((x - mu) / se) ** 2) / (se * Math.sqrt(2 * Math.PI));
+      var py = histY + histH - Math.min(h, dens * means.length * (range / binCount) / maxBin * histH);
+      var h2 = Math.min(histH, dens / (1 / (se * Math.sqrt(2 * Math.PI))) * histH * 0.95);
+      py = histY + histH - h2 * (maxBin / means.length) * (means.length * (range / binCount));
+      if (x === minX) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = '#66736e'; ctx.font = '11px sans-serif';
+    ctx.fillText('样本均值分布 (n=' + n + ', ' + means.length + ' 组)', 44, histY - 6);
+    ctx.fillText('SE = σ/√n = ' + se.toFixed(4), 44, H - 8);
+  }
+
+  nSlider.addEventListener('input', function() { nVal.textContent = this.value; });
+
+  document.getElementById('clt-run').addEventListener('click', function() {
+    var n = parseInt(nSlider.value);
+    means = [];
+    for (var i = 0; i < 3000; i++) {
+      var s = 0;
+      for (var j = 0; j < n; j++) s += sample();
+      means.push(s / n);
+    }
+    draw();
+    var m = means.reduce(function(a, b) { return a + b; }, 0) / means.length;
+    var v = means.reduce(function(a, b) { return a + (b - m) ** 2; }, 0) / (means.length - 1);
+    document.getElementById('clt-readout').innerHTML =
+      '均值 μ̂ = <strong>' + m.toFixed(4) + '</strong> | 标准差 s = <strong>' + Math.sqrt(v).toFixed(4) + '</strong> | n = ' + n;
+  });
+
+  distSel.addEventListener('change', function() { means = []; draw(); });
+  nSlider.addEventListener('input', function() { means = []; draw(); });
+  draw();
+})();
+
+// ============ 实验三：Buffon 投针 ============
+(function(){
+  var cv = document.getElementById('canvas-buffon');
+  if (!cv) return;
+  var ctx = cv.getContext('2d');
+  var W = cv.width, H = cv.height;
+  var total = 0, crossed = 0;
+  var lines = [];
+  var lineSpacing = 60;
+  for (var y = 30; y < H - 20; y += lineSpacing) lines.push(y);
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--white').trim() || '#fffdf8';
+    ctx.fillRect(0, 0, W, H);
+    // floor lines
+    ctx.strokeStyle = '#b7863e'; ctx.lineWidth = 2;
+    lines.forEach(function(y) {
+      ctx.beginPath(); ctx.moveTo(20, y); ctx.lineTo(W - 20, y); ctx.stroke();
+    });
+    // needles
+    var L = lineSpacing / 2;
+    lines.forEach(function(ly) {
+      for (var i = 0; i < 8; i++) {
+        var cx = 30 + Math.random() * (W - 60);
+        var cy = ly - lineSpacing / 2 + Math.random() * (lineSpacing - 10) + 5;
+        var angle = Math.random() * Math.PI;
+        var dx = Math.cos(angle) * L / 2;
+        var dy = Math.sin(angle) * L / 2;
+        var isCrossed = false;
+        lines.forEach(function(ly2) {
+          if ((cy - dy <= ly2 && cy + dy >= ly2) || (cy - dy >= ly2 && cy + dy <= ly2)) isCrossed = true;
+        });
+        ctx.strokeStyle = isCrossed ? '#9a4e3c' : 'rgba(21,91,85,0.4)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(cx - dx, cy - dy); ctx.lineTo(cx + dx, cy + dy); ctx.stroke();
+      }
+    });
+  }
+
+  function throwBatch() {
+    for (var i = 0; i < 500; i++) {
+      total++;
+      var cy = Math.random() * (lines[lines.length - 1] + 30);
+      var angle = Math.random() * Math.PI;
+      var L = lineSpacing / 2;
+      var dy = Math.sin(angle) * L / 2;
+      for (var j = 0; j < lines.length; j++) {
+        if (Math.abs(cy - lines[j]) <= dy) { crossed++; break; }
+      }
+    }
+    draw();
+    var rate = crossed / total;
+    var piEst = 1 / rate; // L=d/2 → P=1/π → π=1/P
+    document.getElementById('buffon-count').textContent = total;
+    document.getElementById('buffon-readout').innerHTML =
+      '已投 <strong>' + total + '</strong> 根 | 交叉 <strong>' + crossed + '</strong> 根 | 交叉率 <strong>' + rate.toFixed(4) + '</strong>' +
+      ' | 理论 P = 1/π ≈ 0.3183 | 估计 π ≈ <strong>' + piEst.toFixed(4) + '</strong>';
+  }
+
+  document.getElementById('buffon-run').addEventListener('click', throwBatch);
+  document.getElementById('buffon-reset').addEventListener('click', function() {
+    total = 0; crossed = 0; draw();
+    document.getElementById('buffon-count').textContent = '0';
+    document.getElementById('buffon-readout').textContent = '已重置。';
+  });
+
+  draw();
+})();
+</script>
+</body>
+</html>

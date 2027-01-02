@@ -21,3 +21,40 @@ jobs:
         run: python3 tools/clean_and_verify_md.py --check
       - name: Verify repo hygiene, portal & README links, and HTML structure
         run: python3 tools/check_repo_hygiene.py
+      - name: Spec lint all interactive lectures (SIM/PQ/FLIP/SRS contracts + math delimiter pairing)
+        shell: bash
+        run: |
+          shopt -s nullglob
+          files=(
+            高等数学/直觉讲义/第*.html
+            高等数学/直觉讲义/期末复习_知识串讲.html
+            高等数学/直觉讲义下册/第*章*/第*.html
+            高等数学/直觉讲义下册/期末复习串讲下册/期末复习_知识串讲_下册.html
+            线性代数/直觉讲义/第*.html
+            线性代数/直觉讲义/期末复习_知识串讲.html
+            概率论/直觉讲义/第*.html
+            概率论/直觉讲义/期末复习_知识串讲.html
+            模拟电子/直觉讲义/第*.html
+            模拟电子/直觉讲义/期末复习_知识串讲.html
+          )
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::error::lint scope empty — glob 配置有误"; exit 1
+          fi
+          echo "lint scope: ${#files[@]} files"
+          python3 tools/spec_lint.py "${files[@]}"
+      - name: Math lint all mock papers (delimiter pairing + CR + title, no browser)
+        shell: bash
+        run: |
+          shopt -s nullglob
+          papers=(
+            高等数学/期末模拟15套/{试卷,答案}/*.html
+            高等数学/直觉讲义下册/期末模拟15套下册/{试卷,答案}/*.html
+            线性代数/直觉讲义/期末模拟15套/{试卷,答案}/*.html
+            概率论/直觉讲义/期末模拟15套/{试卷,答案}/*.html
+            模拟电子/直觉讲义/期末模拟15套/{试卷,答案}/*.html
+          )
+          if [ ${#papers[@]} -eq 0 ]; then
+            echo "::error::math lint scope empty"; exit 1
+          fi
+          echo "math lint scope: ${#papers[@]} files"
+          python3 tools/lint_math.py "${papers[@]}"
